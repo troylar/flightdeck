@@ -74,16 +74,17 @@
   function routesOf(ctx) {
     var procs = ctx.processes ? ctx.processes() : [], d = ctx.data, tv = d.teamValues || null, err = ctx.state.folderErr || null;
     if (routeCache.procs === procs && routeCache.tv === tv && routeCache.err === err && routeCache.ix) return routeCache.ix;
-    var failed = d.failed || {}, unread = [], stale = { drafts: [], publications: [] };
+    var failed = d.failed || {}, unread = [], staleDrafts = [];
     ((d.drafts || {}).unreadable || []).forEach(function (u) { unread.push({ path: u.path, kind: 'unreadable', why: String(u.why) }); });
     (d.vanished || []).forEach(function (p) { unread.push({ path: p, kind: 'vanished', why: p + ' was listed, then gone before it could be read.' }); });
     procs.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ path: 'publications/' + p.id + '/' + v.folder + '/', kind: 'unusable', why: String(v.why || 'It can\'t be read here.') }); }); });
-    [['drafts', 'maps/drafts/'], ['publications', 'publications/']].forEach(function (k) {
-      if (!err && !(k[0] in failed)) return;
-      var u = { path: k[1], kind: 'unreadable', why: String(err || failed[k[0]]) };
-      unread.push(u); stale[k[0]].push(u);
+    ['drafts', 'publications'].forEach(function (k) {
+      if (!err && !(k in failed)) return;
+      var u = { path: PF.repo.PART_PATH[k], kind: 'unreadable', why: String(err || failed[k]) };
+      unread.push(u);
+      if (k === 'drafts') staleDrafts.push(u);
     });
-    routeCache = { procs: procs, tv: tv, err: err, ix: PF.library.routeIndex(procs, unread, { staleDrafts: stale.drafts, stalePubs: stale.publications, teamValues: tv }) };
+    routeCache = { procs: procs, tv: tv, err: err, ix: PF.library.routeIndex(procs, unread, { staleDrafts: staleDrafts, teamValues: tv }) };
     return routeCache.ix;
   }
   /* Design tips (3.0): advice on the draft's shape, the same list flightdeck draft check prints as design.tips. Never a
@@ -91,18 +92,35 @@
   /* Whether a fold the person opened stays open; its key names a process, so only its own entry counts. */
   function opened(ctx, k) { var d = ctx.state.disc; return !!d && Object.prototype.hasOwnProperty.call(d, k) && !!d[k]; }
   /* routes (the draft editor, 4.2): the route tips too, from the text being edited and the rest of the family as last read,
-     as flightdeck draft check gives them for several drafts. A route tip left out for want of a read is said, tips or not. */
+     as flightdeck draft check gives them for several drafts, every tip reachable 50 at a time. A route tip left out for want
+     of a read is said, with the files it needed, tips or not. */
   function designTips(ctx, text, pid, id, routes) {
     var tips = PF.library.lints(text, { library: libraryOf(ctx), process: pid }), note = '';
-    if (routes) { var ra = PF.library.routeAdvice(routesOf(ctx), pid, text); tips = tips.concat(ra.tips); if (!ra.complete) note = '<p class="small">' + esc(ra.note) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>'; }
+    if (routes) {
+      var ra = PF.library.routeAdvice(routesOf(ctx), pid, text);
+      tips = tips.concat(ra.tips);
+      if (!ra.complete) note = '<p class="small">' + esc(ra.note) + ' ' + esc(K.capJoin(PF.appjson.problemUnion([ra.problems], true), unreadWords, ' ', null, function (n) { return ' And ' + n + ' more.'; })) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>';
+    }
     if (!tips.length) return note;
     id = id || 'tips';
     /* Folded: advice, so it never crowds the checks that decide publishing (the screen's word budget, test/light.test.js).
        A tip left out is said above the fold, so it shows folded too. */
-    var k = 'tips:' + pid + ':' + id;
-    return note + '<details data-disc="' + esc(k) + '"' + (opened(ctx, k) ? ' open' : '') + '><summary class="small" id="' + esc(id) + '-h">Design tips · ' + tips.length + '</summary><p class="small">Advice, never a reason it can\'t publish.</p>' +
-      '<ul class="tips" aria-labelledby="' + esc(id) + '-h">' + tips.slice(0, 50).map(function (t) { return '<li><span class="lvl tip">Tip</span><span>' + esc(t.text) + '</span></li>'; }).join('') + '</ul>' +
-      (tips.length > 50 ? '<p class="small">And ' + (tips.length - 50) + ' more.</p>' : '') + '</details>';
+    var k = 'tips:' + pid + ':' + id, row = function (t) { return '<span class="lvl tip">Tip</span><span>' + esc(t.text) + '</span>'; };
+    var list = routes ? pagedTips(ctx, id, tips, row) : '<ul class="tips" aria-labelledby="' + esc(id) + '-h">' + tips.slice(0, 50).map(function (t) { return '<li>' + row(t) + '</li>'; }).join('') + '</ul>' +
+      (tips.length > 50 ? '<p class="small">And ' + (tips.length - 50) + ' more.</p>' : '');
+    return note + '<details data-disc="' + esc(k) + '"' + (opened(ctx, k) ? ' open' : '') + '><summary class="small" id="' + esc(id) + '-h">Design tips · ' + tips.length + '</summary><p class="small">Advice, never a reason it can\'t publish.</p>' + list + '</details>';
+  }
+  /* What kept a route tip out, in words: the file, unless its why names it already, and why. */
+  function unreadWords(q) {
+    var w = String(q.why || '').trim(), p = String(q.path), t = w.indexOf(p.replace(/\/$/, '')) >= 0 ? w : p + (w ? ': ' + w : '');
+    return /[.!?]$/.test(t) ? t : t + '.';
+  }
+  /* The tips 50 at a time with Show more (K.list), each kept by what it says, as checkList keeps its rows. */
+  function pagedTips(ctx, id, tips, row) {
+    var items = tips.map(function (t) { return { t: t }; });
+    K.uniqKeys(items, function (x) { return x.t.id + '\n' + x.t.text; }).forEach(function (k, i) { items[i].k = K.domKey(k); });
+    return K.list(ctx.state || {}, id, items, { keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId(id + '-' + k); },
+      draw: function (shown) { return '<ul class="tips" aria-labelledby="' + esc(id) + '-h">' + shown.map(function (x) { return '<li id="' + esc(id + '-' + x.k) + '" tabindex="-1">' + row(x.t) + '</li>'; }).join('') + '</ul>'; } });
   }
   var SIMILAR_WORDS = { 'same normalized JQL': 'Same Jira search', 'same saved filter': 'Same saved Jira filter', 'same type and fields': 'Same step type and fields', 'same gate approves pattern': 'Gate approves the same thing' };
   /* Used by and Similar in other checklists (3.0): who links to this checklist, and parts of other checklists that look like

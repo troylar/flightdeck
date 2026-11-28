@@ -1180,7 +1180,7 @@ rule('Route tips in Checks: a checklist listed and then gone, a read that failed
   /* A condition no result can make true: shown from a fresh read, never from what a failed read left on screen. */
   const never = sc.replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected');
   const o2 = {}, p = await editorOn(await folder({ drafts: { 'service-change': never, 'change-review': review } }), 'service-change', o2);
-  const cond = () => p.tips().filter(t => /So it never applies/.test(t)).length;
+  const cond = () => p.tips().filter(t => /it never applies/.test(t)).length;
   assert.deepStrictEqual([cond(), p.skipped()], [1, false]);
   o2.unlisted = ['']; await p.refresh();
   assert.ok(/Can.t read the team folder|couldn.t be read/i.test(p.app.html()), 'the folder error shows');
@@ -1198,7 +1198,7 @@ rule('Route tips in Checks: a read that fails anywhere in publications/ leaves o
   const checks = (p) => (/<ul class="checks">([\s\S]*?)<\/ul>/.exec(p.app.html()) || ['', ''])[1];
   for (const text of [never, pinned]) {
     const o = { still: true }, p = await editorOn(await folder({ publish: [review, example('maps/drafts/check-in.md')], drafts: { 'service-change': text } }), 'service-change', o);
-    const cond = () => p.tips().filter(t => /So it never applies/.test(t)).length, before = checks(p);
+    const cond = () => p.tips().filter(t => /it never applies/.test(t)).length, before = checks(p);
     assert.deepStrictEqual([cond(), p.skipped()], [1, false]);
     /* Another process's versions refused: the versions shown are from the read before, so they prove nothing. */
     o.deny = ['publications/check-in']; await p.refresh();
@@ -1208,6 +1208,16 @@ rule('Route tips in Checks: a read that fails anywhere in publications/ leaves o
     o.deny = []; await p.refresh();
     assert.deepStrictEqual([cond(), p.skipped()], [1, false], 'read again');
   }
+});
+rule('Route tips in Checks: a route tip left out never holds Publish: the draft publishes as saved, byte for byte, and the note names what wasn\'t read', async () => {
+  const review = example('maps/drafts/change-review.md'), files = await folder({ drafts: { 'change-review': review } });
+  files['maps/drafts/other.md'] = '---\nprocess: other\n---\n' + 'x'.repeat(PF.util.DRAFT_BYTES + 10);
+  const e = await editorOn(files, 'change-review', {});
+  assert.ok(e.skipped() && /maps\/drafts\/other\.md: is \d/.test(unesc(e.app.html())), 'a route tip was left out, and the note names the file');
+  e.app.click('publish-open', 'change-review'); await e.app.tick();
+  e.app.set('change-note', 'First version'); e.app.click('publish', 'change-review'); await e.app.tick(200);
+  const maps = Object.keys(e.files).filter(f => /^publications\/change-review\/v1-[^/]+\/map\.md$/.test(f));
+  assert.deepStrictEqual(maps.map(f => String(e.files[f])), [review], 'published as v1, exactly the saved draft');
 });
 rule('Route tips in Checks: saving one draft never forgets that another couldn\'t be read, saved first or read first', async () => {
   const review = example('maps/drafts/change-review.md'), ship = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
