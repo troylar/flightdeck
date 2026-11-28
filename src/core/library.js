@@ -144,8 +144,8 @@ PF.library = (function () {
      first by name, as the app shows it. */
   function entriesOf(d) {
     var by = Object.create(null), order = [];
-    var entry = function (id) { if (!by[id]) { by[id] = { id: id, latest: null, all: [], clashes: [], draft: null, draftChanged: false, skills: [] }; order.push(id); } return by[id]; };
-    (d.processes || []).forEach(function (p) { var e = entry(p.process); e.latest = p.index.latest; e.all = p.index.all; e.clashes = p.index.clashes || []; });
+    var entry = function (id) { if (!by[id]) { by[id] = { id: id, latest: null, all: [], clashes: [], broken: [], draft: null, draftChanged: false, skills: [] }; order.push(id); } return by[id]; };
+    (d.processes || []).forEach(function (p) { var e = entry(p.process); e.latest = p.index.latest; e.all = p.index.all; e.clashes = p.index.clashes || []; e.broken = (p.pubs || []).filter(function (x) { return !x.ok; }); });
     (d.drafts || []).slice().sort(function (a, b) { return a.file < b.file ? -1 : a.file > b.file ? 1 : 0; }).forEach(function (x) {
       var m = M.parse(x.md), id = m.meta.process || x.file.replace(/\.md$/i, ''), e = entry(id);
       if (e.draft && e.draft.file === id + '.md') return;
@@ -257,5 +257,162 @@ PF.library = (function () {
     return out;
   }
 
-  return { normQuery: normQuery, normApproves: normApproves, describe: describe, entriesOf: entriesOf, inspect: inspect, forProcess: forProcess, lints: lints };
+  /* ---- Route tips (4.2): advice on the routes between a checklist and the ones it starts or that start it. Each a design
+     tip, never a blocker. They read one view of the family: for each process its draft when it has one (what the family
+     becomes once published), else its latest usable version; a version: pin reads that exact version. What couldn't be read
+     never stands for "nothing links here" or "nothing sets this": a tip that would need it is left out, and said. ---- */
+  var ROUTE_NOTE = { complete: 'Route tips use the drafts and linked versions checked here.', skipped: 'Some route tips were skipped because a checklist or linked version couldn\'t be checked.' };
+  function commas(v) { return String(v == null ? '' : v).split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  /* A checklist read in full: no line it couldn't read (it may be a link or a condition) and no newer format. */
+  function readable(map) { return !map.errors.length && PF.envelope.markdown(map.meta, map).ok; }
+  function orList(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1]; }
+  function noSlash(p) { return String(p || '').replace(/\/+$/, ''); }
+
+  /* procs: the processes as the app lists them (the app's processes(), or entriesOf), each with its draft, latest, all,
+     broken and clashes; unread: [{ path, why }], every part that couldn't be read, as inspect takes them. Built once per
+     read of the folder; routeAdvice reads it for each checklist checked. */
+  function routeIndex(procs, unread) {
+    var paths = (unread || []).map(function (u) { return noSlash(u.path); });
+    var draftsDown = paths.indexOf('maps/drafts') >= 0 || paths.indexOf('maps') >= 0, pubsDown = paths.indexOf('publications') >= 0;
+    var badDrafts = paths.filter(function (p) { return /^maps\/drafts\/[^/]+$/.test(p); });
+    /* A draft that couldn't be read may say any process, so it may stand in front of a published version or another file. */
+    var shadowed = draftsDown || badDrafts.length > 0;
+    var ix = { by: Object.create(null), paths: paths, pubsDown: pubsDown, draftsDown: draftsDown, badDrafts: badDrafts, shadowed: shadowed };
+    (procs || []).forEach(function (p) {
+      var c = { id: p.id, proc: p, map: null, source: null, unknown: '' }, canon = 'maps/drafts/' + p.id + '.md';
+      if (badDrafts.indexOf(canon) >= 0) c.unknown = canon + ' couldn\'t be read.';
+      else if (p.draft && p.draft.md != null) {
+        var m = M.parse(p.draft.md);
+        if (!readable(m)) c.unknown = 'maps/drafts/' + p.draft.file + ' has a line this copy of Flightdeck can\'t read.';
+        else if (p.draft.file !== p.id + '.md' && shadowed) c.unknown = 'A draft that couldn\'t be read may be ' + p.id + '\'s.';
+        else { c.map = m; c.source = 'draft'; }
+      } else if (shadowed) c.unknown = 'A draft that couldn\'t be read may be ' + p.id + '\'s.';
+      else {
+        c.unknown = latestTrouble(ix, p.id, p);
+        if (!c.unknown && p.latest && p.latest.map) { c.map = p.latest.map; c.source = 'publication'; }
+      }
+      ix.by[p.id] = c;
+    });
+    return ix;
+  }
+  /* Why a process's latest version can't be told, or '': its versions couldn't be listed, two share the top number, or
+     one numbered at or above the latest usable one couldn't be read. */
+  function latestTrouble(ix, id, p) {
+    if (ix.pubsDown || ix.paths.indexOf('publications/' + id) >= 0) return 'publications/' + id + '/ couldn\'t be read.';
+    var top = p && p.latest && p.latest.info ? +p.latest.info.version || 0 : 0;
+    if (p && (p.clashes || []).some(function (n) { return n >= top; })) return 'Two versions of ' + id + ' share a number.';
+    var bad = ix.paths.filter(function (x) { var seg = x.split('/'); return seg[0] === 'publications' && seg[1] === id && seg.length > 2 && (PF.publish.versionOf(seg[2]) || 0) >= top; });
+    return bad.length ? bad[0] + ' couldn\'t be read.' : '';
+  }
+  /* The checklist a process is in the view: { map, title }, { unknown: why }, or { absent: true }. */
+  function current(ix, id) {
+    var c = ix.by[id];
+    if (c && c.unknown) return { unknown: c.unknown };
+    if (c && c.map) return { map: c.map, title: c.map.meta.title || id };
+    var t = ix.shadowed ? 'A draft that couldn\'t be read may be ' + id + '\'s.' : latestTrouble(ix, id, c && c.proc);
+    return t ? { unknown: t } : { absent: true };
+  }
+  /* version: N on a linked step: that exact version, never another. */
+  function pinned(ix, id, n) {
+    if (ix.pubsDown || ix.paths.indexOf('publications/' + id) >= 0 || ix.paths.some(function (x) { var seg = x.split('/'); return seg[0] === 'publications' && seg[1] === id && PF.publish.versionOf(seg[2] || '') === n; }))
+      return { unknown: id + ' v' + n + ' couldn\'t be read.' };
+    var c = ix.by[id], got = PF.pins.atVersion(c ? { all: c.proc.all || [], broken: c.proc.broken || [] } : null, id, n);
+    return got.pub && got.pub.map ? { map: got.pub.map, title: got.pub.map.meta.title || id } : { unknown: got.why };
+  }
+
+  /* The route tips for one checklist: ix from routeIndex, pid its process, text the checklist's text (the open editor's, or
+     the draft checked), which stands in for that process's draft. { tips, complete, note }: complete is false when a tip
+     was left out because what it needs couldn't be read. */
+  function routeAdvice(ix, pid, text) {
+    var map = M.parse(text), out = [], skipped = false;
+    if (!readable(map)) return { tips: [], complete: false, note: ROUTE_NOTE.skipped };
+    var label = function (s) { return U.stepLabel(s); };
+    var childOf = function (s) {
+      var id = String(s.fields.process || '').trim();
+      if (own(s.fields, 'version')) { var n = +s.fields.version; return n >= 1 && Math.floor(n) === n ? pinned(ix, id, n) : { unknown: 'version: ' + s.fields.version }; }
+      return id === pid ? { map: map, title: map.meta.title || pid } : current(ix, id);
+    };
+
+    /* A condition nothing can make true: its detail is a linked run's result (sets: <detail>=result) and none of the results
+       that run can return passes the test, held ones included (an unaccepted result is still imported). A detail people fill
+       in, pass or set from a step's own box can hold any value, so it's never one; a decision's options are the detail's
+       own (a blocker otherwise), so every value a condition names is one it can give. */
+    var tests = [];
+    map.phases.forEach(function (p) {
+      (p.when || []).forEach(function (t) { tests.push({ t: t, phase: p }); });
+      p.steps.forEach(function (s) { (s.when || []).forEach(function (t) { tests.push({ t: t, phase: p, step: s }); }); });
+    });
+    tests.forEach(function (x) {
+      var t = x.t, def = PF.conditions.defOf(map.meta.detailTypes, t.name), src = PF.run.boundSource(map, t.name);
+      if (!src || src.from !== 'result' || !commas(src.step.fields.accepts).length || PF.conditions.evaluate(t, '', def, false) === true) return;
+      var got = childOf(src.step);
+      if (!got.map) { skipped = true; return; }
+      var cres = M.resultDef(got.map);
+      if (!cres) return;
+      var vals = cres.options;
+      if (def.kind === 'choice') vals = vals.filter(function (v) { return (def.options || []).indexOf(v) >= 0; });
+      if (!vals.length || vals.some(function (v) { return PF.conditions.evaluate(t, v, def, false) === true; })) return;
+      var what = x.step ? label(x.step) : 'Phase "' + x.phase.title + '" {#' + x.phase.id + '}';
+      out.push({ id: 'unavailable-condition-value', at: x.step ? 'step' : 'checklist', ref: x.step ? x.step.id : null,
+        text: what + ' applies only when ' + t.text + ', but ^' + t.name + ' can only be ' + orList(vals) + ': ' + label(src.step) + ' sets it from what ' + got.title + ' returns. So it never applies. Change the condition, or what sets ^' + t.name + '.' });
+    });
+
+    /* A result this checklist returns that no checklist starting it accepts or routes on. Only for a checklist something
+       starts: a standalone one returns its result to no one. A link pinned to a version (version:) starts that version,
+       not this one, so it counts as a link but accepts nothing here. */
+    var res = M.resultDef(map);
+    if (res && res.step) {
+      var links = [], parentsKnown = !ix.shadowed && !ix.pubsDown;
+      Object.keys(ix.by).forEach(function (id) {
+        if (id === pid) return;
+        var c = ix.by[id];
+        if (c.unknown) { parentsKnown = false; return; }
+        if (!c.map) return;
+        M.steps(c.map).forEach(function (y) {
+          var s = y.step;
+          if ((s.type === 'run.process' || s.type === 'for.each') && String(s.fields.process || '').trim() === pid) links.push({ map: c.map, title: c.map.meta.title || id, step: s, phaseIndex: y.phaseIndex, pinned: own(s.fields, 'version') });
+        });
+      });
+      /* A process whose versions couldn't be listed at all isn't in the list, but may start this one. */
+      ix.paths.forEach(function (p) { var seg = p.split('/'); if (seg[0] === 'publications' && seg[1] && seg[1] !== pid && !ix.by[seg[1]]) parentsKnown = false; });
+      /* A checklist that couldn't be read may start this one: no link known is then no proof that none exists. */
+      if (!parentsKnown) skipped = true;
+      else if (links.length) {
+        var covered = Object.create(null);
+        links.forEach(function (k) {
+          if (k.pinned) return;
+          var s = k.step, acc = commas(s.fields.accepts);
+          /* A linked run without accepts: counts any Completed run, whatever its result; a loop always says what it accepts. */
+          if (s.type === 'run.process' && s.fields.accepts == null) res.options.forEach(function (v) { covered[v] = true; });
+          acc.forEach(function (v) { covered[v] = true; });
+          if (s.type !== 'run.process') return;
+          M.setsOf(s.fields.sets).forEach(function (e) {
+            var b = e.from === 'result' && PF.run.boundSource(k.map, e.name);
+            if (!b || b.step !== s) return;
+            var def = PF.conditions.defOf(k.map.meta.detailTypes, e.name);
+            k.map.phases.forEach(function (p, i) {
+              if (i <= k.phaseIndex) return;
+              var ts = (p.when || []).slice();
+              p.steps.forEach(function (st) { ts = ts.concat(st.when || []); });
+              ts.forEach(function (t) {
+                if (t.name !== e.name) return;
+                /* A route picks some results and not others: a test every result passes (is set) routes on none. */
+                var yes = res.options.filter(function (v) { return PF.conditions.evaluate(t, v, def, false) === true; });
+                if (yes.length < res.options.length) yes.forEach(function (v) { covered[v] = true; });
+              });
+            });
+          });
+        });
+        var by = links.map(function (k) { return k.title; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+        res.options.forEach(function (v) {
+          if (covered[v]) return;
+          out.push({ id: 'unused-child-result', at: 'step', ref: res.step.id,
+            text: label(res.step) + ' can return "' + v + '", but no checklist that starts this one accepts it or takes a route on it (' + by.slice(0, 3).join(', ') + (by.length > 3 ? ', and ' + (by.length - 3) + ' more' : '') + '). Add it to accepts: on the linked step, or import the result with sets: and give it a route with only when.' });
+        });
+      }
+    }
+    return { tips: out, complete: !skipped, note: skipped ? ROUTE_NOTE.skipped : ROUTE_NOTE.complete };
+  }
+
+  return { normQuery: normQuery, normApproves: normApproves, describe: describe, entriesOf: entriesOf, inspect: inspect, forProcess: forProcess, lints: lints, routeIndex: routeIndex, routeAdvice: routeAdvice, ROUTE_NOTE: ROUTE_NOTE };
 })();
