@@ -167,8 +167,6 @@ PF.map = (function () {
   function setNames(v) { return setsOf(v).map(function (e) { return e.name; }); }
   /* The binding a step's sets: line gives a run detail ('decision', 'result') or ''. */
   function boundFrom(step, name) { var e = setsOf(step && step.fields && step.fields.sets).filter(function (x) { return x.name === name; })[0]; return e ? e.from : ''; }
-  /* The entries of a list named again after their first time, once for each (accepts: twice is a blocker). */
-  function repeats(a) { return a.filter(function (v, i) { return a.indexOf(v) < i; }); }
   /* The one context splitter (2.16, Appendix A.1): commas split entries, except inside pattern(...), where each escaped
      character is skipped and the first unescaped ) ends it. Entries come back as written (trimmed); writers rejoin them
      with ', ' between entries only. Every valid older line splits exactly as list() did. */
@@ -240,13 +238,16 @@ PF.map = (function () {
   var FLUFF = /^(make sure|ensure|don't forget|remember to|be sure)\b/i;
 
   /* blockers: the map can't be published or run. suggestions: advice only. */
-  function check(map, opts) {
+  function check(map, opts) { var f = findings(map, opts); return { blockers: f.blockers, suggestions: f.suggestions, blockerSteps: f.blockerSteps, suggestionSteps: f.suggestionSteps }; }
+  /* The steps check gives a blocker, as step objects of map: publishing refuses each as written. */
+  function blockedSteps(map, opts) { var out = []; findings(map, opts).blockerOf.forEach(function (s) { if (s && out.indexOf(s) < 0) out.push(s); }); return out; }
+  function findings(map, opts) {
     opts = opts || {};
     var blockers = map.errors.map(function (e) { return 'Line ' + e.line + ': ' + e.msg; }), suggestions = [], ids = Object.create(null);
     /* blockerSteps and suggestionSteps (3.0): for each finding, in the same order, the step it names ({ id, excerpt }), or null.
-       tag(s) gives s to every finding since the last tag. */
-    var bAt = [], sAt = [];
-    function tag(s) { var r = U.stepRef(s); while (bAt.length < blockers.length) bAt.push(r); while (sAt.length < suggestions.length) sAt.push(r); }
+       tag(s) gives s to every finding since the last tag (blockerOf: the step itself, for blockedSteps). */
+    var bAt = [], sAt = [], bOf = [];
+    function tag(s) { var r = U.stepRef(s); while (bAt.length < blockers.length) { bAt.push(r); bOf.push(s || null); } while (sAt.length < suggestions.length) sAt.push(r); }
     var meta = map.meta;
     if (!meta.process) blockers.push('Front matter needs "process" (the process ID, like release).');
     else if (!PROCESS_ID.test(meta.process)) blockers.push('"process" must be lowercase letters, numbers and dashes.');
@@ -369,7 +370,7 @@ PF.map = (function () {
       if (s.fields.carry) blockers.push(label + ': a loop passes details with pass:, not carry:.');
       if (setsOf(s.fields.sets).some(function (e) { return e.from === 'result'; })) blockers.push(label + ' imports a result into a run detail, but a loop\'s results stay per item. Remove the =result binding.');
       if (!acc.length) blockers.push(label + ' says nothing it accepts. Add accepts: with the results that clear an item, like accepts: cleared.');
-      repeats(acc).forEach(function (v) { blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
+      acc.forEach(function (v, i) { if (acc.indexOf(v) < i) blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
       pe.forEach(function (e) {
         if (e.source === 'detail' && meta.context.indexOf(e.from) < 0) blockers.push(label + ' passes ^' + e.from + ', which isn\'t listed in context.' + meant(e.from));
       });
@@ -405,7 +406,7 @@ PF.map = (function () {
       if (s.fields.accepts != null && s.type === 'run.process') {
         var acc = list(s.fields.accepts);
         if (!acc.length) blockers.push(label + ': accepts: names no result.');
-        repeats(acc).forEach(function (v) { blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
+        acc.forEach(function (v, i) { if (acc.indexOf(v) < i) blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
       }
     }
     /* The checklist's own result (3.0): one typed choice detail, set by exactly one {decide} step whose answer it is. */
@@ -518,7 +519,7 @@ PF.map = (function () {
     if (meta.backup && meta.backup === meta.owner) suggestions.push('The backup owner is the owner. Name someone else as backup:, or leave it out.');
     else if (opts.people && meta.backup && !opts.people.some(function (p) { return p.id === meta.backup; })) suggestions.push('Backup owner "' + meta.backup + '" isn\'t in people.json.');
     tag(null);
-    return { blockers: blockers, suggestions: suggestions, blockerSteps: bAt, suggestionSteps: sAt };
+    return { blockers: blockers, suggestions: suggestions, blockerSteps: bAt, suggestionSteps: sAt, blockerOf: bOf };
   }
 
   /* Which steps set each run detail (sets:), so the start form can leave those for the run. */
@@ -605,28 +606,13 @@ PF.map = (function () {
     var all = steps(map);
     return { by: all.filter(function (x) { return boundFrom(x.step, name) === 'decision'; }), others: all.filter(function (x) { return setNames(x.step.fields.sets).indexOf(name) >= 0 && boundFrom(x.step, name) !== 'decision'; }) };
   }
-  /* The step whose decision is the checklist's result as publishing has it (resultChecks, bindChecks): the one step bound to
-     it, a {decide} step whose options are the result's choices in order, and nothing else setting it. null otherwise. */
+  /* The {decide} step whose decision is the checklist's result, when publishing lets it be (no blocker on it, nothing else
+     setting the result) and its options are the result's choices one for one, in order. null otherwise. */
   function resultProducer(map) {
-    var def = resultDef(map);
-    if (!def || !def.step) return null;
-    var st = def.step, who = resultSetters(map, def.name);
-    return !who.others.length && st.type === 'decide' && list(st.fields.options).join('|') === def.options.join('|') ? st : null;
-  }
-  /* Whether publishing refuses, for its own lines, how linked step s in map takes the result of cmap, the checklist it starts
-     (the run.process checks, bindChecks, linkChecks, resultLink and loopChecks): it starts its own process, accepts something
-     twice, passes cmap its own result, passes on or carries a detail it also sets, or imports a result as a loop does. What
-     it accepts against what cmap returns, and where an import lands, are PF.run.linkFit's. */
-  function linkRefused(map, s, cmap) {
-    var f = s.fields || {}, loop = s.type !== 'run.process', L = PF.links, cres = resultDef(cmap), mine = setNames(f.sets);
-    if (f.process && f.process === map.meta.process) return true;
-    if (repeats(list(f.accepts)).length) return true;
-    if (loop && setsOf(f.sets).some(function (e) { return e.from === 'result'; })) return true;
-    var pe = L.parse(f.pass, { items: loop }).entries;
-    if (!loop && (pe.some(function (e) { return e.source === 'detail' && mine.indexOf(e.from) >= 0; }) || list(f.carry).some(function (c) { return mine.indexOf(c) >= 0; }))) return true;
-    if (!cres) return false;
-    return loop ? pe.some(function (e) { return e.name === cres.name; }) : L.rows(s, map.meta.context, cmap).rows.some(function (x) { return x.name === cres.name && x.source !== 'ask'; });
+    var def = resultDef(map), st = def && def.step, opts = st && list(st.fields.options);
+    if (!st || st.type !== 'decide' || resultSetters(map, def.name).others.length || blockedSteps(map).indexOf(st) >= 0) return null;
+    return opts.length === def.options.length && opts.every(function (v, i) { return v === def.options[i]; }) ? st : null;
   }
 
-  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, resultProducer: resultProducer, linkRefused: linkRefused, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
+  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, resultProducer: resultProducer, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, blockedSteps: blockedSteps, features: features, shotSources: shotSources, steps: steps, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
 })();

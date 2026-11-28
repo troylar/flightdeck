@@ -265,13 +265,14 @@ PF.library = (function () {
   var ROUTE_NOTE = { complete: 'Route tips use the drafts and linked versions checked here.', skipped: 'Some route tips were skipped because a checklist or linked version couldn\'t be checked.' };
   function noSlash(p) { return String(p || '').replace(/\/+$/, ''); }
   /* What route tips read, as the loaders read it (repo's loadDrafts and loadPublications): a .md file in maps/drafts/ and the
-     folders that hold it; publications/, a process folder in it, and a version folder (PF.publish.versionOf) with what's in
-     it. Any other file (a README.txt beside the drafts or the versions) is no evidence either way. */
-  function draftInput(p) { p = noSlash(p); return p === 'maps' || p === 'maps/drafts' || /^maps\/drafts\/[^/]*\.md$/i.test(p); }
+     folders that hold it (U.isDraftFile); publications/, a process folder in it, and a version folder
+     (PF.publish.isVersionFolder) with what's in it. Any other file (a README.txt beside the drafts or the versions) is no
+     evidence either way. */
+  function draftInput(p) { p = noSlash(p); var seg = p.split('/'); return p === 'maps' || p === 'maps/drafts' || (seg.length === 3 && seg[0] === 'maps' && seg[1] === 'drafts' && U.isDraftFile(seg[2])); }
   function routeInput(p) {
     p = noSlash(p);
     var seg = p.split('/');
-    return draftInput(p) || (seg[0] === 'publications' && (seg.length <= 2 || PF.publish.versionOf(seg[2]) != null));
+    return draftInput(p) || (seg[0] === 'publications' && (seg.length <= 2 || PF.publish.isVersionFolder(seg[2])));
   }
   /* Why a checklist can't be read in full (a line it can't read may be a link or a condition, and a newer format may mean
      anything), as a problem at its path, or null. A newer format is said as one whatever else is in it. */
@@ -333,17 +334,16 @@ PF.library = (function () {
     var bad = ix.pubsDown.concat(ix.under(function (x, seg) { return seg[0] === 'publications' && seg[1] === id && (seg.length === 2 || PF.publish.versionOf(seg[2]) === n); }));
     if (bad.length) return { problems: bad };
     var c = ix.by[id], got = PF.pins.atVersion(c ? { all: c.proc.all || [], broken: c.proc.broken || [] } : null, id, n);
-    if (got.pub && got.pub.map) return { map: got.pub.map };
+    if (got.pub && got.pub.map) return { map: got.pub.map, pub: got.pub };
     return { problems: [{ path: 'publications/' + id + '/', kind: c && (c.proc.clashes || []).indexOf(n) >= 0 ? 'conflict' : 'nofile', why: 'A linked step starts ' + id + ' v' + n + ', but ' + got.why + '.' }] };
   }
-  /* Whether a linked step s in pm can take the result of cmap as written: publishing's own checks of the link (M.linkRefused,
-     and an import needs something accepted) and a run's start (R.linkFit: what it accepts is returned, and an import lands
-     in a detail that holds every result). The result must be one publishing lets cmap return (M.resultProducer). */
+  /* Whether a linked step s in pm can take the result of cmap (the checklist it starts) as written: publishing's own check
+     of pm, with cmap as that child, gives s no blocker (M.blockedSteps: what it accepts, imports, passes and carries, as
+     linkChecks, resultLink, bindChecks and loopChecks judge them). The caller has made sure cmap's result is one publishing
+     lets it return (M.resultProducer). */
   function canTake(pm, s, cmap) {
-    var acc = PF.run.acceptsOf({}, s), imp = M.setsOf(s.fields.sets).some(function (e) { return e.from === 'result'; });
-    if (!M.resultProducer(cmap) || M.linkRefused(pm, s, cmap) || (acc && !acc.length)) return false;
-    if (s.type !== 'run.process') return !!acc && !PF.run.linkFit(pm, { accepts: s.fields.accepts }, cmap);
-    return !(imp && !acc) && !PF.run.linkFit(pm, s.fields, cmap);
+    var child = { map: cmap, title: cmap.meta.title, version: '', latest: true };
+    return M.blockedSteps(pm, { children: function (id) { return String(id || '').trim() === String(s.fields.process || '').trim() ? child : null; } }).indexOf(s) < 0;
   }
   /* Which results of the checklist cmap a linked step y in pm takes: the ones it accepts (a {run.process} without accepts:
      counts any Completed run; a loop only what it accepts), and the ones a later phase or step routes on after it imports the
@@ -372,10 +372,11 @@ PF.library = (function () {
     return got;
   }
   /* A step in another checklist (pm, process id) that starts the one checked (cmap): what it takes of this text (covers).
-     pin: the version: it's set to, so it takes nothing of this draft; broken: it can't start this text as written. */
-  function linkOf(pm, id, y, cmap) {
+     pin: the version: it's set to, which takes nothing of this draft unless that version is this very text (same(pin)).
+     broken: it can't start this text as written. */
+  function linkOf(pm, id, y, cmap, same) {
     var s = y.step, k = { title: pm.meta.title || id, step: s, loop: s.type !== 'run.process', pin: null, broken: false, covers: [] };
-    if (own(s.fields, 'version')) { k.pin = T.pinVersion(s.fields.version); k.broken = k.pin == null; return k; }
+    if (own(s.fields, 'version')) { k.pin = T.pinVersion(s.fields.version); k.broken = k.pin == null; if (k.broken || !same(k.pin)) return k; k.pin = null; }
     var use = takes(pm, y, cmap);
     if (use) k.covers = use; else k.broken = true;
     return k;
@@ -399,7 +400,8 @@ PF.library = (function () {
   function routeAdvice(ix, pid, text, path) {
     var map = M.parse(text), out = [], missing = [];
     pid = map.meta.process || pid;
-    var skip = function (list) { missing = PF.appjson.problemUnion([missing, list], true); };
+    /* Each problem once with each why it's met with; the batch says them together (PF.appjson.problemUnion). */
+    var skip = function (list) { list.forEach(function (q) { if (!missing.some(function (m) { return m.path === q.path && m.kind === q.kind && m.why === q.why; })) missing.push({ path: q.path, kind: q.kind, why: q.why }); }); };
     var answer = function () { return { tips: out, complete: !missing.length, note: missing.length ? ROUTE_NOTE.skipped : ROUTE_NOTE.complete, problems: missing }; };
     var no = refusal(map, path || 'maps/drafts/' + pid + '.md');
     if (no) { skip([no]); return answer(); }
@@ -431,7 +433,7 @@ PF.library = (function () {
       if (!got) return;
       if (!got.map) { skip(got.problems); return; }
       var cres = M.resultDef(got.map);
-      if (!cres || !canTake(map, src.step, got.map)) return;
+      if (!cres || !M.resultProducer(got.map) || !canTake(map, src.step, got.map)) return;
       if (cres.options.some(function (v) { return PF.conditions.evaluate(t, v, def, false) === true; })) return;
       var what = x.step ? U.stepLabel(x.step) : 'Phase "' + x.phase.title + '" {#' + x.phase.id + '}';
       out.push({ id: 'unavailable-condition-value', at: x.step ? 'step' : 'checklist', ref: x.step ? x.step.id : null,
@@ -439,16 +441,25 @@ PF.library = (function () {
     });
 
     /* A result this checklist returns that no checklist starting it takes. Only for a checklist something starts: a
-       standalone one returns its result to no one. A link pinned to a version (version:) starts that version, not this
-       one, so it takes nothing here. */
+       standalone one returns its result to no one. A link pinned to a version (version:) starts that version, which takes
+       nothing here unless it is this very text. */
     var res = M.resultDef(map), producer = M.resultProducer(map);
     if (producer) {
-      var links = [], unknown = ix.shadow.concat(ix.pubsDown, ix.stalePubs);
+      var links = [], unknown = ix.shadow.concat(ix.pubsDown, ix.stalePubs), hash = U.hash(text);
+      /* A pin to a version of this process that is this text (the unchanged-draft check: its record's mapHash) starts it.
+         One that couldn't be read may be, so what it takes is unknown; one the folder doesn't have, or two numbered alike,
+         isn't. */
+      var same = function (n) {
+        var got = pinned(ix, pid, n);
+        if (got.pub) return !!(got.pub.info && got.pub.info.mapHash === hash);
+        got.problems.forEach(function (q) { if (q.kind !== 'nofile' && q.kind !== 'conflict') unknown.push(q); });
+        return false;
+      };
       Object.keys(ix.by).forEach(function (id) {
         if (id === pid) return;
         var c = ix.by[id];
         if (!c.map) { unknown = unknown.concat(c.problems); return; }
-        M.steps(c.map).forEach(function (y) { if (T.takesResults(y.step.type) && String(y.step.fields.process || '').trim() === pid) links.push(linkOf(c.map, id, y, map)); });
+        M.steps(c.map).forEach(function (y) { if (T.takesResults(y.step.type) && String(y.step.fields.process || '').trim() === pid) links.push(linkOf(c.map, id, y, map, same)); });
       });
       /* A process whose versions couldn't be listed at all isn't in the list, but may start this one. */
       unknown = unknown.concat(ix.under(function (x, seg) { return seg[0] === 'publications' && seg[1] && seg[1] !== pid && !ix.by[seg[1]]; }));

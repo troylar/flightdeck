@@ -153,6 +153,12 @@
   /* The draft editor takes the whole page: its own header (Done, the name, save state, Builder | Markdown, Undo / Redo,
      Checks and Save), the messages and conflicts right under it, then panes that each scroll on their own: Parts, the
      outline and the inspector in the builder, or the Markdown and the inspector. */
+  /* Linked checklists whose versions couldn't be read on the last read (V.uncheckedLinks): said, never called unpublished. */
+  function unchecked(ids) {
+    if (!ids.length) return '';
+    var names = ids.length === 1 ? ids[0] : ids.slice(0, -1).join(', ') + ' and ' + ids[ids.length - 1];
+    return '<p class="small">The published versions of ' + esc(names) + ' couldn\'t be read just now, so the steps that start ' + (ids.length === 1 ? 'it' : 'them') + ' weren\'t checked against ' + (ids.length === 1 ? 'it' : 'them') + '. <button type="button" class="link" data-act="refresh">Check the folder now</button></p>';
+  }
   function editTab(ctx, p) {
     var st = ctx.state, ed = st.editor && st.editor.pid === p.id && st.editor.fsKey === ctx.fsKey ? st.editor : null;
     var text = ed && ed.text != null ? ed.text : ed ? ed.base : p.draft ? p.draft.md : p.latest ? p.latest.md : '';
@@ -191,7 +197,7 @@
     var panes = {
       selected: form || '<div class="ob-nosel"><p><b>Nothing selected.</b> Choose a step, lane, phase or gate in the outline, or Checklist details, to change it here.</p>' +
         '<ul class="ob-sample" aria-hidden="true"><li class="s-ph">Phase</li><li class="s-st on">' + I('check') + 'A step, selected</li><li class="s-st">' + I('check') + 'Another step</li><li class="s-gt">Gate</li></ul></div>',
-      checks: (dirty && !builder ? V.changedLines(ed.base, text) : '') + '<h2 class="fpe-ph">' + (nb ? 'Won\'t publish yet' : 'Checks') + '</h2>' + V.checkList(c, ctx.state, 'checks-ed') + V.designTips(ctx, text, p.id, 'tips-ed', true) +
+      checks: (dirty && !builder ? V.changedLines(ed.base, text) : '') + '<h2 class="fpe-ph">' + (nb ? 'Won\'t publish yet' : 'Checks') + '</h2>' + V.checkList(c, ctx.state, 'checks-ed') + unchecked(V.uncheckedLinks(ctx, map)) + V.designTips(ctx, text, p.id, 'tips-ed', true) +
         '<p class="small">Saving never publishes. When it\'s ready, choose Save draft, then Publish at the top right.</p><p class="small">The full format, every step type and its fields: <button class="link" data-act="open-types">Step types</button>. Or ask your AI assistant: <code>/flightdeck-edit-checklist</code>.</p>',
       preview: map.phases.length ? '<div class="mapview">' + V.mapPreview(map, (ctx.data.stepTypes || {}).types, p.skills, null, PF.corrections.openCounts(V.fixesOf(ctx, p)), hl) + '</div>' : '<p class="small">Add a phase to see it here.</p>'
     };

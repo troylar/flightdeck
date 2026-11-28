@@ -31,7 +31,7 @@ PF.repo = (function () {
     var vanished = [];
     return fs.list('maps/drafts').then(function (items) {
       if (items.missing && items.missingAt === 'maps' && top && top.maps) vanished.push('maps');
-      return Promise.all(items.filter(function (i) { return i.kind === 'file' && /\.md$/i.test(i.name); }).map(function (i) {
+      return Promise.all(items.filter(function (i) { return i.kind === 'file' && U.isDraftFile(i.name); }).map(function (i) {
         var path = 'maps/drafts/' + i.name;
         return fs.read(path, { maxBytes: U.DRAFT_BYTES }).then(function (f) {
           if (f && U.utf8Bytes(f.text) > U.DRAFT_BYTES) return { unread: path, file: i.name, why: tooBigWhy(U.utf8Bytes(f.text)) };
@@ -83,7 +83,7 @@ PF.repo = (function () {
       return Promise.all(procs.filter(function (p) { return p.kind === 'dir'; }).map(function (p) {
         var one = fs.list('publications/' + p.name).then(function (vers) {
           if (vers.missing) vanished.push('publications/' + p.name);
-          return Promise.all(vers.filter(function (v) { return v.kind === 'dir' && P.versionOf(v.name); }).map(function (v) {
+          return Promise.all(vers.filter(function (v) { return v.kind === 'dir' && P.isVersionFolder(v.name); }).map(function (v) {
             var base = 'publications/' + p.name + '/' + v.name + '/';
             seen[base] = true;
             if (!deep && cache.pubs[base]) return cache.pubs[base];
@@ -92,7 +92,8 @@ PF.repo = (function () {
               if (res.unusable) cache.bad[base] = res.why; else delete cache.bad[base];
               return res;
             });
-            return got.then(null, lost(base, function (e) { if (explain) delete cache.pubs[base]; return { ok: false, why: why(e), folder: v.name, process: p.name, _readFailed: true }; }));
+            /* A version that failed to read is read again next time, never taken from what was cached before it failed. */
+            return got.then(null, lost(base, function (e) { delete cache.pubs[base]; return { ok: false, why: why(e), folder: v.name, process: p.name, _readFailed: true }; }));
           }));
         }, lost('publications/' + p.name + '/', function () { return null; }));
         return one.then(function (pubs) { return pubs && { process: p.name, pubs: pubs, index: P.index(pubs) }; });
@@ -100,9 +101,11 @@ PF.repo = (function () {
     }).then(function (out) {
       out = out.filter(Boolean);
       out.vanished = vanished;
+      /* A folder that's gone is forgotten, so one recreated under the same name is judged afresh, even by a read that failed
+         elsewhere. One under a folder that failed to list isn't known to be gone, so what's known of it stays. */
+      var unlisted = function (k) { return scopes.some(function (at) { return k.indexOf(at) === 0 && k !== at; }); };
+      [cache.pubs, cache.bad, cache.approved].forEach(function (m) { Object.keys(m).forEach(function (k) { if (/^publications\//.test(k) && !seen[k] && !unlisted(k)) delete m[k]; }); });
       if (errs.length && !explain) { var e = errs[0]; if (e && typeof e === 'object') { try { e.scopes = scopes; e.partial = out; } catch (x) { /* frozen: nothing more said */ } } throw e; }
-      /* A folder that's gone is forgotten, so one recreated under the same name is judged afresh. */
-      [cache.pubs, cache.bad, cache.approved].forEach(function (m) { Object.keys(m).forEach(function (k) { if (/^publications\//.test(k) && !seen[k]) delete m[k]; }); });
       return out;
     });
   }

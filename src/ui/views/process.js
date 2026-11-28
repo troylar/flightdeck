@@ -69,18 +69,17 @@
   /* The route tips' view of the family (4.2, PF.library.routeIndex), kept while the list of processes and the folder's error
      are the same. What couldn't be read, what was listed and then gone, and, when the folder's last read (or its drafts or
      versions) failed, what the app still shows from an earlier read: older than the folder, so it proves nothing. When only
-     some of publications/ failed, the versions that read this time stand for the rest (pubsRead), as no other screen takes
-     them, and each folder that failed is unread. */
+     some of publications/ failed, what that read had stands instead (V.pubsView, as Checks' findings read it). */
   var routeCache = { procs: null, err: null, ix: null };
   function routesOf(ctx) {
     var procs = ctx.processes ? ctx.processes() : [], err = ctx.state.folderErr || null;
     if (routeCache.procs === procs && routeCache.err === err && routeCache.ix) return routeCache.ix;
     var d = ctx.data, failed = d.failed || {}, unread = [], stale = { drafts: [], publications: [] };
-    var part = !err && 'publications' in failed && d.pubsRead ? d.pubsRead : null, view = part ? PF.library.entriesOf({ processes: part, drafts: d.drafts || [] }) : procs;
+    var part = V.pubsView(ctx), view = part ? part.processes : procs;
     ((d.drafts || {}).unreadable || []).forEach(function (u) { unread.push({ path: u.path, kind: 'unreadable', why: String(u.why) }); });
     (d.vanished || []).forEach(function (p) { unread.push({ path: p, kind: 'vanished', why: p + ' was listed, then gone before it could be read.' }); });
     view.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ path: 'publications/' + p.id + '/' + v.folder + '/', kind: 'unusable', why: String(v.why || 'It can\'t be read here.') }); }); });
-    if (part) ((d.failedAt || {}).publications || []).forEach(function (at) { unread.push({ path: at, kind: 'unreadable', why: String(failed.publications) }); });
+    if (part) unread = unread.concat(part.unread);
     [['drafts', 'maps/drafts/'], ['publications', 'publications/']].forEach(function (k) {
       if (!err && (!(k[0] in failed) || (k[0] === 'publications' && part))) return;
       var u = { path: k[1], kind: 'unreadable', why: String(err || failed[k[0]]) };
@@ -100,9 +99,10 @@
     if (routes) { var ra = PF.library.routeAdvice(routesOf(ctx), pid, text); tips = tips.concat(ra.tips); if (!ra.complete) note = '<p class="small">' + esc(ra.note) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>'; }
     if (!tips.length) return note;
     id = id || 'tips';
-    /* Folded: advice, so it never crowds the checks that decide publishing (the screen's word budget, test/light.test.js). */
+    /* Folded: advice, so it never crowds the checks that decide publishing (the screen's word budget, test/light.test.js).
+       A tip left out is said above the fold, so it shows folded too. */
     var k = 'tips:' + pid + ':' + id;
-    return '<details data-disc="' + esc(k) + '"' + (opened(ctx, k) ? ' open' : '') + '><summary class="small" id="' + esc(id) + '-h">Design tips · ' + tips.length + '</summary><p class="small">Advice, never a reason it can\'t publish.</p>' + note +
+    return note + '<details data-disc="' + esc(k) + '"' + (opened(ctx, k) ? ' open' : '') + '><summary class="small" id="' + esc(id) + '-h">Design tips · ' + tips.length + '</summary><p class="small">Advice, never a reason it can\'t publish.</p>' +
       '<ul class="tips" aria-labelledby="' + esc(id) + '-h">' + tips.slice(0, 50).map(function (t) { return '<li><span class="lvl tip">Tip</span><span>' + esc(t.text) + '</span></li>'; }).join('') + '</ul>' +
       (tips.length > 50 ? '<p class="small">And ' + (tips.length - 50) + ' more.</p>' : '') + '</details>';
   }

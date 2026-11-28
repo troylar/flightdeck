@@ -205,6 +205,8 @@ PF.util = (function () {
   /* ---------- The draft size limit (docs/design.md section 27) ----------
      One limit for every draft read and write, in UTF-8 bytes, so Flightdeck never saves a draft it would refuse to read. */
   var DRAFT_BYTES = 1048576;
+  /* A file in maps/drafts/ the loaders read as a draft: any name ending .md (one named just .md too). */
+  function isDraftFile(name) { return /\.md$/i.test(String(name)); }
   /* JSON nesting every reader takes (4.0): no file Flightdeck writes nests past 12, and a value nested thousands deep would
      overflow the stack of whatever walks it (a hash, a copy, a comparison). Checked on the text, at the loading boundary,
      before anything parses it: jsonTooDeep(text) is whether it nests past JSON_DEPTH (strings skipped). */
@@ -240,7 +242,7 @@ PF.util = (function () {
     return b >= 0.9 * DRAFT_BYTES ? String(Math.round(b / 1048576 * 100) / 100) + ' of 1 MB' : '';
   }
 
-  return { JSON_DEPTH: JSON_DEPTH, jsonTooDeep: jsonTooDeep, DEEP_WHY: DEEP_WHY, DRAFT_BYTES: DRAFT_BYTES, utf8Bytes: utf8Bytes, draftTooBig: draftTooBig, draftSize: draftSize, drift: drift, esc: esc, timeOnDayIn: timeOnDayIn, safeUrl: safeUrl, mdInline: mdInline, mdBlock: mdBlock, excerpt: excerpt, stepLabel: stepLabel, stepName: stepName, stepRef: stepRef, slug: slug, randomId: randomId, hash: hash, nthKey: nthKey, nthOf: nthOf,
+  return { JSON_DEPTH: JSON_DEPTH, jsonTooDeep: jsonTooDeep, DEEP_WHY: DEEP_WHY, DRAFT_BYTES: DRAFT_BYTES, isDraftFile: isDraftFile, utf8Bytes: utf8Bytes, draftTooBig: draftTooBig, draftSize: draftSize, drift: drift, esc: esc, timeOnDayIn: timeOnDayIn, safeUrl: safeUrl, mdInline: mdInline, mdBlock: mdBlock, excerpt: excerpt, stepLabel: stepLabel, stepName: stepName, stepRef: stepRef, slug: slug, randomId: randomId, hash: hash, nthKey: nthKey, nthOf: nthOf,
     hm: hm, when: when, full: full, day: day, dueWords: dueWords, localDateTime: localDateTime, clock: clock, duration: duration, timeToday: timeToday };
 })();
 /* Name order for the lists people scan by name (2.11): numbers in a name compare as numbers, so Process 2 comes before

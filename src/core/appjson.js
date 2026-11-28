@@ -191,18 +191,18 @@ PF.appjson = (function () {
   /* A problem's identity, its path and kind: every list of problems keeps one per identity, the first met (repo's ledger,
      the route tips, the command's merges). */
   function problemKey(p) { return String(p.path) + '\u0000' + p.kind; }
-  /* Several lists of problems as one, each identity once, the first met kept. join: a later one whose why the kept one
-     doesn't already say is added to it, so neither is lost (two versions linked steps need from one process folder). */
+  /* Several lists of problems as one, each identity once, the first met kept. join: every other why met for it, each once,
+     is added after the first, so none is lost (two versions linked steps need from one process folder). */
   function problemUnion(lists, join) {
     var by = Object.create(null), out = [];
     (lists || []).forEach(function (list) {
       (list || []).forEach(function (x) {
         var k = problemKey(x), had = by[k];
-        if (!had) { by[k] = { path: x.path, kind: x.kind, why: x.why }; out.push(by[k]); }
-        else if (join && x.why && String(had.why).indexOf(x.why) < 0) had.why = had.why ? had.why + ' ' + x.why : x.why;
+        if (!had) { by[k] = had = { p: { path: x.path, kind: x.kind, why: x.why }, whys: [] }; out.push(had); }
+        if (x.why && (had.whys.length ? join : true) && had.whys.indexOf(String(x.why)) < 0) had.whys.push(String(x.why));
       });
     });
-    return out;
+    return out.map(function (h) { if (join && h.whys.length) h.p.why = h.whys.join(' '); return h.p; });
   }
   function problemList(problems) {
     (problems || []).forEach(function (p) { if (KINDS.indexOf(p.kind) < 0) throw new Error('Unknown problem kind: ' + p.kind); });

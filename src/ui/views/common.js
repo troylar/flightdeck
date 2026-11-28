@@ -724,8 +724,35 @@ PF.vk = (function () {
   V.backc = backc; V.backRow = backRow;
   V.undoBar = undoBar;
   V.tabOnly = PF.vk.tabOnly; V.PANES = PANES; V.MAIN_MIN = MAIN_MIN; V.GUT = GUT; V.fitPanes = fitPanes; V.paneW = paneW; V.paneStyle = paneStyle; V.paneAttr = paneAttr; V.splitter = splitter;
+  /* When only some of publications/ failed on the folder's last read (4.2): the versions that read this time (loadAll's
+     pubsRead) as the processes are listed, each folder that failed as unread (failedAt), and the checks' context from them
+     (PF.publish.checkContext: a linked step whose child failed isn't checked, never called unpublished). null otherwise,
+     when every screen shows the versions it holds. Checks' findings and its route tips both read it, so what they say
+     about a linked checklist comes from one read. */
+  var pubsCache = { d: null, drafts: null, v: null };
+  function pubsView(ctx) {
+    var d = ctx.data, failed = d.failed || {};
+    if (ctx.state.folderErr || !('publications' in failed) || !d.pubsRead) return null;
+    if (pubsCache.d === d && pubsCache.drafts === d.drafts) return pubsCache.v;
+    var processes = PF.library.entriesOf({ processes: d.pubsRead, drafts: d.drafts || [] });
+    var unread = ((d.failedAt || {}).publications || []).map(function (at) { return { path: at, kind: 'unreadable', why: String(failed.publications) }; });
+    var cx = PF.publish.checkContext({ people: d.people, types: (d.stepTypes || {}).types || {}, workflows: (d.jira || {}).workflows, processes: processes, teamValues: d.teamValues, missingShots: [], unknown: PF.publish.unknownOf(unread) });
+    pubsCache = { d: d, drafts: d.drafts, v: { processes: processes, unread: unread, options: cx.options, unknownAt: cx.unknownProcess } };
+    return pubsCache.v;
+  }
   /* What the editor's Checks, its Publish and a proposal's checks are checked against: the folder as this window holds
-     it, through PF.publish.checkOptions, the one place flightdeck draft check shares. */
-  function checkOptions(ctx) { return PF.publish.checkOptions({ people: ctx.data.people, types: (ctx.data.stepTypes || {}).types, workflows: (ctx.data.jira || {}).workflows, processes: ctx.processes(), procOf: ctx.procOf, teamValues: ctx.data.teamValues }); }
-  V.top = top; V.checkOptions = checkOptions; V.nameOf = nameOf; V.freshness = freshness; V.THEMES = THEMES; V.sectionOf = sectionOf;
+     it, through PF.publish.checkOptions, the one place flightdeck draft check shares (or, after a partial read of
+     publications/, what that read had: pubsView). */
+  function checkOptions(ctx) {
+    var part = pubsView(ctx);
+    return part ? part.options : PF.publish.checkOptions({ people: ctx.data.people, types: (ctx.data.stepTypes || {}).types, workflows: (ctx.data.jira || {}).workflows, processes: ctx.processes(), procOf: ctx.procOf, teamValues: ctx.data.teamValues });
+  }
+  /* The checklists a text's linked steps start whose versions couldn't be read on the last read, so those links weren't
+     checked (pubsView): their IDs, each once. */
+  function uncheckedLinks(ctx, map) {
+    var part = pubsView(ctx), out = [];
+    if (part) PF.map.steps(map).forEach(function (x) { var s = x.step, id = String(s.fields.process || '').trim(); if ((s.type === 'run.process' || s.type === 'for.each') && id && out.indexOf(id) < 0 && part.unknownAt(id, s.fields.version || '')) out.push(id); });
+    return out;
+  }
+  V.top = top; V.checkOptions = checkOptions; V.pubsView = pubsView; V.uncheckedLinks = uncheckedLinks; V.nameOf = nameOf; V.freshness = freshness; V.THEMES = THEMES; V.sectionOf = sectionOf;
 })();

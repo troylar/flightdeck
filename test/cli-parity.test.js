@@ -1154,7 +1154,7 @@ function syncing(h, o, prefix = '') {
   });
 }
 async function editorOn(files, proc, o) {
-  const app = boot({ picker: syncing(folderHandle('Team', Object.assign({}, files)), o), indexedDB: memoryIDB() }); await app.tick(60);
+  const live = Object.assign({}, files), app = boot({ picker: syncing(folderHandle('Team', live), o), indexedDB: memoryIDB() }); await app.tick(60);
   app.click('connect'); await app.tick(200);
   app.choose('person-avery'); await app.tick();
   app.click('open-process', proc); await app.tick();
@@ -1163,7 +1163,7 @@ async function editorOn(files, proc, o) {
   const tips = () => { const m = /<ul class="tips" aria-labelledby="tips-ed-h">([\s\S]*?)<\/ul>/.exec(app.html()); return m ? [...m[1].matchAll(/<span class="lvl tip">Tip<\/span><span>([\s\S]*?)<\/span><\/li>/g)].map(x => unesc(x[1])) : []; };
   const skipped = () => app.html().includes(PF.util.esc(PF.library.ROUTE_NOTE.skipped));
   const refresh = async () => { app.click('refresh'); await app.tick(250); };
-  return { app, tips, skipped, refresh };
+  return { app, tips, skipped, refresh, files: live };
 }
 
 rule('Route tips in Checks: a checklist listed and then gone, a read that failed, or drafts that couldn\'t be listed never prove a route missing; the tip comes back when the read does', async () => {
@@ -1226,6 +1226,63 @@ rule('Route tips in Checks: what read this time stands while another process\'s 
   }
 });
 
+rule('Route tips in Checks: a version that failed to read is read again before it counts, and so is one whose process folder was gone', async () => {
+  const review = example('maps/drafts/change-review.md'), sc = example('maps/drafts/service-change.md');
+  const never = sc.replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected');
+  const pinned = never.replace('  carry: service, ticket\n  accepts: approved, needs-work', '  carry: service, ticket\n  version: 1\n  accepts: approved, needs-work');
+  const files = await folder({ publish: [review, example('maps/drafts/check-in.md')], drafts: { 'service-change': never } });
+  const mapOf = Object.keys(files).find(k => /^publications\/change-review\/v1-[^/]+\/map\.md$/.test(k));
+  for (const [text, what] of [[pinned, 'version: 1'], [never, 'the latest']]) {
+    const o = { still: true }, p = await editorOn(Object.assign({}, files, { 'maps/drafts/service-change.md': text }), 'service-change', o);
+    const view = () => [p.tips().filter(t => /So it never applies/.test(t)).length, p.skipped()];
+    assert.deepStrictEqual(view(), [1, false], what);
+    /* Refresh reads change-review v1 again and is refused; a routine refresh (focus) then never takes it from before. */
+    o.deny = [mapOf]; await p.refresh();
+    assert.deepStrictEqual(view(), [0, true], what + ': refused');
+    p.app.focus(); await p.app.tick(250);
+    assert.deepStrictEqual(view(), [0, true], what + ': still refused, so still unknown');
+    o.deny = []; p.app.focus(); await p.app.tick(250);
+    assert.deepStrictEqual(view(), [1, false], what + ': read again');
+    /* change-review's folder gone while check-in is refused; back, with its checklist refused: nothing from before stands. */
+    o.deny = ['publications/check-in']; o.gone = ['publications/change-review']; await p.refresh();
+    assert.deepStrictEqual(view(), [0, true], what + ': gone');
+    o.gone = []; o.deny = ['publications/check-in', mapOf]; p.app.focus(); await p.app.tick(250);
+    assert.deepStrictEqual(view(), [0, true], what + ': back, but not read');
+    o.deny = []; await p.refresh();
+    assert.deepStrictEqual(view(), [1, false], what);
+  }
+});
+
+rule('Route tips in Checks: a routine refresh during a partial read redraws when only a version that read changed', async () => {
+  const review = example('maps/drafts/change-review.md'), sc = example('maps/drafts/service-change.md'), checkIn = example('maps/drafts/check-in.md');
+  const never = sc.replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected');
+  const v2 = review.replace('verdict:choice(approved|needs-work)', 'verdict:choice(approved|needs-work|rejected)').replace(/options: approved, needs-work/, 'options: approved, needs-work, rejected');
+  assert.ok(v2 !== review && /rejected/.test(v2), 'v2 returns rejected');
+  const o = { still: true, deny: ['publications/check-in'] }, p = await editorOn(await folder({ publish: [review, checkIn], drafts: { 'service-change': never } }), 'service-change', o);
+  const view = () => [p.tips().filter(t => /So it never applies/.test(t)).length, p.skipped()];
+  assert.deepStrictEqual(view(), [1, false], 'v1 never returns rejected');
+  /* v2 arrives (OneDrive), check-in still refused, and only the window's focus reads: the failure is where it was. */
+  const more = await folder({ publish: [review, checkIn, v2] });
+  Object.keys(more).filter(k => /^publications\/change-review\/v2-/.test(k)).forEach(k => { p.files[k] = more[k]; });
+  p.app.focus(); await p.app.tick(250);
+  assert.deepStrictEqual(view(), [0, false], 'v2 returns rejected');
+});
+
+rule('Checks after a partial first read: a linked checklist that read is published, one that failed isn\'t checked, never called unpublished', async () => {
+  const review = example('maps/drafts/change-review.md'), sc = example('maps/drafts/service-change.md');
+  const never = sc.replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected');
+  const files = await folder({ publish: [review, example('maps/drafts/check-in.md')], drafts: { 'service-change': never } });
+  const checks = (p) => (/<ul class="checks">([\s\S]*?)<\/ul>/.exec(p.app.html()) || ['', ''])[1];
+  const unpublished = (p, id) => checks(p).includes(PF.util.esc('"' + id + '" isn\'t published yet'));
+  /* check-in refused: service-change links to change-review, which read. */
+  const one = await editorOn(files, 'service-change', { deny: ['publications/check-in'] });
+  assert.deepStrictEqual([unpublished(one, 'change-review'), one.tips().filter(t => /So it never applies/.test(t)).length], [false, 1], 'change-review read, so it is published and its results are named');
+  /* change-review itself refused: neither unpublished nor checked, and said. */
+  const two = await editorOn(files, 'service-change', { deny: ['publications/check-in', 'publications/change-review'] });
+  assert.deepStrictEqual([unpublished(two, 'change-review'), /published versions of change-review couldn.t be read just now/.test(unesc(two.app.html()))], [false, true]);
+  assert.ok(!/published versions of change-review couldn.t be read just now/.test(unesc(one.app.html())), 'only for what failed');
+});
+
 rule('Route tips in Checks: saving one draft never forgets that another couldn\'t be read, saved first or read first', async () => {
   const review = example('maps/drafts/change-review.md'), ship = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
   const o = {}, e = await editorOn(await folder({ drafts: { 'service-change': ship, 'change-review': review, other: md({ process: 'other' }) } }), 'change-review', o);
@@ -1262,6 +1319,23 @@ rule('Route tips in Checks: saving one draft never forgets that another couldn\'
   repo.loadAll = read; wait.open(); await e.app.tick(250);
   await e.refresh();
   assert.deepStrictEqual(view(), [1, false], 'a fresh read finds other.md, and the tip comes back');
+});
+
+rule('Route tips in Checks: the open editor reading its own draft again, unchanged, answers for that draft\'s failed read', async () => {
+  const review = example('maps/drafts/change-review.md'), ship = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
+  const o = {}, e = await editorOn(await folder({ drafts: { 'service-change': ship, 'change-review': review } }), 'change-review', o);
+  const { gate } = require('./app-harness'), repo = e.app.PF.repo, read = repo.loadAll;
+  const view = () => [e.tips().filter(t => /can return/.test(t)).length, e.skipped()];
+  assert.deepStrictEqual(view(), [1, false]);
+  o.deny = ['maps/drafts/change-review.md']; await e.refresh();
+  assert.deepStrictEqual(view(), [0, true], 'its own file couldn\'t be read');
+  /* Readable again, the same bytes; only the editor's look speaks (a routine refresh due meanwhile waits). */
+  o.deny = [];
+  const wait = gate();
+  repo.loadAll = function () { const p = read.apply(this, arguments); return wait.p.then(() => p); };
+  e.app.every(); await e.app.tick(300); e.app.every(); await e.app.tick(300);
+  assert.deepStrictEqual(view(), [1, false], 'read just now, unchanged: no longer unread');
+  repo.loadAll = read; wait.open(); await e.app.tick(250);
 });
 
 /* ---------- 3.0: Used by and similar on a partial or large library, and where its links go ---------- */

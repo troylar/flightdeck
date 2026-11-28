@@ -5641,6 +5641,8 @@
     d.drafts.unreadable = (read.unreadable || []).filter(function (u) { return !mine || here(u.path); });
     if (mine) { d.drafts.push(mine); d.vanished = (d.vanished || []).filter(here); }
   }
+  /* Whether d says it couldn't read this draft file. */
+  function readLacks(d, file) { var at = 'maps/drafts/' + file; return ((d.drafts || {}).unreadable || []).some(function (u) { return u.path === at; }) || (d.vanished || []).indexOf(at) >= 0; }
   /* This window saved a draft: that text is what the folder has now, newer than any read already under way. */
   function savedDraft(file, text) {
     fileSeq[file] = ++readsStarted;
@@ -5771,8 +5773,9 @@
         /* Only a read newer than any other read or save of this file is used (fileSeq), so it never puts back older text. */
         if ((fileSeq[file] || 0) > seq) return;
         fileSeq[file] = seq;
+        /* The same text still answers for its own file: a read that couldn't have it is said no longer. */
         var old = (data.drafts || []).filter(function (x) { return x.file === file; })[0];
-        if (old && old.md === f.text) return;
+        if (old && old.md === f.text && !readLacks(data, file)) return;
         withDraft(data, file, { file: file, md: f.text, mtime: f.mtime });
         changed = true;
       }, function () {}));

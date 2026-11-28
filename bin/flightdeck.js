@@ -550,7 +550,12 @@ function readAdapter(root, opts) {
   /* vanished: a file or folder that was there when its path was walked and gone when it was opened (a sync or another program
      moved it in between). The read gives nothing, as for a file that isn't there, and the path is named. */
   const vanished = [], gone = (rel) => { if (vanished.indexOf(rel) < 0) vanished.push(rel); };
-  function linkErr(rel) { const e = new Refused('refusing to read through a link: ' + rel); e.link = true; if (links.indexOf(rel) < 0) links.push(rel); return e; }
+  /* rootLost: how the team folder itself was found on a later walk, when it wasn't a real folder any more ('gone', or
+     'replaced' by a link or a file), whichever read met it and whatever that read did with the error. */
+  let rootLost = '';
+  const rootHits = [], watch = (p, run) => new Promise((res, rej) => { try { run(res); } catch (e) { if (e && e.at === '.' && rootHits.indexOf(p || '') < 0) rootHits.push(p || ''); rej(e); } });
+  /* at: the path the read stopped at (a folder on the way, or the file itself). */
+  function linkErr(rel, at) { const e = new Refused('refusing to read through a link: ' + rel); e.link = true; e.at = at == null ? rel : at; if (links.indexOf(rel) < 0) links.push(rel); return e; }
   function skipErr(rel, bytes, cap, more) {
     const e = new Refused(rel + ' is ' + (more ? 'more than ' : '') + size(bytes) + ', over the ' + size(cap) + ' this command reads');
     e.skipped = true; e.size = bytes;
@@ -582,7 +587,7 @@ function readAdapter(root, opts) {
     let cur = root;
     /* The team folder itself first: replaced by a link, nothing is read through it. */
     const top = lstatOrNull(root);
-    if (!top || top.isSymbolicLink() || !top.isDirectory()) throw linkErr('the team folder');
+    if (!top || top.isSymbolicLink() || !top.isDirectory()) { rootLost = rootLost || (top ? 'replaced' : 'gone'); throw linkErr('the team folder', '.'); }
     const ids = [top.dev + ':' + top.ino];
     for (let i = 0; i < a.length; i++) {
       cur = path.join(cur, a[i]);
@@ -596,9 +601,13 @@ function readAdapter(root, opts) {
   /* Node has no openat, so a folder swapped for a link (and maybe put back) is caught by walking again after the open:
      every folder must still be the same real folder, and the file at the path the one that was opened. */
   function sameWalk(a, ids, rel) {
-    const again = dirAt(a);
-    if (!again || again.ids.join('/') !== ids.join('/')) throw linkErr(rel);
-    return again.cur;
+    const miss = {}, again = dirAt(a, miss);
+    if (again && again.ids.join('/') === ids.join('/')) return again.cur;
+    /* Where it changed: the first folder on the way that isn't the one walked before (the team folder itself is '.'). */
+    let i = 0;
+    while (again && i < ids.length && again.ids[i] === ids[i]) i++;
+    if (again && i === 0) rootLost = rootLost || 'replaced';
+    throw linkErr(rel, !again ? miss.at : i === 0 ? '.' : a.slice(0, i).join('/'));
   }
   function fileAt(p) {
     const a = partsOf(p), name = a.pop(), dir = dirAt(a);
@@ -620,8 +629,8 @@ function readAdapter(root, opts) {
     } catch (e) { fs.closeSync(fd); throw e; }
   }
   return {
-    links, skipped, vanished,
-    list: (p) => new Promise((res) => {
+    links, skipped, vanished, rootLost: () => rootLost, rootHits,
+    list: (p) => watch(p, (res) => {
       const a = partsOf(p), miss = {}, dir = dirAt(a, miss);
       /* No such folder: empty, and marked missing at the folder on the way that wasn't there, so a reader that saw it listed
          can tell gone from empty. */
@@ -635,12 +644,12 @@ function readAdapter(root, opts) {
         return e.isDirectory() ? { name: e.name, kind: 'dir' } : e.isFile() ? { name: e.name, kind: 'file' } : null;
       }).filter(Boolean));
     }),
-    stat: (p) => new Promise((res) => {
+    stat: (p) => watch(p, (res) => {
       let f = null;
       try { f = fileAt(p); } catch (e) { if (!e.link) throw e; }
       res(f ? { size: f.st.size, mtime: f.st.mtimeMs, id: f.st.dev + ':' + f.st.ino } : null);
     }),
-    read: (p, ro) => new Promise((res) => {
+    read: (p, ro) => watch(p, (res) => {
       const o = open(p);
       if (!o) return res(null);
       const cap = (ro && ro.maxBytes) || max;
@@ -649,7 +658,7 @@ function readAdapter(root, opts) {
       try { const data = readAll(o.fd, p, cap); res({ text: new TextDecoder('utf-8').decode(data), size: data.length, mtime: o.st.mtimeMs }); } finally { fs.closeSync(o.fd); }
     }),
     /* A file to read a piece at a time, from the descriptor opened above; close() when done. */
-    blob: (p, ro) => new Promise((res) => {
+    blob: (p, ro) => watch(p, (res) => {
       const o = open(p);
       if (!o) return res(null);
       const cap = (ro && ro.maxBytes) || max;
@@ -2098,18 +2107,27 @@ async function draftCheckBatch(argv, args) {
   /* ancestors: maps/ or publications/ gone mid-read is named, never taken for an empty folder. */
   const PF = eng.PF, A = PF.appjson, LIB = PF.library, DRAFTS = 'maps/drafts', ra = readAdapter(dir, { maxBytes: READ_MAX }), L = PF.repo.ledger(PF.repo.readOnly(ra, 'Checking drafts'), { ancestors: true });
   const everything = () => allProblems(PF, L, ra), own = (p) => everything().filter((x) => x.path === p && x.kind !== 'nofile');
+  /* The team folder itself gone (or replaced) while it was read, whichever read met it first: nothing read is known to be
+     from it, so there's no answer to give. Its problem stands for the reads it stopped. */
+  const lostOut = () => {
+    const how = ra.rootLost() || (everything().some((x) => x.path === '.') ? 'gone' : '');
+    if (!how) return null;
+    const root = { path: '.', kind: how === 'gone' ? 'vanished' : 'link', why: how === 'gone' ? 'The team folder was there, then gone while it was being read.' : 'The team folder was replaced while it was being read.' };
+    return failOut('failed', 'The team folder was ' + (how === 'gone' ? 'gone' : 'replaced') + ' while it was being read, so nothing was checked. Try again.',
+      A.problemUnion([[root], everything().filter((x) => x.path !== 'the team folder' && ra.rootHits.indexOf(x.path) < 0)]));
+  };
   try {
     const shared = await readShared(eng, L, everything, { more: { drafts: DRAFTS }, pubRoot: true });
-    /* The team folder itself gone while it was listed: nothing in it was read, so there's no answer to give. */
-    if (everything().some((x) => x.path === '.')) return failOut('failed', 'The team folder was gone while it was being read, so nothing was checked. Try again.', everything());
+    if (lostOut()) return lostOut();
     const d = shared.d, drafts = (d.drafts || []).slice();
     /* A draft too big or that failed to read is named, never left out as if the process had no draft. */
     (d.unreadable || []).forEach((x) => { if (x && x.draft && !own(x.path).length) L.note(x.path, 'unreadable', x.path + ' ' + x.why + '.'); });
     /* What kept maps/drafts/ from being listed in full (it, or maps/ above it, couldn't be listed or was gone mid-read): a
        draft missing from the listing may still be there. */
     const census = everything().filter((x) => x.kind !== 'nofile' && (x.path === 'maps' || x.path === DRAFTS));
-    /* A row for a draft that couldn't be had: why, from the problem that stopped it (at its own path, or the census's). */
-    const failedRow = (id, p, q) => ({ process: id, problems: q.path === p ? own(p) : [q].concat(own(p)),
+    /* A row for a draft that couldn't be had: why, from the problem that stopped it. At its own path, every problem there;
+       above it (a folder on the way, or the census), that one alone: what the ledger noted at the file for it isn't another. */
+    const failedRow = (id, p, q) => ({ process: id, problems: q.path === p ? own(p) : [q],
       error: { kind: 'failed', why: q.path === p ? p + (q.kind === 'vanished' ? ' was gone when it was read' : ' couldn\'t be read') + ', so it wasn\'t checked. ' + q.why : p + ' wasn\'t checked: ' + q.path + ' couldn\'t be listed in full (' + String(q.why).replace(/\.$/, '') + ').' } });
     /* Each row: { process, file, text } for a draft read (empty text included), or { process, problems, error }. */
     let rows;
@@ -2127,10 +2145,13 @@ async function draftCheckBatch(argv, args) {
         let q = own(p)[0];
         /* The listing wasn't whole: each draft asked for is read on its own, and one still not had is never "not there". */
         if (!q && census.length) {
-          let f = null;
-          try { f = await L.fs.read(p, { maxBytes: PF.util.DRAFT_BYTES }); } catch (e) { /* named in the ledger */ }
+          let f = null, stop = null;
+          try { f = await L.fs.read(p, { maxBytes: PF.util.DRAFT_BYTES }); } catch (e) { stop = e && e.at; }
           if (f) { drafts.push({ file, md: f.text }); rows.push({ process: id, file, text: f.text }); continue; }
-          q = own(p)[0] || census[0];
+          /* Stopped at a folder on the way: that folder's problem, not the file's. Stopped at the file itself (too big, a link,
+             unreadable): the file's own. Not there: the census, which may have missed it. */
+          const above = stop && stop !== p ? everything().filter((x) => x.path === stop)[0] || census.filter((x) => stop.indexOf(x.path) === 0)[0] || census[0] : null;
+          q = above || own(p)[0] || census[0];
         }
         if (q) { rows.push(failedRow(id, p, q)); continue; }
         L.note(p, 'nofile', 'There\'s no draft for "' + id + '" in this folder.');
@@ -2146,7 +2167,7 @@ async function draftCheckBatch(argv, args) {
       if (r.error) { out.push({ process: r.process, verdict: null, problems: r.problems, error: r.error }); continue; }
       const path = DRAFTS + '/' + r.file, got = await verdictOf(eng, r.text, shared, L, everything), route = LIB.routeAdvice(ix, r.process, r.text, path);
       got.design.tips = got.design.tips.concat(route.tips);
-      routeProblems = A.problemUnion([routeProblems, route.problems], true);
+      routeProblems = routeProblems.concat(route.problems);
       out.push({ process: r.process, verdict: { process: r.process, from: { kind: 'draft', ref: path, rev: PF.proposals.sha(r.text) }, checks: got.verdict.checks, publish: got.verdict.publish, design: got.design },
         problems: got.problems, routesComplete: route.complete });
     }
@@ -2156,10 +2177,11 @@ async function draftCheckBatch(argv, args) {
     const problems = A.problemUnion([A.problemUnion(out.map((r) => r.problems).concat([everything().filter((x) => LIB.routeInput(x.path))])), routeProblems], true);
     /* --all: a draft that couldn't be listed or read and has no row of its own. */
     const unlisted = all && everything().some((x) => x.kind !== 'nofile' && LIB.draftInput(x.path) && !out.some((r) => r.error && x.path === DRAFTS + '/' + r.process + '.md'));
+    if (lostOut()) return lostOut();
     const e = A.envelope(eng.version, new Date().toISOString(), problems, A.draftBatch(out, unlisted), C2);
     return { out: JSON.stringify(e, null, 2), code: e.complete ? 0 : EXIT.partial };
   } catch (e) {
-    return failOut('failed', e instanceof Refused ? e.message : 'The team folder couldn\'t be read: ' + (e && e.message || String(e)), everything());
+    return lostOut() || failOut('failed', e instanceof Refused ? e.message : 'The team folder couldn\'t be read: ' + (e && e.message || String(e)), everything());
   }
 }
 /* flightdeck library inspect <team folder> [--process <id>] --json (3.0): every checklist, normalized (PF.library.inspect):
