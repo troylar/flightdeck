@@ -1090,6 +1090,92 @@ rule('READ never changes the folder: the tree is identical after every command, 
   assert.deepStrictEqual(EV.tree(dir), before, 'the team folder tree is identical, the save receipt included');
 });
 
+/* ---------- 4.2: draft check with several drafts, and route tips between checklists ---------- */
+const EXD = (f) => fs.readFileSync(path.join(__dirname, '..', 'example-folder', 'maps', 'drafts', f), 'utf8');
+/* The read fixture's folder (published versions, runs, an old save receipt) with the shipped service-change family as drafts,
+   a review that only accepts approved, and a draft that can't publish. */
+async function batchFolder(edit) {
+  return readFolder(f => {
+    f['runs/release/run1/candidate-other-zzzz9999.json'] = f['runs/release/run1/run.json'].replace(/"rev": \d+/, '"rev": 77');
+    f['maps/drafts/service-change.md'] = EXD('service-change.md');
+    f['maps/drafts/change-review.md'] = EXD('change-review.md');
+    f['maps/drafts/audit.md'] = EXD('service-change.md').replace('process: service-change', 'process: audit').replace('title: Ship a service change', 'title: Audit a change')
+      .replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
+    f['maps/drafts/untitled.md'] = '---\nprocess: untitled\n---\n\n## Do · READ-DO {#do}\n- [ ] {confirm} Do it {#it}\n';
+    /* A OneDrive copy of a draft: the file named for the process is the one checked. */
+    f['maps/drafts/change-review-LAPTOP.md'] = EXD('change-review.md').replace('title: Review a service change', 'title: An older copy');
+    if (edit) edit(f);
+  });
+}
+const batch = (dir, ...a) => agree(readCli('draft', 'check', dir, ...a, '--json'));
+const tipIds = (row) => row.verdict.design.tips.map(t => t.id);
+
+rule('Batch draft check: one row per process asked, in that order, each the verdict one draft gets, with a summary in words', async () => {
+  const dir = await batchFolder(), r = batch(dir, 'change-review', 'untitled', 'service-change');
+  assert.deepStrictEqual(wrong(r.json.data, AJ.SCHEMA2.draftCheckBatch), [], 'SCHEMA2.draftCheckBatch');
+  assert.deepStrictEqual(r.json.data.results.map(x => [x.process, x.verdict.from.ref, x.error]), [['change-review', 'maps/drafts/change-review.md', null], ['untitled', 'maps/drafts/untitled.md', null], ['service-change', 'maps/drafts/service-change.md', null]]);
+  r.json.data.results.forEach((row) => {
+    const one = readCli('draft', 'check', dir, row.process, '--json').json.data;
+    assert.deepStrictEqual([row.verdict.process, row.verdict.from, row.verdict.checks, row.verdict.publish, row.verdict.design.library], [one.process, one.from, one.checks, one.publish, one.design.library], row.process + ': the verdict one draft gets');
+    assert.deepStrictEqual(row.verdict.design.tips.slice(0, one.design.tips.length), one.design.tips, row.process + ': its design tips first, then route tips');
+  });
+  assert.strictEqual(r.json.data.results[1].verdict.publish.ok, false, 'a draft with no title can\'t publish');
+  const tips = r.json.data.results.reduce((n, x) => n + x.verdict.design.tips.length, 0);
+  assert.strictEqual(r.json.data.summary, '2 ready to publish · 1 with blockers · ' + tips + (tips === 1 ? ' tip' : ' tips'));
+  assert.deepStrictEqual([r.code, r.json.complete, r.json.data.routeAdvice], [0, true, { complete: true, note: SRC.library.ROUTE_NOTE.complete }]);
+});
+
+rule('Batch draft check: route tips appear in the batch only; a single draft prints what it always has', async () => {
+  /* Without service-change, nothing routes on needs-work: audit only accepts approved. */
+  const dir = await batchFolder(f => { delete f['maps/drafts/untitled.md']; delete f['maps/drafts/service-change.md']; }), r = batch(dir, '--all');
+  assert.deepStrictEqual(r.json.data.results.map(x => x.process), ['audit', 'change-review', 'release'], 'by process ID, one row per process');
+  assert.deepStrictEqual(r.json.data.results.map(x => x.verdict.from.ref), ['maps/drafts/audit.md', 'maps/drafts/change-review.md', 'maps/drafts/release.md']);
+  assert.deepStrictEqual(tipIds(r.json.data.results[1]).filter(t => /^unused-child-result$/.test(t)), ['unused-child-result'], 'audit takes no route on needs-work');
+  assert.ok(/\(Audit a change\)/.test(r.json.data.results[1].verdict.design.tips.filter(t => t.id === 'unused-child-result')[0].text));
+  assert.deepStrictEqual(r.json.data.routeAdvice, { complete: true, note: SRC.library.ROUTE_NOTE.complete });
+  const one = readCli('draft', 'check', dir, 'change-review', '--json').json.data.design.tips.map(t => t.id);
+  assert.ok(one.indexOf('unused-child-result') < 0, 'one draft: no route tips');
+  const empty = batch(fs.mkdtempSync(path.join(os.tmpdir(), 'flightdeck-cli-')), '--all');
+  assert.deepStrictEqual([empty.code, empty.json.data], [0, { results: [], summary: '0 ready to publish · 0 with blockers · 0 tips', routeAdvice: { complete: true, note: SRC.library.ROUTE_NOTE.complete } }]);
+});
+
+rule('Batch draft check: a draft that isn\'t there, is a link or can\'t be read gets a row with an error; the rest are still checked', async () => {
+  const outside = path.join(tmp(), 'review.md'); fs.writeFileSync(outside, EXD('change-review.md'));
+  const dir = await batchFolder(), r = batch(dir, 'service-change', 'nope', 'change-review');
+  assert.deepStrictEqual(r.json.data.results.map(x => [x.process, x.error && x.error.kind, x.problems.map(p => p.kind)]), [['service-change', null, []], ['nope', 'not-found', ['nofile']], ['change-review', null, []]]);
+  assert.deepStrictEqual([r.code, r.json.problems.map(p => [p.path, p.kind])], [4, [['maps/drafts/nope.md', 'nofile']]]);
+  assert.ok(/1 couldn't be fully checked$/.test(r.json.data.summary), r.json.data.summary);
+  assert.strictEqual(r.json.data.routeAdvice.complete, false, 'a draft asked for wasn\'t found');
+  /* change-review.md is a link: never read through, never "not found", and its OneDrive copy doesn't stand in for it. */
+  fs.unlinkSync(path.join(dir, 'maps', 'drafts', 'change-review.md')); fs.symlinkSync(outside, path.join(dir, 'maps', 'drafts', 'change-review.md'));
+  const l = batch(dir, 'change-review', 'service-change');
+  assert.deepStrictEqual(l.json.data.results.map(x => [x.process, x.verdict && x.verdict.from.ref, x.error && x.error.kind]), [['change-review', null, 'failed'], ['service-change', 'maps/drafts/service-change.md', null]]);
+  assert.deepStrictEqual(l.json.data.results[0].problems.map(p => [p.path, p.kind]), [['maps/drafts/change-review.md', 'link']]);
+  const a = batch(dir, '--all'), row = a.json.data.results.filter(x => x.process === 'change-review')[0];
+  assert.deepStrictEqual([a.code, row.error && row.error.kind, row.verdict], [4, 'failed', null], 'the copy is never checked in its place');
+  assert.deepStrictEqual(a.json.data.routeAdvice.complete, false);
+  /* publications/ can't be listed: each verdict is partial, and a parent can't be ruled out. */
+  const pub = await batchFolder(), keep = path.join(pub, 'publications');
+  fs.chmodSync(keep, 0o000);
+  let p; try { p = batch(pub, 'change-review', 'service-change'); } finally { fs.chmodSync(keep, 0o755); }
+  assert.deepStrictEqual([p.code, p.json.data.results.map(x => !!x.verdict && x.problems.some(q => /^publications/.test(q.path))), p.json.data.routeAdvice.complete], [4, [true, true], false]);
+  assert.ok(/0 ready to publish/.test(p.json.data.summary) && /2 couldn't be fully checked/.test(p.json.data.summary), p.json.data.summary);
+});
+
+rule('Batch draft check only reads: the tree is identical after both ways of asking, the save receipt included; usage is refused', async () => {
+  const dir = await batchFolder(), before = EV.tree(dir);
+  assert.ok(Object.keys(before).includes('runs/release/run1/candidate-other-zzzz9999.json'));
+  batch(dir, '--all'); batch(dir, 'service-change', 'change-review', 'nope');
+  assert.deepStrictEqual(EV.tree(dir), before, 'the team folder tree is identical');
+  [['service-change', 'service-change'], ['--all', 'service-change'], ['--all', '--all'], ['a', 'Bad'], ['a', 'b', '--from', 'x'], ['a', 'b', '--process', 'c']].forEach((a) => {
+    const r = agree(readCli('draft', 'check', dir, ...a, '--json'));
+    assert.deepStrictEqual([r.code, r.json.error && r.json.error.kind], [1, 'usage'], a.join(' '));
+  });
+  const nj = readCli('draft', 'check', dir, 'a', 'b');
+  assert.deepStrictEqual([nj.code, nj.json.error.kind], [1, 'usage'], 'still JSON only');
+  assert.deepStrictEqual(EV.tree(dir), before);
+});
+
 /* A folder in memory whose write, append and remove throw and are counted, for the in-process READ engine. */
 function strictFolder(files, seen) {
   const B = new EV.BytesFS(files, { strict: true, hooks: seen ? { list: p => seen.push('list ' + p), read: p => seen.push('read ' + p), stat: p => seen.push('stat ' + p), blob: p => seen.push('blob ' + p) } : {} });

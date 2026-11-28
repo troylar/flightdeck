@@ -112,6 +112,14 @@ PF.appjson = (function () {
   var TODO_BY = { $or: [{ person: 'string' }, { tool: 'string', version: 'string' }] };
   var TODO_REQ = { id: 'string', op: 'string', todo: opt('string'), status: 'string', why: opt('string'), by: opt(TODO_BY), requester: opt('string') };
   var NEXT2 = extend(SCHEMA.next, { next: opt(extend(SCHEMA.next.next.$or[0], { step: opt(orResult(orSearch({ id: 'string', text: 'string', roles: [ROLE] }, 'run'), { heldBy: opt(HELD_BY), awaiting: opt(AWAITING) })) })) });
+  /* flightdeck draft check (2.13): the verdict the Publish dialog gives the text, from the folder as it is now. from: the draft
+     in maps/drafts/ (ref its path) or the file given with --from (ref null); rev: SHA-256 of the text checked. */
+  var DRAFT_CHECK = { process: 'string', from: { kind: 'string', ref: opt('string'), rev: 'string' }, checks: { blockers: ['string'], suggestions: ['string'],
+    /* blockerSteps and suggestionSteps (3.0): the step each finding names, in the same order, or null. */
+    blockerSteps: [opt(STEP_REF)], suggestionSteps: [opt(STEP_REF)] }, publish: { ok: 'boolean', blockers: ['string'] },
+    /* design (3.0): PF.library.lints, advice that never stops publishing; library says whether every published checklist
+       was read for the tips that compare with them. */
+    design: { tips: [DESIGN_TIP], library: { complete: 'boolean', note: 'string' } } };
   var SCHEMA2 = {
     envelope: SCHEMA.envelope, error: SCHEMA.error, processes: SCHEMA.processes,
     next: orResult(NEXT2, { todos: { open: 'number', holds: ['string'] } }), followups: { followUps: [FOLLOWUP2] }, request: SCHEMA.request,
@@ -123,14 +131,11 @@ PF.appjson = (function () {
     run: { run: opt(orResult(orResult(orResult(extend(SUMMARY2, { roles: [ROLE], pins: map(PIN), migrations: [MIGRATION],
       steps: [orResult(orSearch(extend(SCHEMA.run.run.$or[0].steps[0], { values: map(VALUE), evidence: [EVIDENCE2], applies: APPLIES, held: opt('string') }), 'run'), { accepts: opt(['string']), result: opt('string'), heldBy: opt(HELD_BY), awaiting: opt(AWAITING) })],
       gates: [extend(SCHEMA.run.run.$or[0].gates[0], { applies: APPLIES })], followUps: [FOLLOWUP2] }), RESULT2), { resultsChanged: [CHANGED] }), { todoCounts: TODO_COUNTS, todos: [TODO_ROW], todoRequests: [TODO_REQ], todoHolds: ['string'], receipt: opt({ id: 'string', state: 'string', why: opt('string') }) })) },
-    /* flightdeck draft check (2.13): the verdict the Publish dialog gives the text, from the folder as it is now. from: the draft
-       in maps/drafts/ (ref its path) or the file given with --from (ref null); rev: SHA-256 of the text checked. */
-    draftCheck: { process: 'string', from: { kind: 'string', ref: opt('string'), rev: 'string' }, checks: { blockers: ['string'], suggestions: ['string'],
-      /* blockerSteps and suggestionSteps (3.0): the step each finding names, in the same order, or null. */
-      blockerSteps: [opt(STEP_REF)], suggestionSteps: [opt(STEP_REF)] }, publish: { ok: 'boolean', blockers: ['string'] },
-      /* design (3.0): PF.library.lints, advice that never stops publishing; library says whether every published checklist
-         was read for the tips that compare with them. */
-      design: { tips: [DESIGN_TIP], library: { complete: 'boolean', note: 'string' } } },
+    draftCheck: DRAFT_CHECK,
+    /* flightdeck draft check with several drafts (4.2): one row per draft in the order asked (--all: by process ID), each
+       with the verdict draftCheck gives one draft (its design tips with the route tips added), or null and an error. */
+    draftCheckBatch: { results: [{ process: 'string', verdict: opt(DRAFT_CHECK), problems: SCHEMA.envelope.problems, error: opt({ kind: 'string', why: 'string' }) }], summary: 'string',
+      routeAdvice: { complete: 'boolean', note: 'string' } },
     /* flightdeck library inspect (3.0): PF.library.inspect, every checklist normalized, what links to what, and candidates
        that look alike across checklists, each with its reason. */
     library: { checklists: [LIB_CHECKLIST], usedBy: [{ process: 'string', by: { process: 'string', source: 'string', step: 'string', version: opt('number') } }],
@@ -195,6 +200,24 @@ PF.appjson = (function () {
   /* No data at all: kind 'failed' (exit 1), 'not-found' (exit 5), 'contract' or 'usage' (exit 1). problems: what the read
      met before it stopped, the same ledger an envelope reports (empty when nothing was read). */
   function failure(app, kind, why, problems, c) { return { contract: contractOf(c), app: String(app || ''), error: { kind: kind, why: String(why) }, problems: problemList(problems) }; }
+
+  /* draft check with several drafts (4.2): data for SCHEMA2.draftCheckBatch. rows: [{ process, verdict, problems, error,
+     routesComplete }]. A row is ready only with a verdict that publishes and no problem; a known blocker is a blocker even
+     when part of the folder couldn't be read; anything else couldn't be fully checked. unlisted: drafts couldn't be listed,
+     or one couldn't be read and has no row. */
+  function draftBatch(rows, unlisted) {
+    var ready = 0, blocked = 0, unchecked = 0, tips = 0, routes = !unlisted;
+    var results = (rows || []).map(function (r) {
+      var v = r.verdict || null, problems = problemList(r.problems);
+      if (v) tips += v.design.tips.length;
+      if (v && !v.publish.ok) blocked++; else if (v && !problems.length) ready++; else unchecked++;
+      if (!v || !r.routesComplete) routes = false;
+      return { process: String(r.process), verdict: v, problems: problems, error: v ? null : { kind: r.error.kind, why: String(r.error.why) } };
+    });
+    var summary = ready + ' ready to publish \u00b7 ' + blocked + ' with blockers \u00b7 ' + tips + (tips === 1 ? ' tip' : ' tips') +
+      (unchecked ? ' \u00b7 ' + unchecked + ' couldn\'t be fully checked' : '') + (unlisted ? ' \u00b7 Some drafts couldn\'t be listed or read' : '');
+    return { results: results, summary: summary, routeAdvice: { complete: routes, note: routes ? PF.library.ROUTE_NOTE.complete : PF.library.ROUTE_NOTE.skipped } };
+  }
 
   /* People are an ID and the name people.json gives it; nothing else from the directory, emails least of all. */
   function names(people) {
@@ -704,6 +727,6 @@ PF.appjson = (function () {
     }).sort(function (a, b) { return a.key < b.key ? -1 : 1; }) };
   }
 
-  return { CONTRACT: CONTRACT, CONTRACT2: CONTRACT2, WRITE1: WRITE1, reportOut: reportOut, targets: targets, SCHEMA2: SCHEMA2, process2: process2, next2: next2, runs2: runs2, followUps2: followUps2, run2: run2, summary2: summary2, CONTRACT_OF: contractOf, VERSIONS: VERSIONS, NOTE: NOTE, KINDS: KINDS, SCHEMA: SCHEMA, opt: opt, map: map, conforms: conforms, envelope: envelope, failure: failure, names: names,
+  return { CONTRACT: CONTRACT, CONTRACT2: CONTRACT2, WRITE1: WRITE1, reportOut: reportOut, targets: targets, SCHEMA2: SCHEMA2, process2: process2, next2: next2, runs2: runs2, followUps2: followUps2, run2: run2, summary2: summary2, CONTRACT_OF: contractOf, VERSIONS: VERSIONS, NOTE: NOTE, KINDS: KINDS, SCHEMA: SCHEMA, opt: opt, map: map, conforms: conforms, envelope: envelope, failure: failure, draftBatch: draftBatch, names: names,
     v1Pub: v1Pub, v1Processes: v1Processes, v1Run: v1Run, pubProblem: pubProblem, newerRun: newerRun, runProblems: runProblems, judgeRun: judgeRun, sourceProblems: sourceProblems, processes: processes, process: process, runs: runs, run: run, next: next, followUps: followUps, summary: summary, request: request };
 })();

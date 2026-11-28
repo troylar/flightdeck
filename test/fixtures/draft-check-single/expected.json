@@ -1,0 +1,63 @@
+[
+  {
+    "args": [
+      "draft",
+      "check",
+      "ok",
+      "service-change",
+      "--json"
+    ],
+    "status": 0,
+    "stderr": "",
+    "stdout": "{\n  \"contract\": \"flightdeck-read/2\",\n  \"app\": \"<app>\",\n  \"readAt\": \"<readAt>\",\n  \"complete\": true,\n  \"problems\": [],\n  \"note\": \"Read from the team folder just now; another computer may be a minute ahead. A passed gate means passed for those details, by that person, at that time. People-directory email fields are omitted.\",\n  \"data\": {\n    \"process\": \"service-change\",\n    \"from\": {\n      \"kind\": \"draft\",\n      \"ref\": \"maps/drafts/service-change.md\",\n      \"rev\": \"f9d632683e74e638705d9b39723d74e0f34241caf34a2b7fddb4a8035083c517\"\n    },\n    \"checks\": {\n      \"blockers\": [],\n      \"suggestions\": [\n        \"Step \\\"Review the change\\\" starts \\\"change-review\\\", which isn't published yet.\",\n        \"Step \\\"Review the change\\\": \\\"change-review\\\" isn't published yet, so what it returns can't be checked.\",\n        \"Step \\\"Make the changes the review asked for\\\" starts \\\"change-rework\\\", which isn't published yet.\",\n        \"Step \\\"Review the change again\\\" starts \\\"change-review\\\", which isn't published yet.\",\n        \"Step \\\"Review the change again\\\": \\\"change-review\\\" isn't published yet, so what it returns can't be checked.\",\n        \"Step \\\"Roll out the change\\\" starts \\\"change-rollout\\\", which isn't published yet.\"\n      ],\n      \"blockerSteps\": [],\n      \"suggestionSteps\": [\n        {\n          \"id\": \"first-review\",\n          \"excerpt\": \"Review the change\"\n        },\n        {\n          \"id\": \"first-review\",\n          \"excerpt\": \"Review the change\"\n        },\n        {\n          \"id\": \"fix\",\n          \"excerpt\": \"Make the changes the review asked for\"\n        },\n        {\n          \"id\": \"second-review\",\n          \"excerpt\": \"Review the change again\"\n        },\n        {\n          \"id\": \"second-review\",\n          \"excerpt\": \"Review the change again\"\n        },\n        {\n          \"id\": \"roll-out\",\n          \"excerpt\": \"Roll out the change\"\n        }\n      ]\n    },\n    \"publish\": {\n      \"ok\": true,\n      \"blockers\": []\n    },\n    \"design\": {\n      \"tips\": [],\n      \"library\": {\n        \"complete\": true,\n        \"note\": \"Every checklist in the folder was read.\"\n      }\n    }\n  }\n}\n"
+  },
+  {
+    "args": [
+      "draft",
+      "check",
+      "ok",
+      "change-review",
+      "--from",
+      "ok/maps/drafts/change-review.md",
+      "--json"
+    ],
+    "status": 0,
+    "stderr": "",
+    "stdout": "{\n  \"contract\": \"flightdeck-read/2\",\n  \"app\": \"<app>\",\n  \"readAt\": \"<readAt>\",\n  \"complete\": true,\n  \"problems\": [],\n  \"note\": \"Read from the team folder just now; another computer may be a minute ahead. A passed gate means passed for those details, by that person, at that time. People-directory email fields are omitted.\",\n  \"data\": {\n    \"process\": \"change-review\",\n    \"from\": {\n      \"kind\": \"file\",\n      \"ref\": null,\n      \"rev\": \"f396a292e8de00a8d8b83cea43b11599814abae3442171b38e36ec593008fcd2\"\n    },\n    \"checks\": {\n      \"blockers\": [],\n      \"suggestions\": [],\n      \"blockerSteps\": [],\n      \"suggestionSteps\": []\n    },\n    \"publish\": {\n      \"ok\": true,\n      \"blockers\": []\n    },\n    \"design\": {\n      \"tips\": [],\n      \"library\": {\n        \"complete\": true,\n        \"note\": \"Every checklist in the folder was read.\"\n      }\n    }\n  }\n}\n"
+  },
+  {
+    "args": [
+      "draft",
+      "check",
+      "partial",
+      "service-change",
+      "--json"
+    ],
+    "status": 4,
+    "stderr": "",
+    "stdout": "{\n  \"contract\": \"flightdeck-read/2\",\n  \"app\": \"<app>\",\n  \"readAt\": \"<readAt>\",\n  \"complete\": false,\n  \"problems\": [\n    {\n      \"path\": \"people.json\",\n      \"kind\": \"malformed\",\n      \"why\": \"people.json isn't valid JSON.\"\n    }\n  ],\n  \"note\": \"Read from the team folder just now; another computer may be a minute ahead. A passed gate means passed for those details, by that person, at that time. People-directory email fields are omitted.\",\n  \"data\": {\n    \"process\": \"service-change\",\n    \"from\": {\n      \"kind\": \"draft\",\n      \"ref\": \"maps/drafts/service-change.md\",\n      \"rev\": \"f9d632683e74e638705d9b39723d74e0f34241caf34a2b7fddb4a8035083c517\"\n    },\n    \"checks\": {\n      \"blockers\": [],\n      \"suggestions\": [\n        \"Step \\\"Review the change\\\" starts \\\"change-review\\\", which isn't published yet.\",\n        \"Step \\\"Review the change\\\": \\\"change-review\\\" isn't published yet, so what it returns can't be checked.\",\n        \"Step \\\"Make the changes the review asked for\\\" starts \\\"change-rework\\\", which isn't published yet.\",\n        \"Step \\\"Review the change again\\\" starts \\\"change-review\\\", which isn't published yet.\",\n        \"Step \\\"Review the change again\\\": \\\"change-review\\\" isn't published yet, so what it returns can't be checked.\",\n        \"Step \\\"Roll out the change\\\" starts \\\"change-rollout\\\", which isn't published yet.\"\n      ],\n      \"blockerSteps\": [],\n      \"suggestionSteps\": [\n        {\n          \"id\": \"first-review\",\n          \"excerpt\": \"Review the change\"\n        },\n        {\n          \"id\": \"first-review\",\n          \"excerpt\": \"Review the change\"\n        },\n        {\n          \"id\": \"fix\",\n          \"excerpt\": \"Make the changes the review asked for\"\n        },\n        {\n          \"id\": \"second-review\",\n          \"excerpt\": \"Review the change again\"\n        },\n        {\n          \"id\": \"second-review\",\n          \"excerpt\": \"Review the change again\"\n        },\n        {\n          \"id\": \"roll-out\",\n          \"excerpt\": \"Roll out the change\"\n        }\n      ]\n    },\n    \"publish\": {\n      \"ok\": true,\n      \"blockers\": []\n    },\n    \"design\": {\n      \"tips\": [],\n      \"library\": {\n        \"complete\": true,\n        \"note\": \"Every checklist in the folder was read.\"\n      }\n    }\n  }\n}\n"
+  },
+  {
+    "args": [
+      "draft",
+      "check",
+      "ok",
+      "no-such-draft",
+      "--json"
+    ],
+    "status": 5,
+    "stderr": "",
+    "stdout": "{\n  \"contract\": \"flightdeck-read/2\",\n  \"app\": \"<app>\",\n  \"error\": {\n    \"kind\": \"not-found\",\n    \"why\": \"There's no draft for \\\"no-such-draft\\\" in this folder (maps/drafts/no-such-draft.md). Pass the text to check with --from.\"\n  },\n  \"problems\": []\n}\n"
+  },
+  {
+    "args": [
+      "draft",
+      "check",
+      "ok",
+      "--json"
+    ],
+    "status": 1,
+    "stderr": "",
+    "stdout": "{\n  \"contract\": \"flightdeck-read/2\",\n  \"app\": \"<app>\",\n  \"error\": {\n    \"kind\": \"usage\",\n    \"why\": \"say the team folder and a process ID (lowercase letters, numbers and dashes), for example: flightdeck draft check <team folder> release --json\"\n  },\n  \"problems\": []\n}\n"
+  }
+]

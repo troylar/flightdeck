@@ -191,6 +191,20 @@ rule('Parity: odd names: constructor and __proto__ as a process, a step type and
   await same(files, 'constructor', d => assert.ok(!has(d.checks.suggestions, /people\.json/), JSON.stringify(d.checks)));
 });
 
+/* Captured from 4.1.1 (test/fixtures/draft-check-single/expected.json, with its app and readAt held equal): checking one draft
+   prints exactly what it printed before draft check took several (4.2). */
+rule('One draft prints byte for byte what 4.1.1 printed: a draft, --from, a partial answer, no draft and a usage error', () => {
+  const FIX = path.join(__dirname, 'fixtures', 'draft-check-single'), cases = JSON.parse(fs.readFileSync(path.join(FIX, 'expected.json'), 'utf8'));
+  const ver = require('../bin/flightdeck.js').versionOf(fs.readFileSync(path.join(__dirname, '..', 'dist', 'flightdeck.html'), 'utf8'));
+  cases.forEach((c) => {
+    const args = c.args.map((a, i) => (i === 2 || /^ok\//.test(a) ? path.join(FIX, a) : a));
+    const r = cp.spawnSync(process.execPath, [BIN].concat(args), { encoding: 'utf8' });
+    assert.ok(r.stdout.includes('"app": "' + ver + '"'), 'the app that answered');
+    const held = r.stdout.replace(/"app": "[^"]*"/, '"app": "<app>"').replace(/"readAt": "[^"]*"/, '"readAt": "<readAt>"');
+    assert.deepStrictEqual([r.status, r.stderr, held], [c.status, c.stderr, c.stdout], c.args.join(' '));
+  });
+});
+
 rule('Parity: the views and draft check build their inputs with one function (PF.publish.checkOptions)', () => {
   const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
   ['ui/views/manage.js', 'ui/views/process.js'].forEach(f => assert.ok(!/M\.check\([^;]*\{ people:/.test(src(f)), f + ' builds M.check\'s inputs itself'));
