@@ -328,22 +328,23 @@ rule('Route tips: the checklist\'s own process: line says who it is, whatever it
   same(routes(L.routeAdvice(ix, 'filename', REVIEW)), ['unused-child-result:verdict:needs-work']);
 });
 
-rule('Route tips: drafts or versions the app kept from an earlier read prove nothing; a version: pin still reads a kept version', () => {
+rule('Route tips: drafts or versions the app kept from an earlier read prove nothing; another process\'s versions that can\'t be read leave a version: pin standing', () => {
   const failed = [{ path: 'maps/drafts/', kind: 'unreadable', why: 'couldn\'t be listed' }];
   const kept = L.routeIndex(L.entriesOf({ drafts: [draftOf('ship', parent(['  accepts: approved'])), draftOf('review', REVIEW)] }), failed, { staleDrafts: failed });
   same([L.routeAdvice(kept, 'review', REVIEW).tips, L.routeAdvice(kept, 'review', REVIEW).complete], [[], false], 'the parent kept from before may have changed');
   const cond = parent(['  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
   same(L.routeAdvice(L.routeIndex(L.entriesOf({ drafts: [draftOf('review', REVIEW)] }), failed, { staleDrafts: failed }), 'ship', cond).tips, [], 'nor the child kept from before');
-  const pubs = (unread, stale) => {
+  const pubs = (unread) => {
     const all = [{ ok: true, info: { version: 1, folder: 'v1-abcd', mapHash: 'h' }, map: M.parse(REVIEW), types: {} }];
-    return L.routeIndex(L.entriesOf({ processes: [{ process: 'review', index: PF.publish.index(all), pubs: all }] }), unread, { stalePubs: stale });
+    return L.routeIndex(L.entriesOf({ processes: [{ process: 'review', index: PF.publish.index(all), pubs: all }] }), unread);
   };
-  const other = [{ path: 'publications/check-in/', kind: 'unreadable', why: 'couldn\'t be listed' }];
-  const atV1 = parent(['  version: 1', '  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
-  same(L.routeAdvice(pubs(other, other), 'ship', cond).tips, [], 'the latest kept from before may not be the latest now');
-  same(L.routeAdvice(pubs(other, other), 'ship', atV1).tips.map(t => t.id), ['unavailable-condition-value'], 'v1 never changes, and another process failed');
+  /* The app keeps the versions it read before when publications/ fails: that one problem stands for all of them. */
   const root = [{ path: 'publications/', kind: 'unreadable', why: 'couldn\'t be listed' }];
-  same(L.routeAdvice(pubs(root, root), 'ship', atV1).tips, [], 'publications/ itself couldn\'t be read');
+  const atV1 = parent(['  version: 1', '  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  same(L.routeAdvice(pubs(root), 'ship', cond).tips, [], 'the latest kept from before may not be the latest now');
+  same(L.routeAdvice(pubs(root), 'ship', atV1).tips, [], 'publications/ itself couldn\'t be read');
+  const other = [{ path: 'publications/check-in/', kind: 'unreadable', why: 'couldn\'t be listed' }];
+  same(L.routeAdvice(pubs(other), 'ship', atV1).tips.map(t => t.id), ['unavailable-condition-value'], 'v1 was read, and another process failed');
 });
 
 rule('Route tips: a parent pinned to a version is told what it\'s set to and to check its whole accepts: after moving it, never what that version takes or starts', () => {
@@ -519,6 +520,62 @@ rule('Route tips: a pin to an older version is told the version this text is pub
     const edited = v2.replace('title: Review', 'title: Review again');
     L.routeAdvice(ix, 'review', edited).tips.forEach((t) => assert.ok(/so it doesn't start this draft\. Once this one is published, move that link to the new version/.test(t.text), t.text));
   });
+});
+
+rule('Route tip: results different parents accept together are all taken; a result neither takes still gets its tip', () => {
+  const audit = (accepts) => parent(['  accepts: ' + accepts]).replace('process: ship', 'process: audit').replace('title: Ship', 'title: Audit');
+  same(L.routeAdvice(view({ ship: parent(['  accepts: approved']), audit: audit('needs-work'), review: REVIEW }), 'review', REVIEW).tips, [], 'Ship takes approved, Audit needs-work');
+  same(routes(L.routeAdvice(view({ ship: parent(['  accepts: approved']), audit: audit('approved'), review: REVIEW }), 'review', REVIEW)), ['unused-child-result:verdict:needs-work'], 'control: neither takes needs-work');
+});
+
+rule('Route tips: team-values.json listed and then gone is unread, never a folder without team values', () => {
+  const child = REVIEW.replace('context: verdict:choice(approved|needs-work)', 'context: verdict:choice(approved|needs-work), base');
+  const lost = [{ path: 'team-values.json', kind: 'vanished', why: 'was listed, then gone before it could be read' }];
+  const ix = (drafts, unread) => L.routeIndex(L.entriesOf({ drafts: drafts.map(d => draftOf(d[0], d[1])) }), unread, { teamValues: PF.teamValues.parse(null) });
+  const gap = L.routeAdvice(ix([['ship', parent(['  accepts: approved', '  pass: base=team:base-url'])], ['review', child]], lost), 'review', child);
+  same([gap.tips, gap.complete, gap.problems.map(x => [x.path, x.kind])], [[], false, [['team-values.json', 'vanished']]]);
+  const none = L.routeAdvice(ix([['ship', parent(['  accepts: approved, needs-work', '  pass: base=team:base-url'])], ['review', child]], []), 'review', child);
+  assert.ok(none.complete && /Fix Ship's step "Review it"/.test(none.tips[0].text), 'control: no file at all, and publishing refuses the link');
+  const cond = L.routeAdvice(ix([['review', child]], lost), 'ship', parent(['  accepts: approved', '  pass: base=team:base-url', '  sets: outcome=result'], LATER('^outcome is rejected')));
+  same([cond.tips, cond.complete, cond.problems.map(x => x.path)], [[], false, ['team-values.json']]);
+});
+
+rule('Route tip: a loop that passes something no item can fill (? or a team value) takes nothing, and its words say so', () => {
+  const child = REVIEW.replace('context: verdict:choice(approved|needs-work)', 'context: verdict:choice(approved|needs-work), base');
+  const loop = (pass) => md(['process: ship', 'title: Ship', 'context: service'], ['## Each · READ-DO {#each}', '- [ ] {for.each} Review each {#each-rev}', '  process: review', '  items: item', '  accepts: approved, needs-work', '  pass: ' + pass, '## Gate: Reviewed {#g1}', '']);
+  const tv = { state: 'unreadable', doc: null, why: 'team-values.json couldn\'t be read (denied).' };
+  const advice = (pass, teamValues) => L.routeAdvice(L.routeIndex(L.entriesOf({ drafts: [draftOf('ship', loop(pass)), draftOf('review', child)] }), [], { teamValues }), 'review', child);
+  same(advice('base=item:key').tips, [], 'control: every item has a key');
+  ['base=?', 'base=team:base-url'].forEach((pass) => {
+    const a = advice(pass, tv);
+    same([routes(a), a.complete], [['unused-child-result:verdict:approved', 'unused-child-result:verdict:needs-work'], true], pass + ': known, whatever team-values.json holds');
+    assert.ok(/Fix Ship's loop "Review each" \{#each-rev\}: it passes base with \? or a team value, which a loop never fills, so none of its items can start\./.test(a.tips[0].text), a.tips[0].text);
+  });
+});
+
+rule('Route tip: a condition read from the child\'s draft says so; one read from its published version doesn\'t', () => {
+  const cond = parent(['  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  const draft = L.routeAdvice(view({ review: REVIEW }), 'ship', cond).tips[0].text, pub = L.routeAdvice(view({}, { review: [1, REVIEW] }), 'ship', cond).tips[0].text;
+  assert.ok(/its draft \(maps\/drafts\/review\.md\) can only return approved or needs-work\. So once that draft is published, it never applies\./.test(draft), draft);
+  assert.ok(/that can only be approved or needs-work\. So it never applies\./.test(pub) && !/draft/.test(pub), pub);
+});
+
+rule('Route tips: pin words never send a link to a version no pin can use, or ask it to move to the number it already has', () => {
+  const v2 = REVIEW.replace('approved|needs-work', 'approved|needs-work|deferred').replace('options: approved, needs-work', 'options: approved, needs-work, deferred');
+  const pub = (v, folder, text, extra) => ({ ok: true, info: Object.assign({ version: v, folder, mapHash: PF.util.hash(text), typesHash: '00000000' }, extra || {}), map: M.parse(text), types: {} });
+  /* This text is published as v2, but two folders are numbered v2: no link can be pinned to it yet. */
+  const all = [pub(1, 'v1-abcd', REVIEW), pub(2, 'v2-aaaa', v2), pub(2, 'v2-bbbb', v2)];
+  const ix = L.routeIndex(L.entriesOf({ processes: [{ process: 'review', pubs: all, index: PF.publish.index(all) }], drafts: [draftOf('ship', parent(['  version: 1', '  accepts: approved, needs-work'])), draftOf('review', v2)] }), []);
+  const clash = L.routeAdvice(ix, 'review', v2).tips.map(t => t.text);
+  same(clash.length, 3, 'a pinned link takes nothing of this text');
+  clash.forEach((t) => assert.ok(/which is published as v2\. No link can be pinned to v2 yet: two versions are numbered review v2 here/.test(t) && !/Move that link/.test(t), t));
+  /* ship v1 is published and saved a pin to review v1 whose files no longer match: never "move version: 1 to version: 1". */
+  const shipText = parent(['  version: 1', '  accepts: approved']), saved = { process: 'review', version: 1, folder: 'v1-abcd', mapHash: 'ffffffff', typesHash: '00000000' };
+  const ship = pub(1, 'v1-aaaa', shipText, { payload: { pins: { children: { rev: saved }, skills: {} } } }), rev = pub(1, 'v1-abcd', REVIEW);
+  const mis = L.routeIndex(L.entriesOf({ processes: [{ process: 'ship', pubs: [ship], index: PF.publish.index([ship]) }, { process: 'review', pubs: [rev], index: PF.publish.index([rev]) }], drafts: [draftOf('review', REVIEW)] }), []);
+  const told = L.routeAdvice(mis, 'review', REVIEW).tips.map(t => t.text);
+  same(told.length, 2, 'the broken pin takes nothing');
+  told.forEach((t) => assert.ok(/is set to version: 1, but the pin it was published with can't be used \(its files don't match what was pinned \(v1-abcd\)\), so it doesn't start this checklist\. Publish Ship again to pin that link anew/.test(t) && !/Move that link/.test(t), t));
 });
 
 run();
