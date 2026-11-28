@@ -1244,21 +1244,20 @@ async function checkWhile(dir, rel, gone, ...a) {
   try { const r = await FD.main(['draft', 'check', dir, ...a, '--json']); return agree({ code: r.code, json: JSON.parse(r.out), out: r.out, err: '' }); } finally { fs.lstatSync = lstat; }
 }
 
-rule('Batch draft check: maps/ gone while the drafts were listed is never an empty folder or a draft that isn\'t there', async () => {
+rule('Batch draft check: maps/ gone while the drafts were listed is never an empty folder or a draft that isn\'t there: each draft asked for says so, and isn\'t read around it', async () => {
   const dir = await batchFolder(f => { delete f['maps/drafts/untitled.md']; });
   /* Gone for the walk that lists maps/drafts/, back for everything after it. */
   const blip = (n) => n === 1;
   const a = await checkWhile(dir, 'maps', blip, '--all');
   assert.deepStrictEqual([a.code, a.json.data.results, a.json.problems.map(p => [p.path, p.kind])], [4, [], [['maps', 'vanished']]]);
   assert.ok(/Some drafts couldn't be listed or read$/.test(a.json.data.summary), a.json.data.summary);
-  const b = await checkWhile(dir, 'maps', blip, 'service-change', 'change-review');
-  assert.deepStrictEqual([b.code, b.json.data.results.map(x => [x.process, !!x.verdict, x.error]), b.json.problems.map(p => [p.path, p.kind])], [4, [['service-change', true, null], ['change-review', true, null]], [['maps', 'vanished']]], 'each draft asked for is read on its own');
-  /* Gone and staying gone: the drafts asked for couldn't be checked, which isn't "not there". */
-  const c = await checkWhile(dir, 'maps', () => true, 'service-change', 'nope');
-  assert.deepStrictEqual(c.json.data.results.map(x => [x.process, x.verdict, x.error.kind, x.problems.map(p => [p.path, p.kind])]), [['service-change', null, 'failed', [['maps', 'vanished']]], ['nope', null, 'failed', [['maps', 'vanished']]]]);
-  assert.deepStrictEqual([c.code, c.json.problems.map(p => [p.path, p.kind])], [4, [['maps', 'vanished']]]);
+  /* Back a moment later, or gone for good: the same answer. A draft asked for is failed, never "not there". */
+  for (const gone of [blip, () => true]) {
+    const b = await checkWhile(dir, 'maps', gone, 'service-change', 'nope');
+    assert.deepStrictEqual(b.json.data.results.map(x => [x.process, x.verdict, x.error.kind, x.problems.map(p => [p.path, p.kind])]), [['service-change', null, 'failed', [['maps', 'vanished']]], ['nope', null, 'failed', [['maps', 'vanished']]]]);
+    assert.deepStrictEqual([b.code, b.json.problems.map(p => [p.path, p.kind])], [4, [['maps', 'vanished']]]);
+  }
 });
-
 rule('Batch draft check: publications/ gone after the team folder was listed is said in each draft\'s design tips too', async () => {
   const dir = await batchFolder(), r = await checkWhile(dir, 'publications', () => true, 'service-change', 'change-review');
   assert.deepStrictEqual([r.code, r.json.problems.map(p => [p.path, p.kind])], [4, [['publications', 'vanished']]]);
@@ -1287,43 +1286,15 @@ rule('Batch draft check: the team folder gone while it was listed is an error, n
   assert.ok(all.json.problems.some(p => p.path === '.'), 'what was met is named');
 });
 
-rule('Batch draft check: the team folder gone on any later walk, for a moment or for good, is an error in both forms, whichever read met it', async () => {
+rule('Batch draft check: a named draft stopped by a link above it is that folder\'s failure, never "not there"', async () => {
   const dir = await batchFolder(f => { delete f['maps/drafts/untitled.md']; });
-  /* The team folder's own lstat (every walk starts there) says it's gone: once on the nth walk, or from it on. */
-  const atRoot = async (gone, ...a) => {
-    const real = fs.realpathSync(dir), lstat = fs.lstatSync;
-    let n = 0;
-    fs.lstatSync = function (p, ...o) { if (p === real && gone(++n)) { const e = new Error('ENOENT: no such file or directory, lstat'); e.code = 'ENOENT'; throw e; } return lstat.call(fs, p, ...o); };
-    try { const r = await FD.main(['draft', 'check', dir, ...a, '--json']); return agree({ code: r.code, json: JSON.parse(r.out), out: r.out, err: '' }); } finally { fs.lstatSync = lstat; }
-  };
-  /* The walks: the team folder's listing and its recheck, then each part, each draft, each version. */
-  const total = await (async () => { let n = 0; const real = fs.realpathSync(dir), lstat = fs.lstatSync; fs.lstatSync = function (p, ...o) { if (p === real) n++; return lstat.call(fs, p, ...o); }; try { await FD.main(['draft', 'check', dir, '--all', '--json']); } finally { fs.lstatSync = lstat; } return n; })();
-  assert.ok(total > 8, 'many walks: ' + total);
-  for (const at of [3, 6, Math.floor(total / 2), total]) {
-    for (const [name, gone] of [['once', (n) => n === at], ['for good', (n) => n >= at]]) {
-      for (const sel of [['--all'], ['service-change', 'change-review']]) {
-        const r = await atRoot(gone, ...sel);
-        assert.deepStrictEqual([r.code, r.json.error && r.json.error.kind, r.json.problems.some(p => p.path === '.')], [1, 'failed', true], 'walk ' + at + ' ' + name + ' ' + sel.join(' '));
-        assert.ok(!r.json.problems.some(p => p.path === 'the team folder' || (p.kind === 'link' && p.path !== '.')), 'what the lost folder stopped isn\'t a link: ' + JSON.stringify(r.json.problems));
-      }
-    }
-  }
-});
-
-rule('Batch draft check: a named draft stopped by a link above it is that folder\'s failure; one stopped at itself is its own', async () => {
-  const dir = await batchFolder(f => { delete f['maps/drafts/untitled.md']; });
-  /* maps/ swapped for a link: the census and every named read stop there. */
+  /* maps/ swapped for a link: the listing stops there, and so does every draft asked for. */
   const linked = tmp(), real = path.join(dir, 'maps');
   fs.renameSync(real, path.join(linked, 'maps')); fs.symlinkSync(path.join(linked, 'maps'), real);
   const r = batch(dir, 'service-change', 'change-review');
-  assert.deepStrictEqual(r.json.data.results.map(x => [x.process, x.error && x.error.kind, x.problems.map(p => [p.path, p.kind])]), [['service-change', 'failed', [['maps', 'link']]], ['change-review', 'failed', [['maps', 'link']]]]);
-  fs.unlinkSync(real); fs.renameSync(path.join(linked, 'maps'), real);
-  /* maps/ goes for the listing only, and one draft is too big when read on its own: that file is the row's problem. */
-  fs.writeFileSync(path.join(dir, 'maps', 'drafts', 'change-review.md'), '---\nprocess: change-review\ntitle: x\n---\n' + 'x'.repeat(1100000));
-  const b = await checkWhile(dir, 'maps', (n) => n === 1, 'service-change', 'change-review');
-  assert.deepStrictEqual(b.json.data.results.map(x => [x.process, !!x.verdict, x.problems.map(p => [p.path, p.kind])]), [['service-change', true, []], ['change-review', false, [['maps/drafts/change-review.md', 'skipped']]]]);
+  assert.deepStrictEqual(r.json.data.results.map(x => [x.process, x.error && x.error.kind, x.problems.map(p => [p.path, p.kind])]), [['service-change', 'failed', [['maps', 'link'], ['maps/drafts', 'link']]], ['change-review', 'failed', [['maps', 'link'], ['maps/drafts', 'link']]]]);
+  assert.strictEqual(r.code, 4);
 });
-
 rule('Batch draft check reads what the loaders read: a draft named .md that can\'t be read leaves --all partial; a file beside the versions changes nothing, a torn version does', async () => {
   const big = await batchFolder(f => { delete f['maps/drafts/untitled.md']; f['maps/drafts/.md'] = '---\nprocess: other\ntitle: x\n---\n' + 'x'.repeat(1100000); });
   const r = batch(big, '--all');
@@ -1337,6 +1308,19 @@ rule('Batch draft check reads what the loaders read: a draft named .md that can\
   const torn = await bare(f => { f['publications/release/v9-torn/map.md'] = '---\nprocess: release\n---\n'; });
   const t = batch(torn, '--all');
   assert.deepStrictEqual([t.code, t.json.data.results, t.json.problems.map(p => [p.path, p.kind])], [4, [], [['publications/release/v9-torn/', 'still-syncing']]]);
+});
+
+rule('Batch draft check: a link that passes a team value takes what publishing would let it, by the folder\'s team-values.json; one that can\'t be read leaves the tip out and is named', async () => {
+  const teamPass = (f) => { f['maps/drafts/service-change.md'] = EXD('service-change.md').replace('  carry: service, ticket\n  accepts: approved, needs-work', '  carry: service\n  pass: ticket=team:main-ticket\n  accepts: approved, needs-work'); };
+  const tips = (r) => tipIds(r.json.data.results.find(x => x.process === 'change-review')).filter(t => t === 'unused-child-result');
+  const has = await batchFolder(f => { teamPass(f); f['team-values.json'] = JSON.stringify({ format: 'flightdeck-team-values/1', values: { 'main-ticket': { value: 'ABC-123' } } }); });
+  const a = batch(has, 'change-review', 'service-change');
+  assert.deepStrictEqual([a.code, tips(a), a.json.data.routeAdvice.complete], [0, [], true], 'the value is there: needs-work is taken');
+  const none = await batchFolder(teamPass), b = batch(none, 'change-review', 'service-change');
+  assert.deepStrictEqual([tips(b), b.json.data.results[1].verdict.publish.ok], [['unused-child-result'], false], 'no such value: publishing refuses the link, and it takes nothing');
+  fs.chmodSync(path.join(has, 'team-values.json'), 0o000);
+  let c; try { c = batch(has, 'change-review', 'service-change'); } finally { fs.chmodSync(path.join(has, 'team-values.json'), 0o644); }
+  assert.deepStrictEqual([c.code, tips(c), c.json.data.routeAdvice.complete, c.json.problems.map(p => [p.path, p.kind])], [4, [], false, [['team-values.json', 'unreadable']]]);
 });
 
 rule('Batch draft check only reads: the tree is identical after both ways of asking, the save receipt included; usage is refused', async () => {
