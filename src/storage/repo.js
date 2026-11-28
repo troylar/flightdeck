@@ -24,18 +24,25 @@ PF.repo = (function () {
   /* Drafts over 1 MB of UTF-8 (U.DRAFT_BYTES) are listed as too big, never loaded: the same limit every draft save checks, so
      Flightdeck never saves a draft it would refuse to read. Measured on the bytes read, also where a folder can't say first. */
   function tooBigWhy(bytes) { return 'is ' + (Math.ceil(bytes / 1048576 * 100) / 100) + ' MB, over the 1 MB Flightdeck reads for a draft'; }
-  function loadDrafts(fs) {
+  /* top: what the team folder's own listing showed. vanished: the drafts, or the maps/ folder, listed and then gone before
+     they could be read (a sync moving them), which every screen shows as not there; the draft editor's route tips take them
+     as unread, never as "no such checklist". */
+  function loadDrafts(fs, top) {
+    var vanished = [];
     return fs.list('maps/drafts').then(function (items) {
+      if (items.missing && items.missingAt === 'maps' && top && top.maps) vanished.push('maps');
       return Promise.all(items.filter(function (i) { return i.kind === 'file' && /\.md$/i.test(i.name); }).map(function (i) {
         var path = 'maps/drafts/' + i.name;
         return fs.read(path, { maxBytes: U.DRAFT_BYTES }).then(function (f) {
           if (f && U.utf8Bytes(f.text) > U.DRAFT_BYTES) return { unread: path, file: i.name, why: tooBigWhy(U.utf8Bytes(f.text)) };
+          if (!f) vanished.push(path);
           return f ? { file: i.name, md: f.text, mtime: f.mtime } : null;
         }, function (e) { return { unread: path, file: i.name, why: e && e.skipped && e.size ? tooBigWhy(e.size) : why(e) }; });
       }));
     }).then(function (x) {
       var out = x.filter(function (d) { return d && !d.unread; });
       out.unreadable = x.filter(function (d) { return d && d.unread; }).map(function (d) { return { path: d.unread, draft: d.file, why: d.why }; });
+      out.vanished = vanished;
       return out;
     });
   }
@@ -63,12 +70,17 @@ PF.repo = (function () {
      knew about a folder that's gone. Complete versions stay cached, so a routine refresh asks nothing about them. */
   /* explain (reading for other apps): a version or process folder that fails to read is kept apart (a version with
      _readFailed, a process left out) instead of failing every version; the folder's ledger names the file. */
-  function loadPublications(fs, cache, deep, explain) {
-    var seen = {};
+  /* top: what the team folder's own listing showed. The result's vanished: publications/ or a process folder listed and then
+     gone before it could be listed itself (route tips take them as unread). Without explain, a process or version that fails
+     fails every version, and the error says where (scope), so route tips still trust the rest of what was read before. */
+  function loadPublications(fs, cache, deep, explain, top) {
+    var seen = {}, vanished = [];
     cache.bad = cache.bad || {}; cache.approved = cache.approved || {};
     return fs.list('publications').then(function (procs) {
+      if (procs.missing && top && top.publications) vanished.push('publications');
       return Promise.all(procs.filter(function (p) { return p.kind === 'dir'; }).map(function (p) {
         var one = fs.list('publications/' + p.name).then(function (vers) {
+          if (vers.missing) vanished.push('publications/' + p.name);
           return Promise.all(vers.filter(function (v) { return v.kind === 'dir' && P.versionOf(v.name); }).map(function (v) {
             var base = 'publications/' + p.name + '/' + v.name + '/';
             seen[base] = true;
@@ -78,18 +90,22 @@ PF.repo = (function () {
               if (res.unusable) cache.bad[base] = res.why; else delete cache.bad[base];
               return res;
             });
-            return explain ? got.then(null, function (e) { delete cache.pubs[base]; return { ok: false, why: why(e), folder: v.name, process: p.name, _readFailed: true }; }) : got;
+            return explain ? got.then(null, function (e) { delete cache.pubs[base]; return { ok: false, why: why(e), folder: v.name, process: p.name, _readFailed: true }; }) : got.then(null, scoped(base));
           }));
         });
-        if (explain) one = one.then(null, function () { return null; });
+        one = explain ? one.then(null, function () { return null; }) : one.then(null, scoped('publications/' + p.name + '/'));
         return one.then(function (pubs) { return pubs && { process: p.name, pubs: pubs, index: P.index(pubs) }; });
       }));
     }).then(function (out) {
       /* A folder that's gone is forgotten, so one recreated under the same name is judged afresh. */
       [cache.pubs, cache.bad, cache.approved].forEach(function (m) { Object.keys(m).forEach(function (k) { if (/^publications\//.test(k) && !seen[k]) delete m[k]; }); });
-      return out.filter(Boolean);
+      out = out.filter(Boolean);
+      out.vanished = vanished;
+      return out;
     });
   }
+  /* The innermost folder a failure came from, on the error itself (its message and name stay as they were). */
+  function scoped(path) { return function (e) { if (e && typeof e === 'object' && !e.scope) { try { e.scope = path; } catch (x) { /* frozen: no scope */ } } throw e; }; }
   /* One version folder, verified as a refresh does: its checklist, step types and record, then its screenshots. */
   /* keep: the texts judged stay on the result (_texts, not enumerable), so what is packed later can be held to them. */
   function readVersion(fs, proc, folder, keep) {
@@ -758,7 +774,7 @@ PF.repo = (function () {
      and runsComplete are what the app applies; runs is built from them only when someone asks for it. */
   function loadAll(fs, opts) {
     opts = opts || {};
-    var cache = cacheOf(fs); fs = bounded(fs); var deep = !!opts.deep, failed = {}, errs = [];
+    var cache = cacheOf(fs); fs = bounded(fs); var deep = !!opts.deep, failed = {}, failedAt = {}, errs = [];
     cache.clockFn = opts.clock || elapsed;
     var sched = scheduler(cache, cache.clockFn, deep, opts.now != null ? opts.now : Date.now());
     var EMPTY = [[], [], [], { reads: {}, keys: [], complete: false, unreadable: [], nofile: [] }, [], [], { plans: [], statuses: [] }, { types: {}, errors: [], skipped: 0 }, { workflows: null, errors: [] }, [], [], [], { procs: {} }, [], { files: [], folders: [], bad: [] }, [], { procs: Object.create(null) }, { state: 'unreadable', doc: null, why: 'team-values.json couldn\'t be read.' }];
@@ -768,7 +784,7 @@ PF.repo = (function () {
     var valTorn = [];
     /* The folder itself must list: one that can't is unreadable, never empty. */
     var top = Object.create(null);
-    return fs.list('').then(function (items) { (items || []).forEach(function (i) { if (i && (i.kind === 'dir' || (i.kind === 'link' && i.name === 'skill-registrations') || (i.kind === 'file' && i.name === PF.teamValues.FILE))) top[i.name] = true; }); return Promise.all([loadPeople(fs), loadDrafts(fs), loadPublications(fs, cache, deep, !!opts.explain), loadRuns(fs, cache, deep, opts.fresh, sched, opts), loadLegacy(fs),
+    return fs.list('').then(function (items) { (items || []).forEach(function (i) { if (i && (i.kind === 'dir' || (i.kind === 'link' && i.name === 'skill-registrations') || (i.kind === 'file' && i.name === PF.teamValues.FILE))) top[i.name] = true; }); return Promise.all([loadPeople(fs), loadDrafts(fs, top), loadPublications(fs, cache, deep, !!opts.explain, top), loadRuns(fs, cache, deep, opts.fresh, sched, opts), loadLegacy(fs),
       /* skill-registrations/ is listed only where it is, so an ordinary folder costs nothing more. */
       /* registrations (flightdeck library inspect, 3.0): reading for other apps, and skill-registrations/ read as the app reads it. */
       loadSkills(fs, !!opts.explain && !opts.registrations, !top['skill-registrations']),
@@ -790,7 +806,7 @@ PF.repo = (function () {
       /* Team values (2.9): team-values.json, as readTeamValues gives it (it never fails: a failed read is "unreadable");
          read only when the folder's listing has it, so a folder without one costs nothing more. */
       top[PF.teamValues.FILE] ? readTeamValues(fs) : Promise.resolve(PF.teamValues.parse(null))
-    ].map(function (p, i) { return p.then(null, function (e) { failed[PARTS[i]] = e && e.message || String(e); errs.push(e); return EMPTY[i]; }); })); }).then(function (r) {
+    ].map(function (p, i) { return p.then(null, function (e) { failed[PARTS[i]] = e && e.message || String(e); if (e && typeof e.scope === 'string') failedAt[PARTS[i]] = e.scope; errs.push(e); return EMPTY[i]; }); })); }).then(function (r) {
       /* The folder is unreadable when every part it always has failed (proposed changes and presence are optional). */
       if (PARTS.slice(0, -OPTIONAL_PARTS).every(function (k) { return k in failed; })) throw errs[0];
       var unreadable = r[3].unreadable.concat(r[1].unreadable || []), reads = r[3].reads, keys = r[3].keys, complete = r[3].complete;
@@ -836,7 +852,10 @@ PF.repo = (function () {
       });
       var out = { people: r[0], drafts: r[1], processes: r[2], reads: reads, runsComplete: complete, legacy: r[4], skills: r[5], validations: r[9], valUnread: valUnread, corrDecisions: r[10].filter(function (d) { return !d._unread; }), corrUnread: r[10].filter(function (d) { return d._unread; }),
         fuDecisions: r[11].filter(function (d) { return !d._unread; }), fuUnread: r[11].filter(function (d) { return d._unread; }), plans: plans, scopes: r[6].scopes || [], scopesUnread: r[6].scopesUnread || [], todos: r[6].todos || [], todosUnread: r[6].todosUnread || [], proposalsRead: 'proposals' in failed ? null : r[6], stepTypes: r[7], jira: r[8],
-        unreadable: unreadable, failed: failed, planUnread: planUnread, skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
+        unreadable: unreadable, failed: failed, planUnread: planUnread,
+        /* What the route tips read (the draft editor's Checks) and this read couldn't: drafts or folders listed and then gone,
+           and the folder a failed part failed at (failedAt: { part: path }). */
+        vanished: (r[1].vanished || []).concat(r[2].vanished || []), failedAt: failedAt, skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
         reports: r[14], repDecisions: r[15].filter(function (d) { return !d._unread; }), repUnread: r[15].filter(function (d) { return d._unread; }), stages: r[16], teamValues: r[17],
         /* Files from a newer Flightdeck this copy refused, by path, with the version each needs: shown by Folder health and
            wherever the record would have appeared, never filtered into "nothing there" (docs/design.md section 28). */
@@ -3340,8 +3359,9 @@ PF.repo = (function () {
   }
   /* Reading for other apps: a view of a folder that writes down, by path, every list, read, stat or blob that failed (as
      link, skipped or unreadable), including a failure that comes later from a blob it handed out (arrayBuffer, text, a
-     slice's), and every file or folder that was listed but gone by the time it was read or listed itself (vanished). A
-     folder counts as gone only when the folder says so (a listing marked missing); an empty listing is just empty. Loaders
+     slice's), and every file or folder that was listed but gone by the time it was read or listed itself (vanished),
+     including a folder on the way to the one listed (missingAt: the first folder that isn't there). A folder counts as gone
+     only when the folder says so (a listing marked missing); an empty listing is just empty. Loaders
      add what they found malformed with note(). A file that failed to read isn't named again for what it holds. problems()
      is the list the envelope reports; complete means it's empty. Calls that throw at once are failures like any other. */
   var IO_KINDS = { unreadable: true, link: true, skipped: true, vanished: true };
@@ -3370,7 +3390,8 @@ PF.repo = (function () {
     }
     if (typeof fs.list === 'function') w.list = function (p, o) {
       return call('list', p, o).then(function (items) {
-        if (items && items.missing && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be listed itself');
+        var lost = items && items.missing ? (typeof items.missingAt === 'string' ? items.missingAt : p) : null;
+        if (lost != null && listed[lost]) note(lost, 'vanished', lost === p ? 'was listed, then gone before it could be listed itself' : 'was listed, then gone before ' + p + ' could be listed');
         (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = true; });
         return items;
       }, failed(p));

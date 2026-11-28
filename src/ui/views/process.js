@@ -55,30 +55,34 @@
   /* The library (3.0, PF.library): every checklist read into one shape, kept while the app's list of processes is the same
      one, so a redraw doesn't read every checklist again. What couldn't be read is passed on, never dropped. */
   var libCache = { procs: null, lib: null };
-  /* What of the checklists couldn't be read, as the library and the route tips take it. */
-  function unreadOf(ctx, procs) {
+  function libraryOf(ctx) {
+    var procs = ctx.processes ? ctx.processes() : [];
+    if (libCache.procs === procs && libCache.lib) return libCache.lib;
     var failed = ctx.data.failed || {}, unread = [];
     ['publications', 'drafts'].forEach(function (k) { if (k in failed) unread.push({ process: null, path: k === 'drafts' ? 'maps/drafts/' : 'publications/', why: String(failed[k]) }); });
     (ctx.data.drafts && ctx.data.drafts.unreadable || []).forEach(function (u) { unread.push({ process: null, path: u.path, why: u.why }); });
     /* Every version that can't be read, even when an older one can: the newer one may link to something the older doesn't. */
     procs.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ process: p.id, path: 'publications/' + p.id + '/' + v.folder + '/', why: String(v.why || 'It can\'t be read here.') }); }); });
-    return unread;
-  }
-  function libraryOf(ctx) {
-    var procs = ctx.processes ? ctx.processes() : [];
-    if (libCache.procs === procs && libCache.lib) return libCache.lib;
-    libCache = { procs: procs, lib: PF.library.inspect(procs, unreadOf(ctx, procs), { types: (ctx.data.stepTypes || {}).types || {} }) };
+    libCache = { procs: procs, lib: PF.library.inspect(procs, unread, { types: (ctx.data.stepTypes || {}).types || {} }) };
     return libCache.lib;
   }
-  /* The route tips' view of the family (4.2, PF.library.routeIndex), kept while the list of processes is the same one. When
-     the folder's last read failed, what the app still shows is older than the folder, so it proves no route missing. */
+  /* The route tips' view of the family (4.2, PF.library.routeIndex), kept while the list of processes and the folder's error
+     are the same. What couldn't be read, what was listed and then gone, and, when the folder's last read (or its drafts or
+     versions) failed, what the app still shows from an earlier read: older than the folder, so it proves nothing. */
   var routeCache = { procs: null, err: null, ix: null };
   function routesOf(ctx) {
     var procs = ctx.processes ? ctx.processes() : [], err = ctx.state.folderErr || null;
     if (routeCache.procs === procs && routeCache.err === err && routeCache.ix) return routeCache.ix;
-    var unread = unreadOf(ctx, procs);
-    if (err) unread = unread.concat([{ process: null, path: 'maps/drafts/', why: String(err) }, { process: null, path: 'publications/', why: String(err) }]);
-    routeCache = { procs: procs, err: err, ix: PF.library.routeIndex(procs, unread) };
+    var d = ctx.data, failed = d.failed || {}, at = d.failedAt || {}, unread = [], stale = { drafts: [], publications: [] };
+    ((d.drafts || {}).unreadable || []).forEach(function (u) { unread.push({ path: u.path, kind: 'unreadable', why: String(u.why) }); });
+    (d.vanished || []).forEach(function (p) { unread.push({ path: p, kind: 'vanished', why: p + ' was listed, then gone before it could be read.' }); });
+    procs.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ path: 'publications/' + p.id + '/' + v.folder + '/', kind: 'unusable', why: String(v.why || 'It can\'t be read here.') }); }); });
+    [['drafts', 'maps/drafts/'], ['publications', 'publications/']].forEach(function (k) {
+      if (!err && !(k[0] in failed)) return;
+      var u = { path: err ? k[1] : at[k[0]] || k[1], kind: 'unreadable', why: String(err || failed[k[0]]) };
+      unread.push(u); stale[k[0]].push(u);
+    });
+    routeCache = { procs: procs, err: err, ix: PF.library.routeIndex(procs, unread, { staleDrafts: stale.drafts, stalePubs: stale.publications }) };
     return routeCache.ix;
   }
   /* Design tips (3.0): advice on the draft's shape, the same list flightdeck draft check prints as design.tips. Never a
@@ -89,7 +93,7 @@
      as flightdeck draft check gives them for several drafts. A route tip left out for want of a read is said, tips or not. */
   function designTips(ctx, text, pid, id, routes) {
     var tips = PF.library.lints(text, { library: libraryOf(ctx), process: pid }), note = '';
-    if (routes) { var ra = PF.library.routeAdvice(routesOf(ctx), pid, text); tips = tips.concat(ra.tips); if (!ra.complete) note = '<p class="small">' + esc(ra.note) + '</p>'; }
+    if (routes) { var ra = PF.library.routeAdvice(routesOf(ctx), pid, text); tips = tips.concat(ra.tips); if (!ra.complete) note = '<p class="small">' + esc(ra.note) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>'; }
     if (!tips.length) return note;
     id = id || 'tips';
     /* Folded: advice, so it never crowds the checks that decide publishing (the screen's word budget, test/light.test.js). */

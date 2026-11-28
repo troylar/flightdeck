@@ -266,7 +266,8 @@ PF.library = (function () {
   function noSlash(p) { return String(p || '').replace(/\/+$/, ''); }
   /* What route tips read: the drafts the loader reads (a .md file in maps/drafts/, repo's loadDrafts), the folders that hold
      them, and everything under publications/. Any other file (a README.txt beside the drafts) is no evidence either way. */
-  function routeInput(p) { p = noSlash(p); return p === 'maps' || p === 'maps/drafts' || /^maps\/drafts\/[^/]+\.md$/i.test(p) || p === 'publications' || p.indexOf('publications/') === 0; }
+  function draftInput(p) { p = noSlash(p); return p === 'maps' || p === 'maps/drafts' || /^maps\/drafts\/[^/]+\.md$/i.test(p); }
+  function routeInput(p) { p = noSlash(p); return draftInput(p) || p === 'publications' || p.indexOf('publications/') === 0; }
   /* Why a checklist can't be read in full (a line it can't read may be a link or a condition, and a newer format may mean
      anything), as a problem at its path, or null. */
   function refusal(map, path) {
@@ -447,5 +448,5 @@ PF.library = (function () {
     return answer();
   }
 
-  return { normQuery: normQuery, normApproves: normApproves, describe: describe, entriesOf: entriesOf, inspect: inspect, forProcess: forProcess, lints: lints, routeIndex: routeIndex, routeAdvice: routeAdvice, routeInput: routeInput, ROUTE_NOTE: ROUTE_NOTE };
+  return { normQuery: normQuery, normApproves: normApproves, describe: describe, entriesOf: entriesOf, inspect: inspect, forProcess: forProcess, lints: lints, routeIndex: routeIndex, routeAdvice: routeAdvice, draftInput: draftInput, routeInput: routeInput, ROUTE_NOTE: ROUTE_NOTE };
 })();

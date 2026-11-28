@@ -1107,7 +1107,13 @@ async function batchFolder(edit) {
     if (edit) edit(f);
   });
 }
-const batch = (dir, ...a) => agree(readCli('draft', 'check', dir, ...a, '--json'));
+/* Every batch answer, an error included, is flightdeck-read/2, and its data is SCHEMA2.draftCheckBatch. */
+const batch = (dir, ...a) => {
+  const r = agree(readCli('draft', 'check', dir, ...a, '--json'));
+  assert.strictEqual(r.json.contract, 'flightdeck-read/2', 'a batch answer is flightdeck-read/2');
+  if (!r.json.error) assert.deepStrictEqual(wrong(r.json.data, AJ.SCHEMA2.draftCheckBatch), [], 'SCHEMA2.draftCheckBatch');
+  return r;
+};
 const tipIds = (row) => row.verdict.design.tips.map(t => t.id);
 
 rule('Batch draft check: one row per process asked, in that order, each the verdict one draft gets, with a summary in words', async () => {
@@ -1131,7 +1137,7 @@ rule('Batch draft check: route tips appear in the batch only; a single draft pri
   assert.deepStrictEqual(r.json.data.results.map(x => x.process), ['audit', 'change-review', 'release'], 'by process ID, one row per process');
   assert.deepStrictEqual(r.json.data.results.map(x => x.verdict.from.ref), ['maps/drafts/audit.md', 'maps/drafts/change-review.md', 'maps/drafts/release.md']);
   assert.deepStrictEqual(tipIds(r.json.data.results[1]).filter(t => /^unused-child-result$/.test(t)), ['unused-child-result'], 'audit takes no route on needs-work');
-  assert.ok(/\(Audit a change\)/.test(r.json.data.results[1].verdict.design.tips.filter(t => t.id === 'unused-child-result')[0].text));
+  assert.ok(/Add it to accepts: on Audit a change's step/.test(r.json.data.results[1].verdict.design.tips.filter(t => t.id === 'unused-child-result')[0].text));
   assert.deepStrictEqual(r.json.data.routeAdvice, { complete: true, note: SRC.library.ROUTE_NOTE.complete });
   const one = readCli('draft', 'check', dir, 'change-review', '--json').json.data.design.tips.map(t => t.id);
   assert.ok(one.indexOf('unused-child-result') < 0, 'one draft: no route tips');
@@ -1154,12 +1160,77 @@ rule('Batch draft check: a draft that isn\'t there, is a link or can\'t be read 
   const a = batch(dir, '--all'), row = a.json.data.results.filter(x => x.process === 'change-review')[0];
   assert.deepStrictEqual([a.code, row.error && row.error.kind, row.verdict], [4, 'failed', null], 'the copy is never checked in its place');
   assert.deepStrictEqual(a.json.data.routeAdvice.complete, false);
-  /* publications/ can't be listed: each verdict is partial, and a parent can't be ruled out. */
+  /* publications/ can't be listed: each verdict is partial. The drafts read already route on every result, so no route tip
+     waits on a parent that couldn't be read. */
   const pub = await batchFolder(), keep = path.join(pub, 'publications');
   fs.chmodSync(keep, 0o000);
   let p; try { p = batch(pub, 'change-review', 'service-change'); } finally { fs.chmodSync(keep, 0o755); }
-  assert.deepStrictEqual([p.code, p.json.data.results.map(x => !!x.verdict && x.problems.some(q => /^publications/.test(q.path))), p.json.data.routeAdvice.complete], [4, [true, true], false]);
+  assert.deepStrictEqual([p.code, p.json.data.results.map(x => !!x.verdict && x.problems.some(q => /^publications/.test(q.path))), p.json.data.routeAdvice.complete], [4, [true, true], true]);
   assert.ok(/0 ready to publish/.test(p.json.data.summary) && /2 couldn't be fully checked/.test(p.json.data.summary), p.json.data.summary);
+});
+
+rule('Batch draft check: an empty draft gets the verdict it gets alone, beside the others', async () => {
+  const dir = await batchFolder(f => { f['maps/drafts/empty.md'] = ''; }), one = readCli('draft', 'check', dir, 'empty', '--json').json.data;
+  [batch(dir, 'empty', 'change-review'), batch(dir, '--all')].forEach((r) => {
+    const row = r.json.data.results.find(x => x.process === 'empty');
+    assert.deepStrictEqual([row.error, row.verdict.publish, row.verdict.checks], [null, one.publish, one.checks]);
+    assert.ok(one.publish.blockers.length > 0 && r.json.data.results.find(x => x.process === 'change-review').verdict, 'its blockers, and the other drafts still checked');
+  });
+});
+
+rule('Batch draft check: what a skipped route tip needed is in problems, even with no row to carry it; a row\'s own problems stay its publish verdict\'s', async () => {
+  /* service-change routes on change-review's result, and change-review has neither a draft nor a version. */
+  const lone = await batchFolder(f => { delete f['maps/drafts/change-review.md']; delete f['maps/drafts/change-review-LAPTOP.md']; });
+  const m = batch(lone, 'service-change', 'release'), sc = m.json.data.results[0];
+  assert.deepStrictEqual([m.code, m.json.problems.map(p => [p.path, p.kind]), sc.problems, m.json.data.routeAdvice.complete], [4, [['maps/drafts/change-review.md', 'nofile']], [], false]);
+  /* Another draft can't be read in full and may start change-review, which audit takes only when approved. */
+  const other = '---\nprocess: other\ntitle: Other\n---\n\n## Do · READ-DO {#do}\n  only when ^nowhere is set\n- [ ] {run.process} Review it {#rev}\n  process: change-review\n';
+  const mal = await batchFolder(f => { delete f['maps/drafts/service-change.md']; f['maps/drafts/other.md'] = other; });
+  const r = batch(mal, 'change-review', 'audit');
+  assert.deepStrictEqual([r.code, r.json.problems.map(p => [p.path, p.kind]), r.json.data.results.map(x => x.problems)], [4, [['maps/drafts/other.md', 'malformed']], [[], []]]);
+  assert.ok(!tipIds(r.json.data.results[0]).includes('unused-child-result'), 'no tip from an incomplete family');
+  /* publications/ can't be listed and there are no drafts: no row carries it, and the answer is still partial. */
+  const bare = await batchFolder(f => { Object.keys(f).filter(k => k.indexOf('maps/drafts/') === 0).forEach(k => delete f[k]); }), keep = path.join(bare, 'publications');
+  fs.chmodSync(keep, 0o000);
+  let p; try { p = batch(bare, '--all'); } finally { fs.chmodSync(keep, 0o755); }
+  assert.deepStrictEqual([p.code, p.json.data.results, p.json.problems.map(x => x.path)], [4, [], ['publications']]);
+});
+
+rule('Batch draft check: a file that isn\'t a draft changes nothing; the team folder that can\'t be read at all is an error, not an empty batch', async () => {
+  const dir = await batchFolder(f => { delete f['maps/drafts/service-change.md']; }), before = batch(dir, '--all');
+  fs.symlinkSync(path.join(tmp(), 'nowhere.txt'), path.join(dir, 'maps', 'drafts', 'README.txt'));
+  const after = batch(dir, '--all'), same = (r) => [r.code, r.json.problems, r.json.data];
+  assert.deepStrictEqual(same(after), same(before), 'a link named README.txt is no draft');
+  assert.ok(tipIds(after.json.data.results.find(x => x.process === 'change-review')).includes('unused-child-result'));
+  fs.chmodSync(dir, 0o000);
+  let a, b; try { a = batch(dir, '--all'); b = batch(dir, 'audit', 'release'); } finally { fs.chmodSync(dir, 0o755); }
+  assert.deepStrictEqual([a.code, a.json.error.kind, b.code, b.json.error.kind], [1, 'failed', 1, 'failed']);
+});
+
+rule('Batch draft check: a draft named for one process that says another is that other in the family\'s routes, and keeps the name it was asked by', async () => {
+  const dir = await batchFolder(f => { delete f['maps/drafts/service-change.md']; f['maps/drafts/filename.md'] = EXD('change-review.md'); });
+  const r = batch(dir, 'filename', 'audit'), row = r.json.data.results[0];
+  assert.deepStrictEqual([row.process, row.verdict.process, row.verdict.from.ref], ['filename', 'filename', 'maps/drafts/filename.md']);
+  assert.ok(tipIds(row).includes('unused-child-result'), 'audit starts change-review and takes only approved');
+});
+
+rule('Batch draft check: a draft with a blocker counts as blocked even when part of what it uses couldn\'t be read', async () => {
+  const dir = await batchFolder(f => { f['maps/drafts/untitled.md'] = '---\nprocess: untitled\nowner: person-avery\n---\n\n## Do · READ-DO {#do}\n- [ ] {confirm} Do it {#it}\n'; f['people.json'] = '{ not json'; });
+  const r = batch(dir, 'untitled', 'change-review'), row = r.json.data.results[0];
+  assert.ok(!row.verdict.publish.ok && row.problems.some(p => p.path === 'people.json'), 'blocked, and partial');
+  assert.ok(/ · 1 with blockers · /.test(r.json.data.summary), r.json.data.summary);
+});
+
+rule('Reading for other apps: a folder on the way to the one listed that was listed and then gone is named vanished; one never there is just absent', async () => {
+  const dir = tmp(); fs.mkdirSync(path.join(dir, 'maps', 'drafts'), { recursive: true }); fs.writeFileSync(path.join(dir, 'maps', 'drafts', 'a.md'), 'x');
+  const L = SRC.repo.ledger(FD.readAdapter(dir));
+  await L.fs.list('');
+  fs.rmSync(path.join(dir, 'maps'), { recursive: true });
+  const items = await L.fs.list('maps/drafts');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify([items.length, items.missingAt, L.problems().map(p => [p.path, p.kind])])), [0, 'maps', [['maps', 'vanished']]]);
+  const L2 = SRC.repo.ledger(FD.readAdapter(dir));
+  await L2.fs.list(''); await L2.fs.list('maps/drafts');
+  assert.strictEqual(L2.problems().length, 0, 'maps/ wasn\'t there when the team folder was listed');
 });
 
 rule('Batch draft check only reads: the tree is identical after both ways of asking, the save receipt included; usage is refused', async () => {

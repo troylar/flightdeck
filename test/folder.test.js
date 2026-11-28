@@ -2143,4 +2143,31 @@ rule('A /2 version is checked by the SHA-256 of its exact bytes: a byte-order ma
   }
 });
 
+/* 4.2 (route tips in the draft editor's Checks): what was listed and then gone before it could be read is kept as such, and
+   a failed part says where it failed, so the route tips never take either as "no such checklist". Other screens still
+   show such a draft as not there. */
+function hookedHandle(h, prefix, o) {
+  const err = (name) => Promise.reject(Object.assign(new Error(name), { name }));
+  return Object.assign({}, h, {
+    getDirectoryHandle(n, x) { const p = prefix + n; if ((o.gone || []).includes(p)) return err('NotFoundError'); if ((o.deny || []).includes(p)) return err('NotAllowedError'); return h.getDirectoryHandle(n, x).then(d => hookedHandle(d, p + '/', o)); },
+    getFileHandle(n, x) { return (o.gone || []).includes(prefix + n) ? err('NotFoundError') : h.getFileHandle(n, x); }
+  });
+}
+rule('A read keeps drafts and folders listed and then gone, apart from the drafts it shows, and says which folder a failed part failed at', async () => {
+  const { folderHandle } = require('./app-harness');
+  const files = { 'people.json': people, 'maps/drafts/a.md': example('maps/drafts/release.md'), 'maps/drafts/b.md': example('maps/drafts/release.md').replace('process: release', 'process: b'),
+    'publications/review/v1-abcd/map.md': 'x', 'publications/check-in/v1-abcd/map.md': 'x' };
+  const read = (o) => repo.loadAll(new PF.fs.FolderFS(hookedHandle(folderHandle('team', Object.assign({}, files)), '', o)), { deep: true });
+  const plain = await read({});
+  same([plain.vanished, plain.failedAt, plain.drafts.map(d => d.file)], [[], {}, ['a.md', 'b.md']]);
+  const gone = await read({ gone: ['maps/drafts/b.md', 'publications/review'] });
+  same([gone.vanished, gone.drafts.map(d => d.file), gone.drafts.unreadable, gone.failed], [['maps/drafts/b.md', 'publications/review'], ['a.md'], [], {}]);
+  same((await read({ gone: ['maps'] })).vanished, ['maps'], 'maps/ itself, listed by the team folder and gone before its drafts could be listed');
+  const denied = await read({ deny: ['publications/check-in'] });
+  same([Object.keys(denied.failed), denied.failedAt], [['publications'], { publications: 'publications/check-in/' }]);
+  /* Never there at all is just absent. */
+  const none = await repo.loadAll(new PF.fs.FolderFS(folderHandle('team', { 'people.json': people })), { deep: true });
+  same([none.vanished, none.failedAt], [[], {}]);
+});
+
 run();

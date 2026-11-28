@@ -133,9 +133,10 @@ PF.appjson = (function () {
       gates: [extend(SCHEMA.run.run.$or[0].gates[0], { applies: APPLIES })], followUps: [FOLLOWUP2] }), RESULT2), { resultsChanged: [CHANGED] }), { todoCounts: TODO_COUNTS, todos: [TODO_ROW], todoRequests: [TODO_REQ], todoHolds: ['string'], receipt: opt({ id: 'string', state: 'string', why: opt('string') }) })) },
     draftCheck: DRAFT_CHECK,
     /* flightdeck draft check with several drafts (4.2): one row per draft in the order asked (--all: by process ID), each
-       with the verdict draftCheck gives one draft (its design tips with the route tips added), or null and an error. */
-    draftCheckBatch: { results: [{ process: 'string', verdict: opt(DRAFT_CHECK), problems: SCHEMA.envelope.problems, error: opt({ kind: 'string', why: 'string' }) }], summary: 'string',
-      routeAdvice: { complete: 'boolean', note: 'string' } },
+       with the verdict draftCheck gives one draft (its design tips with the route tips added) and no error, or no verdict
+       and an error. */
+    draftCheckBatch: { results: [{ $or: [{ process: 'string', verdict: DRAFT_CHECK, problems: SCHEMA.envelope.problems, error: 'null' }, { process: 'string', verdict: 'null', problems: SCHEMA.envelope.problems, error: SCHEMA.error.error }] }],
+      summary: 'string', routeAdvice: { complete: 'boolean', note: 'string' } },
     /* flightdeck library inspect (3.0): PF.library.inspect, every checklist normalized, what links to what, and candidates
        that look alike across checklists, each with its reason. */
     library: { checklists: [LIB_CHECKLIST], usedBy: [{ process: 'string', by: { process: 'string', source: 'string', step: 'string', version: opt('number') } }],
@@ -201,14 +202,14 @@ PF.appjson = (function () {
      met before it stopped, the same ledger an envelope reports (empty when nothing was read). */
   function failure(app, kind, why, problems, c) { return { contract: contractOf(c), app: String(app || ''), error: { kind: kind, why: String(why) }, problems: problemList(problems) }; }
 
-  /* draft check with several drafts (4.2): data for SCHEMA2.draftCheckBatch. rows: [{ process, verdict, problems, error,
-     routesComplete }]. A row is ready only with a verdict that publishes and no problem; a known blocker is a blocker even
-     when part of the folder couldn't be read; anything else couldn't be fully checked. unlisted: drafts couldn't be listed,
-     or one couldn't be read and has no row. */
+  /* draft check with several drafts (4.2): data for SCHEMA2.draftCheckBatch. rows: [{ process, verdict, problems,
+     routesComplete } or { process, problems, error }]. A row is ready only with a verdict that publishes and no problem; a
+     known blocker is a blocker even when part of the folder couldn't be read; anything else couldn't be fully checked.
+     unlisted: drafts couldn't be listed, or one couldn't be read and has no row. */
   function draftBatch(rows, unlisted) {
     var ready = 0, blocked = 0, unchecked = 0, tips = 0, routes = !unlisted;
     var results = (rows || []).map(function (r) {
-      var v = r.verdict || null, problems = problemList(r.problems);
+      var v = r.error ? null : r.verdict, problems = problemList(r.problems);
       if (v) tips += v.design.tips.length;
       if (v && !v.publish.ok) blocked++; else if (v && !problems.length) ready++; else unchecked++;
       if (!v || !r.routesComplete) routes = false;

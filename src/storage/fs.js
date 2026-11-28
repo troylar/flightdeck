@@ -25,13 +25,16 @@ PF.fs = (function () {
     parts.forEach(function (seg) { p = p.then(function (d) { return d.getDirectoryHandle(seg, { create: !!create }); }); });
     return p;
   };
+  /* A folder that isn't there lists empty, marked missing at the first folder on the way that isn't (missingAt), so a reader
+     that saw that folder listed can tell gone from empty. */
   FolderFS.prototype.list = function (path) {
-    var parts = path ? split(path) : [];
-    return this.walk(parts).then(function (d) {
+    var parts = path ? split(path) : [], reached = 0, p = Promise.resolve(this.dir);
+    parts.forEach(function (seg) { p = p.then(function (d) { return d.getDirectoryHandle(seg, { create: false }); }).then(function (d) { reached++; return d; }); });
+    return p.then(function (d) {
       var out = [], it = d.values();
       function next() { return it.next().then(function (x) { if (x.done) return out; out.push({ name: x.value.name, kind: x.value.kind === 'directory' ? 'dir' : 'file' }); return next(); }); }
       return next();
-    }, function (e) { if (missing(e)) return []; throw e; });
+    }, function (e) { if (!missing(e)) throw e; var none = []; none.missing = true; none.missingAt = parts.slice(0, Math.min(reached + 1, parts.length)).join('/'); return none; });
   };
   /* The size and time come from the same snapshot as the text (a file that changes while it's read fails to read), so a
      caller can remember them without asking again. */

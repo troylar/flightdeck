@@ -1121,6 +1121,69 @@ rule('Parity: route tips in the editor\'s Checks are the ones draft check gives 
   assert.ok(!m2 || !/can return/.test(m2[1]), 'no route tip from an incomplete family');
   assert.ok(h2.includes(unescHtml(PF.library.ROUTE_NOTE.skipped)), 'the editor says a route tip was left out');
 });
+/* A picker's folder whose reads fail as a sync can make them: gone (NotFoundError) or refused (NotAllowedError) for a folder
+   or file at a path, or a folder whose listing is refused (unlisted: its path with a trailing slash, '' the team folder).
+   o can change between reads. */
+function syncing(h, o, prefix = '') {
+  const err = (name) => Object.assign(new Error(name), { name });
+  return Object.assign({}, h, {
+    getDirectoryHandle(n, x) { const p = prefix + n; if ((o.gone || []).includes(p)) return Promise.reject(err('NotFoundError')); if ((o.deny || []).includes(p)) return Promise.reject(err('NotAllowedError')); return h.getDirectoryHandle(n, x).then(d => syncing(d, o, p + '/')); },
+    getFileHandle(n, x) { return (o.gone || []).includes(prefix + n) ? Promise.reject(err('NotFoundError')) : h.getFileHandle(n, x); },
+    values() { return (o.unlisted || []).includes(prefix) ? { next: () => Promise.reject(err('NotAllowedError')) } : h.values(); }
+  });
+}
+async function editorOn(files, proc, o) {
+  const app = boot({ picker: syncing(folderHandle('Team', Object.assign({}, files)), o), indexedDB: memoryIDB() }); await app.tick(60);
+  app.click('connect'); await app.tick(200);
+  app.choose('person-avery'); await app.tick();
+  app.click('open-process', proc); await app.tick();
+  app.click('ptab', 'edit'); await app.tick();
+  app.click('ed-mode', 'markdown'); await app.tick();
+  const tips = () => { const m = /<ul class="tips" aria-labelledby="tips-ed-h">([\s\S]*?)<\/ul>/.exec(app.html()); return m ? [...m[1].matchAll(/<span class="lvl tip">Tip<\/span><span>([\s\S]*?)<\/span><\/li>/g)].map(x => unesc(x[1])) : []; };
+  const skipped = () => app.html().includes(unescHtml(PF.library.ROUTE_NOTE.skipped));
+  const refresh = async () => { app.click('refresh'); await app.tick(250); };
+  return { app, tips, skipped, refresh };
+}
+
+rule('Route tips in Checks: a checklist listed and then gone, a read that failed, or drafts that couldn\'t be listed never prove a route missing; the tip comes back when the read does', async () => {
+  const review = example('maps/drafts/change-review.md'), sc = example('maps/drafts/service-change.md');
+  const ship = sc.replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved'), recheck = sc.replace('process: service-change', 'process: recheck').replace('title: Ship a service change', 'title: Recheck a change');
+  /* recheck takes needs-work; ship doesn't. While recheck can't be read, needs-work is neither a tip nor taken for granted. */
+  const o = {}, e = await editorOn(await folder({ drafts: { ship: ship.replace('process: service-change', 'process: ship'), recheck, 'change-review': review } }), 'change-review', o);
+  assert.deepStrictEqual([e.tips().filter(t => /can return/.test(t)), e.skipped()], [[], false], 'recheck routes on needs-work');
+  o.gone = ['maps/drafts/recheck.md']; await e.refresh();
+  assert.deepStrictEqual([e.tips().filter(t => /can return/.test(t)), e.skipped()], [[], true], 'recheck was listed, then gone: unknown, and said');
+  o.gone = []; await e.refresh();
+  assert.deepStrictEqual([e.tips().filter(t => /can return/.test(t)), e.skipped()], [[], false], 'read again');
+
+  /* A condition no result can make true: shown from a fresh read, never from what a failed read left on screen. */
+  const never = sc.replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected');
+  const o2 = {}, p = await editorOn(await folder({ drafts: { 'service-change': never, 'change-review': review } }), 'service-change', o2);
+  const cond = () => p.tips().filter(t => /So it never applies/.test(t)).length;
+  assert.deepStrictEqual([cond(), p.skipped()], [1, false]);
+  o2.unlisted = ['']; await p.refresh();
+  assert.ok(/Can.t read the team folder|couldn.t be read/i.test(p.app.html()), 'the folder error shows');
+  assert.deepStrictEqual([cond(), p.skipped()], [0, true], 'the team folder couldn\'t be read: change-review as last read proves nothing');
+  o2.unlisted = ['maps/drafts/']; await p.refresh();
+  assert.deepStrictEqual([cond(), p.skipped()], [0, true], 'maps/drafts/ couldn\'t be listed: the drafts shown are from before');
+  o2.unlisted = []; await p.refresh();
+  assert.deepStrictEqual([cond(), p.skipped()], [1, false], 'read again');
+});
+
+rule('Route tips in Checks: another checklist\'s versions that can\'t be read leave a version: pin that reads standing; publications/ itself doesn\'t', async () => {
+  const review = example('maps/drafts/change-review.md'), sc = example('maps/drafts/service-change.md');
+  const pinned = sc.replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected')
+    .replace('  carry: service, ticket\n  accepts: approved, needs-work', '  carry: service, ticket\n  version: 1\n  accepts: approved, needs-work');
+  const o = {}, p = await editorOn(await folder({ publish: [review, example('maps/drafts/check-in.md')], drafts: { 'service-change': pinned } }), 'service-change', o);
+  const cond = () => p.tips().filter(t => /So it never applies/.test(t)).length;
+  assert.deepStrictEqual([cond(), p.skipped()], [1, false]);
+  o.deny = ['publications/check-in']; await p.refresh();
+  assert.deepStrictEqual([cond(), p.skipped()], [1, false], 'change-review v1 never changes, and check-in has nothing to do with it');
+  o.deny = ['publications']; await p.refresh();
+  assert.deepStrictEqual([cond(), p.skipped()], [0, true], 'publications/ couldn\'t be read');
+  o.deny = []; await p.refresh();
+  assert.deepStrictEqual([cond(), p.skipped()], [1, false]);
+});
 const unescHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /* ---------- 3.0: Used by and similar on a partial or large library, and where its links go ---------- */
