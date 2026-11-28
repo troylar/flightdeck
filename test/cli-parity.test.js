@@ -1091,6 +1091,38 @@ rule('Parity: design tips in draft check are the ones the checklist page shows; 
   });
 });
 
+/* 4.2: the route tips the draft editor's Checks show are the ones draft check gives for several drafts, from the same core
+   rule; the editor reads the text being typed, and says when a tip was left out. The checklist page's tips stay as before. */
+rule('Parity: route tips in the editor\'s Checks are the ones draft check gives with --all, and follow the text before it\'s saved', async () => {
+  const review = example('maps/drafts/change-review.md'), gap = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
+  const files = await folder({ drafts: { 'service-change': gap, 'change-review': review } });
+  const dir = RF.toDisk(files, tmp());
+  const b = cp.spawnSync(process.execPath, [BIN, 'draft', 'check', dir, '--all', '--json'], { encoding: 'utf8' }), row = JSON.parse(b.stdout).data.results.find(x => x.process === 'change-review');
+  const route = row.verdict.design.tips.filter(t => /^(unused-child-result|unavailable-condition-value)$/.test(t.id)).map(t => t.text);
+  assert.strictEqual(route.length, 1, JSON.stringify(row.verdict.design.tips));
+  const app = await appOn(files, 'change-review');
+  const tipsIn = (id) => { const m = new RegExp('<ul class="tips" aria-labelledby="' + id + '-h">([\\s\\S]*?)</ul>').exec(app.html()); return m ? [...m[1].matchAll(/<span class="lvl tip">Tip<\/span><span>([\s\S]*?)<\/span><\/li>/g)].map(x => unesc(x[1])) : []; };
+  assert.ok(!tipsIn('tips-ov').some(t => route.indexOf(t) >= 0), 'the checklist page: the tips draft check gives one draft');
+  app.click('ptab', 'edit'); await app.tick();
+  app.click('ed-mode', 'markdown'); await app.tick();
+  assert.deepStrictEqual(tipsIn('tips-ed').filter(t => route.indexOf(t) >= 0), route, 'the editor: the same route tip, word for word');
+  assert.ok(/aria-label="Checks: (ready to publish|\d+ tips?)"/.test(app.html()) && row.verdict.publish.ok, 'a route tip never stands in the way of publishing');
+  /* Typed, not saved: a third result nothing accepts is a tip at once. */
+  const typed = review.replace('verdict:choice(approved|needs-work)', 'verdict:choice(approved|needs-work|rejected)').replace('options: approved, needs-work', 'options: approved, needs-work, rejected');
+  app.input('draft-editor', typed); await new Promise(r => setTimeout(r, 300)); await app.tick();
+  assert.ok(tipsIn('tips-ed').some(t => /can return "rejected"/.test(t)), 'the text in the editor, before Save');
+  assert.ok(!app.html().includes(unescHtml(PF.library.ROUTE_NOTE.skipped)), 'every route tip was checked');
+  /* Another draft is too big to read: it may start this one, so the tip is left out, and the editor says so. */
+  const big = Object.assign({}, files, { 'maps/drafts/other.md': '---\nprocess: other\n---\n' + 'x'.repeat(PF.util.DRAFT_BYTES + 10) });
+  const app2 = await appOn(big, 'change-review');
+  app2.click('ptab', 'edit'); await app2.tick();
+  app2.click('ed-mode', 'markdown'); await app2.tick();
+  const h2 = app2.html(), m2 = /<ul class="tips" aria-labelledby="tips-ed-h">([\s\S]*?)<\/ul>/.exec(h2);
+  assert.ok(!m2 || !/can return/.test(m2[1]), 'no route tip from an incomplete family');
+  assert.ok(h2.includes(unescHtml(PF.library.ROUTE_NOTE.skipped)), 'the editor says a route tip was left out');
+});
+const unescHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 /* ---------- 3.0: Used by and similar on a partial or large library, and where its links go ---------- */
 
 async function appOn(files, proc) {
