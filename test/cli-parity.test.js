@@ -1266,6 +1266,18 @@ rule('Route tips in Checks: the open editor reading its own draft again, unchang
   e.app.click('save-draft', 'change-review'); await e.app.tick(400);
   assert.ok(e.files['maps/drafts/change-review.md'].includes('Review a service change, saved'), 'the edit was saved');
   repo.loadAll = read; wait.open(); await e.app.tick(250);
+  /* A folder read that met the draft unreadable lands after the editor read it again: the newer read still speaks for it. */
+  const seen = gate(), hold = gate();
+  o.deny = ['maps/drafts/change-review.md'];
+  repo.loadAll = function () { return read.apply(this, arguments).then(d => { seen.open(); return hold.p.then(() => d); }); };
+  e.app.click('refresh'); await seen.p;
+  o.deny = [];
+  e.app.every(); await e.app.tick(300); e.app.every(); await e.app.tick(300);
+  repo.loadAll = read; hold.open(); await e.app.tick(250);
+  assert.deepStrictEqual(view(), [1, false], 'the older read doesn\'t put the failure back');
+  e.app.input('draft-editor', review.replace('Review a service change', 'Review a service change, saved again')); await e.app.tick(340);
+  e.app.click('save-draft', 'change-review'); await e.app.tick(400);
+  assert.ok(e.files['maps/drafts/change-review.md'].includes('Review a service change, saved again'), 'and the edit still saves');
 });
 
 /* ---------- 3.0: Used by and similar on a partial or large library, and where its links go ---------- */
