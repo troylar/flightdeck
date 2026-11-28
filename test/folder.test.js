@@ -2152,7 +2152,7 @@ function hookedHandle(h, prefix, o) {
     getFileHandle(n, x) { return (o.gone || []).includes(prefix + n) ? err('NotFoundError') : h.getFileHandle(n, x); }
   });
 }
-rule('A read keeps drafts and folders listed and then gone, apart from the drafts it shows', async () => {
+rule('A read keeps drafts, folders and team-values.json listed and then gone, apart from what it shows', async () => {
   const { folderHandle } = require('./app-harness');
   const files = { 'people.json': people, 'maps/drafts/a.md': example('maps/drafts/release.md'), 'maps/drafts/b.md': example('maps/drafts/release.md').replace('process: release', 'process: b'),
     'publications/review/v1-abcd/map.md': 'x', 'publications/check-in/v1-abcd/map.md': 'x', 'publications/audit/v1-abcd/map.md': 'x' };
@@ -2162,6 +2162,10 @@ rule('A read keeps drafts and folders listed and then gone, apart from the draft
   const gone = await read({ gone: ['maps/drafts/b.md', 'publications/review'] });
   same([gone.vanished, gone.drafts.map(d => d.file), gone.drafts.unreadable, gone.failed], [['maps/drafts/b.md', 'publications/review'], ['a.md'], [], {}]);
   same((await read({ gone: ['maps'] })).vanished, ['maps'], 'maps/ itself, listed by the team folder and gone before its drafts could be listed');
+  /* team-values.json listed and then gone: publishing reads it as no file, as before; the route tips read it as unread. */
+  const tvFiles = Object.assign({ 'team-values.json': JSON.stringify({ format: 'flightdeck-team-values/1', values: {} }) }, files);
+  const tv = await repo.loadAll(new PF.fs.FolderFS(hookedHandle(folderHandle('team', tvFiles), '', { gone: ['team-values.json'] })), { deep: true });
+  same([tv.vanished, tv.teamValues.state], [['team-values.json'], 'missing']);
   const denied = await read({ deny: ['publications/check-in'] });
   same([Object.keys(denied.failed), denied.processes], [['publications'], []], 'a part that fails fails as it always has');
   /* Never there at all is just absent. */
