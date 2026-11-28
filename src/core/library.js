@@ -277,19 +277,19 @@ PF.library = (function () {
     var badDrafts = paths.filter(function (p) { return /^maps\/drafts\/[^/]+$/.test(p); });
     /* A draft that couldn't be read may say any process, so it may stand in front of a published version or another file. */
     var shadowed = draftsDown || badDrafts.length > 0;
-    var ix = { by: Object.create(null), paths: paths, pubsDown: pubsDown, draftsDown: draftsDown, badDrafts: badDrafts, shadowed: shadowed };
+    var ix = { by: Object.create(null), paths: paths, pubsDown: pubsDown, shadowed: shadowed };
     (procs || []).forEach(function (p) {
-      var c = { id: p.id, proc: p, map: null, source: null, unknown: '' }, canon = 'maps/drafts/' + p.id + '.md';
+      var c = { proc: p, map: null, unknown: '' }, canon = 'maps/drafts/' + p.id + '.md';
       if (badDrafts.indexOf(canon) >= 0) c.unknown = canon + ' couldn\'t be read.';
       else if (p.draft && p.draft.md != null) {
         var m = M.parse(p.draft.md);
         if (!readable(m)) c.unknown = 'maps/drafts/' + p.draft.file + ' has a line this copy of Flightdeck can\'t read.';
         else if (p.draft.file !== p.id + '.md' && shadowed) c.unknown = 'A draft that couldn\'t be read may be ' + p.id + '\'s.';
-        else { c.map = m; c.source = 'draft'; }
+        else c.map = m;
       } else if (shadowed) c.unknown = 'A draft that couldn\'t be read may be ' + p.id + '\'s.';
       else {
         c.unknown = latestTrouble(ix, p.id, p);
-        if (!c.unknown && p.latest && p.latest.map) { c.map = p.latest.map; c.source = 'publication'; }
+        if (!c.unknown && p.latest && p.latest.map) c.map = p.latest.map;
       }
       ix.by[p.id] = c;
     });

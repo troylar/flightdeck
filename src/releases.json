@@ -1,5 +1,26 @@
 [
   {
+    "version": "4.2.0",
+    "date": "2026-11-28",
+    "headline": "Check a whole family of drafts at once, with tips about routes between checklists",
+    "changes": [
+      {
+        "kind": "new",
+        "area": "Other apps",
+        "title": "draft check takes several drafts, or every draft",
+        "now": "flightdeck draft check now takes several processes, or --all for every draft, and reads the folder once. Each draft gets the verdict it gets alone, and a summary says how many are ready, how many have blockers and how many tips there are. Checking one draft prints exactly what it did before.",
+        "where": "flightdeck draft check --json, docs/apps.md"
+      },
+      {
+        "kind": "new",
+        "area": "Draft editor",
+        "title": "Tips about routes between checklists",
+        "now": "Two new design tips: a result a linked checklist returns that nothing accepts or takes a route on, and an only when that none of a linked run's results can make true. They show in the draft editor's Checks as you type, and in draft check for several drafts. They never stop publishing. When a checklist couldn't be read, a tip that needs it is left out, and Checks says so.",
+        "where": "The draft editor's Checks, flightdeck draft check"
+      }
+    ]
+  },
+  {
     "version": "4.1.1",
     "date": "2026-11-22",
     "headline": "Wider lanes, full step sentences in the builder, a renamed draft that shows its new name, and clearer messages",

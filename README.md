@@ -25,7 +25,7 @@
 ## Quick start
 
 1. `npx @troylar/flightdeck open` opens the app in your browser (needs Node 18 or later).
-2. No Node? Save [flightdeck.html](https://unpkg.com/@troylar/flightdeck@4.1.1/dist/flightdeck.html) from the npm package as a file (right-click, **Save link as…**) and open that file in Edge or Chrome.
+2. No Node? Save [flightdeck.html](https://unpkg.com/@troylar/flightdeck@4.2.0/dist/flightdeck.html) from the npm package as a file (right-click, **Save link as…**) and open that file in Edge or Chrome.
 3. Choose **Look around the examples** to try it, or **Start your team** to set up your team's folder.
 
 <p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/run-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-light.png" alt="A release in progress on the run screen: ‹ Home top left, then 7/15 answered, Finish the run and More in the header; a strip below saying Recording as Casey Nguyen, with Pause, Hand off, Details, Screen share and the run's details; Phases with each gate's state; the checklist with Next up pinned at its top; and the selected step, whose text shows the run's tag (Start the production deploy job v2026.10.16), with the values to copy, Record the result, Done, Done differently and Blocked" width="1000"></picture></a></p>
@@ -371,7 +371,7 @@ Thousands of runs open and refresh without stalling. Long lists show a page at a
 | `--force` | Replaces a newer app, an unrecognized file, or files your team changed. Every install first copies each file it replaces to `.flightdeck/updates/<version>/replaced/` |
 | `--no-attachments` | With `export`: lists attachments with their sizes instead of packing them |
 
-**For other apps and AI assistants**, the command also reads checklists and runs as JSON (`processes`, `process`, `runs`, `run`, `next`, `followups`), asks for a run (`flightdeck plan request`), reports the work a tool did on a step (`report`), reads and saves drafts safely (`draft read`, `draft save`, `draft propose`) and registers skills (`skill register`). A person always decides: a request becomes a planned run someone starts, and a report is accepted or declined by the recorder. Every command, its contract and its exit codes are in [Using Flightdeck from other apps](https://github.com/troylar/flightdeck/blob/main/docs/apps.md). `flightdeck --help` lists them all.
+**For other apps and AI assistants**, the command also reads checklists and runs as JSON (`processes`, `process`, `runs`, `run`, `next`, `followups`), asks for a run (`flightdeck plan request`), reports the work a tool did on a step (`report`), reads and saves drafts safely (`draft read`, `draft save`, `draft propose`), checks one draft or several at once (`draft check`, with `--all` for every draft) and registers skills (`skill register`). A person always decides: a request becomes a planned run someone starts, and a report is accepted or declined by the recorder. Every command, its contract and its exit codes are in [Using Flightdeck from other apps](https://github.com/troylar/flightdeck/blob/main/docs/apps.md). `flightdeck --help` lists them all.
 
 ## Skills for your AI assistant
 

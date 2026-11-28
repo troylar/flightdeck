@@ -2037,7 +2037,7 @@ async function draftCheck(argv) {
   if (unknown.length) return usage('draft check doesn\'t take ' + unknown.join(', ') + '.');
   if (!argv.includes('--json')) return usage('flightdeck draft prints JSON. Add --json.');
   const proc = args[3];
-  if (!args[2] || !proc || args[4] || !PROC_ID.test(proc)) return usage('say the team folder and a process ID (lowercase letters, numbers and dashes), for example: flightdeck draft check <team folder> release --json');
+  if (!args[2] || !proc || !PROC_ID.test(proc)) return usage('say the team folder and a process ID (lowercase letters, numbers and dashes), for example: flightdeck draft check <team folder> release --json');
   let dir;
   try { eng = loadEngine(); dir = folderArg(args[2], 'draft check'); } catch (e) { return failOut('failed', e.message); }
   const PF = eng.PF, A = PF.appjson;
@@ -3015,6 +3015,9 @@ const HELP = `flightdeck: team process checklists, in one HTML file
   flightdeck draft check <team folder> <process> [--from <file|->] --json
                                       the verdict the Publish dialog gives the draft (or the text in the file): what
                                       stops publishing and the tips, from the folder as it is now. Only reads
+  flightdeck draft check <team folder> <process> <process> … --json   (or <team folder> --all --json)
+                                      each draft's verdict from one read, the route tips between checklists, and a
+                                      summary in words. Only reads
   flightdeck library inspect <team folder> [--process <id>] --json
                                       for AI assistants: every checklist, normalized, what links to what, the step
                                       types each uses, and what looks alike across checklists, with why. Only reads

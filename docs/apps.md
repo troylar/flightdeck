@@ -12,7 +12,7 @@ Flightdeck is a checklist tool for people: a monthly backup check, a quarterly a
 | **Ask for a run**: a planned run that a person reviews and starts in the app ([Asking for a run](#asking-for-a-run)) | `flightdeck plan request` | 1.20 | Writes one file in `proposals/` |
 | **Report** the work it did on a step: a person accepts it (the step is checked with its evidence) or declines it ([Reporting work](#reporting-work)) | `flightdeck report` | 2.0 | Writes one file in `reports/` |
 | **Read and save drafts** of checklists (AI assistants; contract `flightdeck-draft/1`, [at the end of this page](#writing-drafts-for-ai-assistants)) | `flightdeck draft` | 1.19 | Writes the draft or a proposal |
-| **Check a draft** as the Publish dialog does ([draft check](#draft-check)), with design tips (3.0) | `flightdeck draft check` | 2.13 | Never |
+| **Check a draft** as the Publish dialog does ([draft check](#draft-check)), with design tips (3.0); several drafts at once, with route tips between checklists (4.2) | `flightdeck draft check` | 2.13 | Never |
 | **Look across the library**: every checklist normalized, what links to what, and what looks alike ([library inspect](#library-inspect)) | `flightdeck library inspect` | 3.0 | Never |
 | **Keep a loop's scope**: read a release's stories and their results, and ask for stories to be added, removed, restored, excused or reviewed ([Loops](#loops)) | `flightdeck loop` | 3.0 | Writes one file in `proposals/` (`read` never) |
 | **Ask for to-dos on a living run**: work found along the way, before one of its gates; a person decides ([To-dos on a living run](#to-dos-on-a-living-run)) | `flightdeck todo` | 4.0 | Writes one record in `proposals/` per change it asks for (`list` never) |
@@ -469,6 +469,8 @@ flightdeck draft read    <team folder> <process> [--session <id>] [--or-latest] 
 flightdeck draft save    <team folder> <process> --expect <rev|none> --from <file|-> [--base <file>] [--session <id>] [--label <name>] [--by <person id>] [--note "<text>"] [--after-earlier] --json
 flightdeck draft propose <same as save>
 flightdeck draft check   <team folder> <process> [--from <file|->] --json
+flightdeck draft check   <team folder> <process> <process> … --json
+flightdeck draft check   <team folder> --all --json
 ```
 
 **How to use them.** Read with `flightdeck draft read --json` and keep the text you read (`continueFrom.text`) in a file. Change it. Save with `flightdeck draft save --expect <continueFrom.rev> --from <your new text> --base <the file with the text you read> --session <session>`. If someone has the draft open, or it changed since you read it, your change is saved as a proposal; say so in your report. Pass the same `--session` to every command of one task, so your own pending proposals are found.
@@ -521,6 +523,56 @@ It reads what the app reads, through the app's own readers and checks (`PF.publi
 The tips, by `id`: `results-any` (a search with an explicit `results: any` whose wording reads like a readiness check), `whole-set` (one `{confirm}` over a whole collection: "each …", "every …", "all stories …"; it suggests one result per item: a `{for.each}` step, or one step per item for a short, fixed list), `verdict` (READY, NOT READY, go/no-go or approval wording on a step that isn't a `{decide}`: a run would record only that it was checked), `solo-roles` (`runs: solo` with more than one role at work), `unused-role` and `unused-detail` (declared but never used), `duplicate` (a search or gate a published checklist already has, named with its step) and `library-unread`.
 
 Exit codes: `0` complete, `4` partial, `5` no draft (pass `--from`), `1` usage, or a draft that couldn't be read (named in `problems`). The schema is `SCHEMA2.draftCheck` in `src/core/appjson.js`.
+
+#### Several drafts at once (4.2)
+
+```
+flightdeck draft check <team folder> <process> <process> … --json
+flightdeck draft check <team folder> --all --json
+```
+
+Name two or more processes, each once, or say `--all`. Named processes are checked from `maps/drafts/<process>.md`, in the order given. `--all` checks every process that has a draft, by process ID, from the draft the app shows for it: the file named for the process, else the first by file name (a OneDrive copy is never checked in place of the file named for the process). A process with only published versions gets no row. One process (with or without `--from`) prints exactly what it always has, above; `--all` is the batch form even when the folder has one draft or none. `--from` is for one draft only, and `--all` doesn't combine with named processes: each is a usage error (exit 1), as are a process named twice and a missing `--json`.
+
+It reads the folder once, only reads, and prints contract `flightdeck-read/2`: the envelope above, with `data`:
+
+| Field | Means |
+|---|---|
+| `results` | One row per draft, in the order above: `{ process, verdict, problems, error }` |
+| `results[].process` | The process |
+| `results[].verdict` | What one draft gets, field for field (`process`, `from`, `checks`, `publish`, `design`, as in the table above), with `from.kind` `draft` and `from.ref` the file checked. Its `design.tips` are the tips one draft gets, then the route tips below. Null when the draft couldn't be had. |
+| `results[].problems` | The problems behind this row: what kept its draft from being read, or the parts of the folder its checks use that couldn't be read (as one draft's `problems`). A verdict with problems was checked only in part. The same problem can be on several rows; the envelope's `problems` lists it once. |
+| `results[].error` | Null with a verdict. Otherwise `{ kind, why }`: `not-found` (a named draft isn't in the folder; its row's problem is `nofile`), or `failed` (the draft was there but couldn't be read, was a link, was too big or was gone when it was read). |
+| `summary` | In words: `8 ready to publish · 2 with blockers · 5 tips` (`1 tip` for one). Ready means a verdict with `publish.ok` and no row problems; with blockers means `publish.ok` is false, even when part of the folder couldn't be read. Every other row adds `· 1 couldn't be fully checked`; with `--all`, a draft that couldn't be listed or read and has no row adds `· Some drafts couldn't be listed or read`. The tip count is every row's `design.tips`. |
+| `routeAdvice` | `{ complete, note }`: `complete` is false when a route tip was left out because a checklist or linked version couldn't be read, or a draft asked for couldn't be had. `note` says the same in words. It's about the route tips only; the envelope's `complete` is about the whole read. |
+
+The route tips (`design.tips` ids, advice like every tip):
+
+- `unused-child-result` (at the step that decides the result): a result this checklist returns that no checklist starting it accepts (`accepts:`, or a `{run.process}` step with no `accepts:`, which counts every result) or routes on (`sets: <detail>=result` on that step, and an `only when` on that detail in a later phase that passes for this result and not for every other). Only for a checklist that something starts. A link with `version:` starts that exact version, so it accepts nothing in this draft.
+- `unavailable-condition-value` (at the step, or at the checklist for a phase, named in the words): an `only when` on a detail a linked run's result sets, which none of that run's results can pass. A result the step doesn't accept still counts: it holds the step and is still imported. A detail people fill in, pass, or set from a step's own box can hold any value, so it's never one.
+
+The route tips read one view of the family: each process's draft when it has one (what it becomes once published), else its latest usable version; a linked step with `version:` reads that exact version. A draft that couldn't be read, a line a checklist has that this copy can't read, or a latest version that can't be told leaves out every tip that needs it, never one that doesn't: a result tip needs every checklist that might start this one, and a condition tip needs the child it reads. A tip left out makes `routeAdvice.complete` false. The checklist's page and a single `draft check` give the tips above without the route tips; the draft editor's **Checks** adds them, from the text being edited.
+
+Exit codes: `0` when nothing went unread (an `--all` with no drafts too), `4` when anything did, or a named draft isn't there (every row is still printed), `1` usage or a folder that can't be read. The schema is `SCHEMA2.draftCheckBatch` in `src/core/appjson.js`.
+
+A partial answer, with the shipped service-change family and a named draft that isn't there (`app`, `readAt`, `note`, `rev`, `checks` and the library note cut):
+
+```json
+{
+  "contract": "flightdeck-read/2",
+  "complete": false,
+  "problems": [{ "path": "maps/drafts/nope.md", "kind": "nofile", "why": "There's no draft for \"nope\" in this folder." }],
+  "data": {
+    "results": [
+      { "process": "service-change", "verdict": { "process": "service-change", "from": { "kind": "draft", "ref": "maps/drafts/service-change.md", "rev": "…" }, "checks": { "…": "…" }, "publish": { "ok": true, "blockers": [] }, "design": { "tips": [], "library": { "complete": true, "note": "…" } } }, "problems": [], "error": null },
+      { "process": "nope", "verdict": null, "problems": [{ "path": "maps/drafts/nope.md", "kind": "nofile", "why": "There's no draft for \"nope\" in this folder." }], "error": { "kind": "not-found", "why": "There's no draft for \"nope\" in this folder (maps/drafts/nope.md)." } }
+    ],
+    "summary": "1 ready to publish · 0 with blockers · 0 tips · 1 couldn't be fully checked",
+    "routeAdvice": { "complete": false, "note": "Some route tips were skipped because a checklist or linked version couldn't be checked." }
+  }
+}
+```
+
+With `--all` on a folder where everything reads, `complete` is true, every row has a verdict and no problems, and `routeAdvice` is `{ "complete": true, "note": "Route tips use the drafts and linked versions checked here." }`.
 
 ### library inspect
 

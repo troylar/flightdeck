@@ -67,6 +67,8 @@ If the person has the draft open in Flightdeck's main editor with nothing unsave
 
 `flightdeck draft check <team folder> <process> [--from <file>] --json` gives the Publish dialog's verdict (`flightdeck-read/2`), and its `publish.blockers` also cover screenshots and `version:` pins. Its `design.tips` are the design tips the checklist's page shows: advice, never a reason it can't publish.
 
+To check a family of checklists (Flightdeck 4.2), name them all, `flightdeck draft check <team folder> <process> <process> … --json`, or check every draft with `--all`. It reads once and gives `data.results` (one row per draft: its `verdict`, as above, or an `error`), a `summary` in words and `routeAdvice`. Each verdict's `design.tips` add the route tips: `unused-child-result` (a result nothing that starts this checklist accepts or routes on) and `unavailable-condition-value` (an `only when` none of the linked run's results can make true). If `routeAdvice.complete` is false, some route tips couldn't be checked: say so.
+
 ### The library
 
 `flightdeck library inspect <team folder> [--process <id>] --json` (Flightdeck 3.0) reads every checklist into one shape: `checklists`, `usedBy` (which checklists link to which), `overlaps` (searches, steps and gates that look alike, with a `reason`) and `stepTypes` (which checklists use each type). Reading it changes nothing. An overlap is a reason to look, never proof two checklists do the same job. If `completeness.complete` is false, what `completeness.unread` names wasn't read: say so.

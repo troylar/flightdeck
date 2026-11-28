@@ -80,7 +80,8 @@
       "0201f9fb9e66b0d1682334fbf5c1589cd1f61d4103ae325a1c194fa8c9f2b4c6": [
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/_flightdeck/checklist-essentials.md": {
@@ -98,7 +99,8 @@
       ],
       "afae1ab44e661c642dce889fc07d97a48e8c01655beec1bc0ba505cacb133fe6": [
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/_flightdeck/command-guide.md": {
@@ -117,6 +119,9 @@
         "4.0.0",
         "4.1.0",
         "4.1.1"
+      ],
+      "88b3b725dcf869df59c58d38bc7c7814f1fb0a97f6e99a9b9637c9e0c523efa6": [
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/_flightdeck/file-formats.md": {
@@ -132,7 +137,8 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/_flightdeck/good-checklists.md": {
@@ -193,7 +199,8 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/_flightdeck/map-format.md": {
@@ -276,14 +283,16 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/_flightdeck/run_verdict.py": {
       "a4c0467f3703f5efeeba4cadb1053287216ff0d1d320e4d2851d8bec36622634": [
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-edit-checklist/SKILL.md": {
@@ -346,7 +355,8 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-learn-from-runs/SKILL.md": {
@@ -415,14 +425,16 @@
       "8bd08c936234c4e3f871cd551fd175cfe4f7277880014d7f532e3d7487278bec": [
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-living-run/SKILL.md": {
       "261abef0ef6e104cac26b79c30a7e03c5f59df321b85b4cee0f2c2200b0fc3e9": [
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-new-checklist/SKILL.md": {
@@ -489,7 +501,8 @@
       ],
       "3056e270a34d37bd97af34fa3c911753027b022a8882e7962bdb27b9f8b2b513": [
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-new-step-type/SKILL.md": {
@@ -550,7 +563,8 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-plan-run/SKILL.md": {
@@ -607,7 +621,8 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-review-checklist/SKILL.md": {
@@ -674,7 +689,8 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-skill-brief/SKILL.md": {
@@ -735,7 +751,8 @@
         "3.0.1",
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-status/SKILL.md": {
@@ -798,13 +815,15 @@
       "667fb29b4a649b34dd4a21bd86ec97d7ca4618f33463a08d753a8440c07e6273": [
         "4.0.0",
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     ".flightdeck/skills/flightdeck-walk-run/SKILL.md": {
       "a03dfb54f654f92d28bc3b7d7733949b39a937592bb92b4e730f600979d336b0": [
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     },
     "AGENTS.md#flightdeck": {
@@ -903,7 +922,8 @@
       ],
       "7e71d79cdf85c08faf12d561451f3b76932c5e83e83fe60f3aabcb74ce806b91": [
         "4.1.0",
-        "4.1.1"
+        "4.1.1",
+        "4.2.0"
       ]
     }
   }

@@ -1,36 +1,36 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "958d3742a972114cf0c9dfd1ac492e70704071e677c47d8f160134be04547ebe",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "0f8932888b058316662e2fa3b2dd4cc9e9f015e222ec09c644dbe069c44b37d4",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "cc102cd8b9cd0d02e467db97298483d46b112f7ddd68dbff954ec72cd3d1bdc3",
-      "reviewed": "4.1.1: README download link names 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "6a16ef8d787a154d56fa102e34cd2cc3c1a70ca47a1c6bff4c169ff0da4ba821",
+      "reviewed": "README: the manual download names 4.2.0. library.js: route index keeps only the fields it reads. Reviewed: no writes or deletes."
     },
     "bin/flightdeck.js": {
-      "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
-      "reviewed": "4.1.1 release entry and changelog; next --contract 2 lists no waiting report while a decision on the run can't be read (read-only, no writes or deletes; reviewed)"
+      "sha256": "5610e7c79d2f840c71c825a4bb48887fc0c8ed95d5057c6831046c4dd1cd2af5",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "build.py": {
       "sha256": "4930aee232c7766241927d231c2eb0729443450de507161a3f0e85b7e7f5fb8e",
       "reviewed": "release 4.0.0 fold of slice 6 (ee1ec1b3) onto facts and slice 5: both sides' reviewed text merged; hand resolutions only read and name problems (one problem formatter, proposals/ listing named as a part, receipt ownership, cleanLiving union, effect_of cut, duplicate run verdict removed); checked for direct writes and unconditional deletes"
     },
     "docs/apps.md": {
-      "sha256": "05da4e3a4d475b172fa5ac03d1868690a754f7321c2a283bb002b9d806b6a627",
-      "reviewed": "4.1.1 #123: apps.md's opening table and On this page reach the 4.0 command families; docs only; checked for direct writes and unconditional deletes"
+      "sha256": "3f5dcfdb8ae765b0024cb68c4c56b5600cafeffe961f837c75933d1c89c40282",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "docs/commands.md": {
-      "sha256": "f33bc80d24e4336b12ae8c76b8fcad652f3d3c39c43155554c0988872f8318ef",
-      "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
+      "sha256": "2d73444bad43f90206e316e26cfe486368949b1cbc27a45af5084ab7033f7d8d",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "docs/design.md": {
-      "sha256": "88493dc7af11831fda50bab8f1e97c4e719ab9941beefb06446e461c6ada839a",
-      "reviewed": "4.1.1 #123: design.md contents, topic index and release map reach §40-45; §44 status line; §45 status says built in 4.0.0; docs only; checked for direct writes and unconditional deletes"
+      "sha256": "9757a01c9ec7132fa1575e3aa689df40d933a860fa961dcde2e71ee0423e3d4a",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -65,8 +65,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "example-folder/.flightdeck/skills/_flightdeck/command-guide.md": {
-      "sha256": "8e284adf5ba57a75d4941e911b6768231187c16e3b31818d9be8b7189e5c2d32",
-      "reviewed": "release 4.0.0 fold of slice 3 (b365f237): its reviewed write gate merged with facts', slice 5's and slice 6's guards; every record and run write keeps its 4.0 guard (fresh, still) and asks slice 3's fresh guard last for its token (keeps, receipts and the end included); facts' raw writes moved to putFile; checked for direct writes and unconditional deletes"
+      "sha256": "88b3b725dcf869df59c58d38bc7c7814f1fb0a97f6e99a9b9637c9e0c523efa6",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "example-folder/.flightdeck/skills/_flightdeck/file-formats.md": {
       "sha256": "3e696299bc5971a578831ad4c25330bcb87a4036c10666469e39b794a9a1bba3",
@@ -205,8 +205,8 @@
       "reviewed": "Round 20, at 64e1c01: the file list npm packs (npm pack --dry-run on a mirror of the tree), read in full: CHANGELOG.md, LICENSE, README.md, bin/flightdeck.js, the two dist files, package.json. Each is pinned whole or checked by parity. No new text."
     },
     "package.json": {
-      "sha256": "01bba07d6aeab40b44693f600be7dce958f07ef680dcc55abf2c26452420b6c1",
-      "reviewed": "4.1.1: the release entry, package version, changelog and baselines for 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "58aa8ac78d7c84d11d8c45f46489681f4cdae40a6c8441b732780799b039cb5b",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "rendered: the merge README, AGENTS.md held": {
       "sha256": "587c6fe0a4080614f1661c880aa058e9dd8180b5595d72bfaaf90b9f297f8d95",
@@ -225,12 +225,12 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as rendered as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 2 sentences here, each read by hand: a description of the staged copies, or a delete that says only if nobody changed the copy, never a direct write for an assistant."
     },
     "src/baselines.json": {
-      "sha256": "1b48c47df76117bff604c598b0f82da73c27ad5bf78e1a744ecab7a258a297c2",
-      "reviewed": "4.1.1: the release entry, package version, changelog and baselines for 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "2b41014b782cd287fa7597560d3e7ac3ec088a70c3e915a030cbe335d4e1fc47",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "src/core/appjson.js": {
-      "sha256": "11e34bc4fac1219d75104336f0eae278fd0b4b942707c753a4c3867f4a8c33ec",
-      "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
+      "sha256": "2484fcb2b77bf46d042d172e8f2bb0e31496c53bf455e16585bfa3093998e775",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "src/core/attach.js": {
       "sha256": "0e75bc0c0d748fe10aaf5657662e4ce8679c27f9d10d85c1e34891b1c9d58df0",
@@ -289,8 +289,8 @@
       "reviewed": "Merge of feat/4.0-learn (slice 5 at 7e339902) into release/4.0.0 on feat/4.0-facts: both sides' texts kept, facts' readDeps and slice 5's evidence read combined (ev and evd), tdFresh rereads through one reader; checked for direct writes and unconditional deletes"
     },
     "src/core/library.js": {
-      "sha256": "5c8555ff9b8bc67aa90ea4f556bddebbe47d17ae37e296d44b815187d776bd44",
-      "reviewed": "Merge of 3.0.1 (origin/main, PR #103) into 4.0: its checker, skills, map-format, command guide, AGENTS.md and release entry combined with 4.0's to-do additions; checked for direct writes and unconditional deletes (none)"
+      "sha256": "8a31919f58e54ed6f304baf837b650a86f6f5b3319d13818ffa71160a85fa892",
+      "reviewed": "README: the manual download names 4.2.0. library.js: route index keeps only the fields it reads. Reviewed: no writes or deletes."
     },
     "src/core/links.js": {
       "sha256": "15a21bc4ebf6f1a353f8f56e9591ff03f558f1b689d72b800b86631c9c8f7118",
@@ -441,8 +441,8 @@
       "reviewed": "4.1.1 #109: lanes at least 320 px (builder flex-basis, Flight plan and run tracks minmax(min(320px, 100%))); CSS only; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "e601629c7dcac8c96967313cc8b5132d09452e95f3a6cc09989770a199258fda",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "4be8eac5fc97771d40a5c4d81c182fcde969d29ae2afdf07b830f5b719e1d893",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -505,8 +505,8 @@
       "reviewed": "2.16.2: one held, evenly spaced separator everywhere; checklist wording on screens and messages; the inspector place line wraps beside Previous and Next"
     },
     "src/ui/views/manage.js": {
-      "sha256": "9b702737a6a5bc758f0f5fcbbbe8ec32c3d7d0f663105dbb569ce7d1295f3b6f",
-      "reviewed": "4.1.1 #111: a draft's new title (draftTitle) in the editor header, the checklist page's draft part, Home's card and the list's flag, escaped; checked for direct writes and unconditional deletes"
+      "sha256": "bb70856d9c658a48800da4a7b26c4047e97303842e71cef9a684c19c7dafa86e",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "src/ui/views/overlays.js": {
       "sha256": "c51b244a83b864a5fc5b2508ef9eae95315d7fe8f529c9fe86d389bed01672ba",
@@ -521,8 +521,8 @@
       "reviewed": "2.16.0: the Jira search step, run-detail patterns and link fields, one workspace per checklist with Back, one header, and the AGENTS.md room merged in; 2.15.0 was never published, so its version mentions read 2.16.0. Each part reviewed before merging; checked for direct writes and unconditional deletes."
     },
     "src/ui/views/process.js": {
-      "sha256": "f67fffbcc6dd825f904a6bf753d4a0d3af960131e1e0677a13edced6844b60a1",
-      "reviewed": "4.1.1 #111: a draft's new title (draftTitle) in the editor header, the checklist page's draft part, Home's card and the list's flag, escaped; checked for direct writes and unconditional deletes"
+      "sha256": "37521555bcbe5831a9bbd6c64a6d95e551680271cd3778d8c798fc8e431f9db6",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "src/ui/views/reports.js": {
       "sha256": "5b1f9581d45a53bcb915ce479f4bef70ecb0e3c9132ae498baba4835a955f875",
