@@ -102,3 +102,5 @@ So move every computer to 1.21 before anyone records on a Flightdeck 2.0 version
 ## Release gate: the two-computer rehearsal
 
 A release that changes storage, how the folder is written, or how syncs and reads are applied ships only after two people rehearse it on real OneDrive, or with a recorded waiver. That's for whoever ships Flightdeck, not for setting up a team folder: the gate, the script, and the templates for a rehearsal record or a waiver are in [Two-computer rehearsals](rehearsals/README.md).
+
+**What 4.2 still needs on real OneDrive.** `test/sync.test.js` simulates it; only two computers on OneDrive show it for real. On computer B, open a checklist with a linked step in the draft editor and look at Checks. On computer A, move a linked checklist's draft, then a published version's folder, out of the team folder, and later put each back. While B's read can't have it, Checks leaves out only the route tips that need it and says so above the folded tips; its other checks, the Ready status and Publish stay as they were. When B reads the file again (Check the folder now, or the next refresh), the route tips come back.

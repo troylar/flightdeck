@@ -15,7 +15,7 @@
         "kind": "new",
         "area": "Draft editor",
         "title": "Tips about routes between checklists",
-        "now": "Two new design tips: a result a linked checklist returns that nothing accepts or takes a route on, and an only when that's never true. They show in the draft editor's Checks as you type and in draft check for several drafts. They never block. A tip that needs a checklist that couldn't be read is left out, and Checks says so, naming linked checklists it couldn't check.",
+        "now": "Two new design tips: a result a linked checklist returns that nothing accepts or takes a route on, and an only when that's never true. They show in the draft editor's Checks as you type and in draft check for several drafts. They never block. A tip that needs a checklist that couldn't be read is left out, and Checks says so.",
         "where": "The draft editor's Checks, flightdeck draft check"
       }
     ]
