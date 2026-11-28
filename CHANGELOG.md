@@ -9,7 +9,7 @@ Check a whole family of drafts at once, with tips about routes between checklist
 ### New
 
 - **draft check takes several drafts, or every draft** (Other apps). flightdeck draft check now takes several processes, or --all for every draft, and reads the folder once. Each draft gets the verdict it gets alone, and a summary says how many are ready, how many have blockers and how many tips there are. Checking one draft prints exactly what it did before. *Where:* flightdeck draft check --json, docs/apps.md
-- **Tips about routes between checklists** (Draft editor). Two new design tips: a result a linked checklist returns that nothing accepts or takes a route on, and an only when that's never true (blank until the linked run returns, and none of its results pass). They show in the draft editor's Checks as you type and in draft check for several drafts. They never block. A tip that needs a checklist that couldn't be read is left out, and Checks says so. *Where:* The draft editor's Checks, flightdeck draft check
+- **Tips about routes between checklists** (Draft editor). Two new design tips: a result a linked checklist returns that nothing accepts or takes a route on, and an only when that's never true. They show in the draft editor's Checks as you type and in draft check for several drafts. They never block. A tip that needs a checklist that couldn't be read is left out, and Checks says so, naming linked checklists it couldn't check. *Where:* The draft editor's Checks, flightdeck draft check
 
 ## 4.1.1 · Nov 22, 2026
 
