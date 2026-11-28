@@ -66,26 +66,24 @@
     libCache = { procs: procs, lib: PF.library.inspect(procs, unread, { types: (ctx.data.stepTypes || {}).types || {} }) };
     return libCache.lib;
   }
-  /* The route tips' view of the family (4.2, PF.library.routeIndex), kept while the list of processes and the folder's error
-     are the same. What couldn't be read, what was listed and then gone, and, when the folder's last read (or its drafts or
-     versions) failed, what the app still shows from an earlier read: older than the folder, so it proves nothing. When only
-     some of publications/ failed, what that read had stands instead (V.pubsView, as Checks' findings read it). */
-  var routeCache = { procs: null, err: null, ix: null };
+  /* The route tips' view of the family (4.2, PF.library.routeIndex) and the team values publishing checks links against,
+     kept while the list of processes, the team values and the folder's error are the same. What couldn't be read, what was
+     listed and then gone, and, when the folder's last read (or its drafts or versions) failed, what the app still shows from
+     an earlier read: older than the folder, so it proves nothing. */
+  var routeCache = { procs: null, tv: null, err: null, ix: null };
   function routesOf(ctx) {
-    var procs = ctx.processes ? ctx.processes() : [], err = ctx.state.folderErr || null;
-    if (routeCache.procs === procs && routeCache.err === err && routeCache.ix) return routeCache.ix;
-    var d = ctx.data, failed = d.failed || {}, unread = [], stale = { drafts: [], publications: [] };
-    var part = V.pubsView(ctx), view = part ? part.processes : procs;
+    var procs = ctx.processes ? ctx.processes() : [], d = ctx.data, tv = d.teamValues || null, err = ctx.state.folderErr || null;
+    if (routeCache.procs === procs && routeCache.tv === tv && routeCache.err === err && routeCache.ix) return routeCache.ix;
+    var failed = d.failed || {}, unread = [], stale = { drafts: [], publications: [] };
     ((d.drafts || {}).unreadable || []).forEach(function (u) { unread.push({ path: u.path, kind: 'unreadable', why: String(u.why) }); });
     (d.vanished || []).forEach(function (p) { unread.push({ path: p, kind: 'vanished', why: p + ' was listed, then gone before it could be read.' }); });
-    view.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ path: 'publications/' + p.id + '/' + v.folder + '/', kind: 'unusable', why: String(v.why || 'It can\'t be read here.') }); }); });
-    if (part) unread = unread.concat(part.unread);
+    procs.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ path: 'publications/' + p.id + '/' + v.folder + '/', kind: 'unusable', why: String(v.why || 'It can\'t be read here.') }); }); });
     [['drafts', 'maps/drafts/'], ['publications', 'publications/']].forEach(function (k) {
-      if (!err && (!(k[0] in failed) || (k[0] === 'publications' && part))) return;
+      if (!err && !(k[0] in failed)) return;
       var u = { path: k[1], kind: 'unreadable', why: String(err || failed[k[0]]) };
       unread.push(u); stale[k[0]].push(u);
     });
-    routeCache = { procs: procs, err: err, ix: PF.library.routeIndex(view, unread, { staleDrafts: stale.drafts, stalePubs: stale.publications }) };
+    routeCache = { procs: procs, tv: tv, err: err, ix: PF.library.routeIndex(procs, unread, { staleDrafts: stale.drafts, stalePubs: stale.publications, teamValues: tv }) };
     return routeCache.ix;
   }
   /* Design tips (3.0): advice on the draft's shape, the same list flightdeck draft check prints as design.tips. Never a

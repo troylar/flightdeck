@@ -708,7 +708,7 @@
     return JSON.stringify([d.people.length, d.people.hash, d.drafts.map(function (x) { return x.file + x.mtime; }), d.processes.map(function (p) { return p.pubs.map(function (x) { return x.folder + x.ok + (x.fromStage ? ':' + x.fromStage.folder + x.fromStage.ok : ''); }); }),
       d.runs.map(function (r) { return r.id + ':' + shownSig(r); }), d.skills.map(function (x) { return JSON.stringify(x.skill); }), (d.validations || []).map(function (x) { return JSON.stringify(x); }), (d.valUnread || []).map(function (u) { return u.path + ':' + !!u.ignored + !!u.claimed + ':' + (u.process || '') + ':' + (u.folder || '') + ':' + (u.stage || ''); }), (d.refused || []).map(function (x) { return x.path + ':' + x.kind + ':' + (x.needs || ''); }), (d.planUnread || []).map(function (u) { return u.path + ':' + u.kind + (u.unnamed ? ':unnamed' : ''); }),
       /* Decisions by content, not by file and time: a file rewritten with the same name and time still redraws. */
-      (d.corrDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.corrUnread || []).map(function (x) { return x.dir + '/' + x.process + '/' + x._file; }), (d.fuDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.fuUnread || []).map(function (x) { return x.process + '/' + x._file; }), d.plans.map(function (p) { return p.id + p._hash + !!p._status + !!p._decidedEarlier + !!p._conflicting + p._copies + !!p._copiesDiffer + (p._files || []).join('|') + JSON.stringify([p._retarget || null, p._retargetClash || null, p._statusHeld || null]); }), (d.unreadable || []).map(function (u) { return u.path; }), Object.keys(d.failed || {}), d.vanished || [], d.failedAt || {}, (d.pubsRead || []).map(function (p) { return p.process + ':' + p.pubs.map(function (x) { return x.folder + x.ok; }).join(); }),
+      (d.corrDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.corrUnread || []).map(function (x) { return x.dir + '/' + x.process + '/' + x._file; }), (d.fuDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.fuUnread || []).map(function (x) { return x.process + '/' + x._file; }), d.plans.map(function (p) { return p.id + p._hash + !!p._status + !!p._decidedEarlier + !!p._conflicting + p._copies + !!p._copiesDiffer + (p._files || []).join('|') + JSON.stringify([p._retarget || null, p._retargetClash || null, p._statusHeld || null]); }), (d.unreadable || []).map(function (u) { return u.path; }), Object.keys(d.failed || {}), d.vanished || [],
       Object.keys((d.proposed || {}).procs || {}).map(function (k) { var x = d.proposed.procs[k]; return k + ':' + x.all.map(function (m) { return m.id; }).join() + ':' + x.bad.map(function (b) { return b.name; }).join() + ':' + x.records.map(function (r) { return r.name + r.sha; }).join(); }),
       (d.presence || []).map(function (x) { return x.name + ':' + (x.rec ? x.rec.beat + JSON.stringify(x.rec.main) + x.rec.drafts.join() : '-'); }),
       d.reports ? d.reports.files.map(function (f) { return f.path; }).concat(d.reports.bad.map(function (b) { return b.path; })) : [], (d.repDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.repUnread || []).map(function (x) { return x.process + '/' + x._file; }),
@@ -902,7 +902,8 @@
     var drafts = {};
     (d.unreadable || []).forEach(function (u) {
       if (!u.draft) return;
-      drafts[u.draft] = u.why;
+      /* Read or saved since this read began (fileSeq): that newer read speaks for the file (keepNewerDrafts). */
+      if ((fileSeq[u.draft] || 0) <= (d.readSeq || 0)) drafts[u.draft] = u.why;
       var od = data.drafts.filter(function (x) { return x.file === u.draft; })[0];
       if (od && !d.drafts.some(function (y) { return y.file === od.file; })) d.drafts.push(od);
     });
@@ -5773,9 +5774,11 @@
         /* Only a read newer than any other read or save of this file is used (fileSeq), so it never puts back older text. */
         if ((fileSeq[file] || 0) > seq) return;
         fileSeq[file] = seq;
-        /* The same text still answers for its own file: a read that couldn't have it is said no longer. */
-        var old = (data.drafts || []).filter(function (x) { return x.file === file; })[0];
-        if (old && old.md === f.text && !readLacks(data, file)) return;
+        /* The same text still answers for its own file: a read that couldn't have it is said no longer, by the route tips and
+           by what waits for the draft to read again (draftUnread: Save, reopening it, applying a proposal). */
+        var old = (data.drafts || []).filter(function (x) { return x.file === file; })[0], held = (state.unread || {}).drafts || {};
+        if (old && old.md === f.text && !readLacks(data, file) && !held[file]) return;
+        delete held[file];
         withDraft(data, file, { file: file, md: f.text, mtime: f.mtime });
         changed = true;
       }, function () {}));

@@ -71,13 +71,10 @@ PF.repo = (function () {
   /* explain (reading for other apps): a version or process folder that fails to read is kept apart (a version with
      _readFailed, a process left out) instead of failing every version; the folder's ledger names the file. */
   /* top: what the team folder's own listing showed. The result's vanished: publications/ or a process folder listed and then
-     gone before it could be listed itself (route tips take them as unread). Without explain, a process or version that fails
-     fails every version, as it always has; the error waits for the rest and carries where each failure was (scopes) and what
-     did read (partial: the list explain would give, with its vanished), for the draft editor's route tips only. */
+     gone before it could be listed itself (route tips take them as unread). */
   function loadPublications(fs, cache, deep, explain, top) {
-    var seen = {}, vanished = [], scopes = [], errs = [];
+    var seen = {}, vanished = [];
     cache.bad = cache.bad || {}; cache.approved = cache.approved || {};
-    var lost = function (scope, keep) { return function (e) { scopes.push(scope); errs.push(e); return keep(e); }; };
     return fs.list('publications').then(function (procs) {
       if (procs.missing && top && top.publications) vanished.push('publications');
       return Promise.all(procs.filter(function (p) { return p.kind === 'dir'; }).map(function (p) {
@@ -92,20 +89,17 @@ PF.repo = (function () {
               if (res.unusable) cache.bad[base] = res.why; else delete cache.bad[base];
               return res;
             });
-            /* A version that failed to read is read again next time, never taken from what was cached before it failed. */
-            return got.then(null, lost(base, function (e) { delete cache.pubs[base]; return { ok: false, why: why(e), folder: v.name, process: p.name, _readFailed: true }; }));
+            return explain ? got.then(null, function (e) { delete cache.pubs[base]; return { ok: false, why: why(e), folder: v.name, process: p.name, _readFailed: true }; }) : got;
           }));
-        }, lost('publications/' + p.name + '/', function () { return null; }));
+        });
+        if (explain) one = one.then(null, function () { return null; });
         return one.then(function (pubs) { return pubs && { process: p.name, pubs: pubs, index: P.index(pubs) }; });
       }));
     }).then(function (out) {
+      /* A folder that's gone is forgotten, so one recreated under the same name is judged afresh. */
+      [cache.pubs, cache.bad, cache.approved].forEach(function (m) { Object.keys(m).forEach(function (k) { if (/^publications\//.test(k) && !seen[k]) delete m[k]; }); });
       out = out.filter(Boolean);
       out.vanished = vanished;
-      /* A folder that's gone is forgotten, so one recreated under the same name is judged afresh, even by a read that failed
-         elsewhere. One under a folder that failed to list isn't known to be gone, so what's known of it stays. */
-      var unlisted = function (k) { return scopes.some(function (at) { return k.indexOf(at) === 0 && k !== at; }); };
-      [cache.pubs, cache.bad, cache.approved].forEach(function (m) { Object.keys(m).forEach(function (k) { if (/^publications\//.test(k) && !seen[k] && !unlisted(k)) delete m[k]; }); });
-      if (errs.length && !explain) { var e = errs[0]; if (e && typeof e === 'object') { try { e.scopes = scopes; e.partial = out; } catch (x) { /* frozen: nothing more said */ } } throw e; }
       return out;
     });
   }
@@ -777,7 +771,7 @@ PF.repo = (function () {
      and runsComplete are what the app applies; runs is built from them only when someone asks for it. */
   function loadAll(fs, opts) {
     opts = opts || {};
-    var cache = cacheOf(fs); fs = bounded(fs); var deep = !!opts.deep, failed = {}, failedAt = {}, partial = {}, errs = [];
+    var cache = cacheOf(fs); fs = bounded(fs); var deep = !!opts.deep, failed = {}, errs = [];
     cache.clockFn = opts.clock || elapsed;
     var sched = scheduler(cache, cache.clockFn, deep, opts.now != null ? opts.now : Date.now());
     var EMPTY = [[], [], [], { reads: {}, keys: [], complete: false, unreadable: [], nofile: [] }, [], [], { plans: [], statuses: [] }, { types: {}, errors: [], skipped: 0 }, { workflows: null, errors: [] }, [], [], [], { procs: {} }, [], { files: [], folders: [], bad: [] }, [], { procs: Object.create(null) }, { state: 'unreadable', doc: null, why: 'team-values.json couldn\'t be read.' }];
@@ -809,7 +803,7 @@ PF.repo = (function () {
       /* Team values (2.9): team-values.json, as readTeamValues gives it (it never fails: a failed read is "unreadable");
          read only when the folder's listing has it, so a folder without one costs nothing more. */
       top[PF.teamValues.FILE] ? readTeamValues(fs) : Promise.resolve(PF.teamValues.parse(null))
-    ].map(function (p, i) { return p.then(null, function (e) { failed[PARTS[i]] = e && e.message || String(e); if (e && Array.isArray(e.scopes)) failedAt[PARTS[i]] = e.scopes.slice(); if (e && e.partial) partial[PARTS[i]] = e.partial; errs.push(e); return EMPTY[i]; }); })); }).then(function (r) {
+    ].map(function (p, i) { return p.then(null, function (e) { failed[PARTS[i]] = e && e.message || String(e); errs.push(e); return EMPTY[i]; }); })); }).then(function (r) {
       /* The folder is unreadable when every part it always has failed (proposed changes and presence are optional). */
       if (PARTS.slice(0, -OPTIONAL_PARTS).every(function (k) { return k in failed; })) throw errs[0];
       var unreadable = r[3].unreadable.concat(r[1].unreadable || []), reads = r[3].reads, keys = r[3].keys, complete = r[3].complete;
@@ -856,10 +850,8 @@ PF.repo = (function () {
       var out = { people: r[0], drafts: r[1], processes: r[2], reads: reads, runsComplete: complete, legacy: r[4], skills: r[5], validations: r[9], valUnread: valUnread, corrDecisions: r[10].filter(function (d) { return !d._unread; }), corrUnread: r[10].filter(function (d) { return d._unread; }),
         fuDecisions: r[11].filter(function (d) { return !d._unread; }), fuUnread: r[11].filter(function (d) { return d._unread; }), plans: plans, scopes: r[6].scopes || [], scopesUnread: r[6].scopesUnread || [], todos: r[6].todos || [], todosUnread: r[6].todosUnread || [], proposalsRead: 'proposals' in failed ? null : r[6], stepTypes: r[7], jira: r[8],
         unreadable: unreadable, failed: failed, planUnread: planUnread,
-        /* What the route tips read (the draft editor's Checks) and this read couldn't: drafts or folders listed and then gone,
-           the folders a failed part failed at (failedAt: { part: [path] }), and, when publications/ failed in part, the
-           versions it did read (pubsRead), which no other screen takes: they keep what was read before. */
-        vanished: (r[1].vanished || []).concat(r[2].vanished || [], (partial.publications || {}).vanished || []), failedAt: failedAt, pubsRead: partial.publications || null, skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
+        /* What the route tips read (the draft editor's Checks) and this read couldn't: drafts or folders listed and then gone. */
+        vanished: (r[1].vanished || []).concat(r[2].vanished || []), skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
         reports: r[14], repDecisions: r[15].filter(function (d) { return !d._unread; }), repUnread: r[15].filter(function (d) { return d._unread; }), stages: r[16], teamValues: r[17],
         /* Files from a newer Flightdeck this copy refused, by path, with the version each needs: shown by Folder health and
            wherever the record would have appeared, never filtered into "nothing there" (docs/design.md section 28). */
