@@ -708,7 +708,7 @@
     return JSON.stringify([d.people.length, d.people.hash, d.drafts.map(function (x) { return x.file + x.mtime; }), d.processes.map(function (p) { return p.pubs.map(function (x) { return x.folder + x.ok + (x.fromStage ? ':' + x.fromStage.folder + x.fromStage.ok : ''); }); }),
       d.runs.map(function (r) { return r.id + ':' + shownSig(r); }), d.skills.map(function (x) { return JSON.stringify(x.skill); }), (d.validations || []).map(function (x) { return JSON.stringify(x); }), (d.valUnread || []).map(function (u) { return u.path + ':' + !!u.ignored + !!u.claimed + ':' + (u.process || '') + ':' + (u.folder || '') + ':' + (u.stage || ''); }), (d.refused || []).map(function (x) { return x.path + ':' + x.kind + ':' + (x.needs || ''); }), (d.planUnread || []).map(function (u) { return u.path + ':' + u.kind + (u.unnamed ? ':unnamed' : ''); }),
       /* Decisions by content, not by file and time: a file rewritten with the same name and time still redraws. */
-      (d.corrDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.corrUnread || []).map(function (x) { return x.dir + '/' + x.process + '/' + x._file; }), (d.fuDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.fuUnread || []).map(function (x) { return x.process + '/' + x._file; }), d.plans.map(function (p) { return p.id + p._hash + !!p._status + !!p._decidedEarlier + !!p._conflicting + p._copies + !!p._copiesDiffer + (p._files || []).join('|') + JSON.stringify([p._retarget || null, p._retargetClash || null, p._statusHeld || null]); }), (d.unreadable || []).map(function (u) { return u.path; }), Object.keys(d.failed || {}), d.vanished || [], d.failedAt || {},
+      (d.corrDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.corrUnread || []).map(function (x) { return x.dir + '/' + x.process + '/' + x._file; }), (d.fuDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.fuUnread || []).map(function (x) { return x.process + '/' + x._file; }), d.plans.map(function (p) { return p.id + p._hash + !!p._status + !!p._decidedEarlier + !!p._conflicting + p._copies + !!p._copiesDiffer + (p._files || []).join('|') + JSON.stringify([p._retarget || null, p._retargetClash || null, p._statusHeld || null]); }), (d.unreadable || []).map(function (u) { return u.path; }), Object.keys(d.failed || {}), d.vanished || [], d.failedAt || {}, (d.pubsRead || []).map(function (p) { return p.process + ':' + p.pubs.map(function (x) { return x.folder + x.ok; }).join(); }),
       Object.keys((d.proposed || {}).procs || {}).map(function (k) { var x = d.proposed.procs[k]; return k + ':' + x.all.map(function (m) { return m.id; }).join() + ':' + x.bad.map(function (b) { return b.name; }).join() + ':' + x.records.map(function (r) { return r.name + r.sha; }).join(); }),
       (d.presence || []).map(function (x) { return x.name + ':' + (x.rec ? x.rec.beat + JSON.stringify(x.rec.main) + x.rec.drafts.join() : '-'); }),
       d.reports ? d.reports.files.map(function (f) { return f.path; }).concat(d.reports.bad.map(function (b) { return b.path; })) : [], (d.repDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.repUnread || []).map(function (x) { return x.process + '/' + x._file; }),
@@ -5630,18 +5630,21 @@
     d.drafts.concat(data.drafts || []).forEach(function (x) { paths[x.file] = true; });
     Object.keys(paths).forEach(function (f) {
       if ((fileSeq[f] || 0) <= seq) { fileSeq[f] = seq; return; }
-      var mine = (data.drafts || []).filter(function (x) { return x.file === f; })[0], read = d.drafts, here = function (p) { return p !== 'maps/drafts/' + f; };
-      d.drafts = read.filter(function (x) { return x.file !== f; });
-      /* What the read couldn't have stays with the drafts, except this window's own newer copy. */
-      d.drafts.unreadable = (read.unreadable || []).filter(function (u) { return !mine || here(u.path); });
-      if (mine) { d.drafts.push(mine); d.vanished = (d.vanished || []).filter(here); }
+      withDraft(d, f, (data.drafts || []).filter(function (x) { return x.file === f; })[0]);
     });
+  }
+  /* d's drafts with this window's own newer copy of one file (mine; none: the file as d read it is dropped). What d couldn't
+     read of any other draft stays said (unreadable, vanished): this copy speaks for its own file only. */
+  function withDraft(d, file, mine) {
+    var read = d.drafts || [], here = function (p) { return p !== 'maps/drafts/' + file; };
+    d.drafts = read.filter(function (x) { return x.file !== file; });
+    d.drafts.unreadable = (read.unreadable || []).filter(function (u) { return !mine || here(u.path); });
+    if (mine) { d.drafts.push(mine); d.vanished = (d.vanished || []).filter(here); }
   }
   /* This window saved a draft: that text is what the folder has now, newer than any read already under way. */
   function savedDraft(file, text) {
     fileSeq[file] = ++readsStarted;
-    var mine = { file: file, md: text, mtime: Date.now() };
-    data.drafts = (data.drafts || []).filter(function (x) { return x.file !== file; }).concat([mine]);
+    withDraft(data, file, { file: file, md: text, mtime: Date.now() });
     procCache = null;
   }
   /* A draft's SHA-256, remembered per text: proposals are judged against it on every redraw. */
@@ -5770,7 +5773,7 @@
         fileSeq[file] = seq;
         var old = (data.drafts || []).filter(function (x) { return x.file === file; })[0];
         if (old && old.md === f.text) return;
-        data.drafts = (data.drafts || []).filter(function (x) { return x.file !== file; }).concat([{ file: file, md: f.text, mtime: f.mtime }]);
+        withDraft(data, file, { file: file, md: f.text, mtime: f.mtime });
         changed = true;
       }, function () {}));
       else if (!st && p.draft) w.stamp = stamp;

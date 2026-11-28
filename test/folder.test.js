@@ -2156,7 +2156,7 @@ function hookedHandle(h, prefix, o) {
 rule('A read keeps drafts and folders listed and then gone, apart from the drafts it shows, and says which folder a failed part failed at', async () => {
   const { folderHandle } = require('./app-harness');
   const files = { 'people.json': people, 'maps/drafts/a.md': example('maps/drafts/release.md'), 'maps/drafts/b.md': example('maps/drafts/release.md').replace('process: release', 'process: b'),
-    'publications/review/v1-abcd/map.md': 'x', 'publications/check-in/v1-abcd/map.md': 'x' };
+    'publications/review/v1-abcd/map.md': 'x', 'publications/check-in/v1-abcd/map.md': 'x', 'publications/audit/v1-abcd/map.md': 'x' };
   const read = (o) => repo.loadAll(new PF.fs.FolderFS(hookedHandle(folderHandle('team', Object.assign({}, files)), '', o)), { deep: true });
   const plain = await read({});
   same([plain.vanished, plain.failedAt, plain.drafts.map(d => d.file)], [[], {}, ['a.md', 'b.md']]);
@@ -2164,7 +2164,11 @@ rule('A read keeps drafts and folders listed and then gone, apart from the draft
   same([gone.vanished, gone.drafts.map(d => d.file), gone.drafts.unreadable, gone.failed], [['maps/drafts/b.md', 'publications/review'], ['a.md'], [], {}]);
   same((await read({ gone: ['maps'] })).vanished, ['maps'], 'maps/ itself, listed by the team folder and gone before its drafts could be listed');
   const denied = await read({ deny: ['publications/check-in'] });
-  same([Object.keys(denied.failed), denied.failedAt], [['publications'], { publications: 'publications/check-in/' }]);
+  same([Object.keys(denied.failed), denied.failedAt, denied.processes, denied.pubsRead.map(p => p.process).sort()], [['publications'], { publications: ['publications/check-in/'] }, [], ['audit', 'review']], 'every other screen gets no versions, as before; the route tips get what read');
+  /* Two failures and a folder gone in one read: each is said, none lost behind the first. */
+  const many = await read({ deny: ['publications/check-in', 'publications/review'], gone: ['publications/audit'] });
+  same([many.failedAt.publications.slice().sort(), many.vanished, many.pubsRead.map(p => p.process)], [['publications/check-in/', 'publications/review/'], ['publications/audit'], ['audit']]);
+  same((await read({})).pubsRead, null, 'a read that worked has nothing apart');
   /* Never there at all is just absent. */
   const none = await repo.loadAll(new PF.fs.FolderFS(folderHandle('team', { 'people.json': people })), { deep: true });
   same([none.vanished, none.failedAt], [[], {}]);

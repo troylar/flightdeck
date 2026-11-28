@@ -167,6 +167,8 @@ PF.map = (function () {
   function setNames(v) { return setsOf(v).map(function (e) { return e.name; }); }
   /* The binding a step's sets: line gives a run detail ('decision', 'result') or ''. */
   function boundFrom(step, name) { var e = setsOf(step && step.fields && step.fields.sets).filter(function (x) { return x.name === name; })[0]; return e ? e.from : ''; }
+  /* The entries of a list named again after their first time, once for each (accepts: twice is a blocker). */
+  function repeats(a) { return a.filter(function (v, i) { return a.indexOf(v) < i; }); }
   /* The one context splitter (2.16, Appendix A.1): commas split entries, except inside pattern(...), where each escaped
      character is skipped and the first unescaped ) ends it. Entries come back as written (trimmed); writers rejoin them
      with ', ' between entries only. Every valid older line splits exactly as list() did. */
@@ -367,7 +369,7 @@ PF.map = (function () {
       if (s.fields.carry) blockers.push(label + ': a loop passes details with pass:, not carry:.');
       if (setsOf(s.fields.sets).some(function (e) { return e.from === 'result'; })) blockers.push(label + ' imports a result into a run detail, but a loop\'s results stay per item. Remove the =result binding.');
       if (!acc.length) blockers.push(label + ' says nothing it accepts. Add accepts: with the results that clear an item, like accepts: cleared.');
-      acc.forEach(function (v, i) { if (acc.indexOf(v) < i) blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
+      repeats(acc).forEach(function (v) { blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
       pe.forEach(function (e) {
         if (e.source === 'detail' && meta.context.indexOf(e.from) < 0) blockers.push(label + ' passes ^' + e.from + ', which isn\'t listed in context.' + meant(e.from));
       });
@@ -403,7 +405,7 @@ PF.map = (function () {
       if (s.fields.accepts != null && s.type === 'run.process') {
         var acc = list(s.fields.accepts);
         if (!acc.length) blockers.push(label + ': accepts: names no result.');
-        acc.forEach(function (v, i) { if (acc.indexOf(v) < i) blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
+        repeats(acc).forEach(function (v) { blockers.push(label + ' accepts "' + v.slice(0, 40) + '" twice.'); });
       }
     }
     /* The checklist's own result (3.0): one typed choice detail, set by exactly one {decide} step whose answer it is. */
@@ -413,8 +415,8 @@ PF.map = (function () {
       if (meta.context.indexOf(name) < 0) { blockers.push('"result" names ^' + name.slice(0, 60) + ', which isn\'t listed in context.'); return; }
       var dts = meta.detailTypes || {}, d = Object.prototype.hasOwnProperty.call(dts, name) ? dts[name] : null;
       if (!d || d.kind !== 'choice') { blockers.push('The result ^' + name + ' must be a choice, like ' + name + ':choice(cleared|needs-work).'); return; }
-      var all = steps(map), by = all.filter(function (x) { return boundFrom(x.step, name) === 'decision'; });
-      all.forEach(function (x) { if (setNames(x.step.fields.sets).indexOf(name) >= 0 && boundFrom(x.step, name) !== 'decision') { tag(null); blockers.push(U.stepName(x.step) + ' sets the result ^' + name + ' itself; only its decision sets it (sets: ' + name + '=decision on one {decide} step).'); tag(x.step); } });
+      var who = resultSetters(map, name), by = who.by;
+      who.others.forEach(function (x) { tag(null); blockers.push(U.stepName(x.step) + ' sets the result ^' + name + ' itself; only its decision sets it (sets: ' + name + '=decision on one {decide} step).'); tag(x.step); });
       if (!by.length) { blockers.push('Nothing sets the result ^' + name + '. Add "sets: ' + name + '=decision" to the {decide} step that records it.'); return; }
       if (by.length > 1) { blockers.push('The result ^' + name + ' is set by ' + by.length + ' steps (' + by.map(function (x) { return x.step.id; }).join(', ') + '); exactly one decision sets it.'); return; }
       var st = by[0].step;
@@ -595,9 +597,36 @@ PF.map = (function () {
   function resultDef(map) {
     var name = map && map.meta && map.meta.result, d = name && map.meta.detailTypes && Object.prototype.hasOwnProperty.call(map.meta.detailTypes, name) ? map.meta.detailTypes[name] : null;
     if (!d || d.kind !== 'choice' || map.meta.context.indexOf(name) < 0) return null;
-    var by = steps(map).filter(function (x) { return boundFrom(x.step, name) === 'decision'; });
+    var by = resultSetters(map, name).by;
     return { name: name, options: d.options.slice(), step: by.length === 1 ? by[0].step : null };
   }
+  /* The steps that set a checklist's result ^name: by: bound to their decision (sets: name=decision); others: any other way. */
+  function resultSetters(map, name) {
+    var all = steps(map);
+    return { by: all.filter(function (x) { return boundFrom(x.step, name) === 'decision'; }), others: all.filter(function (x) { return setNames(x.step.fields.sets).indexOf(name) >= 0 && boundFrom(x.step, name) !== 'decision'; }) };
+  }
+  /* The step whose decision is the checklist's result as publishing has it (resultChecks, bindChecks): the one step bound to
+     it, a {decide} step whose options are the result's choices in order, and nothing else setting it. null otherwise. */
+  function resultProducer(map) {
+    var def = resultDef(map);
+    if (!def || !def.step) return null;
+    var st = def.step, who = resultSetters(map, def.name);
+    return !who.others.length && st.type === 'decide' && list(st.fields.options).join('|') === def.options.join('|') ? st : null;
+  }
+  /* Whether publishing refuses, for its own lines, how linked step s in map takes the result of cmap, the checklist it starts
+     (the run.process checks, bindChecks, linkChecks, resultLink and loopChecks): it starts its own process, accepts something
+     twice, passes cmap its own result, passes on or carries a detail it also sets, or imports a result as a loop does. What
+     it accepts against what cmap returns, and where an import lands, are PF.run.linkFit's. */
+  function linkRefused(map, s, cmap) {
+    var f = s.fields || {}, loop = s.type !== 'run.process', L = PF.links, cres = resultDef(cmap), mine = setNames(f.sets);
+    if (f.process && f.process === map.meta.process) return true;
+    if (repeats(list(f.accepts)).length) return true;
+    if (loop && setsOf(f.sets).some(function (e) { return e.from === 'result'; })) return true;
+    var pe = L.parse(f.pass, { items: loop }).entries;
+    if (!loop && (pe.some(function (e) { return e.source === 'detail' && mine.indexOf(e.from) >= 0; }) || list(f.carry).some(function (c) { return mine.indexOf(c) >= 0; }))) return true;
+    if (!cres) return false;
+    return loop ? pe.some(function (e) { return e.name === cres.name; }) : L.rows(s, map.meta.context, cmap).rows.some(function (x) { return x.name === cres.name && x.source !== 'ask'; });
+  }
 
-  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
+  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, resultProducer: resultProducer, linkRefused: linkRefused, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
 })();

@@ -68,21 +68,25 @@
   }
   /* The route tips' view of the family (4.2, PF.library.routeIndex), kept while the list of processes and the folder's error
      are the same. What couldn't be read, what was listed and then gone, and, when the folder's last read (or its drafts or
-     versions) failed, what the app still shows from an earlier read: older than the folder, so it proves nothing. */
+     versions) failed, what the app still shows from an earlier read: older than the folder, so it proves nothing. When only
+     some of publications/ failed, the versions that read this time stand for the rest (pubsRead), as no other screen takes
+     them, and each folder that failed is unread. */
   var routeCache = { procs: null, err: null, ix: null };
   function routesOf(ctx) {
     var procs = ctx.processes ? ctx.processes() : [], err = ctx.state.folderErr || null;
     if (routeCache.procs === procs && routeCache.err === err && routeCache.ix) return routeCache.ix;
-    var d = ctx.data, failed = d.failed || {}, at = d.failedAt || {}, unread = [], stale = { drafts: [], publications: [] };
+    var d = ctx.data, failed = d.failed || {}, unread = [], stale = { drafts: [], publications: [] };
+    var part = !err && 'publications' in failed && d.pubsRead ? d.pubsRead : null, view = part ? PF.library.entriesOf({ processes: part, drafts: d.drafts || [] }) : procs;
     ((d.drafts || {}).unreadable || []).forEach(function (u) { unread.push({ path: u.path, kind: 'unreadable', why: String(u.why) }); });
     (d.vanished || []).forEach(function (p) { unread.push({ path: p, kind: 'vanished', why: p + ' was listed, then gone before it could be read.' }); });
-    procs.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ path: 'publications/' + p.id + '/' + v.folder + '/', kind: 'unusable', why: String(v.why || 'It can\'t be read here.') }); }); });
+    view.forEach(function (p) { (p.broken || []).forEach(function (v) { unread.push({ path: 'publications/' + p.id + '/' + v.folder + '/', kind: 'unusable', why: String(v.why || 'It can\'t be read here.') }); }); });
+    if (part) ((d.failedAt || {}).publications || []).forEach(function (at) { unread.push({ path: at, kind: 'unreadable', why: String(failed.publications) }); });
     [['drafts', 'maps/drafts/'], ['publications', 'publications/']].forEach(function (k) {
-      if (!err && !(k[0] in failed)) return;
-      var u = { path: err ? k[1] : at[k[0]] || k[1], kind: 'unreadable', why: String(err || failed[k[0]]) };
+      if (!err && (!(k[0] in failed) || (k[0] === 'publications' && part))) return;
+      var u = { path: k[1], kind: 'unreadable', why: String(err || failed[k[0]]) };
       unread.push(u); stale[k[0]].push(u);
     });
-    routeCache = { procs: procs, err: err, ix: PF.library.routeIndex(procs, unread, { staleDrafts: stale.drafts, stalePubs: stale.publications }) };
+    routeCache = { procs: procs, err: err, ix: PF.library.routeIndex(view, unread, { staleDrafts: stale.drafts, stalePubs: stale.publications }) };
     return routeCache.ix;
   }
   /* Design tips (3.0): advice on the draft's shape, the same list flightdeck draft check prints as design.tips. Never a

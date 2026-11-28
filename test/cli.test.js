@@ -1221,16 +1221,85 @@ rule('Batch draft check: a draft with a blocker counts as blocked even when part
   assert.ok(/ · 1 with blockers · /.test(r.json.data.summary), r.json.data.summary);
 });
 
-rule('Reading for other apps: a folder on the way to the one listed that was listed and then gone is named vanished; one never there is just absent', async () => {
+rule('Reading for other apps: a folder on the way to the one listed that was listed and then gone is named vanished for a batch; one never there is just absent, and other readers answer as before', async () => {
   const dir = tmp(); fs.mkdirSync(path.join(dir, 'maps', 'drafts'), { recursive: true }); fs.writeFileSync(path.join(dir, 'maps', 'drafts', 'a.md'), 'x');
-  const L = SRC.repo.ledger(FD.readAdapter(dir));
-  await L.fs.list('');
+  const L = SRC.repo.ledger(FD.readAdapter(dir), { ancestors: true }), plain = SRC.repo.ledger(FD.readAdapter(dir));
+  await L.fs.list(''); await plain.fs.list('');
   fs.rmSync(path.join(dir, 'maps'), { recursive: true });
   const items = await L.fs.list('maps/drafts');
+  await plain.fs.list('maps/drafts');
   assert.deepStrictEqual(JSON.parse(JSON.stringify([items.length, items.missingAt, L.problems().map(p => [p.path, p.kind])])), [0, 'maps', [['maps', 'vanished']]]);
-  const L2 = SRC.repo.ledger(FD.readAdapter(dir));
+  assert.strictEqual(plain.problems().length, 0, 'without ancestors: the answer every other reader always gave');
+  const L2 = SRC.repo.ledger(FD.readAdapter(dir), { ancestors: true });
   await L2.fs.list(''); await L2.fs.list('maps/drafts');
   assert.strictEqual(L2.problems().length, 0, 'maps/ wasn\'t there when the team folder was listed');
+});
+
+/* draft check in this process, while a folder in the team folder is "not there" to fs.lstatSync on the calls gone(n) picks
+   (n counts that folder's lstats): a sync moving it away mid-read, and maybe back. */
+async function checkWhile(dir, rel, gone, ...a) {
+  const full = path.join(fs.realpathSync(dir), rel), lstat = fs.lstatSync;
+  let n = 0;
+  fs.lstatSync = function (p, ...o) { if (p === full && gone(++n)) { const e = new Error('ENOENT: no such file or directory, lstat \'' + p + '\''); e.code = 'ENOENT'; throw e; } return lstat.call(fs, p, ...o); };
+  try { const r = await FD.main(['draft', 'check', dir, ...a, '--json']); return agree({ code: r.code, json: JSON.parse(r.out), out: r.out, err: '' }); } finally { fs.lstatSync = lstat; }
+}
+
+rule('Batch draft check: maps/ gone while the drafts were listed is never an empty folder or a draft that isn\'t there', async () => {
+  const dir = await batchFolder(f => { delete f['maps/drafts/untitled.md']; });
+  /* Gone for the walk that lists maps/drafts/, back for everything after it. */
+  const blip = (n) => n === 1;
+  const a = await checkWhile(dir, 'maps', blip, '--all');
+  assert.deepStrictEqual([a.code, a.json.data.results, a.json.problems.map(p => [p.path, p.kind])], [4, [], [['maps', 'vanished']]]);
+  assert.ok(/Some drafts couldn't be listed or read$/.test(a.json.data.summary), a.json.data.summary);
+  const b = await checkWhile(dir, 'maps', blip, 'service-change', 'change-review');
+  assert.deepStrictEqual([b.code, b.json.data.results.map(x => [x.process, !!x.verdict, x.error]), b.json.problems.map(p => [p.path, p.kind])], [4, [['service-change', true, null], ['change-review', true, null]], [['maps', 'vanished']]], 'each draft asked for is read on its own');
+  /* Gone and staying gone: the drafts asked for couldn't be checked, which isn't "not there". */
+  const c = await checkWhile(dir, 'maps', () => true, 'service-change', 'nope');
+  assert.deepStrictEqual(c.json.data.results.map(x => [x.process, x.verdict, x.error.kind, x.problems.map(p => [p.path, p.kind])]), [['service-change', null, 'failed', [['maps', 'vanished']]], ['nope', null, 'failed', [['maps', 'vanished']]]]);
+  assert.deepStrictEqual([c.code, c.json.problems.map(p => [p.path, p.kind])], [4, [['maps', 'vanished']]]);
+});
+
+rule('Batch draft check: publications/ gone after the team folder was listed is said in each draft\'s design tips too', async () => {
+  const dir = await batchFolder(), r = await checkWhile(dir, 'publications', () => true, 'service-change', 'change-review');
+  assert.deepStrictEqual([r.code, r.json.problems.map(p => [p.path, p.kind])], [4, [['publications', 'vanished']]]);
+  assert.deepStrictEqual(r.json.data.results.map(x => x.verdict.design.library.complete), [false, false], 'no published checklist was read for the tips that compare with them');
+});
+
+rule('Batch draft check: two drafts that need different missing versions of one checklist both have them named', async () => {
+  const never = (pin) => EXD('service-change.md').replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected')
+    .replace('  carry: service, ticket\n  accepts: approved, needs-work', '  carry: service, ticket\n  version: ' + pin + '\n  accepts: approved, needs-work');
+  const dir = await batchFolder(f => { f['maps/drafts/service-change.md'] = never(3); f['maps/drafts/audit.md'] = never(5).replace('process: service-change', 'process: audit'); });
+  [['service-change', 'audit'], ['audit', 'service-change']].forEach((ids) => {
+    const r = batch(dir, ...ids), pins = r.json.problems.filter(p => p.path === 'publications/change-review/');
+    assert.deepStrictEqual([r.code, pins.length, pins[0].kind], [4, 1, 'nofile']);
+    assert.ok(/change-review v3/.test(pins[0].why) && /change-review v5/.test(pins[0].why), pins[0].why);
+  });
+});
+
+rule('Batch draft check: the team folder gone while it was listed is an error, not an empty batch', async () => {
+  const dir = await batchFolder(), real = fs.realpathSync(dir), readdir = fs.readdirSync;
+  let once = true;
+  fs.readdirSync = function (p, ...o) { if (p === real && once) { once = false; const e = new Error('ENOENT: no such file or directory, scandir'); e.code = 'ENOENT'; throw e; } return readdir.call(fs, p, ...o); };
+  const go = async (...a) => { once = true; const r = await FD.main(['draft', 'check', dir, ...a, '--json']); return agree({ code: r.code, json: JSON.parse(r.out), out: r.out, err: '' }); };
+  let all, two;
+  try { all = await go('--all'); two = await go('service-change', 'change-review'); } finally { fs.readdirSync = readdir; }
+  assert.deepStrictEqual([all.code, all.json.error.kind, two.code, two.json.error.kind], [1, 'failed', 1, 'failed']);
+  assert.ok(all.json.problems.some(p => p.path === '.'), 'what was met is named');
+});
+
+rule('Batch draft check reads what the loaders read: a draft named .md that can\'t be read leaves --all partial; a file beside the versions changes nothing, a torn version does', async () => {
+  const big = await batchFolder(f => { delete f['maps/drafts/untitled.md']; f['maps/drafts/.md'] = '---\nprocess: other\ntitle: x\n---\n' + 'x'.repeat(1100000); });
+  const r = batch(big, '--all');
+  assert.ok(r.json.data.results.every(x => x.verdict), 'every row it has is checked');
+  assert.deepStrictEqual([r.code, r.json.problems.map(p => [p.path, p.kind])], [4, [['maps/drafts/.md', 'skipped']]]);
+  assert.ok(/Some drafts couldn't be listed or read$/.test(r.json.data.summary) && !r.json.data.routeAdvice.complete, r.json.data.summary);
+  const bare = (edit) => batchFolder(f => { Object.keys(f).filter(k => k.indexOf('maps/drafts/') === 0).forEach(k => delete f[k]); if (edit) edit(f); });
+  const amb = await bare();
+  fs.mkdirSync(path.join(amb, 'publications', 'ambient')); fs.symlinkSync(path.join(tmp(), 'nowhere.txt'), path.join(amb, 'publications', 'ambient', 'README.txt'));
+  assert.deepStrictEqual([batch(amb, '--all').code, batch(amb, '--all').json.problems], [0, []]);
+  const torn = await bare(f => { f['publications/release/v9-torn/map.md'] = '---\nprocess: release\n---\n'; });
+  const t = batch(torn, '--all');
+  assert.deepStrictEqual([t.code, t.json.data.results, t.json.problems.map(p => [p.path, p.kind])], [4, [], [['publications/release/v9-torn/', 'still-syncing']]]);
 });
 
 rule('Batch draft check only reads: the tree is identical after both ways of asking, the save receipt included; usage is refused', async () => {

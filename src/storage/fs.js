@@ -20,21 +20,21 @@ PF.fs = (function () {
   function tooBig(path, size, max) { var e = new Error(path + ' is ' + (Math.ceil(size / 1048576 * 100) / 100) + ' MB, over the ' + (Math.round(max / 1048576 * 100) / 100) + ' MB Flightdeck reads'); e.skipped = true; e.size = size; return e; }
 
   function FolderFS(dir) { this.dir = dir; this.name = dir.name; this.kind = 'folder'; }
-  FolderFS.prototype.walk = function (parts, create) {
+  /* at (optional): at.depth is how many folders on the way it asked for, so a failure says which one it was. */
+  FolderFS.prototype.walk = function (parts, create, at) {
     var p = Promise.resolve(this.dir);
-    parts.forEach(function (seg) { p = p.then(function (d) { return d.getDirectoryHandle(seg, { create: !!create }); }); });
+    parts.forEach(function (seg, i) { p = p.then(function (d) { if (at) at.depth = i + 1; return d.getDirectoryHandle(seg, { create: !!create }); }); });
     return p;
   };
-  /* A folder that isn't there lists empty, marked missing at the first folder on the way that isn't (missingAt), so a reader
-     that saw that folder listed can tell gone from empty. */
+  /* A folder that isn't there lists empty, marked missing at the folder on the way that wasn't there (missingAt), so a
+     reader that saw that folder listed can tell gone from empty. */
   FolderFS.prototype.list = function (path) {
-    var parts = path ? split(path) : [], reached = 0, p = Promise.resolve(this.dir);
-    parts.forEach(function (seg) { p = p.then(function (d) { return d.getDirectoryHandle(seg, { create: false }); }).then(function (d) { reached++; return d; }); });
-    return p.then(function (d) {
+    var parts = path ? split(path) : [], at = { depth: 0 };
+    return this.walk(parts, false, at).then(function (d) {
       var out = [], it = d.values();
       function next() { return it.next().then(function (x) { if (x.done) return out; out.push({ name: x.value.name, kind: x.value.kind === 'directory' ? 'dir' : 'file' }); return next(); }); }
       return next();
-    }, function (e) { if (!missing(e)) throw e; var none = []; none.missing = true; none.missingAt = parts.slice(0, Math.min(reached + 1, parts.length)).join('/'); return none; });
+    }, function (e) { if (!missing(e)) throw e; var none = []; none.missing = true; none.missingAt = parts.slice(0, at.depth).join('/'); return none; });
   };
   /* The size and time come from the same snapshot as the text (a file that changes while it's read fails to read), so a
      caller can remember them without asking again. */

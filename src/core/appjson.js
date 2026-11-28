@@ -188,6 +188,22 @@ PF.appjson = (function () {
   }
 
   /* ---- the envelope ---- */
+  /* A problem's identity, its path and kind: every list of problems keeps one per identity, the first met (repo's ledger,
+     the route tips, the command's merges). */
+  function problemKey(p) { return String(p.path) + '\u0000' + p.kind; }
+  /* Several lists of problems as one, each identity once, the first met kept. join: a later one whose why the kept one
+     doesn't already say is added to it, so neither is lost (two versions linked steps need from one process folder). */
+  function problemUnion(lists, join) {
+    var by = Object.create(null), out = [];
+    (lists || []).forEach(function (list) {
+      (list || []).forEach(function (x) {
+        var k = problemKey(x), had = by[k];
+        if (!had) { by[k] = { path: x.path, kind: x.kind, why: x.why }; out.push(by[k]); }
+        else if (join && x.why && String(had.why).indexOf(x.why) < 0) had.why = had.why ? had.why + ' ' + x.why : x.why;
+      });
+    });
+    return out;
+  }
   function problemList(problems) {
     (problems || []).forEach(function (p) { if (KINDS.indexOf(p.kind) < 0) throw new Error('Unknown problem kind: ' + p.kind); });
     return (problems || []).map(function (p) { return { path: String(p.path), kind: p.kind, why: String(p.why || '') }; })
@@ -728,6 +744,6 @@ PF.appjson = (function () {
     }).sort(function (a, b) { return a.key < b.key ? -1 : 1; }) };
   }
 
-  return { CONTRACT: CONTRACT, CONTRACT2: CONTRACT2, WRITE1: WRITE1, reportOut: reportOut, targets: targets, SCHEMA2: SCHEMA2, process2: process2, next2: next2, runs2: runs2, followUps2: followUps2, run2: run2, summary2: summary2, CONTRACT_OF: contractOf, VERSIONS: VERSIONS, NOTE: NOTE, KINDS: KINDS, SCHEMA: SCHEMA, opt: opt, map: map, conforms: conforms, envelope: envelope, failure: failure, draftBatch: draftBatch, names: names,
+  return { CONTRACT: CONTRACT, CONTRACT2: CONTRACT2, WRITE1: WRITE1, reportOut: reportOut, targets: targets, SCHEMA2: SCHEMA2, process2: process2, next2: next2, runs2: runs2, followUps2: followUps2, run2: run2, summary2: summary2, CONTRACT_OF: contractOf, VERSIONS: VERSIONS, NOTE: NOTE, KINDS: KINDS, SCHEMA: SCHEMA, opt: opt, map: map, conforms: conforms, envelope: envelope, failure: failure, draftBatch: draftBatch, problemKey: problemKey, problemUnion: problemUnion, names: names,
     v1Pub: v1Pub, v1Processes: v1Processes, v1Run: v1Run, pubProblem: pubProblem, newerRun: newerRun, runProblems: runProblems, judgeRun: judgeRun, sourceProblems: sourceProblems, processes: processes, process: process, runs: runs, run: run, next: next, followUps: followUps, summary: summary, request: request };
 })();
