@@ -5630,9 +5630,11 @@
     d.drafts.concat(data.drafts || []).forEach(function (x) { paths[x.file] = true; });
     Object.keys(paths).forEach(function (f) {
       if ((fileSeq[f] || 0) <= seq) { fileSeq[f] = seq; return; }
-      var mine = (data.drafts || []).filter(function (x) { return x.file === f; })[0];
-      d.drafts = d.drafts.filter(function (x) { return x.file !== f; });
-      if (mine) { d.drafts.push(mine); d.vanished = (d.vanished || []).filter(function (p) { return p !== 'maps/drafts/' + f; }); }
+      var mine = (data.drafts || []).filter(function (x) { return x.file === f; })[0], read = d.drafts, here = function (p) { return p !== 'maps/drafts/' + f; };
+      d.drafts = read.filter(function (x) { return x.file !== f; });
+      /* What the read couldn't have stays with the drafts, except this window's own newer copy. */
+      d.drafts.unreadable = (read.unreadable || []).filter(function (u) { return !mine || here(u.path); });
+      if (mine) { d.drafts.push(mine); d.vanished = (d.vanished || []).filter(here); }
     });
   }
   /* This window saved a draft: that text is what the folder has now, newer than any read already under way. */

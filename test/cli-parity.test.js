@@ -1111,7 +1111,7 @@ rule('Parity: route tips in the editor\'s Checks are the ones draft check gives 
   const typed = review.replace('verdict:choice(approved|needs-work)', 'verdict:choice(approved|needs-work|rejected)').replace('options: approved, needs-work', 'options: approved, needs-work, rejected');
   app.input('draft-editor', typed); await new Promise(r => setTimeout(r, 300)); await app.tick();
   assert.ok(tipsIn('tips-ed').some(t => /can return "rejected"/.test(t)), 'the text in the editor, before Save');
-  assert.ok(!app.html().includes(unescHtml(PF.library.ROUTE_NOTE.skipped)), 'every route tip was checked');
+  assert.ok(!app.html().includes(PF.util.esc(PF.library.ROUTE_NOTE.skipped)), 'every route tip was checked');
   /* Another draft is too big to read: it may start this one, so the tip is left out, and the editor says so. */
   const big = Object.assign({}, files, { 'maps/drafts/other.md': '---\nprocess: other\n---\n' + 'x'.repeat(PF.util.DRAFT_BYTES + 10) });
   const app2 = await appOn(big, 'change-review');
@@ -1119,7 +1119,7 @@ rule('Parity: route tips in the editor\'s Checks are the ones draft check gives 
   app2.click('ed-mode', 'markdown'); await app2.tick();
   const h2 = app2.html(), m2 = /<ul class="tips" aria-labelledby="tips-ed-h">([\s\S]*?)<\/ul>/.exec(h2);
   assert.ok(!m2 || !/can return/.test(m2[1]), 'no route tip from an incomplete family');
-  assert.ok(h2.includes(unescHtml(PF.library.ROUTE_NOTE.skipped)), 'the editor says a route tip was left out');
+  assert.ok(h2.includes(PF.util.esc(PF.library.ROUTE_NOTE.skipped)), 'the editor says a route tip was left out');
 });
 /* A picker's folder whose reads fail as a sync can make them: gone (NotFoundError) or refused (NotAllowedError) for a folder
    or file at a path, or a folder whose listing is refused (unlisted: its path with a trailing slash, '' the team folder).
@@ -1140,7 +1140,7 @@ async function editorOn(files, proc, o) {
   app.click('ptab', 'edit'); await app.tick();
   app.click('ed-mode', 'markdown'); await app.tick();
   const tips = () => { const m = /<ul class="tips" aria-labelledby="tips-ed-h">([\s\S]*?)<\/ul>/.exec(app.html()); return m ? [...m[1].matchAll(/<span class="lvl tip">Tip<\/span><span>([\s\S]*?)<\/span><\/li>/g)].map(x => unesc(x[1])) : []; };
-  const skipped = () => app.html().includes(unescHtml(PF.library.ROUTE_NOTE.skipped));
+  const skipped = () => app.html().includes(PF.util.esc(PF.library.ROUTE_NOTE.skipped));
   const refresh = async () => { app.click('refresh'); await app.tick(250); };
   return { app, tips, skipped, refresh };
 }
@@ -1184,7 +1184,6 @@ rule('Route tips in Checks: another checklist\'s versions that can\'t be read le
   o.deny = []; await p.refresh();
   assert.deepStrictEqual([cond(), p.skipped()], [1, false]);
 });
-const unescHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /* ---------- 3.0: Used by and similar on a partial or large library, and where its links go ---------- */
 

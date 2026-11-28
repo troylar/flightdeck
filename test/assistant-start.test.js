@@ -702,10 +702,10 @@ rule('A folder installed by 2.12.0\'s own command, with Team notes, upgrades wit
   assert.ok(back.code === 1 && back.out.includes('is a newer version (' + VER + ') than this one (2.12.0)'), '2.12.0\'s own command sees a newer folder: ' + back.out);
 });
 
-/* 4.2.0 is a minor release that only reads: draft check with several drafts and the route tips change no file format, no
-   storage, saving or sync code and not the connection check, so the release gate (docs/rehearsals/README.md) doesn't
-   apply and no record is claimed. If the owner records one, this rule names it. */
-rule('This release is dated 2026-11-28 in its entry, each text in the entry is under 400 characters, and no rehearsal record is claimed for it', () => {
+/* 4.2.0 is a minor release that touches src/storage/ and how app.js applies a read (what was listed and then gone, for the
+   route tips in Checks), so the release gate applies (docs/rehearsals/README.md): it ships only with a rehearsal record or
+   the owner's waiver, which a person records. None is recorded yet; when one is, this rule names it. */
+rule('This release is dated 2026-11-28 in its entry, each text in the entry is under 400 characters, and no rehearsal record is recorded for it yet', () => {
   const rel = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'releases.json'), 'utf8')).find(r => r.version === VER);
   assert.strictEqual(VER, '4.2.0');
   assert.strictEqual(rel.date, '2026-11-28');
