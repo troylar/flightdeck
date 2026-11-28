@@ -179,10 +179,10 @@ const routes = (a) => a.tips.map(t => t.id + ':' + (t.ref || '') + ':' + (/"(app
 rule('Route tip: a result the child returns that no parent accepts or routes on; none when every result is accepted', () => {
   const gap = view({ ship: parent(['  accepts: approved']), review: REVIEW });
   same(routes(L.routeAdvice(gap, 'review', REVIEW)), ['unused-child-result:verdict:needs-work']);
-  assert.ok(/no checklist that starts this one accepts it/.test(L.routeAdvice(gap, 'review', REVIEW).tips[0].text) && /\(Ship\)/.test(L.routeAdvice(gap, 'review', REVIEW).tips[0].text));
+  assert.ok(/no checklist that starts this one accepts it/.test(L.routeAdvice(gap, 'review', REVIEW).tips[0].text) && /Add it to accepts: on Ship's step "Review it" \{#rev\}, or import the result/.test(L.routeAdvice(gap, 'review', REVIEW).tips[0].text));
   same(L.routeAdvice(view({ ship: parent(['  accepts: approved, needs-work']), review: REVIEW }), 'review', REVIEW).tips, []);
   same(L.routeAdvice(view({ ship: parent([]), review: REVIEW }), 'review', REVIEW).tips, [], 'no accepts: counts any Completed run, whatever it returned');
-  same(L.routeAdvice(view({ review: REVIEW }), 'review', REVIEW), { tips: [], complete: true, note: L.ROUTE_NOTE.complete }, 'a checklist nothing starts returns its result to no one');
+  same(L.routeAdvice(view({ review: REVIEW }), 'review', REVIEW), { tips: [], complete: true, note: L.ROUTE_NOTE.complete, problems: [] }, 'a checklist nothing starts returns its result to no one');
 });
 
 rule('Route tip: the shipped service-change family has a route for every result and a source for every condition', () => {
@@ -233,7 +233,7 @@ rule('Route tip: a condition on a linked run\'s result that none of its results 
     '## Later · READ-DO {#later}', '- [ ] {confirm} Escalate {#esc}', '  only when ^outcome is rejected', '## Gate: G2 {#g2}', '']);
   same(L.routeAdvice(view({ review: REVIEW }), 'ship', step).tips.map(t => [t.id, t.at, t.ref]), [['unavailable-condition-value', 'step', 'esc']]);
   const free = md(['process: ship', 'title: Ship', 'context: risk:choice(low|high)'], ['## Start · READ-DO {#start}', '  only when ^risk is high', '- [ ] {confirm} Look {#look}', '## Gate: G {#g1}', '']);
-  same(L.routeAdvice(view({}), 'ship', free), { tips: [], complete: true, note: L.ROUTE_NOTE.complete }, 'a detail people fill in can hold any value');
+  same(L.routeAdvice(view({}), 'ship', free), { tips: [], complete: true, note: L.ROUTE_NOTE.complete, problems: [] }, 'a detail people fill in can hold any value');
 });
 
 rule('Route tips: what couldn\'t be read leaves out only the tips that need it, and says so; a tip from what was read stays', () => {
@@ -244,8 +244,8 @@ rule('Route tips: what couldn\'t be read leaves out only the tips that need it, 
   const fine = both([]);
   same(fine.map(a => [a.tips.length, a.complete]), [[1, true], [1, true]]);
   /* Another draft couldn't be read: it may start review too, so no parent can be ruled out; review's own draft still reads. */
-  const lost = both([{ path: 'maps/drafts/other.md', why: 'couldn\'t be read' }]);
-  same(lost.map(a => [a.tips.map(t => t.id), a.complete, a.note]), [[[], false, L.ROUTE_NOTE.skipped], [['unavailable-condition-value'], true, L.ROUTE_NOTE.complete]]);
+  const lost = both([{ path: 'maps/drafts/other.md', kind: 'unreadable', why: 'couldn\'t be read' }]);
+  same(lost.map(a => [a.tips.map(t => t.id), a.complete, a.note, a.problems]), [[[], false, L.ROUTE_NOTE.skipped, [{ path: 'maps/drafts/other.md', kind: 'unreadable', why: 'couldn\'t be read' }]], [['unavailable-condition-value'], true, L.ROUTE_NOTE.complete, []]]);
   same(both([{ path: 'publications/', why: 'couldn\'t be listed' }]).map(a => [a.tips.length, a.complete]), [[0, false], [1, true]]);
   /* The child's draft couldn't be read: nothing it returns is known, and no published version stands in for it. */
   const gone = L.routeAdvice(view({ ship: parent(['  accepts: approved']) }, { review: [1, REVIEW] }, [{ path: 'maps/drafts/review.md', why: 'couldn\'t be read' }]), 'ship', parent(['  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected')));
@@ -253,7 +253,92 @@ rule('Route tips: what couldn\'t be read leaves out only the tips that need it, 
   /* A draft with a line this copy can't read proves nothing about its routes. */
   const broken = view({ ship: parent(['  accepts: approved'], LATER('^nowhere is set')), review: REVIEW });
   assert.ok(M.parse(parent([], LATER('^nowhere is set'))).errors.length, 'a condition on a detail it doesn\'t list is a line it can\'t read');
-  same([L.routeAdvice(broken, 'review', REVIEW).tips, L.routeAdvice(broken, 'review', REVIEW).complete], [[], false]);
+  same([L.routeAdvice(broken, 'review', REVIEW).tips, L.routeAdvice(broken, 'review', REVIEW).problems.map(x => [x.path, x.kind])], [[], [['maps/drafts/ship.md', 'malformed']]]);
+  /* A file the drafts loader never reads (a README beside them) is no evidence either way. */
+  same(both([{ path: 'maps/drafts/README.txt', kind: 'link', why: 'a link' }]).map(a => [a.tips.length, a.complete]), [[1, true], [1, true]]);
+});
+
+rule('Route tips: what a known link takes stays taken when another checklist couldn\'t be read; only a result left over waits on it', () => {
+  const ix = view({ ship: parent(['  accepts: approved, needs-work']), review: REVIEW }, {}, [{ path: 'maps/drafts/other.md', kind: 'unreadable', why: 'couldn\'t be read' }]);
+  same([L.routeAdvice(ix, 'review', REVIEW).tips, L.routeAdvice(ix, 'review', REVIEW).complete], [[], true]);
+});
+
+rule('Route tips: each skipped tip names what it needed, with the problem kinds other apps already read', () => {
+  const cond = parent(['  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  /* The child has neither a draft nor a version. */
+  same(L.routeAdvice(view({}), 'ship', cond).problems.map(x => [x.path, x.kind]), [['maps/drafts/review.md', 'nofile']]);
+  /* A pinned version that isn't there. */
+  const pin9 = parent(['  version: 9', '  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  same(L.routeAdvice(view({}, { review: [1, REVIEW] }), 'ship', pin9).problems.map(x => [x.path, x.kind]), [['publications/review/', 'nofile']]);
+  /* Two versions share the top number: which one is latest can't be told. */
+  const clash = view({}, { review: [[1, REVIEW], [1, REVIEW.replace('title: Review', 'title: Review again')]] });
+  same(L.routeAdvice(clash, 'ship', cond).problems.map(x => [x.path, x.kind]), [['publications/review/', 'conflict']]);
+  /* The text checked can't be read in full itself. */
+  same(L.routeAdvice(view({}), 'ship', cond.replace('title: Ship', 'title: Ship\nformat: flightdeck-checklist/99'), 'maps/drafts/ship.md').problems.map(x => [x.path, x.kind]), [['maps/drafts/ship.md', 'newer']]);
+});
+
+rule('Route tips: an unread higher version leaves the latest unknown, while a version: pin to a version that reads still counts', () => {
+  const v1 = REVIEW, v2Unread = [{ path: 'publications/review/v2-ffff/', kind: 'unreadable', why: 'couldn\'t be read' }];
+  const latest = parent(['  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  const atV1 = parent(['  version: 1', '  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  same(L.routeAdvice(view({}, { review: [1, v1] }), 'ship', latest).tips.map(t => t.id), ['unavailable-condition-value'], 'v1 is the latest: the tip');
+  const a = L.routeAdvice(view({}, { review: [1, v1] }, v2Unread), 'ship', latest);
+  same([a.tips, a.problems.map(x => x.path)], [[], ['publications/review/v2-ffff/']], 'v2 may be the latest, and may return rejected');
+  same(L.routeAdvice(view({}, { review: [1, v1] }, v2Unread), 'ship', atV1).tips.map(t => t.id), ['unavailable-condition-value'], 'pinned to v1, which reads');
+});
+
+rule('Route tips: a version: line that isn\'t a version number proves nothing, and a link that can\'t take the child counts for nothing', () => {
+  const cond = (pin) => parent(['  version: ' + pin, '  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  ['1e0', '01', '1.0'].forEach((pin) => {
+    assert.ok(M.check(M.parse(cond(pin)), {}).blockers.some(b => /should be a version number/.test(b)), pin + ' is a blocker');
+    same(L.routeAdvice(view({}, { review: [1, REVIEW] }), 'ship', cond(pin)).tips, [], pin);
+  });
+  same(L.routeAdvice(view({}, { review: [1, REVIEW] }), 'ship', cond('1')).tips.map(t => t.id), ['unavailable-condition-value'], 'version: 1 is v1');
+  /* Incoming: a parent pinned to a version that isn't a number can't start this draft, so nothing it says is taken. */
+  const bad = view({ ship: parent(['  version: 01', '  accepts: approved, needs-work']), review: REVIEW }, { review: [1, REVIEW] });
+  same(routes(L.routeAdvice(bad, 'review', REVIEW)), ['unused-child-result:verdict:approved', 'unused-child-result:verdict:needs-work']);
+  /* accepts: that names nothing, and an import into a detail that can't hold every result, are blockers on the parent. */
+  same(routes(L.routeAdvice(view({ ship: parent(['  accepts: ,']), review: REVIEW }), 'review', REVIEW)), ['unused-child-result:verdict:approved', 'unused-child-result:verdict:needs-work']);
+  const narrow = md(['process: ship', 'title: Ship', 'context: outcome:choice(approved|needs-work)'], ['## Start · READ-DO {#start}', '- [ ] {run.process} Review it {#rev}', '  process: review', '  accepts: approved', '  sets: outcome=result', '## Gate: G {#g1}'].concat(LATER('^outcome is needs-work'), ['']));
+  const three = REVIEW.replace('approved|needs-work', 'approved|needs-work|rejected').replace('options: approved, needs-work', 'options: approved, needs-work, rejected');
+  same(L.routeAdvice(view({ ship: narrow, review: REVIEW }), 'review', REVIEW).tips, [], 'it fits two results and routes on needs-work');
+  same(routes(L.routeAdvice(view({ ship: narrow, review: three }), 'review', three)), ['unused-child-result:verdict:approved', 'unused-child-result:verdict:needs-work', 'unused-child-result:verdict:rejected'], '^outcome can\'t hold rejected, so the link can\'t start this draft');
+  /* A child whose result no decision sets returns nothing, so it proves no condition impossible (its own checks say so). */
+  const noDecision = REVIEW.replace('  sets: verdict=decision\n', '');
+  same(L.routeAdvice(view({ review: noDecision }), 'ship', parent(['  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'))).tips, []);
+});
+
+rule('Route tips: the checklist\'s own process: line says who it is, whatever its file or the name it was asked by', () => {
+  const ix = view({ ship: parent(['  accepts: approved']), review: REVIEW });
+  same(routes(L.routeAdvice(ix, 'filename', REVIEW)), ['unused-child-result:verdict:needs-work']);
+});
+
+rule('Route tips: drafts or versions the app kept from an earlier read prove nothing; a version: pin still reads a kept version', () => {
+  const failed = [{ path: 'maps/drafts/', kind: 'unreadable', why: 'couldn\'t be listed' }];
+  const kept = L.routeIndex(L.entriesOf({ drafts: [draftOf('ship', parent(['  accepts: approved'])), draftOf('review', REVIEW)] }), failed, { staleDrafts: failed });
+  same([L.routeAdvice(kept, 'review', REVIEW).tips, L.routeAdvice(kept, 'review', REVIEW).complete], [[], false], 'the parent kept from before may have changed');
+  const cond = parent(['  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  same(L.routeAdvice(L.routeIndex(L.entriesOf({ drafts: [draftOf('review', REVIEW)] }), failed, { staleDrafts: failed }), 'ship', cond).tips, [], 'nor the child kept from before');
+  const pubs = (unread, stale) => {
+    const all = [{ ok: true, info: { version: 1, folder: 'v1-abcd', mapHash: 'h' }, map: M.parse(REVIEW), types: {} }];
+    return L.routeIndex(L.entriesOf({ processes: [{ process: 'review', index: PF.publish.index(all), pubs: all }] }), unread, { stalePubs: stale });
+  };
+  const other = [{ path: 'publications/check-in/', kind: 'unreadable', why: 'couldn\'t be listed' }];
+  const atV1 = parent(['  version: 1', '  accepts: approved', '  sets: outcome=result'], LATER('^outcome is rejected'));
+  same(L.routeAdvice(pubs(other, other), 'ship', cond).tips, [], 'the latest kept from before may not be the latest now');
+  same(L.routeAdvice(pubs(other, other), 'ship', atV1).tips.map(t => t.id), ['unavailable-condition-value'], 'v1 never changes, and another process failed');
+  const root = [{ path: 'publications/', kind: 'unreadable', why: 'couldn\'t be listed' }];
+  same(L.routeAdvice(pubs(root, root), 'ship', atV1).tips, [], 'publications/ itself couldn\'t be read');
+});
+
+rule('Route tips: a parent pinned to an older version is told to move its link after publishing, never to accept what that version doesn\'t return', () => {
+  const three = REVIEW.replace('approved|needs-work', 'approved|needs-work|rejected').replace('options: approved, needs-work', 'options: approved, needs-work, rejected');
+  const ix = view({ ship: parent(['  version: 1', '  accepts: approved']), review: three }, { review: [1, REVIEW] });
+  const tips = L.routeAdvice(ix, 'review', three).tips.map(t => t.text);
+  same(tips.length, 3);
+  assert.ok(/"approved".*takes it already, but starts v1 \(version: 1\), not this draft/.test(tips[0]), tips[0]);
+  assert.ok(/"rejected".*starts v1 \(version: 1\), not this draft\. Publish this one, move that link to the new version/.test(tips[2]), tips[2]);
+  assert.ok(tips.every(t => !/^.*Add it to accepts: on/.test(t)), 'never "add it to accepts:" on a pinned link');
 });
 
 run();
