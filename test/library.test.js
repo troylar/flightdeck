@@ -458,4 +458,67 @@ rule('Route tips read what the loaders read: a draft named .md counts, a file be
   same([gap(unread('publications/ambient/v0-other')).tips.length, gap(unread('publications/ambient/v0-other')).complete], [1, true], 'a v0 folder is never a version');
 });
 
+
+rule('Route tips: a link that passes a team value counts as publishing judges it with the team values read; ones that couldn\'t be read leave out only the tips that need them', () => {
+  const child = REVIEW.replace('context: verdict:choice(approved|needs-work)', 'context: verdict:choice(approved|needs-work), base');
+  const tv = (values) => PF.teamValues.parse(JSON.stringify({ format: 'flightdeck-team-values/1', values }));
+  const known = tv({ 'base-url': { value: 'https://example.com' } });
+  const unread = [{ state: 'unreadable', doc: null, why: 'team-values.json couldn\'t be read (denied).' }, PF.teamValues.parse(JSON.stringify({ format: 'flightdeck-team-values/99', values: {} }))];
+  const gap = (ship, teamValues) => L.routeAdvice(L.routeIndex(L.entriesOf({ drafts: [draftOf('ship', ship), draftOf('review', child)] }), [], { teamValues }), 'review', child);
+  const link = (accepts) => parent(['  accepts: ' + accepts, '  pass: base=team:base-url']);
+  same(routes(gap(link('approved'), known)), ['unused-child-result:verdict:needs-work'], 'control: a value the folder has');
+  same(gap(link('approved, needs-work'), known).tips, [], 'control');
+  /* A value the folder doesn't have, no team-values.json, or one that isn't valid: publishing refuses the link, so it takes nothing. */
+  [tv({}), PF.teamValues.parse(null), PF.teamValues.parse('{ not json')].forEach((v) => {
+    const a = gap(link('approved, needs-work'), v);
+    same([routes(a).length, a.complete], [2, true], v.state);
+    assert.ok(/Fix Ship's step "Review it"/.test(a.tips[0].text), a.tips[0].text);
+  });
+  /* Couldn't be read, or a newer Flightdeck wrote it: whether the link takes anything isn't known, and team-values.json is named. */
+  unread.forEach((v) => {
+    const a = gap(link('approved'), v);
+    same([a.tips, a.complete, a.problems.map(x => [x.path, x.kind])], [[], false, [['team-values.json', v.state]]], v.state);
+    same(routes(gap(parent(['  accepts: approved']), v)), ['unused-child-result:verdict:needs-work'], v.state + ': a link without a team value never waits on it');
+  });
+  /* The condition tip, on the parent's own link. */
+  const cond = (teamValues) => L.routeAdvice(L.routeIndex(L.entriesOf({ drafts: [draftOf('review', child)] }), [], { teamValues }), 'ship',
+    parent(['  accepts: approved', '  pass: base=team:base-url', '  sets: outcome=result'], LATER('^outcome is rejected')));
+  same(cond(known).tips.map(t => t.id), ['unavailable-condition-value']);
+  same([cond(tv({})).tips, cond(tv({})).complete], [[], true], 'publishing refuses the link: it has a blocker already');
+  unread.forEach((v) => same([cond(v).tips, cond(v).complete, cond(v).problems.map(x => x.path)], [[], false, ['team-values.json']], v.state));
+});
+
+rule('Route tips: a published parent\'s link follows the pin its version saved, never another folder with that number or files that changed', () => {
+  const shipText = parent(['  version: 1', '  accepts: approved, needs-work']), h = PF.util.hash(REVIEW);
+  const pub = (v, folder, text, extra) => ({ ok: true, info: Object.assign({ version: v, folder, mapHash: PF.util.hash(text), typesHash: '00000000' }, extra || {}), map: M.parse(text), types: {} });
+  const pinTo = (folder, mapHash) => ({ process: 'review', version: 1, folder, mapHash, typesHash: '00000000' });
+  /* ship v1 is published, and saved its pin to review v1; the review draft is unchanged since review v1 was published. */
+  const ix = (reviewFolder, saved, shipDraft) => {
+    const ship = pub(1, 'v1-aaaa', shipText, { payload: { pins: { children: { rev: saved }, skills: {} } } }), rev = pub(1, reviewFolder, REVIEW);
+    const processes = [{ process: 'ship', pubs: [ship], index: PF.publish.index([ship]) }, { process: 'review', pubs: [rev], index: PF.publish.index([rev]) }];
+    return L.routeIndex(L.entriesOf({ processes, drafts: [draftOf('review', REVIEW)].concat(shipDraft ? [draftOf('ship', shipDraft)] : []) }), []);
+  };
+  same(L.routeAdvice(ix('v1-abcd', pinTo('v1-abcd', h)), 'review', REVIEW).tips, [], 'the folder and files it pinned are this text: both results taken');
+  const other = L.routeAdvice(ix('v1-other', pinTo('v1-abcd', h)), 'review', REVIEW);
+  same([routes(other).length, other.complete], [2, true], 'another folder numbered v1, even with the same text, isn\'t the one it pinned');
+  same(routes(L.routeAdvice(ix('v1-abcd', pinTo('v1-abcd', 'ffffffff')), 'review', REVIEW)).length, 2, 'files that don\'t match the pin');
+  /* A draft of ship has no saved pin: its version: line reads review v1, whatever folder holds it. */
+  same(L.routeAdvice(ix('v1-other', pinTo('v1-abcd', h), shipText), 'review', REVIEW).tips, [], 'a draft parent reads its version: line');
+});
+
+rule('Route tips: a pin to an older version is told the version this text is published as, never to wait for one', () => {
+  const v2 = REVIEW.replace('approved|needs-work', 'approved|needs-work|deferred').replace('options: approved, needs-work', 'options: approved, needs-work, deferred');
+  [parent(['  version: 1', '  accepts: approved, needs-work']), md(['process: ship', 'title: Ship', 'context: service'], ['## Each · READ-DO {#each}', '- [ ] {for.each} Review each {#each-rev}', '  process: review', '  items: item', '  version: 1', '  accepts: approved', '## Gate: Reviewed {#g1}', ''])].forEach((ship) => {
+    const ix = view({ ship, review: v2 }, { review: [[1, REVIEW], [2, v2]] }), tips = L.routeAdvice(ix, 'review', v2).tips.map(t => t.text);
+    same(tips.length, 3, 'a pinned link takes nothing of this text');
+    tips.forEach((t) => {
+      assert.ok(/is set to version: 1, so it doesn't start this checklist as it is now, which is published as v2\. Move that link to version: 2 and check its whole accepts: list/.test(t), t);
+      assert.ok(!/Once this one is published/.test(t), t);
+    });
+    /* Changed since v2: not published yet. */
+    const edited = v2.replace('title: Review', 'title: Review again');
+    L.routeAdvice(ix, 'review', edited).tips.forEach((t) => assert.ok(/so it doesn't start this draft\. Once this one is published, move that link to the new version/.test(t.text), t.text));
+  });
+});
+
 run();
