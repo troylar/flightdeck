@@ -17,7 +17,7 @@ That builds `dist/flightdeck.html` (`python3 build.py`), runs every test file in
 
 ### Running some of the tests
 
-`./test/run.sh` with no settings is the full run, the only one that counts as the final gate. While you work, run less:
+`./test/run.sh` with no settings is the full run, the gate for a change. It samples the generated matrices (below); a release runs every cell with `CELLS=all ./test/run.sh`. While you work, run less:
 
 | Setting | What it runs | Example |
 |---|---|---|
@@ -27,12 +27,16 @@ That builds `dist/flightdeck.html` (`python3 build.py`), runs every test file in
 | `TIER=perf` | The speed budgets only, alone, after waiting for a quiet moment. | `TIER=perf ./test/run.sh` |
 | `RULE=<text>` | Only the rules whose names contain the text, in whichever jobs run. | `RULE='gate' ./test/run.sh` |
 | `TIMES=1` | Also prints every job's time, slowest first. | `TIMES=1 ./test/run.sh` |
+| `CELLS=all` | Every cell of every generated matrix, not a sample. A release needs it. `CELLS=<n>` samples about 1 in n (8 by default). | `CELLS=all ./test/run.sh` |
+| `SAMPLE_SEED=<n>` | The seed a run printed: repeats exactly its sample of cells, to reproduce a failure. | `SAMPLE_SEED=522658242 ./test/run.sh` |
 
 **Speed budgets.** A rule that asserts a wall-clock time is written with `budget()` instead of `rule()`, and its file is listed in `BUDGET_FILES` in `test/run.sh`. The parallel jobs skip these rules. They run once each, alone at the end, after waiting up to `PERF_WAIT` seconds (60) for no more than `PERF_BUSY` percent of the CPUs (25) to be in use. Any failure there, a time miss or not, fails the run: nothing measures it again. The message gives the machine's load before and after the pass, and load shows as unknown if it can't be read. Never raise a budget to get past a miss.
 
-**A failure stands.** A job that fails in the parallel pass is run again alone, only to help diagnose it: the run still fails, and says when the job passed alone. The one failure that can end in a passing run is node itself crashing with a segfault (exit 139) with no rule failed, when the job then passes every rule. The final output lists it under `NODE CRASHED`. A crash in a budget job fails the run.
+**Generated matrices are sampled.** Some rules check every path against every fault at every moment it can land: thousands of app boots each. Those rules pass their cells through `sample()` in `test/harness.js`, so a run checks a seeded sample of about 1 in 8. Whether a cell is in depends only on the seed, the matrix's name and the cell's own key, never on sharding or on the other cells, and every rule keeps at least one. Each run picks a seed and prints it; `SAMPLE_SEED=<n>` repeats it. The run says how many cells it left out, so a sampled pass never reads as a full one. A new matrix rule uses `sample()` for its cells and keys each cell by what it is, not by its position.
 
-**A release** needs a full run with no failures. If the only failures were time misses under load, it also needs a clean `TIER=perf` on a quiet machine. `TIER=perf` is a manual, separate run, and it doesn't change the earlier run's result.
+**A failure stands.** A job that fails in the parallel pass is run again, only to help diagnose it: the reruns go side by side, as the first pass did. The run still fails, and says when the job passed when run again. The one failure that can end in a passing run is node itself crashing with a segfault (exit 139) with no rule failed, when the job then passes every rule. The final output lists it under `NODE CRASHED`. A crash in a budget job fails the run. Node 24.9.0 crashed this way in V8's garbage collector under a full run's load; keep node current (CI uses the newest 24.x).
+
+**A release** needs a full run with `CELLS=all` and no failures. If the only failures were time misses under load, it also needs a clean `TIER=perf` on a quiet machine. `TIER=perf` is a manual, separate run, and it doesn't change the earlier run's result.
 
 Every test file runs its rules through `test/harness.js`, so these work in any file:
 
@@ -43,8 +47,8 @@ Every test file runs its rules through `test/harness.js`, so these work in any f
 | `PERF=big` | Adds the 6,000-run profile to `test/perf.test.js`'s folder-call budgets. | `PERF=big node test/perf.test.js` |
 | `SEEDS=<n>` | How many seeded random walks `test/app.test.js` runs for its save and lookup races (24 and 8 by default). `TYPED_SEEDS`, `THUMB_SEEDS` and `LOAD_SEEDS` do the same for the typed-value, thumbnail and loading walks (6, 6 and 8). Raise them after changing saving or loading. | `SEEDS=200 node test/app.test.js` |
 | `TZ` | The computer's time zone. Rules that depend on it set it themselves (`test/rules.test.js` uses America/New_York, `test/typed.test.js` loops over three zones), and evidence and export rules pass their zone explicitly, so the tests shouldn't depend on yours. To check a change doesn't, run under another zone. | `TZ=Pacific/Kiritimati node test/typed.test.js` |
-| `CI=1` | A release tag missing from the clone fails the cross-version rules instead of skipping them (`tools/old-bundles.js`, `test/old-bundles.test.js`). The repo has no CI configuration of its own; set it when you need that strictness. | `CI=1 node test/compat.test.js` |
-| `REAL_CLOCK=1` | `test/app-spreads.test.js` and `test/app-loops.test.js` run on `test/virtual-clock.js`: timers and `Date` jump to the next timer due instead of waiting for it, in the same order, so their thousands of booted windows don't sit idle between turns. This runs them on real time instead, as before, to compare a result or a timing. | `REAL_CLOCK=1 ONLY='HA: Pass' node test/app-loops.test.js` |
+| `CI=1` | A release tag missing from the clone fails the cross-version rules instead of skipping them (`tools/old-bundles.js`, `test/old-bundles.test.js`). GitHub Actions sets it (`.github/workflows/test.yml`); set it yourself when you need that strictness locally. | `CI=1 node test/compat.test.js` |
+| `REAL_CLOCK=1` | The app suites that mostly wait (`app-spreads`, `app-loops`, `app-learn`, `app-detours`, `app-facts`, `app-receipts`, `nav-app`, `assistant-files`, `evidence-living`, `bounds-app`, `find-notes`, `find-process`; each requires it first) run on `test/virtual-clock.js`: timers and `Date` jump to the next timer due instead of waiting for it, in the same order, so their booted windows don't sit idle between turns. `Date` moves only when a timer fires, so a rule that needs one record newer than another dates it explicitly. A file with speed budgets stays on real time. This runs them on real time instead, as before, to compare a result or a timing. | `REAL_CLOCK=1 ONLY='HA: Pass' node test/app-loops.test.js` |
 
 **Build first when you run one file.** The suites that boot the app (`test/app-harness.js`: every `*-app.test.js`, `app.test.js`, `light*.test.js`, `ui-states.test.js` and others), the command-line tests (`bin/flightdeck.js` runs the built app's code) and `test/build.test.js` read `dist/flightdeck.html` as it is. `./test/run.sh` builds; a single file doesn't, so run `python3 build.py` first.
 
@@ -156,9 +160,9 @@ In this order:
 
 1. **Add the release** to `src/releases.json` (version, date, headline, changes; the fields and limits above, `build.py`'s checks). The version comes only from there.
 2. **Regenerate what the version keys:** `node tools/type-table.js --write` if `docs/map-format.md` or the step types changed, then `node tools/baselines.js --write` (baselines are recorded per version, so a new version fails `test/build.test.js` until it runs).
-3. **`./test/run.sh`**, with every file passing. It builds; the build writes `package.json`'s version and `CHANGELOG.md`. Commit them with `dist/flightdeck.html` and `src/baselines.json`.
+3. **`CELLS=all ./test/run.sh`**, with every file passing: every matrix cell, not a sample. It builds; the build writes `package.json`'s version and `CHANGELOG.md`. Commit them with `dist/flightdeck.html` and `src/baselines.json`.
 4. **The two-computer rehearsal**, when the release needs one (below), or the project owner's recorded waiver.
-5. **Pull request, merge**, then `./test/run.sh` again on the merged `main`.
+5. **Pull request, merge**, then `CELLS=all ./test/run.sh` again on the merged `main`.
 6. **`npm pack --dry-run`:** check the version and that the file list is `dist/flightdeck.html`, `dist/FONT-LICENSE.txt`, `bin/flightdeck.js`, `README.md`, `CHANGELOG.md` and `LICENSE` (with `package.json`), and nothing else.
 7. **Publish and tag:** `npm publish --otp=<code>` (`prepublishOnly` only rebuilds, so the one-time password is still fresh when npm uploads; run the tests before, never inside it). Tag the merge commit `vX.Y.Z` and push the tag. Then download the pinned file, `https://unpkg.com/@troylar/flightdeck@X.Y.Z/dist/flightdeck.html`, check the version it shows, save it locally and open it in Edge or Chrome.
 8. **After tagging, one follow-up commit:**

@@ -43,7 +43,8 @@ The team owns this code. Leave it easier to change than you found it.
 
 ```bash
 python3 build.py                   # build dist/flightdeck.html
-bash test/run.sh                   # build + every test + "one self-contained file" check (Git Bash on Windows)
+bash test/run.sh                   # build + every test (matrices sampled, seed printed) + "one self-contained file" check (Git Bash on Windows)
+CELLS=all bash test/run.sh         # every cell of every generated matrix: what a release needs
 ONLY=app,find-walk bash test/run.sh   # just these jobs while you work; TIER=fast for most of the suite, TIER=perf for the speed budgets (CONTRIBUTING.md)
 node tools/type-table.js --write   # after changing step types or docs/map-format.md
 node tools/baselines.js --write    # after changing example-folder/AGENTS.md, a skill or docs/map-format.md, and for every new version
@@ -136,9 +137,9 @@ Every user-visible change adds an entry to `src/releases.json` in the same chang
 
 1. Add the release to `src/releases.json` (version, date, headline, changes, within the limits `build.py` checks).
 2. `node tools/type-table.js --write` if `docs/map-format.md` or the step types changed; `node tools/baselines.js --write`.
-3. `./test/run.sh`. The build writes `package.json`'s version and `CHANGELOG.md`; commit them.
+3. `CELLS=all ./test/run.sh` (every matrix cell, not a sample). The build writes `package.json`'s version and `CHANGELOG.md`; commit them.
 4. The two-computer rehearsal when the release gate applies, or the project owner's recorded waiver (below).
-5. Pull request, merge, `./test/run.sh` on `main`.
+5. Pull request (GitHub Actions runs the suite on it), merge, `CELLS=all ./test/run.sh` on `main`.
 6. `npm pack --dry-run`: check the file list (`dist/flightdeck.html`, `dist/FONT-LICENSE.txt`, `bin/flightdeck.js`, README, CHANGELOG, LICENSE) and the version.
 7. `npm publish --otp=<code>`; tag `vX.Y.Z` on the merge commit and push the tag. `prepublishOnly` only rebuilds, so the one-time password is still fresh when npm uploads (the full tests take longer than a code lasts). Then download `https://unpkg.com/@troylar/flightdeck@X.Y.Z/dist/flightdeck.html`, confirm its version, save it locally and open it in Edge or Chrome.
 8. After tagging, one follow-up commit: `node tools/old-bundles.js --write` records the tag's bundle (recorded hashes are kept); review `test/compat-matrix.js` (the capability matrix) and `test/compat-readers.js` (the path and reader inventory); generate the release's baseline folder with `node tools/old-folders.js --write`, never by hand; rerun the cross-version suites; commit the record and the fixtures. Shipped tags are never moved. (`tools/readers.js` is a separate lint of JSON readers, run by the suite.)

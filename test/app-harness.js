@@ -27,12 +27,34 @@ function locks() {
   return { request(name, fn) { const prev = tails[name] || Promise.resolve(); let release; const mine = new Promise(r => { release = r; }); tails[name] = prev.then(() => mine); return prev.then(() => Promise.resolve().then(fn)).then(v => { release(); return v; }, e => { release(); throw e; }); } };
 }
 
+/* Each boot used to read the 5 MB build and compile its scripts from text again. The text is read once per build file (again
+   only when the file changes) and each script compiled once per build, then run in every window's own context. */
+const builds = new Map(), compiled = new Map();
+function buildText(file) {
+  const st = fs.statSync(file), got = builds.get(file);
+  if (got && got.mtimeMs === st.mtimeMs && got.size === st.size) return got.html;
+  const html = fs.readFileSync(file, 'utf8');
+  builds.set(file, { mtimeMs: st.mtimeMs, size: st.size, html });
+  return html;
+}
+function scriptsOf(html) {
+  let s = compiled.get(html);
+  if (!s) {
+    s = {};
+    for (const id of ['pf-core', 'pf-storage', 'pf-app']) {
+      const m = new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html);
+      if (m) s[id] = new vm.Script(m[1]);
+    }
+    compiled.set(html, s);
+  }
+  return s;
+}
 function boot(opts) {
   opts = opts || {};
   /* opts.html: another build of the app (an older release, for the cross-version tests); this build by default. */
   /* APP_HTML=<file>: every app in this run boots that build instead (an earlier commit's, to show a new rule failing first). */
-  const html = opts.html || fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', 'dist', 'flightdeck.html'), 'utf8');
-  const script = id => new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html)[1];
+  const html = opts.html || buildText(process.env.APP_HTML || path.join(__dirname, '..', 'dist', 'flightdeck.html'));
+  const scripts = scriptsOf(html), run = (id, c) => scripts[id].runInContext(c);
   const intervals = [], downloads = [];
   let lastBlob = null;
   // Tests start past the first-run welcome unless they ask for it (firstRun).
@@ -367,9 +389,9 @@ function boot(opts) {
     getComputedStyle: opts.layout ? () => ({ getPropertyValue: () => '#1D7650', backgroundColor: 'rgba(0, 0, 0, 0)', position: 'static', visibility: 'visible', lineHeight: '20px' }) : undefined
   };
   const ctx = vm.createContext(Object.assign({}, base));
-  vm.runInContext(script('pf-core'), ctx);
+  run('pf-core', ctx);
   /* Builds before 1.17 kept storage inside pf-app (the cross-version tests run those). */
-  if (/<script id="pf-storage">/.test(html)) vm.runInContext(script('pf-storage'), ctx);
+  if (scripts['pf-storage']) run('pf-storage', ctx);
   // Checklists parsed once are shared by every run of a version: frozen here, so a rule that changed one would fail a test.
   if (ctx.PF.run.mapMemo) ctx.PF.run.mapMemo.freeze = true;
   // Remember the in-browser folder the app creates, so tests can plant files in it as "another computer" would.
@@ -383,7 +405,7 @@ function boot(opts) {
       if (opts.sharedFiles) { Object.defineProperty(v.MemoryFS.prototype, 'files', { configurable: true, get: () => opts.sharedFiles, set: () => {} }); v.MemoryFS.prototype.persist = () => true; }
     }
   });
-  vm.runInContext(script('pf-app'), ctx);
+  run('pf-app', ctx);
   /* The scope an input sits in, read from the page as drawn now: the nearest data-scope before it. */
   const scopeOf = id => { const h = els.app.innerHTML, at = h.indexOf('id="' + id + '"'); if (at < 0) return null; const m = h.slice(0, at).match(/data-scope="([^"]*)"/g); return m ? { dataset: { scope: m[m.length - 1].slice(12, -1) } } : null; };
   const tick = (n = 20) => new Promise(res => { let i = 0; (function loop() { if (i++ >= n) return res(); setTimeout(loop, 0); })(); });
@@ -418,8 +440,8 @@ function boot(opts) {
     otherRepo() {
       if (!this._otherRepo) {
         const c = vm.createContext(Object.assign({}, base, { window: {} }));
-        vm.runInContext(script('pf-core'), c);
-        if (/<script id="pf-storage">/.test(html)) vm.runInContext(script('pf-storage'), c);
+        run('pf-core', c);
+        if (scripts['pf-storage']) run('pf-storage', c);
         this._otherRepo = c.PF.repo;
       }
       return this._otherRepo;

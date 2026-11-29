@@ -1,0 +1,59 @@
+# The test suite on every pull request and every push to main, so a change isn't gated on one laptop.
+#
+# Two runners split the suite: TIER=fast and TIER=rest together are every job of a full run except the speed budgets
+# (test/run.sh). The budgets assert wall-clock times and need a quiet machine; a shared runner is never one, so they stay a
+# local check (TIER=perf). Matrices run a seeded sample of their cells (test/harness.js, sample); a manual run with
+# cells=all runs every cell, as a release needs.
+name: Test Suite
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      cells:
+        description: 'Matrix cells: a number n for about 1 in n, or all for every cell'
+        type: string
+        default: '8'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Drafts are pushed often while work is in progress; marking one ready runs the suite.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [fast, rest]
+    steps:
+      # The cross-version tests build every recorded release from its git tag, so the checkout needs history and tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run the suite
+        env:
+          TIER: ${{ matrix.tier }}
+          CELLS: ${{ inputs.cells || '8' }}
+        run: bash test/run.sh
+      # The build is committed with each change: what was committed must be what build.py makes from src/.
+      - name: The committed build matches the source
+        if: matrix.tier == 'fast'
+        run: git diff --exit-code -- dist/flightdeck.html CHANGELOG.md package.json
