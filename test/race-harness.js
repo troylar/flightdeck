@@ -6,6 +6,7 @@
 // attributed to whoever made it), and no version folder is left without its record.
 'use strict';
 const assert = require('assert');
+const { sample } = require('./harness');
 
 const PERTS = ['person', 'folder', 'inactive', 'people'];
 const READS = ['read', 'list', 'stat', 'blob'];
@@ -88,7 +89,15 @@ async function race(name, make, o) {
   let ran = 0;
   /* RACE_CASE=<text>: only the cases whose label has it, while working on one. */
   const one = (c) => !process.env.RACE_CASE || (c.s.sig + ' #' + c.s.n + ' · ' + c.how).indexOf(process.env.RACE_CASE) >= 0;
-  for (const c of (o.part ? cases.filter((x, i) => i % o.part[1] === o.part[0]) : cases).filter(one)) {
+  /* A seeded sample of the cases unless CELLS=all (test/harness.js, sample), keyed by the read paused and the change. */
+  const part = o.part ? cases.filter((x, i) => i % o.part[1] === o.part[0]) : cases;
+  const mine = sample(part, 'race ' + name, (c) => c.s.sig + ' #' + c.s.n + ' · ' + c.how);
+  /* If no sampled case could pause its read, the others are tried in turn until one does: a sample never hides a path whose
+     reads can't be paused at all. */
+  const order = mine.concat(part.filter((c) => mine.indexOf(c) < 0)).filter(one), sampled = mine.filter(one).length;
+  for (let ci = 0; ci < order.length; ci++) {
+    if (ci >= sampled && ran > 0) break;
+    const c = order[ci];
     const ctx = await make(), app = ctx.app, was = app.fs, st = instrument(was);
     st.target = { sig: c.s.sig, n: c.s.n }; st.armed = true;
     ctx.act();
@@ -113,8 +122,8 @@ async function race(name, make, o) {
     Object.keys(was.files).forEach((p) => { const m = /^(publications|staged)\/[^/]+\/[^/]+\//.exec(p); if (m) (dirs[m[0]] = dirs[m[0]] || []).push(p); });
     Object.keys(dirs).forEach((d) => assert.ok(dirs[d].indexOf(d + 'publication.json') >= 0, label + ': ' + d + ' left without its record: ' + dirs[d].join(', ')));
   }
-  assert.ok(ran >= Math.min(o.part ? cases.filter((x, i) => i % o.part[1] === o.part[0]).length : cases.length, 1), name + ': no step could be paused');
-  return { steps: steps.length, cases: cases.length, ran };
+  assert.ok(ran >= Math.min(mine.length, 1), name + ': no step could be paused');
+  return { steps: steps.length, cases: cases.length, picked: mine.length, ran };
 }
 
 module.exports = { race, PERTS };

@@ -45,6 +45,32 @@ function exampleSetup(PF) {
 }
 function example(rel) { return fs.readFileSync(path.join(__dirname, '..', 'example-folder', rel), 'utf8'); }
 
+/* Generated matrices (every path x every fault x every moment) are most of the suite's time. By default a rule runs a seeded
+   sample of its cells: each cell is in or out by a hash of the seed, the rule's matrix name and the cell's own key, so the
+   choice never depends on sharding or on which other cells exist, and every rule keeps at least one. CELLS=all runs every
+   cell: the release gate (CONTRIBUTING.md, Shipping a release). CELLS=<n> runs about 1 in n. SAMPLE_SEED=<n> repeats a run's
+   sample exactly; test/run.sh picks one per run and prints it. */
+const CELLS = process.env.CELLS || '8';
+if (CELLS !== 'all' && !(/^[1-9][0-9]*$/.test(CELLS))) { console.log('FAIL: CELLS=' + CELLS + " isn't all or a whole number"); process.exit(1); }
+const SAMPLE_SEED = process.env.SAMPLE_SEED || '1';
+const fnv = (text) => { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+let sampledOut = 0;
+/* items: the matrix's cells; label: the matrix (unique in the file); key(item, i): the cell's own name, so adding a cell
+   never moves another in or out. */
+function sample(items, label, key) {
+  if (CELLS === 'all' || CELLS === '1' || items.length <= 1) return items.slice();
+  const n = +CELLS, keyOf = key || ((x, i) => String(i));
+  const kept = items.filter((x, i) => fnv(SAMPLE_SEED + '\u0000' + label + '\u0000' + keyOf(x, i)) % n === 0);
+  /* Never none: the cell with the smallest hash stands in. */
+  if (!kept.length) {
+    let best = 0, low = Infinity;
+    items.forEach((x, i) => { const h = fnv(SAMPLE_SEED + '\u0001' + label + '\u0000' + keyOf(x, i)); if (h < low) { low = h; best = i; } });
+    kept.push(items[best]);
+  }
+  sampledOut += items.length - kept.length;
+  return kept;
+}
+
 let passed = 0, failed = 0;
 const queue = [];
 function rule(name, fn) { queue.push([name, fn]); }
@@ -78,6 +104,7 @@ async function run() {
     if (process.env.RULE_TIMES) console.log((Date.now() - t0) + ' ms: ' + name);
   }
   done = true;
+  if (sampledOut) console.log('sampled: ' + sampledOut + ' matrix cells left out (CELLS=' + CELLS + ', SAMPLE_SEED=' + SAMPLE_SEED + '); CELLS=all runs every one');
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 }
@@ -114,4 +141,4 @@ function exactOf(PF, files) {
   return PF.publish.exactOf(raw);
 }
 
-module.exports = { FILES, budget, exactOf, completeRun, load, loadViews, example, exampleSetup, rule, run, sampleDone };
+module.exports = { FILES, CELLS, budget, sample, exactOf, completeRun, load, loadViews, example, exampleSetup, rule, run, sampleDone };

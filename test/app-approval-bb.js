@@ -4,6 +4,7 @@
 // in between, writes nothing and puts the tentative change back.
 'use strict';
 const { gate, boot, locks } = require('./app-harness');
+const { sample } = require('./harness');
 
 const PARENT_RE = /^runs\/release-readiness\/[^/]*\/run\.json$/;
 const CAND_RE = /^runs\/release-readiness\/[^/]*\/candidate-/;
@@ -159,7 +160,7 @@ module.exports = { matrix, useCopyAfterEio, retryAfter, requestApprove, WRITES, 
    changed while it waits, and the read let go. Where the guard reads that input again at or after the paused point before
    its last write (so the change is one it can see), the cell must write nothing more, put the change back and keep any
    recovery source. Returns { cells, applicable, required, points, todo, off }: cells, every read point x change; todo, those where the
-   guard reads that input again after the point (in the dry run); applicable, those run (HA_STRIDE); required, those where
+   guard reads that input again after the point (in the dry run); applicable, those run (a sample unless CELLS=all); required, those where
    it did read the changed input after the change, which must write nothing more. */
 const KID_RE = /^runs\/validate-story\/[^/]*\/run\.json$/;
 const scopeFiles = (app) => app.files('proposals/').filter(p => /\/req-[^/]*\.json$/.test(p));
@@ -549,8 +550,8 @@ async function suspension(o, how, changes, shard) {
     /* Round 15 (SC): every read point, whether or not the guard reads that input again after it. */
     for (let k = 0; k < points.length; k++) { cells++; todo.push([ch, points[k]]); }
   }
-  /* HA_STRIDE=n runs every n-th cell (a quick look); left out, every one runs. */
-  const [si, sn] = shard || [0, 1], stride = Math.max(1, +(process.env.HA_STRIDE || 1)), picked = todo.filter((x, c) => c % stride === 0);
+  /* A seeded sample of the cells unless CELLS=all (test/harness.js, sample). */
+  const [si, sn] = shard || [0, 1], picked = sample(todo, 'HA ' + how, ([ch, pt]) => ch + ' · ' + pt.op + ' ' + pt.p + ' #' + pt.n);
   for (let c = 0; c < picked.length; c++) {
     if (c % sn !== si) continue;
     const [ch, pt] = picked[c], C = CHANGES[ch];

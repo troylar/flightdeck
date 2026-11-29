@@ -4,6 +4,7 @@
 // was done on. Between preparing an application and each write (the application record, then the run), the evidence and the
 // authority are asked again: evidence replaced or gone stale, or a delegation revoked, lands nothing.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot, gate } = require('./app-harness');
