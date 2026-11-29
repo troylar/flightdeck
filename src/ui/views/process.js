@@ -96,17 +96,21 @@
      of a read is said, with the files it needed, tips or not. */
   function designTips(ctx, text, pid, id, routes) {
     var tips = PF.library.lints(text, { library: libraryOf(ctx), process: pid }), note = '';
+    id = id || 'tips';
     if (routes) {
       var ra = PF.library.routeAdvice(routesOf(ctx), pid, text);
       tips = tips.concat(ra.tips);
-      if (!ra.complete) note = '<p class="small">' + esc(ra.note) + ' ' + esc(K.capJoin(PF.appjson.problemUnion([ra.problems], true), unreadWords, ' ', null, function (n) { return ' And ' + n + ' more.'; })) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>';
+      if (!ra.complete) {
+        var why = PF.appjson.problemUnion([ra.problems], true).map(function (q) { return { key: q.path + '\n' + q.kind, text: unreadWords(q) }; });
+        note = '<div class="small"><p id="' + esc(id) + '-why-h">' + esc(ra.note) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>' +
+          paged(ctx, id + '-why', why, function (x) { return esc(x.text); }, 'small') + '</div>';
+      }
     }
     if (!tips.length) return note;
-    id = id || 'tips';
     /* Folded: advice, so it never crowds the checks that decide publishing (the screen's word budget, test/light.test.js).
        A tip left out is said above the fold, so it shows folded too. */
     var k = 'tips:' + pid + ':' + id, row = function (t) { return '<span class="lvl tip">Tip</span><span>' + esc(t.text) + '</span>'; };
-    var list = routes ? pagedTips(ctx, id, tips, row) : '<ul class="tips" aria-labelledby="' + esc(id) + '-h">' + tips.slice(0, 50).map(function (t) { return '<li>' + row(t) + '</li>'; }).join('') + '</ul>' +
+    var list = routes ? paged(ctx, id, tips.map(function (t) { return { key: t.id + '\n' + t.text, t: t }; }), function (x) { return row(x.t); }, 'tips') : '<ul class="tips" aria-labelledby="' + esc(id) + '-h">' + tips.slice(0, 50).map(function (t) { return '<li>' + row(t) + '</li>'; }).join('') + '</ul>' +
       (tips.length > 50 ? '<p class="small">And ' + (tips.length - 50) + ' more.</p>' : '');
     return note + '<details data-disc="' + esc(k) + '"' + (opened(ctx, k) ? ' open' : '') + '><summary class="small" id="' + esc(id) + '-h">Design tips · ' + tips.length + '</summary><p class="small">Advice, never a reason it can\'t publish.</p>' + list + '</details>';
   }
@@ -115,12 +119,12 @@
     var w = String(q.why || '').trim(), p = String(q.path), t = w.indexOf(p.replace(/\/$/, '')) >= 0 ? w : p + (w ? ': ' + w : '');
     return /[.!?]$/.test(t) ? t : t + '.';
   }
-  /* The tips 50 at a time with Show more (K.list), each kept by what it says, as checkList keeps its rows. */
-  function pagedTips(ctx, id, tips, row) {
-    var items = tips.map(function (t) { return { t: t }; });
-    K.uniqKeys(items, function (x) { return x.t.id + '\n' + x.t.text; }).forEach(function (k, i) { items[i].k = K.domKey(k); });
+  /* A list 50 at a time with Show more (K.list), each row kept by its key (items: [{ key }]), as checkList keeps its rows;
+     labelled by the element <id>-h. */
+  function paged(ctx, id, items, row, cls) {
+    K.uniqKeys(items, function (x) { return x.key; }).forEach(function (k, i) { items[i].k = K.domKey(k); });
     return K.list(ctx.state || {}, id, items, { keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId(id + '-' + k); },
-      draw: function (shown) { return '<ul class="tips" aria-labelledby="' + esc(id) + '-h">' + shown.map(function (x) { return '<li id="' + esc(id + '-' + x.k) + '" tabindex="-1">' + row(x.t) + '</li>'; }).join('') + '</ul>'; } });
+      draw: function (shown) { return '<ul class="' + esc(cls) + '" aria-labelledby="' + esc(id) + '-h">' + shown.map(function (x) { return '<li id="' + esc(id + '-' + x.k) + '" tabindex="-1">' + row(x) + '</li>'; }).join('') + '</ul>'; } });
   }
   var SIMILAR_WORDS = { 'same normalized JQL': 'Same Jira search', 'same saved filter': 'Same saved Jira filter', 'same type and fields': 'Same step type and fields', 'same gate approves pattern': 'Gate approves the same thing' };
   /* Used by and Similar in other checklists (3.0): who links to this checklist, and parts of other checklists that look like

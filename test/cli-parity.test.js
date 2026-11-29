@@ -1210,14 +1210,61 @@ rule('Route tips in Checks: a read that fails anywhere in publications/ leaves o
   }
 });
 rule('Route tips in Checks: a route tip left out never holds Publish: the draft publishes as saved, byte for byte, and the note names what wasn\'t read', async () => {
-  const review = example('maps/drafts/change-review.md'), files = await folder({ drafts: { 'change-review': review } });
-  files['maps/drafts/other.md'] = '---\nprocess: other\n---\n' + 'x'.repeat(PF.util.DRAFT_BYTES + 10);
-  const e = await editorOn(files, 'change-review', {});
-  assert.ok(e.skipped() && /maps\/drafts\/other\.md: is \d/.test(unesc(e.app.html())), 'a route tip was left out, and the note names the file');
-  e.app.click('publish-open', 'change-review'); await e.app.tick();
-  e.app.set('change-note', 'First version'); e.app.click('publish', 'change-review'); await e.app.tick(200);
-  const maps = Object.keys(e.files).filter(f => /^publications\/change-review\/v1-[^/]+\/map\.md$/.test(f));
-  assert.deepStrictEqual(maps.map(f => String(e.files[f])), [review], 'published as v1, exactly the saved draft');
+  const review = example('maps/drafts/change-review.md');
+  /* Another draft too big to read; or maps/drafts/ refused when it was listed again, while the open draft still reads. */
+  const cases = [['a draft too big', (f) => { f['maps/drafts/other.md'] = '---\nprocess: other\n---\n' + 'x'.repeat(PF.util.DRAFT_BYTES + 10); }, null, /maps\/drafts\/other\.md: is \d/],
+    ['drafts unlisted', null, (o) => { o.unlisted = ['maps/drafts/']; }, /maps\/drafts\/: /]];
+  for (const [what, edit, later, named] of cases) {
+    const files = await folder({ drafts: { 'change-review': review } });
+    if (edit) edit(files);
+    const o = {}, e = await editorOn(files, 'change-review', o);
+    if (later) { later(o); await e.refresh(); }
+    assert.ok(e.skipped() && named.test(unesc(e.app.html())), what + ': a route tip was left out, and the note names what');
+    assert.ok(/aria-label="Checks: (ready to publish|\d+ tips?)"/.test(e.app.html()), what + ': Ready, as on main');
+    e.app.click('publish-open', 'change-review'); await e.app.tick();
+    e.app.set('change-note', 'First version'); e.app.click('publish', 'change-review'); await e.app.tick(200);
+    const maps = Object.keys(e.files).filter(f => /^publications\/change-review\/v1-[^/]+\/map\.md$/.test(f));
+    assert.deepStrictEqual(maps.map(f => String(e.files[f])), [review], what + ': published as v1, exactly the saved draft');
+  }
+});
+rule('Route tips in Checks: team-values.json listed and then gone leaves out the tips that need it and names it; a newer read brings them back, and an older read that met it gone never undoes that', async () => {
+  const review = example('maps/drafts/change-review.md');
+  const ship = example('maps/drafts/service-change.md').replace('  carry: service, ticket\n  accepts: approved, needs-work\n  sets: review=result', '  carry: service\n  pass: ticket=team:main-ticket\n  accepts: approved');
+  const files = await folder({ drafts: { 'service-change': ship, 'change-review': review } });
+  files['team-values.json'] = JSON.stringify({ format: 'flightdeck-team-values/1', values: { 'main-ticket': { value: 'ABC-123' } } });
+  const o = {}, e = await editorOn(files, 'change-review', o);
+  const { gate } = require('./app-harness'), repo = e.app.PF.repo, read = repo.loadAll;
+  const view = () => [e.tips().filter(t => /can return/.test(t)).length, e.skipped(), /team-values\.json/.test(e.app.html())];
+  assert.deepStrictEqual(view(), [1, false, false], 'the link passes a value the folder has, and takes approved only');
+  o.gone = ['team-values.json']; await e.refresh();
+  assert.deepStrictEqual(view(), [0, true, true], 'gone when read: the tip is left out, and the note names the file');
+  o.gone = []; await e.refresh();
+  assert.deepStrictEqual(view(), [1, false, false], 'read again');
+  /* A folder read meets it gone and waits; then Settings reads it afresh (saving a value), and the older read lands after. */
+  const seen = gate(), hold = gate();
+  o.gone = ['team-values.json'];
+  repo.loadAll = function () { return read.apply(this, arguments).then(d => { seen.open(); return hold.p.then(() => d); }); };
+  e.app.click('refresh'); await seen.p;
+  o.gone = []; repo.loadAll = read;
+  e.app.click('nav', 'settings'); await e.app.tick();
+  e.app.input('tv-name', 'other-value'); e.app.input('tv-value', 'x'); await e.app.tick(); e.app.submit('team-add-form'); await e.app.tick(300);
+  assert.ok(/other-value/.test(e.files['team-values.json']), 'Settings saved it');
+  hold.open(); await e.app.tick(250);
+  e.app.click('open-process', 'change-review'); await e.app.tick();
+  e.app.click('ptab', 'edit'); await e.app.tick();
+  e.app.click('ed-mode', 'markdown'); await e.app.tick();
+  assert.deepStrictEqual(view(), [1, false, false], 'the newer read stands');
+});
+rule('Route tips in Checks: a route tip past the first 50 is reached with Show more', async () => {
+  /* 55 steps that apply only on a result the review never returns: 55 condition tips. */
+  const extra = Array.from({ length: 55 }, (x, i) => '- [ ] {confirm} Extra ' + (i + 1) + ' {#x' + (i + 1) + '}\n  only when ^review is rejected').join('\n');
+  const sc = example('maps/drafts/service-change.md').replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)') + '\n## More · READ-DO {#more}\n' + extra + '\n';
+  const e = await editorOn(await folder({ drafts: { 'service-change': sc, 'change-review': example('maps/drafts/change-review.md') } }), 'service-change', {});
+  const last = () => e.tips().some(t => /^Step "Extra 55"/.test(t));
+  assert.ok(e.tips().length === 50 && !last(), 'the first page: ' + e.tips().length);
+  assert.ok(/data-act="more" data-id="tips-ed"/.test(e.app.html()), 'Show more is offered');
+  e.app.click('more', 'tips-ed'); await e.app.tick();
+  assert.ok(last(), 'the last route tip, after Show more');
 });
 rule('Route tips in Checks: saving one draft never forgets that another couldn\'t be read, saved first or read first', async () => {
   const review = example('maps/drafts/change-review.md'), ship = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
