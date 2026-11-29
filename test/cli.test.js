@@ -1222,14 +1222,14 @@ rule('Batch draft check: a draft with a blocker counts as blocked even when part
 
 rule('Reading for other apps: a folder on the way to the one listed that was listed and then gone is named vanished for a batch; one never there is just absent, and other readers answer as before', async () => {
   const dir = tmp(); fs.mkdirSync(path.join(dir, 'maps', 'drafts'), { recursive: true }); fs.writeFileSync(path.join(dir, 'maps', 'drafts', 'a.md'), 'x');
-  const L = SRC.repo.ledger(FD.readAdapter(dir), { ancestors: true }), plain = SRC.repo.ledger(FD.readAdapter(dir));
+  const L = SRC.repo.ledger(FD.readAdapter(dir), { exact: true }), plain = SRC.repo.ledger(FD.readAdapter(dir));
   await L.fs.list(''); await plain.fs.list('');
   fs.rmSync(path.join(dir, 'maps'), { recursive: true });
   const items = await L.fs.list('maps/drafts');
   await plain.fs.list('maps/drafts');
   assert.deepStrictEqual(JSON.parse(JSON.stringify([items.length, items.missingAt, L.problems().map(p => [p.path, p.kind])])), [0, 'maps', [['maps', 'vanished']]]);
-  assert.strictEqual(plain.problems().length, 0, 'without ancestors: the answer every other reader always gave');
-  const L2 = SRC.repo.ledger(FD.readAdapter(dir), { ancestors: true });
+  assert.strictEqual(plain.problems().length, 0, 'without exact: the answer every other reader always gave');
+  const L2 = SRC.repo.ledger(FD.readAdapter(dir), { exact: true });
   await L2.fs.list(''); await L2.fs.list('maps/drafts');
   assert.strictEqual(L2.problems().length, 0, 'maps/ wasn\'t there when the team folder was listed');
 });
@@ -1323,6 +1323,13 @@ rule('Batch draft check: a link that passes a team value takes what publishing w
   fs.chmodSync(path.join(has, 'team-values.json'), 0o000);
   let c; try { c = batch(has, 'change-review', 'service-change'); } finally { fs.chmodSync(path.join(has, 'team-values.json'), 0o644); }
   assert.deepStrictEqual([c.code, tips(c), c.json.data.routeAdvice.complete, c.json.problems.map(p => [p.path, p.kind])], [4, [], false, [['team-values.json', 'unreadable']]]);
+  /* A folder named team-values.json is there, not gone: unreadable, on the row of the draft that passes a team value too. */
+  const folderAt = await batchFolder(f => { teamPass(f); f['team-values.json/x.txt'] = 'x'; }), d = batch(folderAt, 'change-review', 'service-change');
+  assert.deepStrictEqual([d.code, tips(d), d.json.data.routeAdvice.complete, d.json.problems.map(p => [p.path, p.kind]), d.json.data.results[1].problems.map(p => [p.path, p.kind])],
+    [4, [], false, [['team-values.json', 'unreadable']], [['team-values.json', 'unreadable']]]);
+  /* Malformed is known as it is: publishing refuses the link, the route tip says so, and the row names the file. */
+  const mal = await batchFolder(f => { teamPass(f); f['team-values.json'] = '{ not json'; }), m = batch(mal, 'change-review', 'service-change');
+  assert.deepStrictEqual([m.code, tips(m), m.json.data.routeAdvice.complete, m.json.data.results[1].problems.map(p => [p.path, p.kind])], [4, ['unused-child-result'], true, [['team-values.json', 'malformed']]]);
 });
 
 rule('Batch draft check: a file where maps/, maps/drafts/ or publications/ belongs is a folder that couldn\'t be read, never an empty or vanished one', async () => {
@@ -1342,10 +1349,29 @@ rule('Batch draft check: a file where maps/, maps/drafts/ or publications/ belon
   assert.deepStrictEqual([none.code, none.json.data.results, none.json.problems], [0, [], []]);
 });
 
-rule('Batch draft check: the team folder gone at its first look is named gone, never a link', async () => {
+rule('Batch draft check: the team folder gone at its first look is one failure named gone, never a link; one draft still answers as 4.1 did', async () => {
   const dir = await batchFolder(), r = await checkWhile(dir, '', (n) => n === 1, '--all');
-  assert.deepStrictEqual([r.code, r.json.error.kind], [1, 'failed']);
-  assert.ok(r.json.problems.some(p => p.path === '.' && p.kind === 'vanished') && !r.json.problems.some(p => p.kind === 'link'), JSON.stringify(r.json.problems));
+  assert.deepStrictEqual([r.code, r.json.error.kind, r.json.problems.map(p => [p.path, p.kind])], [1, 'failed', [['', 'unreadable']]]);
+  assert.ok(/gone/.test(r.json.problems[0].why), r.json.problems[0].why);
+  /* One draft: the reader every other command shares, unchanged. */
+  const one = await checkWhile(dir, '', (n) => n === 1, 'service-change');
+  assert.deepStrictEqual([one.code, one.json.error.kind, [...new Set(one.json.problems.map(p => p.kind))]], [1, 'failed', ['link']]);
+});
+
+rule('Batch draft check: the team folder gone for a moment while one draft is read fails that draft\'s row only; the others keep their verdicts', async () => {
+  const dir = await batchFolder(), real = fs.realpathSync(dir), audit = path.join(real, 'maps', 'drafts', 'audit.md'), open = fs.openSync, lstat = fs.lstatSync;
+  let armed = false;
+  /* Right after audit.md is opened, the walk that checks nothing was swapped finds no team folder. */
+  fs.openSync = function (p, ...o) { if (p === audit) armed = true; return open.call(fs, p, ...o); };
+  fs.lstatSync = function (p, ...o) { if (armed && p === real) { armed = false; const e = new Error('ENOENT: no such file or directory, lstat \'' + p + '\''); e.code = 'ENOENT'; throw e; } return lstat.call(fs, p, ...o); };
+  const go = async (...a) => { const r = await FD.main(['draft', 'check', dir, ...a, '--json']); return agree({ code: r.code, json: JSON.parse(r.out), out: r.out, err: '' }); };
+  let named, all;
+  try { named = await go('service-change', 'audit', 'change-review'); all = await go('--all'); } finally { fs.openSync = open; fs.lstatSync = lstat; }
+  assert.deepStrictEqual(named.json.data.results.map(x => [x.process, !!x.verdict, x.error && x.error.kind]), [['service-change', true, null], ['audit', false, 'failed'], ['change-review', true, null]]);
+  assert.deepStrictEqual([named.code, named.json.data.results[1].problems.map(p => [p.path, p.kind])], [4, [['maps/drafts/audit.md', 'unreadable']]]);
+  assert.ok(/gone/.test(named.json.data.results[1].problems[0].why), named.json.data.results[1].problems[0].why);
+  assert.deepStrictEqual([all.code, all.json.data.results.filter(x => x.verdict).map(x => x.process)], [4, ['change-review', 'release', 'service-change', 'untitled']]);
+  assert.ok(!named.json.problems.concat(all.json.problems).some(p => p.path === '.' || p.kind === 'link'), 'never the whole folder, never a link');
 });
 
 rule('Batch draft check: a process ID longer than 60 characters that --all gives can be named too', async () => {

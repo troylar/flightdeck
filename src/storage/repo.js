@@ -784,7 +784,7 @@ PF.repo = (function () {
     /* Sign-offs that won't parse or check, named (valUnread), never dropped: one still arriving could be the sign-off. */
     var valTorn = [];
     /* The folder itself must list: one that can't is unreadable, never empty. */
-    var top = Object.create(null), tvGone = false;
+    var top = Object.create(null);
     return fs.list('').then(function (items) { (items || []).forEach(function (i) { if (i && (i.kind === 'dir' || (i.kind === 'link' && i.name === 'skill-registrations') || (i.kind === 'file' && i.name === PF.teamValues.FILE))) top[i.name] = true; }); return Promise.all([loadPeople(fs), loadDrafts(fs, top), loadPublications(fs, cache, deep, !!opts.explain, top), loadRuns(fs, cache, deep, opts.fresh, sched, opts), loadLegacy(fs),
       /* skill-registrations/ is listed only where it is, so an ordinary folder costs nothing more. */
       /* registrations (flightdeck library inspect, 3.0): reading for other apps, and skill-registrations/ read as the app reads it. */
@@ -805,8 +805,10 @@ PF.repo = (function () {
       /* Stages (2.1): only where staged/ is, so a folder that never stages lists nothing more. */
       !opts.readOnly && top.staged ? loadStaged(fs) : Promise.resolve({ procs: Object.create(null) }),
       /* Team values (2.9): team-values.json, as readTeamValues gives it (it never fails: a failed read is "unreadable");
-         read only when the folder's listing has it, so a folder without one costs nothing more. */
-      top[PF.teamValues.FILE] ? readTeamValues(fs).then(function (tv) { if (tv.text == null && tv.state === 'missing') tvGone = true; return tv; }) : Promise.resolve(PF.teamValues.parse(null))
+         read only when the folder's listing has it, so a folder without one costs nothing more. Listed and then gone, it's
+         missing to publishing, as ever, and lost to the route tips (PF.library.routeIndex), on the same result, so a newer
+         read of it replaces both. */
+      top[PF.teamValues.FILE] ? readTeamValues(fs).then(function (tv) { if (tv.text == null && tv.state === 'missing') tv.lost = { path: PF.teamValues.FILE, kind: 'vanished', why: PF.teamValues.FILE + ' was listed, then gone before it could be read.' }; return tv; }) : Promise.resolve(PF.teamValues.parse(null))
     ].map(function (p, i) { return p.then(null, function (e) { failed[PARTS[i]] = e && e.message || String(e); errs.push(e); return EMPTY[i]; }); })); }).then(function (r) {
       /* The folder is unreadable when every part it always has failed (proposed changes and presence are optional). */
       if (PARTS.slice(0, -OPTIONAL_PARTS).every(function (k) { return k in failed; })) throw errs[0];
@@ -854,9 +856,9 @@ PF.repo = (function () {
       var out = { people: r[0], drafts: r[1], processes: r[2], reads: reads, runsComplete: complete, legacy: r[4], skills: r[5], validations: r[9], valUnread: valUnread, corrDecisions: r[10].filter(function (d) { return !d._unread; }), corrUnread: r[10].filter(function (d) { return d._unread; }),
         fuDecisions: r[11].filter(function (d) { return !d._unread; }), fuUnread: r[11].filter(function (d) { return d._unread; }), plans: plans, scopes: r[6].scopes || [], scopesUnread: r[6].scopesUnread || [], todos: r[6].todos || [], todosUnread: r[6].todosUnread || [], proposalsRead: 'proposals' in failed ? null : r[6], stepTypes: r[7], jira: r[8],
         unreadable: unreadable, failed: failed, planUnread: planUnread,
-        /* What the route tips read (the draft editor's Checks) and this read couldn't: drafts, folders or team-values.json
-           listed and then gone. */
-        vanished: (r[1].vanished || []).concat(r[2].vanished || [], tvGone ? [PF.teamValues.FILE] : []), skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
+        /* What the route tips read (the draft editor's Checks) and this read couldn't: drafts or folders listed and then
+           gone. */
+        vanished: (r[1].vanished || []).concat(r[2].vanished || []), skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
         reports: r[14], repDecisions: r[15].filter(function (d) { return !d._unread; }), repUnread: r[15].filter(function (d) { return d._unread; }), stages: r[16], teamValues: r[17],
         /* Files from a newer Flightdeck this copy refused, by path, with the version each needs: shown by Folder health and
            wherever the record would have appeared, never filtered into "nothing there" (docs/design.md section 28). */
@@ -3364,13 +3366,14 @@ PF.repo = (function () {
      folder counts as gone only when the folder says so (a listing marked missing); an empty listing is just empty. Loaders
      add what they found malformed with note(). A file that failed to read isn't named again for what it holds. problems()
      is the list the envelope reports; complete means it's empty. Calls that throw at once are failures like any other.
-     o.ancestors (draft check with several drafts): a listing that stopped on the way is never an empty folder. A file where
-     a folder on the way should be (notFolder) is unreadable at that path; otherwise a listing whose own folder was never
-     listed names the listed folder on the way that's gone instead (missingAt). Every other reader keeps the answers it
-     always gave. */
+     o.exact (draft check with several drafts): what a call met is said as it was. A listing that stopped on the way is
+     never an empty folder: a file where a folder on the way should be (notFolder) is unreadable at that path; otherwise a
+     listing whose own folder was never listed names the listed folder on the way that's gone instead (missingAt). A read
+     that finds no file where its listing showed a folder is unreadable (a folder, not a file), never gone. Every other
+     reader keeps the answers it always gave. */
   var IO_KINDS = { unreadable: true, link: true, skipped: true, vanished: true };
   function ledger(fs, o) {
-    var byKey = {}, order = [], listed = {}, w = {}, ancestors = !!(o && o.ancestors);
+    var byKey = {}, order = [], listed = {}, w = {}, exact = !!(o && o.exact);
     function note(path, kind, w2) { path = String(path); var k = PF.appjson.problemKey({ path: path, kind: kind }); if (byKey[k]) return; byKey[k] = { path: path, kind: kind, why: String(w2 || '') }; order.push(k); }
     function problems() {
       var io = {}; order.forEach(function (k) { if (IO_KINDS[byKey[k].kind]) io[byKey[k].path] = true; });
@@ -3381,7 +3384,13 @@ PF.repo = (function () {
     function attempt(f) { return new Promise(function (res) { res(f()); }); }
     function call(m, p, o) { return attempt(function () { return fs[m](p, o); }); }
     function failed(p) { return function (e) { note(p || '', errKind(e), why(e)); throw e; }; }
-    function gone(p) { return function (f) { if (!f && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be read'); return f; }; }
+    function gone(p) {
+      return function (f) {
+        if (!f && exact && listed[p] === 'dir') note(p, 'unreadable', p + ' is a folder, not a file.');
+        else if (!f && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be read');
+        return f;
+      };
+    }
     /* A blob's own reads fail later than blob() itself: each is recorded at the blob's path too. */
     function watched(b, p) {
       if (!b || typeof b !== 'object') return b;
@@ -3396,11 +3405,11 @@ PF.repo = (function () {
       return call('list', p, o).then(function (items) {
         if (items && items.missing) {
           var at = typeof items.missingAt === 'string' ? items.missingAt : null;
-          if (ancestors && items.notFolder && at) note(at, 'unreadable', at + ' is a file, not a folder.');
+          if (exact && items.notFolder && at) note(at, 'unreadable', at + ' is a file, not a folder.');
           else if (listed[p]) note(p, 'vanished', 'was listed, then gone before it could be listed itself');
-          else if (ancestors && at != null && listed[at]) note(at, 'vanished', 'was listed, then gone before ' + p + ' could be listed');
+          else if (exact && at != null && listed[at]) note(at, 'vanished', 'was listed, then gone before ' + p + ' could be listed');
         }
-        (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = true; });
+        (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = i.kind; });
         return items;
       }, failed(p));
     };

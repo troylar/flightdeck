@@ -544,7 +544,8 @@ function loadEngine() {
    opened, and a file is opened without following a link and must be the very file lstat saw (device and inode), so one
    swapped for a link after it was listed is refused too. links collects what was skipped. opts.maxBytes (or a read's own
    { maxBytes }) caps what read() takes in: a bigger file is sized from its open handle and refused before any byte is
-   read, and named in skipped. */
+   read, and named in skipped. opts.folderGone (draft check with several drafts): a team folder gone when a path is walked
+   is refused as gone; every other reader refuses it as 4.1 did, as a link. */
 function readAdapter(root, opts) {
   const NOFOLLOW = fs.constants.O_NOFOLLOW || 0, links = [], skipped = [], max = (opts && opts.maxBytes) || 0;
   /* vanished: a file or folder that was there when its path was walked and gone when it was opened (a sync or another program
@@ -581,10 +582,10 @@ function readAdapter(root, opts) {
      something else (a file) was there instead. */
   function dirAt(a, miss) {
     let cur = root;
-    /* The team folder itself first: gone, it's named gone; replaced by a link, nothing is read through it. */
+    /* The team folder itself first: replaced by a link, nothing is read through it. */
     const top = lstatOrNull(root);
-    if (!top) { gone('.'); throw new Refused('the team folder was gone when it was read'); }
-    if (top.isSymbolicLink() || !top.isDirectory()) throw linkErr('the team folder');
+    if (!top && opts && opts.folderGone) throw new Refused('the team folder was gone when it was read');
+    if (!top || top.isSymbolicLink() || !top.isDirectory()) throw linkErr('the team folder');
     const ids = [top.dev + ':' + top.ino];
     for (let i = 0; i < a.length; i++) {
       cur = path.join(cur, a[i]);
@@ -2088,16 +2089,16 @@ async function draftCheckBatch(argv, args) {
   if (!args[2]) return usage('say the team folder, for example: flightdeck draft check <team folder> --all --json');
   if (all && ids.length) return usage('say --all, or name the processes to check, not both.');
   try { eng = loadEngine(); } catch (e) { return failOut('failed', e.message); }
-  /* A process ID as a checklist's process: line takes it, so every ID --all can give can be named. */
+  /* A process ID as a checklist's process: line takes it. A name reads maps/drafts/<id>.md exactly (docs/apps.md says which --all rows a name can't ask for). */
   const bad = ids.filter((x) => !eng.PF.map.PROCESS_ID.test(x));
   if (bad.length) return usage('"' + bad[0].slice(0, 60) + '" isn\'t a process ID (lowercase letters, numbers and dashes).');
   const twice = ids.filter((x, i) => ids.indexOf(x) < i);
   if (twice.length) return usage(twice[0] + ' is named twice. Name each process once.');
   let dir;
   try { dir = folderArg(args[2], 'draft check'); } catch (e) { return failOut('failed', e.message); }
-  /* ancestors: maps/ or publications/ gone mid-read, or a file where one of them belongs, is named, never taken for an
-     empty folder. */
-  const PF = eng.PF, A = PF.appjson, LIB = PF.library, DRAFTS = PF.repo.PART_PATH.drafts.replace(/\/$/, ''), ra = readAdapter(dir, { maxBytes: READ_MAX }), L = PF.repo.ledger(PF.repo.readOnly(ra, 'Checking drafts'), { ancestors: true });
+  /* exact: maps/ or publications/ gone mid-read, or a file where one of them belongs, is named, never taken for an empty
+     folder; a folder where a file belongs is named as such, never as gone. */
+  const PF = eng.PF, A = PF.appjson, LIB = PF.library, DRAFTS = PF.repo.PART_PATH.drafts.replace(/\/$/, ''), ra = readAdapter(dir, { maxBytes: READ_MAX, folderGone: true }), L = PF.repo.ledger(PF.repo.readOnly(ra, 'Checking drafts'), { exact: true });
   const everything = () => allProblems(PF, L, ra), own = (p) => everything().filter((x) => x.path === p && x.kind !== 'nofile');
   try {
     const shared = await readShared(eng, L, everything, { more: ['drafts'], pubRoot: true });
@@ -2133,8 +2134,10 @@ async function draftCheckBatch(argv, args) {
       });
     }
     /* The route tips read every draft and published version, what of them couldn't be read (routeIndex takes only those
-       paths), and team-values.json, which publishing checks a link's team values against. */
-    const teamValues = await teamValuesOf(PF, shared, L), ix = LIB.routeIndex(entries, everything(), { teamValues });
+       paths), and team-values.json, which publishing checks a link's team values against: read as no file while the ledger
+       names a problem with it (gone, or a folder), it's lost to them. */
+    const tv = await teamValuesOf(PF, shared, L), lost = tv.state === 'missing' ? own(PF.teamValues.FILE)[0] : null;
+    const ix = LIB.routeIndex(entries, everything(), { teamValues: lost ? Object.assign({}, tv, { lost }) : tv });
     const out = [];
     let routeProblems = [];
     for (const r of rows) {
