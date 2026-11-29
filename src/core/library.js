@@ -430,7 +430,8 @@ PF.library = (function () {
       if (k.broken && k.needs.length) return 'Fix ' + where(k) + ': it passes ' + orList(k.needs) + ' with ? or a team value, which a loop never fills, so none of its items can start.';
       if (k.broken) return 'Fix ' + where(k) + ': as written it can\'t start this checklist (what it accepts, imports or passes doesn\'t fit the results this one returns, or its version: isn\'t a version number).';
       var check = ' and check its whole accepts: list' + (k.loop ? '' : ', and any result it imports and routes on,') + ' against what ';
-      if (k.pin && k.pinWhy && k.again) return where(k) + ' is set to version: ' + k.pin + ', but the pin it was published with can\'t be used (' + k.pinWhy + '). The v' + k.pin + ' here now is this checklist: publish ' + k.title + ' again to pin that link to it' + check + 'v' + k.pin + ' returns.';
+      /* Publishing the parent again is its own check: these words never promise it passes, or that there's a change to publish. */
+      if (k.pin && k.pinWhy && k.again) return where(k) + ' is set to version: ' + k.pin + ', but the pin it was published with can\'t be used (' + k.pinWhy + '). The v' + k.pin + ' here now is this checklist. Check that link\'s whole accepts: list' + (k.loop ? '' : ', and any result it imports and routes on,') + ' against what v' + k.pin + ' returns and update it, then publish ' + k.title + ' again so the link is pinned to this v' + k.pin + '.';
       var set = where(k) + ' is set to version: ' + k.pin + (k.pinWhy ? ', but the pin it was published with can\'t be used (' + k.pinWhy + ')' : '') + ', so it doesn\'t start this ';
       if (k.pin && now && now.why) return set + 'checklist as it is now, which is published as v' + now.n + '. No link can be pinned to v' + now.n + ' yet: ' + now.why + '.';
       if (k.pin && now) return set + 'checklist as it is now, which is published as v' + now.n + '. Move that link to version: ' + now.n + check + 'v' + now.n + ' returns.';
@@ -441,14 +442,17 @@ PF.library = (function () {
   }
 
   /* The newest usable version of process id whose checklist is this very text (hash, its record's mapHash), as { n }, with
-     why when a link can't be pinned to it (PF.pins.atVersion: two versions numbered alike, say), or null. */
+     why when a link can't be pinned to it (two versions numbered alike, say), problems when what was read can't tell (a
+     version with that number, or the process's versions, couldn't be read: pinned's own evidence), or null. */
   function publishedAs(ix, id, hash) {
     var c = ix.by[id], n = null;
     ((c && c.proc.all) || []).forEach(function (x) { var v = x.info && x.info.mapHash === hash ? +x.info.version : null; if (v && (n == null || v > n)) n = v; });
     if (n == null) return null;
     if (T.pinVersion(String(n)) == null) return { n: n, why: 'a version: line takes a number of at most six digits' };
-    var at = PF.pins.atVersion(procOf(c), id, n);
-    return at.pub ? { n: n } : { n: n, why: at.why };
+    var at = pinned(ix, id, n, null);
+    if (at.pub) return { n: n };
+    var unread = at.problems.filter(function (q) { return q.kind !== 'nofile' && q.kind !== 'conflict'; });
+    return unread.length ? { n: n, problems: unread } : { n: n, why: at.why };
   }
   /* The route tips for one checklist: ix from routeIndex; pid its process when the text names none (the text's process: line
      decides); text the checklist's text (the open editor's, or the draft checked), which stands in for that process's draft;
@@ -539,7 +543,12 @@ PF.library = (function () {
       var open = res.options.filter(function (v) { return !covered[v]; });
       /* What a known link takes stays taken; a checklist that couldn't be read may start this one and take what's left. */
       if (open.length && unknown.length) skip(unknown);
-      else if (links.length) { var now = publishedAs(ix, pid, hash); open.forEach(function (v) { out.push({ id: 'unused-child-result', at: 'step', ref: producer.id, text: unusedText(producer, v, links, now) }); }); }
+      else if (links.length) {
+        /* Where a pinned link could move is told only from what was read of that version. */
+        var now = links.some(function (k) { return k.pin; }) ? publishedAs(ix, pid, hash) : null;
+        if (now && now.problems) skip(now.problems);
+        else open.forEach(function (v) { out.push({ id: 'unused-child-result', at: 'step', ref: producer.id, text: unusedText(producer, v, links, now) }); });
+      }
     }
     return answer();
   }

@@ -581,13 +581,22 @@ rule('Route tips: pin words never send a link to a version no pin can use, or as
   const mis = L.routeIndex(L.entriesOf({ processes: [{ process: 'ship', pubs: [ship], index: PF.publish.index([ship]) }, { process: 'review', pubs: [rev], index: PF.publish.index([rev]) }], drafts: [draftOf('review', REVIEW)] }), []);
   const told = L.routeAdvice(mis, 'review', REVIEW).tips.map(t => t.text);
   same(told.length, 2, 'the broken pin takes nothing');
-  told.forEach((t) => assert.ok(/is set to version: 1, but the pin it was published with can't be used \(its files don't match what was pinned \(v1-abcd\)\)\. The v1 here now is this checklist: publish Ship again to pin that link to it/.test(t) && !/Move that link/.test(t), t));
+  /* Publishing Ship again is its own check (the link may not fit the v1 here now, or Ship's draft may have nothing new): the
+     words ask for the link to be checked and updated first, never that publishing alone pins it. */
+  told.forEach((t) => assert.ok(/is set to version: 1, but the pin it was published with can't be used \(its files don't match what was pinned \(v1-abcd\)\)\. The v1 here now is this checklist\. Check that link's whole accepts: list, and any result it imports and routes on, against what v1 returns and update it, then publish Ship again/.test(t) && !/Move that link|again to pin/.test(t), t));
   /* The saved v1 is gone and this text is v2: publishing ship as written can't pin v1, so it's told to move to v2, not to publish again. */
   const now = pub(2, 'v2-cccc', REVIEW);
   const moved = L.routeIndex(L.entriesOf({ processes: [{ process: 'ship', pubs: [ship], index: PF.publish.index([ship]) }, { process: 'review', pubs: [now], index: PF.publish.index([now]) }], drafts: [draftOf('review', REVIEW)] }), []);
   const words = L.routeAdvice(moved, 'review', REVIEW).tips.map(t => t.text);
   same(words.length, 2);
   words.forEach((t) => assert.ok(/can't be used \(v1-abcd isn't in this folder\), so it doesn't start this checklist as it is now, which is published as v2\. Move that link to version: 2/.test(t) && !/publish Ship again/i.test(t), t));
+  /* Another folder numbered v2 couldn't be read: whether a link can be pinned to v2 isn't known, so the tips wait, naming it. */
+  const v2Unread = [{ path: 'publications/review/v2-dddd/', kind: 'unreadable', why: 'denied' }];
+  const unsure = L.routeAdvice(L.routeIndex(L.entriesOf({ processes: [{ process: 'ship', pubs: [ship], index: PF.publish.index([ship]) }, { process: 'review', pubs: [now], index: PF.publish.index([now]) }], drafts: [draftOf('review', REVIEW)] }), v2Unread), 'review', REVIEW);
+  same([unsure.tips, unsure.complete, unsure.problems.map(x => x.path)], [[], false, ['publications/review/v2-dddd/']]);
+  /* Control: one numbered v3 that couldn't be read says nothing about v2. */
+  const v3Unread = [{ path: 'publications/review/v3-eeee/', kind: 'unreadable', why: 'denied' }];
+  same(L.routeAdvice(L.routeIndex(L.entriesOf({ processes: [{ process: 'ship', pubs: [ship], index: PF.publish.index([ship]) }, { process: 'review', pubs: [now], index: PF.publish.index([now]) }], drafts: [draftOf('review', REVIEW)] }), v3Unread), 'review', REVIEW).tips.length, 2);
   /* Published as a number no version: line takes: told so, never to move to it. */
   const huge = pub(1000000, 'v1000000-dddd', REVIEW);
   const far = L.routeIndex(L.entriesOf({ processes: [{ process: 'review', pubs: [huge], index: PF.publish.index([huge]) }], drafts: [draftOf('ship', parent(['  version: 1', '  accepts: approved'])), draftOf('review', REVIEW)] }), []);
