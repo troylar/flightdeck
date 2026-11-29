@@ -8307,7 +8307,8 @@ PF.library = (function () {
       if (k.broken && k.needs.length) return 'Fix ' + where(k) + ': it passes ' + orList(k.needs) + ' with ? or a team value, which a loop never fills, so none of its items can start.';
       if (k.broken) return 'Fix ' + where(k) + ': as written it can\'t start this checklist (what it accepts, imports or passes doesn\'t fit the results this one returns, or its version: isn\'t a version number).';
       var check = ' and check its whole accepts: list' + (k.loop ? '' : ', and any result it imports and routes on,') + ' against what ';
-      if (k.pin && k.pinWhy && k.again) return where(k) + ' is set to version: ' + k.pin + ', but the pin it was published with can\'t be used (' + k.pinWhy + '). The v' + k.pin + ' here now is this checklist: publish ' + k.title + ' again to pin that link to it' + check + 'v' + k.pin + ' returns.';
+      /* Publishing the parent again is its own check: these words never promise it passes, or that there's a change to publish. */
+      if (k.pin && k.pinWhy && k.again) return where(k) + ' is set to version: ' + k.pin + ', but the pin it was published with can\'t be used (' + k.pinWhy + '). The v' + k.pin + ' here now is this checklist. Check that link\'s whole accepts: list' + (k.loop ? '' : ', and any result it imports and routes on,') + ' against what v' + k.pin + ' returns and update it, then publish ' + k.title + ' again so the link is pinned to this v' + k.pin + '.';
       var set = where(k) + ' is set to version: ' + k.pin + (k.pinWhy ? ', but the pin it was published with can\'t be used (' + k.pinWhy + ')' : '') + ', so it doesn\'t start this ';
       if (k.pin && now && now.why) return set + 'checklist as it is now, which is published as v' + now.n + '. No link can be pinned to v' + now.n + ' yet: ' + now.why + '.';
       if (k.pin && now) return set + 'checklist as it is now, which is published as v' + now.n + '. Move that link to version: ' + now.n + check + 'v' + now.n + ' returns.';
@@ -8318,14 +8319,17 @@ PF.library = (function () {
   }
 
   /* The newest usable version of process id whose checklist is this very text (hash, its record's mapHash), as { n }, with
-     why when a link can't be pinned to it (PF.pins.atVersion: two versions numbered alike, say), or null. */
+     why when a link can't be pinned to it (two versions numbered alike, say), problems when what was read can't tell (a
+     version with that number, or the process's versions, couldn't be read: pinned's own evidence), or null. */
   function publishedAs(ix, id, hash) {
     var c = ix.by[id], n = null;
     ((c && c.proc.all) || []).forEach(function (x) { var v = x.info && x.info.mapHash === hash ? +x.info.version : null; if (v && (n == null || v > n)) n = v; });
     if (n == null) return null;
     if (T.pinVersion(String(n)) == null) return { n: n, why: 'a version: line takes a number of at most six digits' };
-    var at = PF.pins.atVersion(procOf(c), id, n);
-    return at.pub ? { n: n } : { n: n, why: at.why };
+    var at = pinned(ix, id, n, null);
+    if (at.pub) return { n: n };
+    var unread = at.problems.filter(function (q) { return q.kind !== 'nofile' && q.kind !== 'conflict'; });
+    return unread.length ? { n: n, problems: unread } : { n: n, why: at.why };
   }
   /* The route tips for one checklist: ix from routeIndex; pid its process when the text names none (the text's process: line
      decides); text the checklist's text (the open editor's, or the draft checked), which stands in for that process's draft;
@@ -8416,7 +8420,12 @@ PF.library = (function () {
       var open = res.options.filter(function (v) { return !covered[v]; });
       /* What a known link takes stays taken; a checklist that couldn't be read may start this one and take what's left. */
       if (open.length && unknown.length) skip(unknown);
-      else if (links.length) { var now = publishedAs(ix, pid, hash); open.forEach(function (v) { out.push({ id: 'unused-child-result', at: 'step', ref: producer.id, text: unusedText(producer, v, links, now) }); }); }
+      else if (links.length) {
+        /* Where a pinned link could move is told only from what was read of that version. */
+        var now = links.some(function (k) { return k.pin; }) ? publishedAs(ix, pid, hash) : null;
+        if (now && now.problems) skip(now.problems);
+        else open.forEach(function (v) { out.push({ id: 'unused-child-result', at: 'step', ref: producer.id, text: unusedText(producer, v, links, now) }); });
+      }
     }
     return answer();
   }
@@ -27878,9 +27887,8 @@ PF.repo = (function () {
      is the list the envelope reports; complete means it's empty. Calls that throw at once are failures like any other.
      o.exact (draft check with several drafts): what a call met is said as it was. A listing that stopped on the way is
      never an empty folder: a file where a folder on the way should be (notFolder) is unreadable at that path; otherwise a
-     listing whose own folder was never listed names the listed folder on the way that's gone instead (missingAt). A read
-     that finds no file where its listing showed a folder is unreadable (a folder, not a file), never gone. Every other
-     reader keeps the answers it always gave. */
+     listing whose own folder was never listed names the listed folder on the way that's gone instead (missingAt). Every
+     other reader keeps the answers it always gave. */
   var IO_KINDS = { unreadable: true, link: true, skipped: true, vanished: true };
   function ledger(fs, o) {
     var byKey = {}, order = [], listed = {}, w = {}, exact = !!(o && o.exact);
@@ -27894,13 +27902,7 @@ PF.repo = (function () {
     function attempt(f) { return new Promise(function (res) { res(f()); }); }
     function call(m, p, o) { return attempt(function () { return fs[m](p, o); }); }
     function failed(p) { return function (e) { note(p || '', errKind(e), why(e)); throw e; }; }
-    function gone(p) {
-      return function (f) {
-        if (!f && exact && listed[p] === 'dir') note(p, 'unreadable', p + ' is a folder, not a file.');
-        else if (!f && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be read');
-        return f;
-      };
-    }
+    function gone(p) { return function (f) { if (!f && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be read'); return f; }; }
     /* A blob's own reads fail later than blob() itself: each is recorded at the blob's path too. */
     function watched(b, p) {
       if (!b || typeof b !== 'object') return b;
@@ -27919,7 +27921,7 @@ PF.repo = (function () {
           else if (listed[p]) note(p, 'vanished', 'was listed, then gone before it could be listed itself');
           else if (exact && at != null && listed[at]) note(at, 'vanished', 'was listed, then gone before ' + p + ' could be listed');
         }
-        (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = i.kind; });
+        (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = true; });
         return items;
       }, failed(p));
     };
@@ -30566,7 +30568,7 @@ PF.vk = (function () {
       var ra = PF.library.routeAdvice(routesOf(ctx), pid, text);
       tips = tips.concat(ra.tips);
       if (!ra.complete) {
-        var why = PF.appjson.problemUnion([ra.problems], true).map(function (q) { return { key: q.path + '\n' + q.kind, text: unreadWords(q) }; });
+        var why = PF.appjson.problemUnion([ra.problems], true).map(function (q) { return { key: PF.appjson.problemKey(q), text: unreadWords(q) }; });
         note = '<div class="small"><p id="' + esc(id) + '-why-h">' + esc(ra.note) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>' +
           paged(ctx, id + '-why', why, function (x) { return esc(x.text); }, 'small') + '</div>';
       }
@@ -37694,7 +37696,7 @@ PF.examples = (function () {
      changes _notesSig, never the count), notes added here since the read, and its conflict copies by name. */
   function shownSig(r) { return r._fileHash + ':' + (r._notesSig || '') + ':' + (r._notes || []).length + ':' + (r._conflicts || []).join('/'); }
   function signature(d) {
-    return JSON.stringify([d.people.length, d.people.hash, d.drafts.map(function (x) { return x.file + x.mtime; }), d.processes.map(function (p) { return p.pubs.map(function (x) { return x.folder + x.ok + (x.ok ? '' : ':' + (x.why || '')) + (x.fromStage ? ':' + x.fromStage.folder + x.fromStage.ok : ''); }); }),
+    return JSON.stringify([d.people.length, d.people.hash, d.drafts.map(function (x) { return x.file + x.mtime; }), d.processes.map(function (p) { return [p.process].concat(p.pubs.map(function (x) { return x.folder + x.ok + (x.ok ? '' : ':' + (x.why || '')) + (x.fromStage ? ':' + x.fromStage.folder + x.fromStage.ok : ''); })); }),
       d.runs.map(function (r) { return r.id + ':' + shownSig(r); }), d.skills.map(function (x) { return JSON.stringify(x.skill); }), (d.validations || []).map(function (x) { return JSON.stringify(x); }), (d.valUnread || []).map(function (u) { return u.path + ':' + !!u.ignored + !!u.claimed + ':' + (u.process || '') + ':' + (u.folder || '') + ':' + (u.stage || ''); }), (d.refused || []).map(function (x) { return x.path + ':' + x.kind + ':' + (x.needs || ''); }), (d.planUnread || []).map(function (u) { return u.path + ':' + u.kind + (u.unnamed ? ':unnamed' : ''); }),
       /* Decisions by content, not by file and time: a file rewritten with the same name and time still redraws. */
       (d.corrDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.corrUnread || []).map(function (x) { return x.dir + '/' + x.process + '/' + x._file; }), (d.fuDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.fuUnread || []).map(function (x) { return x.process + '/' + x._file; }), d.plans.map(function (p) { return p.id + p._hash + !!p._status + !!p._decidedEarlier + !!p._conflicting + p._copies + !!p._copiesDiffer + (p._files || []).join('|') + JSON.stringify([p._retarget || null, p._retargetClash || null, p._statusHeld || null]); }), (d.unreadable || []).map(function (u) { return u.path + ':' + (u.why || ''); }), Object.keys(d.failed || {}).map(function (k) { return k + ':' + d.failed[k]; }), d.vanished || [],
