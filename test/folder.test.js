@@ -2162,15 +2162,33 @@ rule('A read keeps drafts, folders and team-values.json listed and then gone, ap
   const gone = await read({ gone: ['maps/drafts/b.md', 'publications/review'] });
   same([gone.vanished, gone.drafts.map(d => d.file), gone.drafts.unreadable, gone.failed], [['maps/drafts/b.md', 'publications/review'], ['a.md'], [], {}]);
   same((await read({ gone: ['maps'] })).vanished, ['maps'], 'maps/ itself, listed by the team folder and gone before its drafts could be listed');
-  /* team-values.json listed and then gone: publishing reads it as no file, as before; the route tips read it as unread. */
+  /* team-values.json listed and then gone: publishing reads it as no file, as before; the route tips read it as lost, on
+     the same result, so a newer read of it replaces both. */
   const tvFiles = Object.assign({ 'team-values.json': JSON.stringify({ format: 'flightdeck-team-values/1', values: {} }) }, files);
   const tv = await repo.loadAll(new PF.fs.FolderFS(hookedHandle(folderHandle('team', tvFiles), '', { gone: ['team-values.json'] })), { deep: true });
-  same([tv.vanished, tv.teamValues.state], [['team-values.json'], 'missing']);
+  same([tv.vanished, tv.teamValues.state, tv.teamValues.lost && tv.teamValues.lost.kind], [[], 'missing', 'vanished']);
+  assert.ok(!(await repo.loadAll(new PF.fs.FolderFS(folderHandle('team', tvFiles)), { deep: true })).teamValues.lost, 'read: not lost');
   const denied = await read({ deny: ['publications/check-in'] });
   same([Object.keys(denied.failed), denied.processes], [['publications'], []], 'a part that fails fails as it always has');
   /* Never there at all is just absent. */
   const none = await repo.loadAll(new PF.fs.FolderFS(folderHandle('team', { 'people.json': people })), { deep: true });
   same(none.vanished, []);
+});
+
+rule('Each part a read names as failed is the one its path says (repo.PART_PATH), and the route tips take the drafts and versions there as theirs', async () => {
+  const PP = repo.PART_PATH, at = (p) => String(p).replace(/\/$/, '');
+  const base = { 'people.json': people, 'maps/drafts/release.md': example('maps/drafts/release.md'), 'step-types/x.json': '{}', 'jira/workflows.json': '{}', 'skills/release-notes.json': example('skills/release-notes.json'),
+    'proposals/plan.json': example('proposals/plan-release-2026-10-24.json'), 'publications/release/v1-abcd/map.md': 'x', 'runs/release/r1/run.json': '{}', 'validations/x.json': '{}', 'corrections/release/x.json': '{}', 'followups/release/x.json': '{}' };
+  for (const part of Object.keys(PP)) {
+    const mem = new PF.fs.MemoryFS('pp:' + part + Math.random(), null); mem.reset(Object.assign({}, base));
+    const deny = (p) => { const x = at(p || ''); return x === at(PP[part]) || x.indexOf(at(PP[part]) + '/') === 0; };
+    const fs = {};
+    ['list', 'read', 'stat', 'blob'].forEach((m) => { fs[m] = (p, o) => deny(p) ? Promise.reject(new Error('denied: ' + p)) : mem[m](p, o); });
+    ['write', 'append', 'remove'].forEach((m) => { fs[m] = (...a) => mem[m](...a); });
+    const d = await repo.loadAll(fs, { deep: true });
+    assert.ok(part in (d.failed || {}), part + ' at ' + PP[part] + ': ' + JSON.stringify(d.failed));
+  }
+  assert.ok(PF.library.draftInput(at(PP.drafts)) && PF.library.draftInput(PP.drafts + 'x.md') && PF.library.routeInput(PP.publications + 'release/v1-abcd/'), 'the route tips read the same paths');
 });
 
 run();
