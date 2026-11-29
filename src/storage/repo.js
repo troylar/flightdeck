@@ -3368,9 +3368,8 @@ PF.repo = (function () {
      is the list the envelope reports; complete means it's empty. Calls that throw at once are failures like any other.
      o.exact (draft check with several drafts): what a call met is said as it was. A listing that stopped on the way is
      never an empty folder: a file where a folder on the way should be (notFolder) is unreadable at that path; otherwise a
-     listing whose own folder was never listed names the listed folder on the way that's gone instead (missingAt). A read
-     that finds no file where its listing showed a folder is unreadable (a folder, not a file), never gone. Every other
-     reader keeps the answers it always gave. */
+     listing whose own folder was never listed names the listed folder on the way that's gone instead (missingAt). Every
+     other reader keeps the answers it always gave. */
   var IO_KINDS = { unreadable: true, link: true, skipped: true, vanished: true };
   function ledger(fs, o) {
     var byKey = {}, order = [], listed = {}, w = {}, exact = !!(o && o.exact);
@@ -3384,13 +3383,7 @@ PF.repo = (function () {
     function attempt(f) { return new Promise(function (res) { res(f()); }); }
     function call(m, p, o) { return attempt(function () { return fs[m](p, o); }); }
     function failed(p) { return function (e) { note(p || '', errKind(e), why(e)); throw e; }; }
-    function gone(p) {
-      return function (f) {
-        if (!f && exact && listed[p] === 'dir') note(p, 'unreadable', p + ' is a folder, not a file.');
-        else if (!f && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be read');
-        return f;
-      };
-    }
+    function gone(p) { return function (f) { if (!f && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be read'); return f; }; }
     /* A blob's own reads fail later than blob() itself: each is recorded at the blob's path too. */
     function watched(b, p) {
       if (!b || typeof b !== 'object') return b;
@@ -3409,7 +3402,7 @@ PF.repo = (function () {
           else if (listed[p]) note(p, 'vanished', 'was listed, then gone before it could be listed itself');
           else if (exact && at != null && listed[at]) note(at, 'vanished', 'was listed, then gone before ' + p + ' could be listed');
         }
-        (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = i.kind; });
+        (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = true; });
         return items;
       }, failed(p));
     };
