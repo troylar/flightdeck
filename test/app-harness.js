@@ -1,7 +1,22 @@
 // Runs the built app (dist/flightdeck.html) under a tiny stand-in for the browser, so tests can click buttons, pause the folder
 // at an exact moment, and check what ended up in the files. It isn't a browser: layout, focus and screen readers still need people.
 'use strict';
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm'), nodeCrypto = require('crypto');
+
+/* Web Crypto with SHA-256 worked out in this thread: Node's subtle.digest finishes on the thread pool, in real time that
+   test/virtual-clock.js can't see, so on a slower computer the timers a rule counts on could all fire before a hash lands. */
+const webCrypto = globalThis.crypto;
+const appCrypto = {
+  getRandomValues: (a) => webCrypto.getRandomValues(a), randomUUID: () => webCrypto.randomUUID(),
+  subtle: {
+    digest(alg, data) {
+      if (String((alg && alg.name) || alg).toUpperCase() !== 'SHA-256') return webCrypto.subtle.digest(alg, data);
+      const view = ArrayBuffer.isView(data) ? data : new Uint8Array(data);
+      const out = nodeCrypto.createHash('sha256').update(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)).digest();
+      return Promise.resolve(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength));
+    }
+  }
+};
 
 function element(id) {
   const attrs = {};
@@ -383,7 +398,7 @@ function boot(opts) {
   const base = {
     window, document, history, location, localStorage: storage(), sessionStorage, navigator: Object.assign(opts.locks ? { locks: opts.locks } : {}, opts.navigator || {}), BroadcastChannel: opts.Channel, console, Date: opts.Date || Date, Math, JSON, Promise, Blob, fetch, btoa, Uint8Array,
     setTimeout: windowSetTimeout, clearTimeout: windowClearTimeout, setInterval: fn => { intervals.push(fn); return 0; }, requestAnimationFrame: fn => windowSetTimeout(fn, 0), URL: opts.urlParser ? Object.assign(class extends URL {}, { createObjectURL: b => { lastBlob = b; return 'blob:x'; }, revokeObjectURL() {} }) : { createObjectURL: b => { lastBlob = b; return 'blob:x'; }, revokeObjectURL() {} },
-    crypto: globalThis.crypto, TextEncoder, TextDecoder, indexedDB: opts.indexedDB, IntersectionObserver: opts.IntersectionObserver,
+    crypto: appCrypto, TextEncoder, TextDecoder, indexedDB: opts.indexedDB, IntersectionObserver: opts.IntersectionObserver,
     // An elapsed-time clock the test moves (performance.now()); left out, the app falls back on Date.now().
     performance: opts.performance,
     getComputedStyle: opts.layout ? () => ({ getPropertyValue: () => '#1D7650', backgroundColor: 'rgba(0, 0, 0, 0)', position: 'static', visibility: 'visible', lineHeight: '20px' }) : undefined
