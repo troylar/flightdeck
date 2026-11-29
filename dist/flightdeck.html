@@ -8247,7 +8247,7 @@ PF.library = (function () {
      PF.loop.inputsFor): with any, none of its items can start. [] for any other step. */
   function loopNeeds(s) {
     if (s.type !== T.LOOP) return [];
-    var details = {};
+    var details = Object.create(null);
     PF.links.parse(s.fields.pass, { items: true }).entries.forEach(function (e) { if (e.source === 'detail') details[e.from] = 'x'; });
     return PF.loop.inputsFor({ details: details }, s.fields, { key: 'x', title: 'x' }).missing;
   }

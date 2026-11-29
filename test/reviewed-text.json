@@ -289,8 +289,8 @@
       "reviewed": "Merge of feat/4.0-learn (slice 5 at 7e339902) into release/4.0.0 on feat/4.0-facts: both sides' texts kept, facts' readDeps and slice 5's evidence read combined (ev and evd), tdFresh rereads through one reader; checked for direct writes and unconditional deletes"
     },
     "src/core/library.js": {
-      "sha256": "e1014dea50df3647b05bf702e217e49b23b8453a9e05bf2e31cdfc03d04d3b58",
-      "reviewed": "Batch draft check: root failures and a folder at a file's path said from the read itself, Team values problem kept as met; pin advice waits for unread versions at the move-to number and asks for the link to be checked before republishing; redraw signature names each process; withheld rows keyed by problemKey; docs to match. Checked for direct writes and unconditional deletes: none added."
+      "sha256": "170cbdbcca33f6bde3072dbc5ba147b3a04f84af8879c77090a7d707c105f094",
+      "reviewed": "loopNeeds builds its detail map with Object.create(null), as the folder-key selector rule asks. No writes or deletes."
     },
     "src/core/links.js": {
       "sha256": "15a21bc4ebf6f1a353f8f56e9591ff03f558f1b689d72b800b86631c9c8f7118",
