@@ -101,7 +101,7 @@
       var ra = PF.library.routeAdvice(routesOf(ctx), pid, text);
       tips = tips.concat(ra.tips);
       if (!ra.complete) {
-        var why = PF.appjson.problemUnion([ra.problems], true).map(function (q) { return { key: q.path + '\n' + q.kind, text: unreadWords(q) }; });
+        var why = PF.appjson.problemUnion([ra.problems], true).map(function (q) { return { key: PF.appjson.problemKey(q), text: unreadWords(q) }; });
         note = '<div class="small"><p id="' + esc(id) + '-why-h">' + esc(ra.note) + ' <button type="button" class="link" data-act="refresh">Check the folder now</button></p>' +
           paged(ctx, id + '-why', why, function (x) { return esc(x.text); }, 'small') + '</div>';
       }

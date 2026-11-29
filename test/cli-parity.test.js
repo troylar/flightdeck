@@ -1136,12 +1136,13 @@ rule('Parity: route tips in the editor\'s Checks are the ones draft check gives 
 /* A picker's folder whose reads fail as a sync can make them: gone (NotFoundError) or refused (NotAllowedError) for a folder
    or file at a path, or a folder whose listing is refused (unlisted: its path with a trailing slash, '' the team folder).
    late: { path: ms } refuses that folder that much later. still: every file keeps one time, so only what a read says
-   changes a routine refresh's redraw. edit: { path: text }, a file another computer changed. o can change between reads. */
+   changes a routine refresh's redraw. edit: { path: text }, a file another computer changed. hide: paths no longer there,
+   left out of listings too (the stand-in folder otherwise lists every folder it ever had). o can change between reads. */
 function syncing(h, o, prefix = '') {
   const err = (name) => Object.assign(new Error(name), { name });
   const refuse = (p) => (o.late || {})[p] ? new Promise((res, rej) => setTimeout(() => rej(err('NotAllowedError')), o.late[p])) : Promise.reject(err('NotAllowedError'));
   return Object.assign({}, h, {
-    getDirectoryHandle(n, x) { const p = prefix + n; if ((o.gone || []).includes(p)) return Promise.reject(err('NotFoundError')); if ((o.deny || []).includes(p)) return refuse(p); return h.getDirectoryHandle(n, x).then(d => syncing(d, o, p + '/')); },
+    getDirectoryHandle(n, x) { const p = prefix + n; if ((o.gone || []).concat(o.hide || []).includes(p)) return Promise.reject(err('NotFoundError')); if ((o.deny || []).includes(p)) return refuse(p); return h.getDirectoryHandle(n, x).then(d => syncing(d, o, p + '/')); },
     getFileHandle(n, x) {
       const p = prefix + n;
       if ((o.gone || []).includes(p)) return Promise.reject(err('NotFoundError'));
@@ -1150,7 +1151,11 @@ function syncing(h, o, prefix = '') {
       if (edit != null) return Promise.resolve({ kind: 'file', name: n, getFile: () => Promise.resolve({ size: Buffer.byteLength(edit), lastModified: 987654321, text: () => Promise.resolve(edit) }) });
       return h.getFileHandle(n, x).then(f => (o.still ? Object.assign({}, f, { getFile: () => f.getFile().then(b => Object.assign(Object.create(Object.getPrototypeOf(b)), b, { lastModified: 123456789, size: b.size, text: () => b.text(), arrayBuffer: () => b.arrayBuffer(), slice: (...a) => b.slice(...a) })) }) : f));
     },
-    values() { return (o.unlisted || []).includes(prefix) ? { next: () => Promise.reject(err('NotAllowedError')) } : h.values(); }
+    values() {
+      if ((o.unlisted || []).includes(prefix)) return { next: () => Promise.reject(err('NotAllowedError')) };
+      const it = h.values(), shown = (x) => (x.done || !(o.hide || []).includes(prefix + x.value.name) ? x : it.next().then(shown));
+      return { next: () => it.next().then(shown) };
+    }
   });
 }
 async function editorOn(files, proc, o) {
@@ -1221,7 +1226,11 @@ rule('Route tips in Checks: a route tip left out never holds Publish: the draft 
     if (later) { later(o); await e.refresh(); }
     assert.ok(e.skipped() && named.test(unesc(e.app.html())), what + ': a route tip was left out, and the note names what');
     assert.ok(/aria-label="Checks: (ready to publish|\d+ tips?)"/.test(e.app.html()), what + ': Ready, as on main');
+    /* The controls a person uses, drawn and enabled: the opener, then the dialog's own Publish. */
+    assert.ok(/<button type="button" class="btn go" data-act="publish-open" data-id="change-review">Publish v1…<\/button>/.test(e.app.html()), what + ': Publish v1… is there and enabled');
     e.app.click('publish-open', 'change-review'); await e.app.tick();
+    const dialog = e.app.overlay() || '';
+    assert.ok(/role="dialog" aria-modal="true" aria-labelledby="pub-t"/.test(dialog) && /<button type="button" class="btn go" data-act="publish" data-id="change-review">Publish v1<\/button>/.test(dialog), what + ': the Publish dialog opens with Publish v1 enabled');
     e.app.set('change-note', 'First version'); e.app.click('publish', 'change-review'); await e.app.tick(200);
     const maps = Object.keys(e.files).filter(f => /^publications\/change-review\/v1-[^/]+\/map\.md$/.test(f));
     assert.deepStrictEqual(maps.map(f => String(e.files[f])), [review], what + ': published as v1, exactly the saved draft');
@@ -1265,6 +1274,41 @@ rule('Route tips in Checks: a route tip past the first 50 is reached with Show m
   assert.ok(/data-act="more" data-id="tips-ed"/.test(e.app.html()), 'Show more is offered');
   e.app.click('more', 'tips-ed'); await e.app.tick();
   assert.ok(last(), 'the last route tip, after Show more');
+});
+rule('Route tips in Checks: every file a left-out tip needed is reached with Show more, past the first 50', async () => {
+  const review = example('maps/drafts/change-review.md'), ship = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
+  const drafts = { 'service-change': ship, 'change-review': review }, names = Array.from({ length: 55 }, (x, i) => 'other-' + String(i + 1).padStart(2, '0'));
+  names.forEach((n) => { drafts[n] = md({ process: n }); });
+  /* 55 drafts that can't be read: any of them may start change-review. */
+  const e = await editorOn(await folder({ drafts }), 'change-review', { deny: names.map(n => 'maps/drafts/' + n + '.md') });
+  const shown = () => names.filter(n => new RegExp('<li id="tips-ed-why-[^"]*" tabindex="-1">maps/drafts/' + n + '\\.md').test(e.app.html()));
+  assert.ok(e.skipped() && shown().length === 50, 'the first page: ' + shown().length);
+  assert.ok(/data-act="more" data-id="tips-ed-why"/.test(e.app.html()), 'Show more is offered');
+  e.app.click('more', 'tips-ed-why'); await e.app.tick();
+  assert.deepStrictEqual(shown(), names, 'every file, after Show more');
+});
+rule('Route tips in Checks: a routine refresh redraws a version that can\'t be used when its reason or its process changes', async () => {
+  const review = example('maps/drafts/change-review.md'), ship = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
+  const files = await folder({ publish: [example('maps/drafts/check-in.md')], drafts: { 'service-change': ship, 'change-review': review } });
+  const map = Object.keys(files).find(f => /^publications\/check-in\/v1-[^/]+\/map\.md$/.test(f)), folderOf = map.split('/')[2];
+  files[map] += '\nChanged after it was published.\n';
+  const o = { still: true }, e = await editorOn(files, 'change-review', o);
+  const notice = () => (/<div class="small"><p id="tips-ed-why-h">[\s\S]*?<\/ul><\/div>/.exec(e.app.html()) || [''])[0];
+  assert.ok(e.skipped() && notice().includes('publications/check-in/' + folderOf + '/'), notice());
+  const before = unesc(notice());
+  /* Another reason, same folder: its record is gone now. */
+  const rec = map.replace('map.md', 'publication.json'), saved = e.files[rec];
+  delete e.files[rec];
+  e.app.focus(); await e.app.tick(300);
+  assert.ok(notice().includes('publications/check-in/' + folderOf + '/') && unesc(notice()) !== before, 'the new reason: ' + notice());
+  e.files[rec] = saved;
+  e.app.focus(); await e.app.tick(300);
+  assert.strictEqual(unesc(notice()), before, 'the first reason again');
+  /* The same folder and reason, under another process. */
+  Object.keys(e.files).filter(f => f.indexOf('publications/check-in/') === 0).forEach((f) => { e.files[f.replace('publications/check-in/', 'publications/bravo/')] = e.files[f]; delete e.files[f]; });
+  o.hide = ['publications/check-in'];
+  e.app.focus(); await e.app.tick(300);
+  assert.ok(notice().includes('publications/bravo/' + folderOf + '/') && !notice().includes('publications/check-in/'), 'the process it is under now: ' + notice());
 });
 rule('Route tips in Checks: saving one draft never forgets that another couldn\'t be read, saved first or read first', async () => {
   const review = example('maps/drafts/change-review.md'), ship = example('maps/drafts/service-change.md').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved');
