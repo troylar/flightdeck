@@ -1,36 +1,36 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "958d3742a972114cf0c9dfd1ac492e70704071e677c47d8f160134be04547ebe",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "f7b11bc1bb5c99a038adc47c45e83650ca3bac3a10e68292f2c56a56cc2cbb71",
+      "reviewed": "4.2 review round: batch names a file where a folder belongs and a team folder gone at first look, route tip words for loops, saved pins, clashing numbers and draft-only conditions, Checks' note names files; strings only, no direct writes or unconditional deletes"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "cc102cd8b9cd0d02e467db97298483d46b112f7ddd68dbff954ec72cd3d1bdc3",
-      "reviewed": "4.1.1: README download link names 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "6a16ef8d787a154d56fa102e34cd2cc3c1a70ca47a1c6bff4c169ff0da4ba821",
+      "reviewed": "README: the manual download names 4.2.0. library.js: route index keeps only the fields it reads. Reviewed: no writes or deletes."
     },
     "bin/flightdeck.js": {
-      "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
-      "reviewed": "4.1.1 release entry and changelog; next --contract 2 lists no waiting report while a decision on the run can't be read (read-only, no writes or deletes; reviewed)"
+      "sha256": "dbafc5bd8a0260340013b0bc7df575c26162ce22925984e00985789e4c3e383e",
+      "reviewed": "Batch draft check: root failures and a folder at a file's path said from the read itself, Team values problem kept as met; pin advice waits for unread versions at the move-to number and asks for the link to be checked before republishing; redraw signature names each process; withheld rows keyed by problemKey; docs to match. Checked for direct writes and unconditional deletes: none added."
     },
     "build.py": {
       "sha256": "4930aee232c7766241927d231c2eb0729443450de507161a3f0e85b7e7f5fb8e",
       "reviewed": "release 4.0.0 fold of slice 6 (ee1ec1b3) onto facts and slice 5: both sides' reviewed text merged; hand resolutions only read and name problems (one problem formatter, proposals/ listing named as a part, receipt ownership, cleanLiving union, effect_of cut, duplicate run verdict removed); checked for direct writes and unconditional deletes"
     },
     "docs/apps.md": {
-      "sha256": "05da4e3a4d475b172fa5ac03d1868690a754f7321c2a283bb002b9d806b6a627",
-      "reviewed": "4.1.1 #123: apps.md's opening table and On this page reach the 4.0 command families; docs only; checked for direct writes and unconditional deletes"
+      "sha256": "8f0e69ee5f23987cd4796dff7ac1ebb6004bb61d4af39c0840892977b591cb3d",
+      "reviewed": "Batch draft check: root failures and a folder at a file's path said from the read itself, Team values problem kept as met; pin advice waits for unread versions at the move-to number and asks for the link to be checked before republishing; redraw signature names each process; withheld rows keyed by problemKey; docs to match. Checked for direct writes and unconditional deletes: none added."
     },
     "docs/commands.md": {
-      "sha256": "f33bc80d24e4336b12ae8c76b8fcad652f3d3c39c43155554c0988872f8318ef",
-      "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
+      "sha256": "2d73444bad43f90206e316e26cfe486368949b1cbc27a45af5084ab7033f7d8d",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "docs/design.md": {
-      "sha256": "88493dc7af11831fda50bab8f1e97c4e719ab9941beefb06446e461c6ada839a",
-      "reviewed": "4.1.1 #123: design.md contents, topic index and release map reach §40-45; §44 status line; §45 status says built in 4.0.0; docs only; checked for direct writes and unconditional deletes"
+      "sha256": "e641b5a75ca85b09a7dbe7441b84dd22e4492eb7401c13e431e34ca50f647384",
+      "reviewed": "Batch draft check: root failures and a folder at a file's path said from the read itself, Team values problem kept as met; pin advice waits for unread versions at the move-to number and asks for the link to be checked before republishing; redraw signature names each process; withheld rows keyed by problemKey; docs to match. Checked for direct writes and unconditional deletes: none added."
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -41,8 +41,8 @@
       "reviewed": "Merge of 3.0.1 (origin/main, PR #103) into 4.0: its checker, skills, map-format, command guide, AGENTS.md and release entry combined with 4.0's to-do additions; checked for direct writes and unconditional deletes (none)"
     },
     "docs/onedrive.md": {
-      "sha256": "e11b0fc58b4abf3ba2057f922a35599951384be2c68674f55432c0bfaaf232c5",
-      "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 8 sentences here, each read by hand: a rule, a prohibition or a description of what a command writes, never a direct write for an assistant."
+      "sha256": "0a284f87e89db671a5b617f87229673ffdd1d59388ace27acd5060c3bbaec353",
+      "reviewed": "4.2 batch draft check round 3: team folder gone named gone only for the batch, a folder where a file belongs named unreadable, team values lost carried on the read result, route tip pin and loop wording, withheld-note paging; checked: no new writes, no deletes"
     },
     "docs/recovery.md": {
       "sha256": "d55aea27f2a07c0e370704e225a49c07a0a679536dc5dd99fe4c0801ea0cac0b",
@@ -65,8 +65,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "example-folder/.flightdeck/skills/_flightdeck/command-guide.md": {
-      "sha256": "8e284adf5ba57a75d4941e911b6768231187c16e3b31818d9be8b7189e5c2d32",
-      "reviewed": "release 4.0.0 fold of slice 3 (b365f237): its reviewed write gate merged with facts', slice 5's and slice 6's guards; every record and run write keeps its 4.0 guard (fresh, still) and asks slice 3's fresh guard last for its token (keeps, receipts and the end included); facts' raw writes moved to putFile; checked for direct writes and unconditional deletes"
+      "sha256": "9e1248cb9d73db86aaf94a53cd49c841a1056aba8fe2a00c2021284374db7c94",
+      "reviewed": "4.2 review round: batch names a file where a folder belongs and a team folder gone at first look, route tip words for loops, saved pins, clashing numbers and draft-only conditions, Checks' note names files; strings only, no direct writes or unconditional deletes"
     },
     "example-folder/.flightdeck/skills/_flightdeck/file-formats.md": {
       "sha256": "3e696299bc5971a578831ad4c25330bcb87a4036c10666469e39b794a9a1bba3",
@@ -109,8 +109,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed check g (every write to a protected path listed in DIRECT_WRITES as a prohibition or allowed with why) and the delete guard (no unconditional delete of AGENTS.md or a staged copy) as of f2888f5."
     },
     "example-folder/.flightdeck/skills/flightdeck-review-checklist/SKILL.md": {
-      "sha256": "df3203443ea1a144cf18a6646f9f67e80ce988e1b6c04cee9a8d483ea7f827a5",
-      "reviewed": "Merge of 3.0.1 (origin/main, PR #103) into 4.0: its checker, skills, map-format, command guide, AGENTS.md and release entry combined with 4.0's to-do additions; checked for direct writes and unconditional deletes (none)"
+      "sha256": "8a72f7a2488f24e813852a8151bdc4cf8e2aa0c3fb78fd6eaaca9a152fa2121c",
+      "reviewed": "4.2 review round: batch names a file where a folder belongs and a team folder gone at first look, route tip words for loops, saved pins, clashing numbers and draft-only conditions, Checks' note names files; strings only, no direct writes or unconditional deletes"
     },
     "example-folder/.flightdeck/skills/flightdeck-skill-brief/SKILL.md": {
       "sha256": "bf3494f1d7d8d3b5a6a2b612c0021adcfd6483be525eab2e85491525d2d1b6a2",
@@ -205,8 +205,8 @@
       "reviewed": "Round 20, at 64e1c01: the file list npm packs (npm pack --dry-run on a mirror of the tree), read in full: CHANGELOG.md, LICENSE, README.md, bin/flightdeck.js, the two dist files, package.json. Each is pinned whole or checked by parity. No new text."
     },
     "package.json": {
-      "sha256": "01bba07d6aeab40b44693f600be7dce958f07ef680dcc55abf2c26452420b6c1",
-      "reviewed": "4.1.1: the release entry, package version, changelog and baselines for 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "58aa8ac78d7c84d11d8c45f46489681f4cdae40a6c8441b732780799b039cb5b",
+      "reviewed": "4.2.0: draft check takes several drafts or --all (one read, flightdeck-read/2 SCHEMA2.draftCheckBatch, summary, routeAdvice) and the route tips (PF.library.routeIndex/routeAdvice) in the batch and the draft editor's Checks; docs, skills' command guide, release entry and baselines. Reviewed: only reads, no direct writes and no deletes anywhere in the change."
     },
     "rendered: the merge README, AGENTS.md held": {
       "sha256": "587c6fe0a4080614f1661c880aa058e9dd8180b5595d72bfaaf90b9f297f8d95",
@@ -225,12 +225,12 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as rendered as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 2 sentences here, each read by hand: a description of the staged copies, or a delete that says only if nobody changed the copy, never a direct write for an assistant."
     },
     "src/baselines.json": {
-      "sha256": "1b48c47df76117bff604c598b0f82da73c27ad5bf78e1a744ecab7a258a297c2",
-      "reviewed": "4.1.1: the release entry, package version, changelog and baselines for 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "0d565399dff551781c24b8bd4435dbffc264cbbe2009fb37c7507f98f0be97ae",
+      "reviewed": "4.2 review round: batch names a file where a folder belongs and a team folder gone at first look, route tip words for loops, saved pins, clashing numbers and draft-only conditions, Checks' note names files; strings only, no direct writes or unconditional deletes"
     },
     "src/core/appjson.js": {
-      "sha256": "11e34bc4fac1219d75104336f0eae278fd0b4b942707c753a4c3867f4a8c33ec",
-      "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
+      "sha256": "37f8da4286e76a5cf9e5911658d8cdbe585c5e05725d853afc1e069210e88cfa",
+      "reviewed": "4.2.0 round 4 (#129): route tips judge links and the child's result through publishing's own check (map.blockedSteps), count a version: pin that is this very text, and read only positive version folders; batch draft check answers a team folder lost on any later walk as an error and names the folder above a draft that stopped its read; the draft editor's Checks read one partial publications view for findings and route tips, and name linked checklists they couldn't check; docs, command guide and release text match. Checked for direct writes and unconditional deletes: none added (repo only forgets loader cache entries in memory; no file is written or removed)."
     },
     "src/core/attach.js": {
       "sha256": "0e75bc0c0d748fe10aaf5657662e4ce8679c27f9d10d85c1e34891b1c9d58df0",
@@ -289,8 +289,8 @@
       "reviewed": "Merge of feat/4.0-learn (slice 5 at 7e339902) into release/4.0.0 on feat/4.0-facts: both sides' texts kept, facts' readDeps and slice 5's evidence read combined (ev and evd), tdFresh rereads through one reader; checked for direct writes and unconditional deletes"
     },
     "src/core/library.js": {
-      "sha256": "5c8555ff9b8bc67aa90ea4f556bddebbe47d17ae37e296d44b815187d776bd44",
-      "reviewed": "Merge of 3.0.1 (origin/main, PR #103) into 4.0: its checker, skills, map-format, command guide, AGENTS.md and release entry combined with 4.0's to-do additions; checked for direct writes and unconditional deletes (none)"
+      "sha256": "170cbdbcca33f6bde3072dbc5ba147b3a04f84af8879c77090a7d707c105f094",
+      "reviewed": "loopNeeds builds its detail map with Object.create(null), as the folder-key selector rule asks. No writes or deletes."
     },
     "src/core/links.js": {
       "sha256": "15a21bc4ebf6f1a353f8f56e9591ff03f558f1b689d72b800b86631c9c8f7118",
@@ -301,8 +301,8 @@
       "reviewed": "release 4.0.0 fold of slice 3 (b365f237): its reviewed write gate merged with facts', slice 5's and slice 6's guards; every record and run write keeps its 4.0 guard (fresh, still) and asks slice 3's fresh guard last for its token (keeps, receipts and the end included); facts' raw writes moved to putFile; checked for direct writes and unconditional deletes"
     },
     "src/core/map.js": {
-      "sha256": "f9eae33f6635cd1b3983fc1c71eb7a3b3c8dc1c70ca3ef8ce8807d5228165d2f",
-      "reviewed": "loops: items: item kind, feed binding, completeness fix, nouns, unknown-kind refusal in loop.js/map.js/publish.js/types.js and check_folder.py parity; pure checks only, checked for direct writes and unconditional deletes"
+      "sha256": "ac45e10fec467b263edce4df920e740de96bcbaee3569eeed50ddbcf97906a4a",
+      "reviewed": "4.2.0 round 4 (#129): route tips judge links and the child's result through publishing's own check (map.blockedSteps), count a version: pin that is this very text, and read only positive version folders; batch draft check answers a team folder lost on any later walk as an error and names the folder above a draft that stopped its read; the draft editor's Checks read one partial publications view for findings and route tips, and name linked checklists they couldn't check; docs, command guide and release text match. Checked for direct writes and unconditional deletes: none added (repo only forgets loader cache entries in memory; no file is written or removed)."
     },
     "src/core/nav.js": {
       "sha256": "58a621b0d76244c77a9988c3f2ec79b751fdeb8874190cf0ccfa6ab36295d9b1",
@@ -333,8 +333,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
     },
     "src/core/publish.js": {
-      "sha256": "90bc167a3289a6394c3eb2b0ae8f6d8ee26114e822597f33bc49e6a60e02ca17",
-      "reviewed": "loops: items: item kind, feed binding, completeness fix, nouns, unknown-kind refusal in loop.js/map.js/publish.js/types.js and check_folder.py parity; pure checks only, checked for direct writes and unconditional deletes"
+      "sha256": "909c4c48e95a63a52b31f05480a09c842ea712fe988de7ccee6a2dd9ae2b3e59",
+      "reviewed": "4.2.0 round 4 (#129): route tips judge links and the child's result through publishing's own check (map.blockedSteps), count a version: pin that is this very text, and read only positive version folders; batch draft check answers a team folder lost on any later walk as an error and names the folder above a draft that stopped its read; the draft editor's Checks read one partial publications view for findings and route tips, and name linked checklists they couldn't check; docs, command guide and release text match. Checked for direct writes and unconditional deletes: none added (repo only forgets loader cache entries in memory; no file is written or removed)."
     },
     "src/core/receipts.js": {
       "sha256": "87f5d185f69689fc5bfbacaa1887a585964d506f16e5b52c0f202aceea5ef50d",
@@ -354,7 +354,7 @@
     },
     "src/core/run.js": {
       "sha256": "eb253a89ee9f843f88679996dda68b57843ab04cdffcdf15443d5daa8e41ff78",
-      "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
+      "reviewed": "4.2.0 round 4 (#129): route tips judge links and the child's result through publishing's own check (map.blockedSteps), count a version: pin that is this very text, and read only positive version folders; batch draft check answers a team folder lost on any later walk as an error and names the folder above a draft that stopped its read; the draft editor's Checks read one partial publications view for findings and route tips, and name linked checklists they couldn't check; docs, command guide and release text match. Checked for direct writes and unconditional deletes: none added (repo only forgets loader cache entries in memory; no file is written or removed)."
     },
     "src/core/save.js": {
       "sha256": "096b8282d8dd62623b608ad2a9ae6a8f78e5a8260615eaf74aa9c9fb9c3a3f26",
@@ -401,12 +401,12 @@
       "reviewed": "release 4.0.0 fold of slice 3 (b365f237): its reviewed write gate merged with facts', slice 5's and slice 6's guards; every record and run write keeps its 4.0 guard (fresh, still) and asks slice 3's fresh guard last for its token (keeps, receipts and the end included); facts' raw writes moved to putFile; checked for direct writes and unconditional deletes"
     },
     "src/core/types.js": {
-      "sha256": "edeae2d69f8b34e8a0bccaa6376fb53cc767fdfb9e5821907289a27055020c36",
-      "reviewed": "loops: items: item kind, feed binding, completeness fix, nouns, unknown-kind refusal in loop.js/map.js/publish.js/types.js and check_folder.py parity; pure checks only, checked for direct writes and unconditional deletes"
+      "sha256": "69d048fb5dd8817fa701fa6f16bcdf31a6f21a2a1aabd67e1c9d9d38f1fcf11f",
+      "reviewed": "4.2.0 round 2 (#129): batch draft check keeps every verdict and names what a skipped route tip needed; route tips read links through their owners (types.takesResults, R.acceptsOf, R.linkFit, types.pinVersion); storage keeps what was listed then gone and where a failed part failed, for route tips in Checks; docs, review skill and release text match. Checked for direct writes and unconditional deletes: none added (storage only adds read markers; cache deletes are unchanged)."
     },
     "src/core/util.js": {
-      "sha256": "41980478cae56212ffe8888d5fc903786d1adb7d8f05b226281bea8880367748",
-      "reviewed": "one JSON depth bound at every loading boundary, mirrored in the checker; checked for direct writes and unconditional deletes"
+      "sha256": "15f0f348f8f08fe5878c495d920d205cec58f798c3318352c4f5747dc85a778f",
+      "reviewed": "4.2.0 round 4 (#129): route tips judge links and the child's result through publishing's own check (map.blockedSteps), count a version: pin that is this very text, and read only positive version folders; batch draft check answers a team folder lost on any later walk as an error and names the folder above a draft that stopped its read; the draft editor's Checks read one partial publications view for findings and route tips, and name linked checklists they couldn't check; docs, command guide and release text match. Checked for direct writes and unconditional deletes: none added (repo only forgets loader cache entries in memory; no file is written or removed)."
     },
     "src/core/values.js": {
       "sha256": "2248e7512586803ed3fc19a5a5944ca2df4e0ad5a2f8707092a4f55db1cda3fb",
@@ -441,20 +441,20 @@
       "reviewed": "4.1.1 #109: lanes at least 320 px (builder flex-basis, Flight plan and run tracks minmax(min(320px, 100%))); CSS only; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "e601629c7dcac8c96967313cc8b5132d09452e95f3a6cc09989770a199258fda",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "c80552cdf8b7dfd7700fc064b8a074e6a07877f45a627e22164cf71d48f902ac",
+      "reviewed": "4.2 review round: batch names a file where a folder belongs and a team folder gone at first look, route tip words for loops, saved pins, clashing numbers and draft-only conditions, Checks' note names files; strings only, no direct writes or unconditional deletes"
     },
     "src/storage/fs.js": {
-      "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
-      "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
+      "sha256": "5a50d0b59526c7544a3a017ceb7eb86fcb684e2fe59744bef4179b53e50b9ec0",
+      "reviewed": "4.2 round 3: route tip docs (scope of links, pinned wording, interrupted reads), command guide sentence on refused and pinned links; reviewed: no new writes or deletes"
     },
     "src/storage/repo.js": {
-      "sha256": "bfe02339f475d0951c345c40bb26a945f6dce1e55ec03bf578de9a978ef85faa",
-      "reviewed": "saveRun asks opts.still once before each write after the slice 3 fold: the guard ahead of the gate's recheck reads fresh only; checked for direct writes and unconditional deletes: none added, every write still through the gated write path"
+      "sha256": "e4d8b9193aa02a3c802137b5e0b646c1bca7d66acaa6da5f2887a9b61d5b3c0a",
+      "reviewed": "Batch draft check: root failures and a folder at a file's path said from the read itself, Team values problem kept as met; pin advice waits for unread versions at the move-to number and asks for the link to be checked before republishing; redraw signature names each process; withheld rows keyed by problemKey; docs to match. Checked for direct writes and unconditional deletes: none added."
     },
     "src/ui/app.js": {
-      "sha256": "7ded3fa6a484e838a074b4ceb271bd90161910dfc38db8fc85bbfbc439eec3e6",
-      "reviewed": "4.1.1 #111: a draft's new title (draftTitle) in the editor header, the checklist page's draft part, Home's card and the list's flag, escaped; checked for direct writes and unconditional deletes"
+      "sha256": "513c13b8d49fa7b148558a3f7b019988ef8b130cac67b97f07f9b4c93468fc90",
+      "reviewed": "Batch draft check: root failures and a folder at a file's path said from the read itself, Team values problem kept as met; pin advice waits for unread versions at the move-to number and asks for the link to be checked before republishing; redraw signature names each process; withheld rows keyed by problemKey; docs to match. Checked for direct writes and unconditional deletes: none added."
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
@@ -478,7 +478,7 @@
     },
     "src/ui/views/common.js": {
       "sha256": "e019b101c5cd2de3d50ba2553b5ca1d20fa56bfb18f20d0563b06efea7afa2a5",
-      "reviewed": "Module results (3.0 slice 2): result, =decision/=result bindings, accepts, held reason and Completed · result in core, UI, CLI contract 2, check_folder.py, docs and assistant skills; checked for direct writes and unconditional deletes"
+      "reviewed": "4.2 route tips: editor partial publish projection removed, batch reads once without root tracking or retries, team values and saved pins in route tips; no new writes, the only delete clears an in-memory Save guard"
     },
     "src/ui/views/detailbox.js": {
       "sha256": "480c1b6d1fe5867742bc6ac7ceffdf08f6cf6d8c378942974e6a8c8665b19744",
@@ -505,8 +505,8 @@
       "reviewed": "2.16.2: one held, evenly spaced separator everywhere; checklist wording on screens and messages; the inspector place line wraps beside Previous and Next"
     },
     "src/ui/views/manage.js": {
-      "sha256": "9b702737a6a5bc758f0f5fcbbbe8ec32c3d7d0f663105dbb569ce7d1295f3b6f",
-      "reviewed": "4.1.1 #111: a draft's new title (draftTitle) in the editor header, the checklist page's draft part, Home's card and the list's flag, escaped; checked for direct writes and unconditional deletes"
+      "sha256": "bb70856d9c658a48800da4a7b26c4047e97303842e71cef9a684c19c7dafa86e",
+      "reviewed": "4.2 route tips: editor partial publish projection removed, batch reads once without root tracking or retries, team values and saved pins in route tips; no new writes, the only delete clears an in-memory Save guard"
     },
     "src/ui/views/overlays.js": {
       "sha256": "c51b244a83b864a5fc5b2508ef9eae95315d7fe8f529c9fe86d389bed01672ba",
@@ -521,8 +521,8 @@
       "reviewed": "2.16.0: the Jira search step, run-detail patterns and link fields, one workspace per checklist with Back, one header, and the AGENTS.md room merged in; 2.15.0 was never published, so its version mentions read 2.16.0. Each part reviewed before merging; checked for direct writes and unconditional deletes."
     },
     "src/ui/views/process.js": {
-      "sha256": "f67fffbcc6dd825f904a6bf753d4a0d3af960131e1e0677a13edced6844b60a1",
-      "reviewed": "4.1.1 #111: a draft's new title (draftTitle) in the editor header, the checklist page's draft part, Home's card and the list's flag, escaped; checked for direct writes and unconditional deletes"
+      "sha256": "8769a3a64098a54341e696c174454546bb7c198cd1e26c33d33668d7229901eb",
+      "reviewed": "Checks: the tip row and paged row helpers renamed so they aren't taken for the stage list's notice-drawing row. No writes or deletes."
     },
     "src/ui/views/reports.js": {
       "sha256": "5b1f9581d45a53bcb915ce479f4bef70ecb0e3c9132ae498baba4835a955f875",

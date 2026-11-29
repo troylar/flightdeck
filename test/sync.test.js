@@ -794,4 +794,65 @@ rule('TYPE SAVE: a stale copy of the folder passes --expect (documented): the co
   assert.deepStrictEqual(Object.keys(a.files).filter((p) => /^step-types\/sample\.check/.test(p)).sort(), ['step-types/sample.check-CASEY.json', 'step-types/sample.check.json'], 'OneDrive keeps both');
 });
 
+/* 4.2: route tips (the draft editor's Checks) on one computer while OneDrive is still moving a checklist. A computer whose
+   copy catches up in the middle of a read: right after the listing of syncAfter comes back, it syncs, so what that listing
+   showed may be gone when it's read. A folder with nothing in it lists as missing, as a real folder that isn't there does. */
+class Midway extends Computer {
+  list(path) {
+    return super.list(path).then(out => {
+      if (path && !out.length) out.missing = true;
+      if (path === this.syncAfter) { this.syncAfter = null; this.sync(); }
+      return out;
+    });
+  }
+}
+/* What the editor's Checks give for one checklist from one read on this computer: its route tips, with what was listed and
+   then gone, or couldn't be read, taken as unread (as src/ui/views/process.js does). */
+async function routeTips(fs, pid) {
+  const d = await repo.loadAll(fs), L = PF.library;
+  const unread = (d.drafts.unreadable || []).map(u => ({ path: u.path, kind: 'unreadable', why: u.why })).concat(d.vanished.map(p => ({ path: p, kind: 'vanished', why: 'gone' })));
+  const p = L.entriesOf({ processes: d.processes, drafts: d.drafts }).filter(e => e.id === pid)[0];
+  const a = L.routeAdvice(L.routeIndex(L.entriesOf({ processes: d.processes, drafts: d.drafts }), unread), pid, p.draft.md);
+  return [a.tips.map(t => t.id), a.complete, a.problems.map(x => x.path)];
+}
+
+rule('Route tips: a checklist another computer is moving is unknown while it\'s gone mid-read, never "nothing starts this"; the tip comes back with the next read', async () => {
+  const cloud = new Cloud(), a = new Computer(cloud, 'CASEY'), b = new Midway(cloud, 'BLAKE');
+  const sc = example('maps/drafts/service-change.md'), review = example('maps/drafts/change-review.md');
+  /* recheck routes on needs-work; ship takes only approved. */
+  const recheck = sc.replace('process: service-change', 'process: recheck').replace('title: Ship a service change', 'title: Recheck a change');
+  await a.write('people.json', JSON.stringify(people));
+  await a.write('maps/drafts/change-review.md', review);
+  await a.write('maps/drafts/ship.md', sc.replace('process: service-change', 'process: ship').replace('  accepts: approved, needs-work\n  sets: review=result', '  accepts: approved'));
+  await a.write('maps/drafts/recheck.md', recheck);
+  a.sync(); b.sync();
+  same(await routeTips(b, 'change-review'), [[], true, []], 'recheck takes needs-work');
+  /* Casey moves recheck.md away. Blake's listing still has it; by the time Blake reads it, it's gone. */
+  await a.remove('maps/drafts/recheck.md'); a.sync();
+  b.syncAfter = 'maps/drafts';
+  same(await routeTips(b, 'change-review'), [[], false, ['maps/drafts/recheck.md']], 'gone mid-read: no tip, and it says one was left out');
+  /* Gone for good, as a read that starts after the move sees it: nothing takes needs-work. */
+  same(await routeTips(b, 'change-review'), [['unused-child-result'], true, []]);
+  /* Casey puts it back; Blake's next read has it again. */
+  await a.write('maps/drafts/recheck.md', recheck); a.sync(); b.sync();
+  same(await routeTips(b, 'change-review'), [[], true, []]);
+});
+
+rule('Route tips: a published checklist whose folder another computer moved mid-read proves no condition impossible until it reads again', async () => {
+  const cloud = new Cloud(), a = new Computer(cloud, 'CASEY'), b = new Midway(cloud, 'BLAKE');
+  const review = example('maps/drafts/change-review.md');
+  const never = example('maps/drafts/service-change.md').replace('review:choice(approved|needs-work)', 'review:choice(approved|needs-work|rejected)').replace('only when ^review is needs-work', 'only when ^review is rejected');
+  await a.write('people.json', JSON.stringify(people));
+  await repo.publish(a, review, { people, ...EX, by: 'person-avery', changes: 'First', existing: [], now: NOW });
+  await a.write('maps/drafts/service-change.md', never);
+  a.sync(); b.sync();
+  same(await routeTips(b, 'service-change'), [['unavailable-condition-value'], true, []], 'change-review v1 never returns rejected');
+  const kept = Object.keys(a.files).filter(p => p.indexOf('publications/change-review/') === 0).map(p => [p, a.files[p]]);
+  kept.forEach(([p]) => { delete a.files[p]; }); a.sync();
+  b.syncAfter = 'publications';
+  same(await routeTips(b, 'service-change'), [[], false, ['publications/change-review']], 'listed, then gone: what it returns is unknown');
+  kept.forEach(([p, t]) => { a.files[p] = t; }); a.sync(); b.sync();
+  same(await routeTips(b, 'service-change'), [['unavailable-condition-value'], true, []], 'read again');
+});
+
 run();

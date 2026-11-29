@@ -2143,4 +2143,52 @@ rule('A /2 version is checked by the SHA-256 of its exact bytes: a byte-order ma
   }
 });
 
+/* 4.2 (route tips in the draft editor's Checks): what was listed and then gone before it could be read is kept as such, so
+   the route tips never take it as "no such checklist". Other screens still show such a draft as not there. */
+function hookedHandle(h, prefix, o) {
+  const err = (name) => Promise.reject(Object.assign(new Error(name), { name }));
+  return Object.assign({}, h, {
+    getDirectoryHandle(n, x) { const p = prefix + n; if ((o.gone || []).includes(p)) return err('NotFoundError'); if ((o.deny || []).includes(p)) return err('NotAllowedError'); return h.getDirectoryHandle(n, x).then(d => hookedHandle(d, p + '/', o)); },
+    getFileHandle(n, x) { return (o.gone || []).includes(prefix + n) ? err('NotFoundError') : h.getFileHandle(n, x); }
+  });
+}
+rule('A read keeps drafts, folders and team-values.json listed and then gone, apart from what it shows', async () => {
+  const { folderHandle } = require('./app-harness');
+  const files = { 'people.json': people, 'maps/drafts/a.md': example('maps/drafts/release.md'), 'maps/drafts/b.md': example('maps/drafts/release.md').replace('process: release', 'process: b'),
+    'publications/review/v1-abcd/map.md': 'x', 'publications/check-in/v1-abcd/map.md': 'x', 'publications/audit/v1-abcd/map.md': 'x' };
+  const read = (o) => repo.loadAll(new PF.fs.FolderFS(hookedHandle(folderHandle('team', Object.assign({}, files)), '', o)), { deep: true });
+  const plain = await read({});
+  same([plain.vanished, plain.drafts.map(d => d.file)], [[], ['a.md', 'b.md']]);
+  const gone = await read({ gone: ['maps/drafts/b.md', 'publications/review'] });
+  same([gone.vanished, gone.drafts.map(d => d.file), gone.drafts.unreadable, gone.failed], [['maps/drafts/b.md', 'publications/review'], ['a.md'], [], {}]);
+  same((await read({ gone: ['maps'] })).vanished, ['maps'], 'maps/ itself, listed by the team folder and gone before its drafts could be listed');
+  /* team-values.json listed and then gone: publishing reads it as no file, as before; the route tips read it as lost, on
+     the same result, so a newer read of it replaces both. */
+  const tvFiles = Object.assign({ 'team-values.json': JSON.stringify({ format: 'flightdeck-team-values/1', values: {} }) }, files);
+  const tv = await repo.loadAll(new PF.fs.FolderFS(hookedHandle(folderHandle('team', tvFiles), '', { gone: ['team-values.json'] })), { deep: true });
+  same([tv.vanished, tv.teamValues.state, tv.teamValues.lost && tv.teamValues.lost.kind], [[], 'missing', 'vanished']);
+  assert.ok(!(await repo.loadAll(new PF.fs.FolderFS(folderHandle('team', tvFiles)), { deep: true })).teamValues.lost, 'read: not lost');
+  const denied = await read({ deny: ['publications/check-in'] });
+  same([Object.keys(denied.failed), denied.processes], [['publications'], []], 'a part that fails fails as it always has');
+  /* Never there at all is just absent. */
+  const none = await repo.loadAll(new PF.fs.FolderFS(folderHandle('team', { 'people.json': people })), { deep: true });
+  same(none.vanished, []);
+});
+
+rule('Each part a read names as failed is the one its path says (repo.PART_PATH), and the route tips take the drafts and versions there as theirs', async () => {
+  const PP = repo.PART_PATH, at = (p) => String(p).replace(/\/$/, '');
+  const base = { 'people.json': people, 'maps/drafts/release.md': example('maps/drafts/release.md'), 'step-types/x.json': '{}', 'jira/workflows.json': '{}', 'skills/release-notes.json': example('skills/release-notes.json'),
+    'proposals/plan.json': example('proposals/plan-release-2026-10-24.json'), 'publications/release/v1-abcd/map.md': 'x', 'runs/release/r1/run.json': '{}', 'validations/x.json': '{}', 'corrections/release/x.json': '{}', 'followups/release/x.json': '{}' };
+  for (const part of Object.keys(PP)) {
+    const mem = new PF.fs.MemoryFS('pp:' + part + Math.random(), null); mem.reset(Object.assign({}, base));
+    const deny = (p) => { const x = at(p || ''); return x === at(PP[part]) || x.indexOf(at(PP[part]) + '/') === 0; };
+    const fs = {};
+    ['list', 'read', 'stat', 'blob'].forEach((m) => { fs[m] = (p, o) => deny(p) ? Promise.reject(new Error('denied: ' + p)) : mem[m](p, o); });
+    ['write', 'append', 'remove'].forEach((m) => { fs[m] = (...a) => mem[m](...a); });
+    const d = await repo.loadAll(fs, { deep: true });
+    assert.ok(part in (d.failed || {}), part + ' at ' + PP[part] + ': ' + JSON.stringify(d.failed));
+  }
+  assert.ok(PF.library.draftInput(at(PP.drafts)) && PF.library.draftInput(PP.drafts + 'x.md') && PF.library.routeInput(PP.publications + 'release/v1-abcd/'), 'the route tips read the same paths');
+});
+
 run();

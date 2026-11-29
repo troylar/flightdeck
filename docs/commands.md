@@ -33,7 +33,7 @@ These change nothing in the team folder.
 | `flightdeck report targets` | Prints the steps a report can be written for |
 | `flightdeck report check` | Checks a report file. Writes nothing. |
 | `flightdeck draft read` | Prints a draft's exact text, who has it open and this session's proposals |
-| `flightdeck draft check` | Prints what stops a draft from publishing, and the tips |
+| `flightdeck draft check` | Prints what stops a draft from publishing, and the tips; for several drafts (or `--all`), each one's verdict, route tips between checklists and a summary |
 | `flightdeck library inspect` | Prints every checklist, what links to what and what looks alike |
 | `flightdeck loop read` | Prints one loop of a run: its items, counts and approval |
 | `flightdeck todo list` | Prints a run's to-dos and the requests on them |

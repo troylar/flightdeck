@@ -144,8 +144,8 @@ PF.library = (function () {
      first by name, as the app shows it. */
   function entriesOf(d) {
     var by = Object.create(null), order = [];
-    var entry = function (id) { if (!by[id]) { by[id] = { id: id, latest: null, all: [], clashes: [], draft: null, draftChanged: false, skills: [] }; order.push(id); } return by[id]; };
-    (d.processes || []).forEach(function (p) { var e = entry(p.process); e.latest = p.index.latest; e.all = p.index.all; e.clashes = p.index.clashes || []; });
+    var entry = function (id) { if (!by[id]) { by[id] = { id: id, latest: null, all: [], clashes: [], broken: [], draft: null, draftChanged: false, skills: [] }; order.push(id); } return by[id]; };
+    (d.processes || []).forEach(function (p) { var e = entry(p.process); e.latest = p.index.latest; e.all = p.index.all; e.clashes = p.index.clashes || []; e.broken = (p.pubs || []).filter(function (x) { return !x.ok; }); });
     (d.drafts || []).slice().sort(function (a, b) { return a.file < b.file ? -1 : a.file > b.file ? 1 : 0; }).forEach(function (x) {
       var m = M.parse(x.md), id = m.meta.process || x.file.replace(/\.md$/i, ''), e = entry(id);
       if (e.draft && e.draft.file === id + '.md') return;
@@ -257,5 +257,301 @@ PF.library = (function () {
     return out;
   }
 
-  return { normQuery: normQuery, normApproves: normApproves, describe: describe, entriesOf: entriesOf, inspect: inspect, forProcess: forProcess, lints: lints };
+  /* ---- Route tips (4.2): advice on the routes between a checklist and the ones it starts or that start it. Each a design
+     tip, never a blocker. They read one view of the family: for each process its draft when it has one (what the family
+     becomes once published), else its latest usable version; a version: pin reads that exact version. What couldn't be read
+     never stands for "nothing links here" or "nothing sets this": a tip that would need it is left out, and the problems
+     that kept it out come back with the tips. ---- */
+  var ROUTE_NOTE = { complete: 'Route tips use the drafts and linked versions checked here.', skipped: 'Some route tips were skipped because a checklist or linked version couldn\'t be checked.' };
+  function noSlash(p) { return String(p || '').replace(/\/+$/, ''); }
+  /* What route tips read, as the loaders read it (repo's loadDrafts and loadPublications): a .md file in maps/drafts/ and the
+     folders that hold it (U.isDraftFile); publications/, a process folder in it, and a version folder
+     (PF.publish.isVersionFolder) with what's in it. Any other file (a README.txt beside the drafts or the versions) is no
+     evidence either way. */
+  function draftInput(p) { p = noSlash(p); var seg = p.split('/'); return p === 'maps' || p === 'maps/drafts' || (seg.length === 3 && seg[0] === 'maps' && seg[1] === 'drafts' && U.isDraftFile(seg[2])); }
+  function routeInput(p) {
+    p = noSlash(p);
+    var seg = p.split('/');
+    return draftInput(p) || (seg[0] === 'publications' && (seg.length <= 2 || PF.publish.isVersionFolder(seg[2])));
+  }
+  /* Why a checklist can't be read in full (a line it can't read may be a link or a condition, and a newer format may mean
+     anything), as a problem at its path, or null. A newer format is said as one whatever else is in it. */
+  function refusal(map, path) {
+    var f = PF.envelope.markdown(map.meta, map);
+    if (!f.ok && f.kind === 'newer') return { path: path, kind: 'newer', why: path + ': ' + f.why };
+    if (map.errors.length) return { path: path, kind: 'malformed', why: path + ' has a line this copy of Flightdeck can\'t read (line ' + map.errors[0].line + ': ' + String(map.errors[0].msg).slice(0, 120) + ').' };
+    return f.ok ? null : { path: path, kind: 'malformed', why: path + ': ' + f.why };
+  }
+  function orList(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1]; }
+
+  /* procs: the processes as the app lists them (the app's processes(), or entriesOf), each with its draft, latest, all,
+     broken and clashes. unread: [{ path, kind, why }], what couldn't be read; only what routeInput takes counts. A
+     problem at publications/ means the versions in procs weren't read this time (the app keeps showing
+     the last ones read when a read fails), so they prove nothing. o.staleDrafts: the problems that mean the same of the
+     drafts. o.teamValues: team-values.json as PF.teamValues.parse (or repo.readTeamValues) gave it, which publishing checks a
+     link's team values against (teamsUnreadOf says when they aren't known). Built once per read of the folder; routeAdvice
+     reads it for each checklist checked. */
+  function routeIndex(procs, unread, o) {
+    o = o || {};
+    var items = (unread || []).filter(function (u) { return u && u.kind !== 'nofile' && routeInput(u.path); }).map(function (u) { return { path: String(u.path), kind: u.kind || 'unreadable', why: String(u.why || ''), at: noSlash(u.path) }; });
+    var under = function (test) { return items.filter(function (u) { return test(u.at, u.at.split('/')); }); };
+    var staleDrafts = (o.staleDrafts || []).slice(), tv = o.teamValues || null, teamsUnread = teamsUnreadOf(tv);
+    var ix = { by: Object.create(null), under: under, pubsDown: under(function (p) { return p === 'publications'; }),
+      teamValues: teamsUnread ? null : tv, teamsUnread: teamsUnread,
+      /* A draft that couldn't be read may say any process, so it may stand in front of a published version or another file. */
+      shadow: under(function (p) { return p === 'maps' || p.indexOf('maps/') === 0; }).concat(staleDrafts) };
+    (procs || []).forEach(function (p) {
+      var c = { proc: p, map: null, pub: null, problems: [] }, canon = 'maps/drafts/' + p.id + '.md', bad = under(function (x) { return x === canon; });
+      if (bad.length) c.problems = bad;
+      else if (p.draft && p.draft.md != null) {
+        var m = staleDrafts.length ? null : M.parse(p.draft.md), no = m && refusal(m, 'maps/drafts/' + p.draft.file);
+        if (!m) c.problems = staleDrafts;
+        else if (no) c.problems = [no];
+        else if (p.draft.file !== p.id + '.md' && ix.shadow.length) c.problems = ix.shadow;
+        else c.map = m;
+      } else if (ix.shadow.length) c.problems = ix.shadow;
+      else { c.problems = latestTrouble(ix, p.id, p); if (!c.problems.length && p.latest && p.latest.map) { c.map = p.latest.map; c.pub = p.latest; } }
+      ix.by[p.id] = c;
+    });
+    return ix;
+  }
+  /* Why the team values a link is checked against aren't known, as a problem, or null: team-values.json couldn't be read, a
+     newer Flightdeck wrote it, or its reader met no file where it listed one (tv.lost: { path, kind, why }, as that reader
+     names it: gone, or a folder). A malformed one is known: publishing reads it as it is. */
+  function teamsUnreadOf(tv) {
+    var F = PF.teamValues.FILE;
+    if (!tv) return null;
+    if (tv.lost) return { path: String(tv.lost.path || F), kind: String(tv.lost.kind || 'unreadable'), why: String(tv.lost.why || '') };
+    return tv.state === 'unreadable' || tv.state === 'newer' ? { path: F, kind: tv.state, why: String(tv.why || F + ' couldn\'t be read.') } : null;
+  }
+  /* What keeps a process's latest version from being told: versions not read this time, a listing that failed, two versions
+     sharing the top number, or one numbered at or above the latest usable one that couldn't be read. [] when nothing does. */
+  function latestTrouble(ix, id, p) {
+    var down = ix.pubsDown.concat(ix.under(function (x) { return x === 'publications/' + id; }));
+    if (down.length) return down;
+    var top = p && p.latest && p.latest.info ? +p.latest.info.version || 0 : 0, clash = (p && p.clashes || []).filter(function (n) { return n >= top; });
+    if (clash.length) return [{ path: 'publications/' + id + '/', kind: 'conflict', why: 'More than one version is numbered v' + clash[0] + ', so which one new runs use can\'t be told.' }];
+    return ix.under(function (x, seg) { return seg[0] === 'publications' && seg[1] === id && seg.length > 2 && (PF.publish.versionOf(seg[2]) || 0) >= top; });
+  }
+  /* The checklist a process is in the view: { map, draft } (draft: its path when it's read from its draft, else null), or
+     { problems } ([] when there's no such checklist at all). */
+  function current(ix, id) {
+    var c = ix.by[id];
+    if (c) return c.map ? { map: c.map, draft: c.pub ? null : 'maps/drafts/' + c.proc.draft.file } : { problems: c.problems };
+    return { problems: ix.shadow.length ? ix.shadow : latestTrouble(ix, id, null) };
+  }
+  /* version: N on a linked step: that exact version, never another. saved (a published parent): the pin its version recorded
+     for the step ({ folder, mapHash, typesHash }), which only that folder with those files answers (PF.pins.find). */
+  function pinned(ix, id, n, saved) {
+    var bad = ix.pubsDown.concat(ix.under(function (x, seg) { return seg[0] === 'publications' && seg[1] === id && (seg.length === 2 || PF.publish.versionOf(seg[2]) === n); }));
+    if (bad.length) return { problems: bad };
+    var c = ix.by[id], got = saved ? PF.pins.find(procOf(c), saved) : PF.pins.atVersion(procOf(c), id, n);
+    if (got.pub && got.pub.map) return { map: got.pub.map, pub: got.pub };
+    return { why: got.why, problems: [{ path: 'publications/' + id + '/', kind: got.clash || (!saved && c && (c.proc.clashes || []).indexOf(n) >= 0) ? 'conflict' : 'nofile', why: 'A linked step starts ' + id + ' v' + n + ', but ' + got.why + '.' }] };
+  }
+  /* A process in the view as PF.pins reads one, or null. */
+  function procOf(c) { return c ? { all: c.proc.all || [], broken: c.proc.broken || [] } : null; }
+  /* The pin a published version recorded for its step id, or null (a draft records none: its version: line is read). */
+  function savedPin(pub, id) {
+    var kids = pub && pub.info && pub.info.payload && pub.info.payload.pins && pub.info.payload.pins.children;
+    return kids && own(kids, id) && PF.pins.childOk(kids[id]) ? kids[id] : null;
+  }
+  /* Whether a linked step s in pm can take the result of cmap (the checklist it starts) as written: publishing's own check
+     of pm, with cmap as that child and the team values ix has, gives s no blocker (M.blockedSteps: what it accepts, imports,
+     passes and carries, as linkChecks, resultLink, bindChecks and loopChecks judge them). null when only team values that
+     couldn't be read would tell (a link that passes one). The caller has made sure cmap's result is one publishing lets it
+     return (M.resultProducer), and that a loop can start an item (loopNeeds). */
+  function canTake(ix, pm, s, cmap) {
+    var child = { map: cmap, title: cmap.meta.title, version: '', latest: true };
+    if (M.blockedSteps(pm, { teamValues: ix.teamValues || undefined, children: function (id) { return String(id || '').trim() === String(s.fields.process || '').trim() ? child : null; } }).indexOf(s) >= 0) return false;
+    return ix.teamsUnread && PF.links.teams(s).length ? null : true;
+  }
+  /* What a loop's pass: line gives no item, whatever the run and the item hold (? and team: values, which a loop never fills,
+     PF.loop.inputsFor): with any, none of its items can start. [] for any other step. */
+  function loopNeeds(s) {
+    if (s.type !== T.LOOP) return [];
+    var details = Object.create(null);
+    PF.links.parse(s.fields.pass, { items: true }).entries.forEach(function (e) { if (e.source === 'detail') details[e.from] = 'x'; });
+    return PF.loop.inputsFor({ details: details }, s.fields, { key: 'x', title: 'x' }).missing;
+  }
+  /* Which results of the checklist cmap a linked step y in pm takes: the ones it accepts (a {run.process} without accepts:
+     counts any Completed run; a loop only what it accepts), and the ones a later phase or step routes on after it imports the
+     result (sets: <detail>=result), held ones included: a route picks some results and not others, so a test every result
+     passes (is set) routes on none. false when it can't take cmap as written, null when that isn't known (canTake). */
+  function takes(ix, pm, y, cmap) {
+    var s = y.step, cres = M.resultDef(cmap), acc = PF.run.acceptsOf({}, s), can = canTake(ix, pm, s, cmap);
+    if (!can) return can;
+    if (s.type !== 'run.process') return acc.slice();
+    var imp = M.setsOf(s.fields.sets).filter(function (e) { return e.from === 'result'; });
+    var got = acc ? acc.slice() : cres.options.slice();
+    imp.forEach(function (e) {
+      var b = PF.run.boundSource(pm, e.name), def = PF.conditions.defOf(pm.meta.detailTypes, e.name);
+      if (!b || b.step !== s) return;
+      pm.phases.forEach(function (p, i) {
+        if (i <= y.phaseIndex) return;
+        var ts = (p.when || []).slice();
+        p.steps.forEach(function (st) { ts = ts.concat(st.when || []); });
+        ts.forEach(function (t) {
+          if (t.name !== e.name) return;
+          var yes = cres.options.filter(function (v) { return PF.conditions.evaluate(t, v, def, false) === true; });
+          if (yes.length < cres.options.length) got = got.concat(yes);
+        });
+      });
+    });
+    return got;
+  }
+  /* A step in another checklist (pm, process id; pub, the version it is when it isn't a draft) that starts the one checked
+     (cmap): what it takes of this text (covers). pin: the version: it's set to, which takes nothing of this draft unless that
+     version is this very text (same(pin, the pin pub recorded for the step): { same, why, again }; why, when the pin pub
+     recorded can't be used; again, when publishing pm again would pin this text at that number). broken: it can't start
+     this text as written; needs: the pass: entries a loop can't fill, when that's why. pinWhy: why the pin its published
+     version recorded can't be used. unknown: whether it can isn't known (canTake). */
+  function linkOf(ix, pm, id, y, cmap, same, pub) {
+    var s = y.step, k = { title: pm.meta.title || id, step: s, loop: s.type !== 'run.process', pin: null, broken: false, unknown: false, covers: [], needs: loopNeeds(s), pinWhy: null, again: false };
+    /* A loop none of whose items can start takes nothing, whichever version it's set to. */
+    if (k.needs.length) { k.broken = true; return k; }
+    if (own(s.fields, 'version')) {
+      k.pin = T.pinVersion(s.fields.version); k.broken = k.pin == null;
+      if (k.broken) return k;
+      var at = same(k.pin, savedPin(pub, s.id));
+      if (!at.same) { k.pinWhy = at.why; k.again = !!at.again; return k; }
+      k.pin = null;
+    }
+    var use = takes(ix, pm, y, cmap);
+    if (use) k.covers = use; else if (use === null) k.unknown = true; else k.broken = true;
+    return k;
+  }
+  /* What to do about a result v no link takes, link by link: each kind of link takes a different change. A pinned link is
+     described as written, never as what that version does: this draft is all that's read of the child. now: { n, why }, the
+     version this very text is published as (why: why a link can't be pinned to it), or null when it isn't yet. */
+  function unusedText(step, v, links, now) {
+    var where = function (k) { return k.title + '\'s ' + U.stepLabel(k.step, k.loop ? 'loop' : 'step'); };
+    var acts = links.map(function (k) {
+      if (k.broken && k.needs.length) return 'Fix ' + where(k) + ': it passes ' + orList(k.needs) + ' with ? or a team value, which a loop never fills, so none of its items can start.';
+      if (k.broken) return 'Fix ' + where(k) + ': as written it can\'t start this checklist (what it accepts, imports or passes doesn\'t fit the results this one returns, or its version: isn\'t a version number).';
+      var check = ' and check its whole accepts: list' + (k.loop ? '' : ', and any result it imports and routes on,') + ' against what ';
+      /* Publishing the parent again is its own check: these words never promise it passes, or that there's a change to publish. */
+      if (k.pin && k.pinWhy && k.again) return where(k) + ' is set to version: ' + k.pin + ', but the pin it was published with can\'t be used (' + k.pinWhy + '). The v' + k.pin + ' here now is this checklist. Check that link\'s whole accepts: list' + (k.loop ? '' : ', and any result it imports and routes on,') + ' against what v' + k.pin + ' returns and update it, then publish ' + k.title + ' again so the link is pinned to this v' + k.pin + '.';
+      var set = where(k) + ' is set to version: ' + k.pin + (k.pinWhy ? ', but the pin it was published with can\'t be used (' + k.pinWhy + ')' : '') + ', so it doesn\'t start this ';
+      if (k.pin && now && now.why) return set + 'checklist as it is now, which is published as v' + now.n + '. No link can be pinned to v' + now.n + ' yet: ' + now.why + '.';
+      if (k.pin && now) return set + 'checklist as it is now, which is published as v' + now.n + '. Move that link to version: ' + now.n + check + 'v' + now.n + ' returns.';
+      if (k.pin) return set + 'draft. Once this one is published, move that link to the new version' + check + 'the new version returns.';
+      return k.loop ? 'Add it to accepts: on ' + where(k) + '.' : 'Add it to accepts: on ' + where(k) + ', or import the result with sets: and give it a route with only when.';
+    });
+    return U.stepLabel(step) + ' can return "' + v + '", but no checklist that starts this one accepts it or takes a route on it. ' + acts.slice(0, 3).join(' ') + (acts.length > 3 ? ' And ' + (acts.length - 3) + ' more.' : '');
+  }
+
+  /* The newest usable version of process id whose checklist is this very text (hash, its record's mapHash), as { n }, with
+     why when a link can't be pinned to it (two versions numbered alike, say), problems when what was read can't tell (a
+     version with that number, or the process's versions, couldn't be read: pinned's own evidence), or null. */
+  function publishedAs(ix, id, hash) {
+    var c = ix.by[id], n = null;
+    ((c && c.proc.all) || []).forEach(function (x) { var v = x.info && x.info.mapHash === hash ? +x.info.version : null; if (v && (n == null || v > n)) n = v; });
+    if (n == null) return null;
+    if (T.pinVersion(String(n)) == null) return { n: n, why: 'a version: line takes a number of at most six digits' };
+    var at = pinned(ix, id, n, null);
+    if (at.pub) return { n: n };
+    var unread = at.problems.filter(function (q) { return q.kind !== 'nofile' && q.kind !== 'conflict'; });
+    return unread.length ? { n: n, problems: unread } : { n: n, why: at.why };
+  }
+  /* The route tips for one checklist: ix from routeIndex; pid its process when the text names none (the text's process: line
+     decides); text the checklist's text (the open editor's, or the draft checked), which stands in for that process's draft;
+     path where the text is, for a problem with it. { tips, complete, note, problems }: problems, what kept a tip out, as met
+     (complete is false when there's any); the same path and kind can come with more than one why, and PF.appjson.problemUnion
+     says them as one. */
+  function routeAdvice(ix, pid, text, path) {
+    var map = M.parse(text), out = [], missing = [], met = [];
+    pid = map.meta.process || pid;
+    /* Each problem met once, however many tips it kept out. */
+    var skip = function (list) { list.forEach(function (q) { if (met.indexOf(q) < 0) { met.push(q); missing.push({ path: q.path, kind: q.kind, why: q.why }); } }); };
+    var answer = function () { return { tips: out, complete: !missing.length, note: missing.length ? ROUTE_NOTE.skipped : ROUTE_NOTE.complete, problems: missing }; };
+    var no = refusal(map, path || 'maps/drafts/' + pid + '.md');
+    if (no) { skip([no]); return answer(); }
+    /* The checklist a linked step starts, as { map } or { problems }; null when it starts none this can read (no process:, its
+       own process, or a version: that isn't a number: each a blocker, or nothing at all, on this checklist). */
+    var childOf = function (s) {
+      var id = String(s.fields.process || '').trim();
+      if (!id || id === pid) return null;
+      if (own(s.fields, 'version')) { var n = T.pinVersion(s.fields.version); return n == null ? null : pinned(ix, id, n); }
+      var got = current(ix, id);
+      return got.map || got.problems.length ? got : { problems: [{ path: 'maps/drafts/' + id + '.md', kind: 'nofile', why: 'There\'s no draft or published version of "' + id + '", which ' + U.stepLabel(s) + ' starts.' }] };
+    };
+
+    /* A condition nothing can make true: its detail is a linked run's result (sets: <detail>=result, with accepts:) and no
+       value it can hold passes the test: not blank (before the run returns), and none of the results the child can return,
+       held ones included (an unaccepted result is still imported). Only for a link that can take that child (canTake) and a
+       child whose result its decision sets as publishing requires: otherwise publishing already has a blocker. A detail people fill in, pass or
+       set from a step's own box can hold any value, so it's never one; a decision's options are the detail's own (a blocker
+       otherwise), so every value a condition names is one it can give. */
+    var tests = [];
+    map.phases.forEach(function (p) {
+      (p.when || []).forEach(function (t) { tests.push({ t: t, phase: p }); });
+      p.steps.forEach(function (s) { (s.when || []).forEach(function (t) { tests.push({ t: t, phase: p, step: s }); }); });
+    });
+    tests.forEach(function (x) {
+      var t = x.t, def = PF.conditions.defOf(map.meta.detailTypes, t.name), src = PF.run.boundSource(map, t.name);
+      if (!src || src.from !== 'result' || src.step.type !== 'run.process' || !(PF.run.acceptsOf({}, src.step) || []).length || PF.conditions.evaluate(t, '', def, false) === true) return;
+      var got = childOf(src.step);
+      if (!got) return;
+      if (!got.map) { skip(got.problems); return; }
+      var cres = M.resultDef(got.map);
+      if (!cres || !M.resultProducer(got.map)) return;
+      var can = canTake(ix, map, src.step, got.map);
+      if (can === null) { skip([ix.teamsUnread]); return; }
+      if (!can) return;
+      if (cres.options.some(function (v) { return PF.conditions.evaluate(t, v, def, false) === true; })) return;
+      var what = x.step ? U.stepLabel(x.step) : 'Phase "' + x.phase.title + '" {#' + x.phase.id + '}';
+      out.push({ id: 'unavailable-condition-value', at: x.step ? 'step' : 'checklist', ref: x.step ? x.step.id : null,
+        text: what + ' applies only when ' + t.text + ', but ^' + t.name + ' is blank until ' + U.stepLabel(src.step) + ' sets it from what ' + (got.map.meta.title || src.step.fields.process) + ' returns, and ' +
+          (got.draft ? 'its draft (' + got.draft + ') can only return ' + orList(cres.options) + '. So once that draft is published, it never applies.' : 'that can only be ' + orList(cres.options) + '. So it never applies.') + ' Change the condition, or what sets ^' + t.name + '.' });
+    });
+
+    /* A result this checklist returns that no checklist starting it takes. Only for a checklist something starts: a
+       standalone one returns its result to no one. A link pinned to a version (version:) starts that version, which takes
+       nothing here unless it is this very text. */
+    var res = M.resultDef(map), producer = M.resultProducer(map);
+    if (producer) {
+      var links = [], unknown = ix.shadow.concat(ix.pubsDown), hash = U.hash(text);
+      /* A pin to a version of this process that is this text (the unchanged-draft check: its record's mapHash) starts it.
+         One that couldn't be read may be, so what it takes is unknown; one the folder doesn't have, or two numbered alike,
+         isn't. A pin a published version recorded that can't be used says why. */
+      var same = function (n, saved) {
+        var got = pinned(ix, pid, n, saved);
+        if (got.pub) return { same: !!(got.pub.info && got.pub.info.mapHash === hash) };
+        var known = true;
+        got.problems.forEach(function (q) { if (q.kind !== 'nofile' && q.kind !== 'conflict') { unknown.push(q); known = false; } });
+        if (!saved || !known) return { same: false, why: null };
+        /* The number as written, read afresh (what publishing the parent again would pin): this very text, or not. */
+        var now = pinned(ix, pid, n, null);
+        return { same: false, why: got.why, again: !!(now.pub && now.pub.info && now.pub.info.mapHash === hash) };
+      };
+      Object.keys(ix.by).forEach(function (id) {
+        if (id === pid) return;
+        var c = ix.by[id];
+        if (!c.map) { unknown = unknown.concat(c.problems); return; }
+        M.steps(c.map).forEach(function (y) {
+          if (!T.takesResults(y.step.type) || String(y.step.fields.process || '').trim() !== pid) return;
+          var k = linkOf(ix, c.map, id, y, map, same, c.pub);
+          links.push(k);
+          if (k.unknown) unknown.push(ix.teamsUnread);
+        });
+      });
+      /* A process whose versions couldn't be listed at all isn't in the list, but may start this one. */
+      unknown = unknown.concat(ix.under(function (x, seg) { return seg[0] === 'publications' && seg[1] && seg[1] !== pid && !ix.by[seg[1]]; }));
+      var covered = Object.create(null);
+      links.forEach(function (k) { k.covers.forEach(function (v) { covered[v] = true; }); });
+      var open = res.options.filter(function (v) { return !covered[v]; });
+      /* What a known link takes stays taken; a checklist that couldn't be read may start this one and take what's left. */
+      if (open.length && unknown.length) skip(unknown);
+      else if (links.length) {
+        /* Where a pinned link could move is told only from what was read of that version. */
+        var now = links.some(function (k) { return k.pin; }) ? publishedAs(ix, pid, hash) : null;
+        if (now && now.problems) skip(now.problems);
+        else open.forEach(function (v) { out.push({ id: 'unused-child-result', at: 'step', ref: producer.id, text: unusedText(producer, v, links, now) }); });
+      }
+    }
+    return answer();
+  }
+
+  return { normQuery: normQuery, normApproves: normApproves, describe: describe, entriesOf: entriesOf, inspect: inspect, forProcess: forProcess, lints: lints, routeIndex: routeIndex, routeAdvice: routeAdvice, draftInput: draftInput, routeInput: routeInput, ROUTE_NOTE: ROUTE_NOTE };
 })();

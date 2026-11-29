@@ -705,15 +705,15 @@
      changes _notesSig, never the count), notes added here since the read, and its conflict copies by name. */
   function shownSig(r) { return r._fileHash + ':' + (r._notesSig || '') + ':' + (r._notes || []).length + ':' + (r._conflicts || []).join('/'); }
   function signature(d) {
-    return JSON.stringify([d.people.length, d.people.hash, d.drafts.map(function (x) { return x.file + x.mtime; }), d.processes.map(function (p) { return p.pubs.map(function (x) { return x.folder + x.ok + (x.fromStage ? ':' + x.fromStage.folder + x.fromStage.ok : ''); }); }),
+    return JSON.stringify([d.people.length, d.people.hash, d.drafts.map(function (x) { return x.file + x.mtime; }), d.processes.map(function (p) { return [p.process].concat(p.pubs.map(function (x) { return x.folder + x.ok + (x.ok ? '' : ':' + (x.why || '')) + (x.fromStage ? ':' + x.fromStage.folder + x.fromStage.ok : ''); })); }),
       d.runs.map(function (r) { return r.id + ':' + shownSig(r); }), d.skills.map(function (x) { return JSON.stringify(x.skill); }), (d.validations || []).map(function (x) { return JSON.stringify(x); }), (d.valUnread || []).map(function (u) { return u.path + ':' + !!u.ignored + !!u.claimed + ':' + (u.process || '') + ':' + (u.folder || '') + ':' + (u.stage || ''); }), (d.refused || []).map(function (x) { return x.path + ':' + x.kind + ':' + (x.needs || ''); }), (d.planUnread || []).map(function (u) { return u.path + ':' + u.kind + (u.unnamed ? ':unnamed' : ''); }),
       /* Decisions by content, not by file and time: a file rewritten with the same name and time still redraws. */
-      (d.corrDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.corrUnread || []).map(function (x) { return x.dir + '/' + x.process + '/' + x._file; }), (d.fuDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.fuUnread || []).map(function (x) { return x.process + '/' + x._file; }), d.plans.map(function (p) { return p.id + p._hash + !!p._status + !!p._decidedEarlier + !!p._conflicting + p._copies + !!p._copiesDiffer + (p._files || []).join('|') + JSON.stringify([p._retarget || null, p._retargetClash || null, p._statusHeld || null]); }), (d.unreadable || []).map(function (u) { return u.path; }), Object.keys(d.failed || {}),
+      (d.corrDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.corrUnread || []).map(function (x) { return x.dir + '/' + x.process + '/' + x._file; }), (d.fuDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.fuUnread || []).map(function (x) { return x.process + '/' + x._file; }), d.plans.map(function (p) { return p.id + p._hash + !!p._status + !!p._decidedEarlier + !!p._conflicting + p._copies + !!p._copiesDiffer + (p._files || []).join('|') + JSON.stringify([p._retarget || null, p._retargetClash || null, p._statusHeld || null]); }), (d.unreadable || []).map(function (u) { return u.path + ':' + (u.why || ''); }), Object.keys(d.failed || {}).map(function (k) { return k + ':' + d.failed[k]; }), d.vanished || [],
       Object.keys((d.proposed || {}).procs || {}).map(function (k) { var x = d.proposed.procs[k]; return k + ':' + x.all.map(function (m) { return m.id; }).join() + ':' + x.bad.map(function (b) { return b.name; }).join() + ':' + x.records.map(function (r) { return r.name + r.sha; }).join(); }),
       (d.presence || []).map(function (x) { return x.name + ':' + (x.rec ? x.rec.beat + JSON.stringify(x.rec.main) + x.rec.drafts.join() : '-'); }),
       d.reports ? d.reports.files.map(function (f) { return f.path; }).concat(d.reports.bad.map(function (b) { return b.path; })) : [], (d.repDecisions || []).map(function (x) { return JSON.stringify(x); }), (d.repUnread || []).map(function (x) { return x.process + '/' + x._file; }),
       Object.keys((d.stages || {}).procs || {}).map(function (k) { var x = d.stages.procs[k]; return k + ':' + x.unlisted + ':' + x.stages.map(function (s) { return s.folder + s.ok; }).join() + ':' + x.decisions.map(function (y) { return y._file; }).join() + ':' + x.unread.map(function (u) { return u.path; }).join() + ':' + x.refused.map(function (r) { return r.path + r.needs; }).join(); }),
-      d.teamValues ? d.teamValues.state + ':' + d.teamValues.hash + ':' + (d.teamValues.why || '') : '']);
+      d.teamValues ? d.teamValues.state + ':' + d.teamValues.hash + ':' + (d.teamValues.why || '') + (d.teamValues.lost ? ':lost' : '') : '']);
   }
   /* One read of the folder at a time. If the folder can't be read, keep showing what was last read and say so;
      an unreadable folder never looks empty. */
@@ -902,7 +902,8 @@
     var drafts = {};
     (d.unreadable || []).forEach(function (u) {
       if (!u.draft) return;
-      drafts[u.draft] = u.why;
+      /* Read or saved since this read began (fileSeq): that newer read speaks for the file (keepNewerDrafts). */
+      if ((fileSeq[u.draft] || 0) <= (d.readSeq || 0)) drafts[u.draft] = u.why;
       var od = data.drafts.filter(function (x) { return x.file === u.draft; })[0];
       if (od && !d.drafts.some(function (y) { return y.file === od.file; })) d.drafts.push(od);
     });
@@ -5630,16 +5631,23 @@
     d.drafts.concat(data.drafts || []).forEach(function (x) { paths[x.file] = true; });
     Object.keys(paths).forEach(function (f) {
       if ((fileSeq[f] || 0) <= seq) { fileSeq[f] = seq; return; }
-      var mine = (data.drafts || []).filter(function (x) { return x.file === f; })[0];
-      d.drafts = d.drafts.filter(function (x) { return x.file !== f; });
-      if (mine) d.drafts.push(mine);
+      withDraft(d, f, (data.drafts || []).filter(function (x) { return x.file === f; })[0]);
     });
   }
+  /* d's drafts with this window's own newer copy of one file (mine; none: the file as d read it is dropped). What d couldn't
+     read of any other draft stays said (unreadable, vanished): this copy speaks for its own file only. */
+  function withDraft(d, file, mine) {
+    var read = d.drafts || [], here = function (p) { return p !== 'maps/drafts/' + file; };
+    d.drafts = read.filter(function (x) { return x.file !== file; });
+    d.drafts.unreadable = (read.unreadable || []).filter(function (u) { return !mine || here(u.path); });
+    if (mine) { d.drafts.push(mine); d.vanished = (d.vanished || []).filter(here); }
+  }
+  /* Whether d says it couldn't read this draft file. */
+  function readLacks(d, file) { var at = 'maps/drafts/' + file; return ((d.drafts || {}).unreadable || []).some(function (u) { return u.path === at; }) || (d.vanished || []).indexOf(at) >= 0; }
   /* This window saved a draft: that text is what the folder has now, newer than any read already under way. */
   function savedDraft(file, text) {
     fileSeq[file] = ++readsStarted;
-    var mine = { file: file, md: text, mtime: Date.now() };
-    data.drafts = (data.drafts || []).filter(function (x) { return x.file !== file; }).concat([mine]);
+    withDraft(data, file, { file: file, md: text, mtime: Date.now() });
     procCache = null;
   }
   /* A draft's SHA-256, remembered per text: proposals are judged against it on every redraw. */
@@ -5766,9 +5774,12 @@
         /* Only a read newer than any other read or save of this file is used (fileSeq), so it never puts back older text. */
         if ((fileSeq[file] || 0) > seq) return;
         fileSeq[file] = seq;
-        var old = (data.drafts || []).filter(function (x) { return x.file === file; })[0];
-        if (old && old.md === f.text) return;
-        data.drafts = (data.drafts || []).filter(function (x) { return x.file !== file; }).concat([{ file: file, md: f.text, mtime: f.mtime }]);
+        /* The same text still answers for its own file: a read that couldn't have it is said no longer, by the route tips and
+           by what waits for the draft to read again (draftUnread: Save, reopening it, applying a proposal). */
+        var old = (data.drafts || []).filter(function (x) { return x.file === file; })[0], held = (state.unread || {}).drafts || {};
+        if (old && old.md === f.text && !readLacks(data, file) && !held[file]) return;
+        delete held[file];
+        withDraft(data, file, { file: file, md: f.text, mtime: f.mtime });
         changed = true;
       }, function () {}));
       else if (!st && p.draft) w.stamp = stamp;

@@ -225,6 +225,10 @@ PF.types = (function () {
   /* accepts: (3.0, module-results) is one more such line: the child's results that let the step count as done. */
   var PINS = { 'run.process': { version: { label: 'Version', kind: 'pin' }, pass: { label: 'Passes', kind: 'pass' }, accepts: { label: 'Accepts', kind: 'accepts' } },
     'for.each': { version: { label: 'Version', kind: 'pin' }, pass: { label: 'Passes', kind: 'pass' }, accepts: { label: 'Accepts', kind: 'accepts' } }, 'run.skill': { skillVersion: { label: 'Skill version', kind: 'pin' } } };
+  /* The number a version: line names (one to six digits, no leading zero), or null when it isn't one. */
+  function pinVersion(v) { var t = String(v == null ? '' : v).trim(); return /^[1-9]\d{0,5}$/.test(t) ? +t : null; }
+  /* Whether a built-in step type starts a linked run whose result it can accept (accepts:). */
+  function takesResults(id) { return Object.prototype.hasOwnProperty.call(PINS, id) && !!own(PINS[id], 'accepts'); }
   function pinDef(type, name) { return type && typeof type.id === 'string' && !type.custom && Object.prototype.hasOwnProperty.call(PINS, type.id) ? own(PINS[type.id], name) : undefined; }
   function fieldDef(type, name) { return own(type && type.fields, name) || own(COMMON, name) || pinDef(type, name); }
   function matches(cond, fields) { return Object.keys(cond).every(function (k) { return String(fields[k] || '').toLowerCase() === cond[k]; }); }
@@ -251,7 +255,7 @@ PF.types = (function () {
       if (d.kind === 'choice' && !hasOption(d, fields, fields[f])) errors.push('"' + f + '" should be one of: ' + options(d, fields).join(', ') + '.');
       if (d.kind === 'time' && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(fields[f]).trim())) errors.push('"' + f + '" should be a time like 15:00.');
       if (d.kind === 'duration' && f === 'after' && PF.util.duration(fields[f]) == null) errors.push('"after" should be a duration like 2h or 30m.');
-      if (d.kind === 'pin' && f === 'version' && !/^[1-9]\d{0,5}$/.test(String(fields[f]).trim())) errors.push('"version" should be a version number, like 4.');
+      if (d.kind === 'pin' && f === 'version' && pinVersion(fields[f]) == null) errors.push('"version" should be a version number, like 4.');
       if (d.kind === 'pin' && f === 'skillVersion' && !/^[\w.+-]{1,40}$/.test(String(fields[f]).trim())) errors.push('"skillVersion" should be the skill\'s version, like 1.2.0.');
       /* pass: (2.8), a map line like the pins: what the step passes to its child (PF.links). */
       if (d.kind === 'pass') PF.links.parse(fields[f], { items: type.id === LOOP && !type.custom }).errors.forEach(function (m) { errors.push(m); });
@@ -435,6 +439,6 @@ PF.types = (function () {
     return out;
   }
 
-  return { ID: ID, ID_MAX: ID_MAX, VERSION: VERSION, SEARCH: SEARCH, SEARCH_VERSION: SEARCH_VERSION, LOOP: LOOP, LOOP_VERSION: LOOP_VERSION, isSearch: isSearch, uses2: uses2, LIST: LIST, COMMON: COMMON, applies: applies, EVIDENCE_KINDS: Object.freeze(Object.keys(EVIDENCE)), PINS: PINS, ICONS: ICONS_OK, get: get, fieldDef: fieldDef, options: options, hasOption: hasOption, canonical: canonical, checkFields: checkFields, understood: understood, editable: editable, relevant: relevant, checkCustom: checkCustom, customType: customType, recordFields: recordFields, needsRecord: needsRecord, checkRecord: checkRecord, missingRequired: missingRequired, freeze: freeze, groupOf: groupOf, tagsOf: tagsOf, nameOf: nameOf, hintOf: hintOf, fieldName: fieldName, aliasOf: aliasOf, groupText: groupText, tagText: tagText,
+  return { ID: ID, ID_MAX: ID_MAX, VERSION: VERSION, SEARCH: SEARCH, SEARCH_VERSION: SEARCH_VERSION, LOOP: LOOP, LOOP_VERSION: LOOP_VERSION, isSearch: isSearch, uses2: uses2, LIST: LIST, COMMON: COMMON, applies: applies, EVIDENCE_KINDS: Object.freeze(Object.keys(EVIDENCE)), PINS: PINS, pinVersion: pinVersion, takesResults: takesResults, ICONS: ICONS_OK, get: get, fieldDef: fieldDef, options: options, hasOption: hasOption, canonical: canonical, checkFields: checkFields, understood: understood, editable: editable, relevant: relevant, checkCustom: checkCustom, customType: customType, recordFields: recordFields, needsRecord: needsRecord, checkRecord: checkRecord, missingRequired: missingRequired, freeze: freeze, groupOf: groupOf, tagsOf: tagsOf, nameOf: nameOf, hintOf: hintOf, fieldName: fieldName, aliasOf: aliasOf, groupText: groupText, tagText: tagText,
     fileText: fileText, formatWhy: formatWhy, markerWhy: markerWhy, unusedKeys: unusedKeys, removed: removed, inUse: inUse };
 })();

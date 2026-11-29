@@ -238,13 +238,16 @@ PF.map = (function () {
   var FLUFF = /^(make sure|ensure|don't forget|remember to|be sure)\b/i;
 
   /* blockers: the map can't be published or run. suggestions: advice only. */
-  function check(map, opts) {
+  function check(map, opts) { var f = findings(map, opts); return { blockers: f.blockers, suggestions: f.suggestions, blockerSteps: f.blockerSteps, suggestionSteps: f.suggestionSteps }; }
+  /* The steps check gives a blocker, as step objects of map: publishing refuses each as written. */
+  function blockedSteps(map, opts) { var out = []; findings(map, opts).blockerOf.forEach(function (s) { if (s && out.indexOf(s) < 0) out.push(s); }); return out; }
+  function findings(map, opts) {
     opts = opts || {};
     var blockers = map.errors.map(function (e) { return 'Line ' + e.line + ': ' + e.msg; }), suggestions = [], ids = Object.create(null);
     /* blockerSteps and suggestionSteps (3.0): for each finding, in the same order, the step it names ({ id, excerpt }), or null.
-       tag(s) gives s to every finding since the last tag. */
-    var bAt = [], sAt = [];
-    function tag(s) { var r = U.stepRef(s); while (bAt.length < blockers.length) bAt.push(r); while (sAt.length < suggestions.length) sAt.push(r); }
+       tag(s) gives s to every finding since the last tag (blockerOf: the step itself, for blockedSteps). */
+    var bAt = [], sAt = [], bOf = [];
+    function tag(s) { var r = U.stepRef(s); while (bAt.length < blockers.length) { bAt.push(r); bOf.push(s || null); } while (sAt.length < suggestions.length) sAt.push(r); }
     var meta = map.meta;
     if (!meta.process) blockers.push('Front matter needs "process" (the process ID, like release).');
     else if (!PROCESS_ID.test(meta.process)) blockers.push('"process" must be lowercase letters, numbers and dashes.');
@@ -413,8 +416,8 @@ PF.map = (function () {
       if (meta.context.indexOf(name) < 0) { blockers.push('"result" names ^' + name.slice(0, 60) + ', which isn\'t listed in context.'); return; }
       var dts = meta.detailTypes || {}, d = Object.prototype.hasOwnProperty.call(dts, name) ? dts[name] : null;
       if (!d || d.kind !== 'choice') { blockers.push('The result ^' + name + ' must be a choice, like ' + name + ':choice(cleared|needs-work).'); return; }
-      var all = steps(map), by = all.filter(function (x) { return boundFrom(x.step, name) === 'decision'; });
-      all.forEach(function (x) { if (setNames(x.step.fields.sets).indexOf(name) >= 0 && boundFrom(x.step, name) !== 'decision') { tag(null); blockers.push(U.stepName(x.step) + ' sets the result ^' + name + ' itself; only its decision sets it (sets: ' + name + '=decision on one {decide} step).'); tag(x.step); } });
+      var who = resultSetters(map, name), by = who.by;
+      who.others.forEach(function (x) { tag(null); blockers.push(U.stepName(x.step) + ' sets the result ^' + name + ' itself; only its decision sets it (sets: ' + name + '=decision on one {decide} step).'); tag(x.step); });
       if (!by.length) { blockers.push('Nothing sets the result ^' + name + '. Add "sets: ' + name + '=decision" to the {decide} step that records it.'); return; }
       if (by.length > 1) { blockers.push('The result ^' + name + ' is set by ' + by.length + ' steps (' + by.map(function (x) { return x.step.id; }).join(', ') + '); exactly one decision sets it.'); return; }
       var st = by[0].step;
@@ -516,7 +519,7 @@ PF.map = (function () {
     if (meta.backup && meta.backup === meta.owner) suggestions.push('The backup owner is the owner. Name someone else as backup:, or leave it out.');
     else if (opts.people && meta.backup && !opts.people.some(function (p) { return p.id === meta.backup; })) suggestions.push('Backup owner "' + meta.backup + '" isn\'t in people.json.');
     tag(null);
-    return { blockers: blockers, suggestions: suggestions, blockerSteps: bAt, suggestionSteps: sAt };
+    return { blockers: blockers, suggestions: suggestions, blockerSteps: bAt, suggestionSteps: sAt, blockerOf: bOf };
   }
 
   /* Which steps set each run detail (sets:), so the start form can leave those for the run. */
@@ -595,9 +598,21 @@ PF.map = (function () {
   function resultDef(map) {
     var name = map && map.meta && map.meta.result, d = name && map.meta.detailTypes && Object.prototype.hasOwnProperty.call(map.meta.detailTypes, name) ? map.meta.detailTypes[name] : null;
     if (!d || d.kind !== 'choice' || map.meta.context.indexOf(name) < 0) return null;
-    var by = steps(map).filter(function (x) { return boundFrom(x.step, name) === 'decision'; });
+    var by = resultSetters(map, name).by;
     return { name: name, options: d.options.slice(), step: by.length === 1 ? by[0].step : null };
   }
+  /* The steps that set a checklist's result ^name: by: bound to their decision (sets: name=decision); others: any other way. */
+  function resultSetters(map, name) {
+    var all = steps(map);
+    return { by: all.filter(function (x) { return boundFrom(x.step, name) === 'decision'; }), others: all.filter(function (x) { return setNames(x.step.fields.sets).indexOf(name) >= 0 && boundFrom(x.step, name) !== 'decision'; }) };
+  }
+  /* The {decide} step whose decision is the checklist's result, when publishing lets it be (no blocker on it, nothing else
+     setting the result) and its options are the result's choices one for one, in order. null otherwise. */
+  function resultProducer(map) {
+    var def = resultDef(map), st = def && def.step, opts = st && list(st.fields.options);
+    if (!st || st.type !== 'decide' || resultSetters(map, def.name).others.length || blockedSteps(map).indexOf(st) >= 0) return null;
+    return opts.length === def.options.length && opts.every(function (v, i) { return v === def.options[i]; }) ? st : null;
+  }
 
-  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
+  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, resultProducer: resultProducer, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, blockedSteps: blockedSteps, features: features, shotSources: shotSources, steps: steps, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
 })();

@@ -24,18 +24,25 @@ PF.repo = (function () {
   /* Drafts over 1 MB of UTF-8 (U.DRAFT_BYTES) are listed as too big, never loaded: the same limit every draft save checks, so
      Flightdeck never saves a draft it would refuse to read. Measured on the bytes read, also where a folder can't say first. */
   function tooBigWhy(bytes) { return 'is ' + (Math.ceil(bytes / 1048576 * 100) / 100) + ' MB, over the 1 MB Flightdeck reads for a draft'; }
-  function loadDrafts(fs) {
+  /* top: what the team folder's own listing showed. vanished: the drafts, or the maps/ folder, listed and then gone before
+     they could be read (a sync moving them), which every screen shows as not there; the draft editor's route tips take them
+     as unread, never as "no such checklist". */
+  function loadDrafts(fs, top) {
+    var vanished = [];
     return fs.list('maps/drafts').then(function (items) {
-      return Promise.all(items.filter(function (i) { return i.kind === 'file' && /\.md$/i.test(i.name); }).map(function (i) {
+      if (items.missing && items.missingAt === 'maps' && top && top.maps) vanished.push('maps');
+      return Promise.all(items.filter(function (i) { return i.kind === 'file' && U.isDraftFile(i.name); }).map(function (i) {
         var path = 'maps/drafts/' + i.name;
         return fs.read(path, { maxBytes: U.DRAFT_BYTES }).then(function (f) {
           if (f && U.utf8Bytes(f.text) > U.DRAFT_BYTES) return { unread: path, file: i.name, why: tooBigWhy(U.utf8Bytes(f.text)) };
+          if (!f) vanished.push(path);
           return f ? { file: i.name, md: f.text, mtime: f.mtime } : null;
         }, function (e) { return { unread: path, file: i.name, why: e && e.skipped && e.size ? tooBigWhy(e.size) : why(e) }; });
       }));
     }).then(function (x) {
       var out = x.filter(function (d) { return d && !d.unread; });
       out.unreadable = x.filter(function (d) { return d && d.unread; }).map(function (d) { return { path: d.unread, draft: d.file, why: d.why }; });
+      out.vanished = vanished;
       return out;
     });
   }
@@ -63,13 +70,17 @@ PF.repo = (function () {
      knew about a folder that's gone. Complete versions stay cached, so a routine refresh asks nothing about them. */
   /* explain (reading for other apps): a version or process folder that fails to read is kept apart (a version with
      _readFailed, a process left out) instead of failing every version; the folder's ledger names the file. */
-  function loadPublications(fs, cache, deep, explain) {
-    var seen = {};
+  /* top: what the team folder's own listing showed. The result's vanished: publications/ or a process folder listed and then
+     gone before it could be listed itself (route tips take them as unread). */
+  function loadPublications(fs, cache, deep, explain, top) {
+    var seen = {}, vanished = [];
     cache.bad = cache.bad || {}; cache.approved = cache.approved || {};
     return fs.list('publications').then(function (procs) {
+      if (procs.missing && top && top.publications) vanished.push('publications');
       return Promise.all(procs.filter(function (p) { return p.kind === 'dir'; }).map(function (p) {
         var one = fs.list('publications/' + p.name).then(function (vers) {
-          return Promise.all(vers.filter(function (v) { return v.kind === 'dir' && P.versionOf(v.name); }).map(function (v) {
+          if (vers.missing) vanished.push('publications/' + p.name);
+          return Promise.all(vers.filter(function (v) { return v.kind === 'dir' && P.isVersionFolder(v.name); }).map(function (v) {
             var base = 'publications/' + p.name + '/' + v.name + '/';
             seen[base] = true;
             if (!deep && cache.pubs[base]) return cache.pubs[base];
@@ -87,7 +98,9 @@ PF.repo = (function () {
     }).then(function (out) {
       /* A folder that's gone is forgotten, so one recreated under the same name is judged afresh. */
       [cache.pubs, cache.bad, cache.approved].forEach(function (m) { Object.keys(m).forEach(function (k) { if (/^publications\//.test(k) && !seen[k]) delete m[k]; }); });
-      return out.filter(Boolean);
+      out = out.filter(Boolean);
+      out.vanished = vanished;
+      return out;
     });
   }
   /* One version folder, verified as a refresh does: its checklist, step types and record, then its screenshots. */
@@ -702,6 +715,10 @@ PF.repo = (function () {
   /* Each part of the folder is read on its own: one that fails is named in failed (the app keeps what it read before for it).
      A folder that can't be listed, or where every part fails, is an unreadable folder. */
   var PARTS = ['people', 'drafts', 'publications', 'runs', 'legacy', 'skills', 'proposals', 'step types', 'Jira workflows', 'sign-offs', 'corrections', 'follow-ups', 'proposed changes', 'presence', 'reports', 'report decisions', 'stages', 'team values'];
+  /* Where each part lives, by the name failed gives it (a folder ends in /): readers that name a part, or read only some,
+     take the path from here. */
+  var PART_PATH = { people: PF.people.FILE, drafts: 'maps/drafts/', publications: 'publications/', runs: 'runs/', legacy: 'runs/', skills: 'skills/', proposals: 'proposals/',
+    'step types': 'step-types/', 'Jira workflows': 'jira/workflows.json', 'sign-offs': 'validations/', corrections: 'corrections/', 'follow-ups': 'followups/' };
   /* Parts a folder may not have: they don't count toward "every part failed". */
   var OPTIONAL_PARTS = 6;
   /* The same folder, with at most 8 reads, lists and stats in flight at once however many runs and notes files it holds.
@@ -768,7 +785,7 @@ PF.repo = (function () {
     var valTorn = [];
     /* The folder itself must list: one that can't is unreadable, never empty. */
     var top = Object.create(null);
-    return fs.list('').then(function (items) { (items || []).forEach(function (i) { if (i && (i.kind === 'dir' || (i.kind === 'link' && i.name === 'skill-registrations') || (i.kind === 'file' && i.name === PF.teamValues.FILE))) top[i.name] = true; }); return Promise.all([loadPeople(fs), loadDrafts(fs), loadPublications(fs, cache, deep, !!opts.explain), loadRuns(fs, cache, deep, opts.fresh, sched, opts), loadLegacy(fs),
+    return fs.list('').then(function (items) { (items || []).forEach(function (i) { if (i && (i.kind === 'dir' || (i.kind === 'link' && i.name === 'skill-registrations') || (i.kind === 'file' && i.name === PF.teamValues.FILE))) top[i.name] = true; }); return Promise.all([loadPeople(fs), loadDrafts(fs, top), loadPublications(fs, cache, deep, !!opts.explain, top), loadRuns(fs, cache, deep, opts.fresh, sched, opts), loadLegacy(fs),
       /* skill-registrations/ is listed only where it is, so an ordinary folder costs nothing more. */
       /* registrations (flightdeck library inspect, 3.0): reading for other apps, and skill-registrations/ read as the app reads it. */
       loadSkills(fs, !!opts.explain && !opts.registrations, !top['skill-registrations']),
@@ -788,8 +805,10 @@ PF.repo = (function () {
       /* Stages (2.1): only where staged/ is, so a folder that never stages lists nothing more. */
       !opts.readOnly && top.staged ? loadStaged(fs) : Promise.resolve({ procs: Object.create(null) }),
       /* Team values (2.9): team-values.json, as readTeamValues gives it (it never fails: a failed read is "unreadable");
-         read only when the folder's listing has it, so a folder without one costs nothing more. */
-      top[PF.teamValues.FILE] ? readTeamValues(fs) : Promise.resolve(PF.teamValues.parse(null))
+         read only when the folder's listing has it, so a folder without one costs nothing more. Listed and then gone, it's
+         missing to publishing, as ever, and lost to the route tips (PF.library.routeIndex), on the same result, so a newer
+         read of it replaces both. */
+      top[PF.teamValues.FILE] ? readTeamValues(fs).then(function (tv) { if (tv.text == null && tv.state === 'missing') tv.lost = { path: PF.teamValues.FILE, kind: 'vanished', why: PF.teamValues.FILE + ' was listed, then gone before it could be read.' }; return tv; }) : Promise.resolve(PF.teamValues.parse(null))
     ].map(function (p, i) { return p.then(null, function (e) { failed[PARTS[i]] = e && e.message || String(e); errs.push(e); return EMPTY[i]; }); })); }).then(function (r) {
       /* The folder is unreadable when every part it always has failed (proposed changes and presence are optional). */
       if (PARTS.slice(0, -OPTIONAL_PARTS).every(function (k) { return k in failed; })) throw errs[0];
@@ -836,7 +855,10 @@ PF.repo = (function () {
       });
       var out = { people: r[0], drafts: r[1], processes: r[2], reads: reads, runsComplete: complete, legacy: r[4], skills: r[5], validations: r[9], valUnread: valUnread, corrDecisions: r[10].filter(function (d) { return !d._unread; }), corrUnread: r[10].filter(function (d) { return d._unread; }),
         fuDecisions: r[11].filter(function (d) { return !d._unread; }), fuUnread: r[11].filter(function (d) { return d._unread; }), plans: plans, scopes: r[6].scopes || [], scopesUnread: r[6].scopesUnread || [], todos: r[6].todos || [], todosUnread: r[6].todosUnread || [], proposalsRead: 'proposals' in failed ? null : r[6], stepTypes: r[7], jira: r[8],
-        unreadable: unreadable, failed: failed, planUnread: planUnread, skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
+        unreadable: unreadable, failed: failed, planUnread: planUnread,
+        /* What the route tips read (the draft editor's Checks) and this read couldn't: drafts or folders listed and then
+           gone. */
+        vanished: (r[1].vanished || []).concat(r[2].vanished || []), skillsSkipped: r[5].skipped || 0, readAt: new Date().toISOString(), proposed: r[12], presence: r[13],
         reports: r[14], repDecisions: r[15].filter(function (d) { return !d._unread; }), repUnread: r[15].filter(function (d) { return d._unread; }), stages: r[16], teamValues: r[17],
         /* Files from a newer Flightdeck this copy refused, by path, with the version each needs: shown by Folder health and
            wherever the record would have appeared, never filtered into "nothing there" (docs/design.md section 28). */
@@ -3343,11 +3365,15 @@ PF.repo = (function () {
      slice's), and every file or folder that was listed but gone by the time it was read or listed itself (vanished). A
      folder counts as gone only when the folder says so (a listing marked missing); an empty listing is just empty. Loaders
      add what they found malformed with note(). A file that failed to read isn't named again for what it holds. problems()
-     is the list the envelope reports; complete means it's empty. Calls that throw at once are failures like any other. */
+     is the list the envelope reports; complete means it's empty. Calls that throw at once are failures like any other.
+     o.exact (draft check with several drafts): what a call met is said as it was. A listing that stopped on the way is
+     never an empty folder: a file where a folder on the way should be (notFolder) is unreadable at that path; otherwise a
+     listing whose own folder was never listed names the listed folder on the way that's gone instead (missingAt). Every
+     other reader keeps the answers it always gave. */
   var IO_KINDS = { unreadable: true, link: true, skipped: true, vanished: true };
-  function ledger(fs) {
-    var byKey = {}, order = [], listed = {}, w = {};
-    function note(path, kind, w2) { path = String(path); var k = path + '\u0000' + kind; if (byKey[k]) return; byKey[k] = { path: path, kind: kind, why: String(w2 || '') }; order.push(k); }
+  function ledger(fs, o) {
+    var byKey = {}, order = [], listed = {}, w = {}, exact = !!(o && o.exact);
+    function note(path, kind, w2) { path = String(path); var k = PF.appjson.problemKey({ path: path, kind: kind }); if (byKey[k]) return; byKey[k] = { path: path, kind: kind, why: String(w2 || '') }; order.push(k); }
     function problems() {
       var io = {}; order.forEach(function (k) { if (IO_KINDS[byKey[k].kind]) io[byKey[k].path] = true; });
       return order.map(function (k) { return byKey[k]; }).filter(function (p) { return IO_KINDS[p.kind] || !io[p.path]; })
@@ -3370,7 +3396,12 @@ PF.repo = (function () {
     }
     if (typeof fs.list === 'function') w.list = function (p, o) {
       return call('list', p, o).then(function (items) {
-        if (items && items.missing && listed[p]) note(p, 'vanished', 'was listed, then gone before it could be listed itself');
+        if (items && items.missing) {
+          var at = typeof items.missingAt === 'string' ? items.missingAt : null;
+          if (exact && items.notFolder && at) note(at, 'unreadable', at + ' is a file, not a folder.');
+          else if (listed[p]) note(p, 'vanished', 'was listed, then gone before it could be listed itself');
+          else if (exact && at != null && listed[at]) note(at, 'vanished', 'was listed, then gone before ' + p + ' could be listed');
+        }
         (items || []).forEach(function (i) { if (i && (i.kind === 'file' || i.kind === 'dir')) listed[(p ? p + '/' : '') + i.name] = true; });
         return items;
       }, failed(p));
@@ -4442,5 +4473,5 @@ PF.repo = (function () {
   }
 
   return { loadProposed: loadProposed, loadProposedOne: loadProposedOne, loadProposalSet: loadProposalSet, readProposal: readProposal, listRecords: listRecords, writeRecord: writeRecord, loadPresence: loadPresence, writePresence: writePresence, removePresence: removePresence, cleanPresence: cleanPresence,
-    digests: digests, contractBlocked: contractBlocked, readOnly: readOnlyView, ledger: ledger, fileHash: fileHash, groupPlans: groupPlans, readPlans: readPlans, proposalsFinal: proposalsFinal, planFinal: planFinal, proposalsSig: proposalsSig, readTodos: readTodos, readKept: readKept, withdrawKeep: withdrawKeep, readEvidence: readEvidence, readProcess: readProcess, loadRegistrations: loadRegistrations, loadLegacySkills: loadLegacySkills, runMismatch: runMismatch, pubProblem: pubProblem, readRunOnly: readRunOnly, decisionTexts: decisionTexts, collectEvidence: collectEvidence, exportEvidence: exportEvidence, poolOf: poolOf, lane: bounded, runSig: runSig, historyDir: historyDir, appendHistory: appendHistory, loadEditHistory: loadEditHistory, config: config, loadStepTypes: loadStepTypes, saveDraft: saveDraft, contractWrite: contractWrite, archiveDir: archiveDir, archiveCopy: archiveCopy, archiveStaged: archiveStaged, stagedOf: stagedOf, readRaw: readRaw, applyCorrection: applyCorrection, decideFollowUp: decideFollowUp, decideReport: decideReport, loadDecisionsOn: loadDecisionsOn, loadRunReports: loadRunReports, loadReportNames: loadReportNames, loadReportDecisions: loadReportDecisions, rereadReport: rereadReport, readReport: readReport, saveStepType: saveStepType, recordValidation: recordValidation, recordStageValidation: recordStageValidation, signOffStage: signOffStage, stageCarried: stageCarried, savePeople: savePeople, readTeamValues: readTeamValues, saveTeamValues: saveTeamValues, writeTest: writeTest, loadAnswers: loadAnswers, loadAll: loadAll, loadRun: loadRun, loadHistory: loadHistory, readCopy: readCopy, removeCopy: removeCopy, keepDisplaced: keepDisplaced, saveRun: saveRun, addNote: addNote, saveAttachment: saveAttachment, saveShot: saveShot, publish: publish, stage: stage, readStage: readStage, loadStaged: loadStaged, promote: promote, decideStage: decideStage, startTestRun: startTestRun, savePlan: savePlan, saveScope: saveScope, recordPlanStatus: recordPlanStatus, decidePlan: decidePlan, resumeStart: resumeStart, decideCorrection: decideCorrection, scan: scan, loadConnection: loadConnection, sendProbe: sendProbe, sendAck: sendAck, cleanConnection: cleanConnection, readLoopChildren: readLoopChildren, CHILD_SCAN: CHILD_SCAN, depVerdict: depVerdict, depRead: depRead, depClosure: depClosure, judgeRunFile: judgeRunFile, gateWrites: gateWrites, originOf: originOf, readPeopleOnly: function (fs) { return loadPeople(readOnlyView(fs, 'Reading for other apps')); } };
+    digests: digests, contractBlocked: contractBlocked, readOnly: readOnlyView, ledger: ledger, PART_PATH: PART_PATH, fileHash: fileHash, groupPlans: groupPlans, readPlans: readPlans, proposalsFinal: proposalsFinal, planFinal: planFinal, proposalsSig: proposalsSig, readTodos: readTodos, readKept: readKept, withdrawKeep: withdrawKeep, readEvidence: readEvidence, readProcess: readProcess, loadRegistrations: loadRegistrations, loadLegacySkills: loadLegacySkills, runMismatch: runMismatch, pubProblem: pubProblem, readRunOnly: readRunOnly, decisionTexts: decisionTexts, collectEvidence: collectEvidence, exportEvidence: exportEvidence, poolOf: poolOf, lane: bounded, runSig: runSig, historyDir: historyDir, appendHistory: appendHistory, loadEditHistory: loadEditHistory, config: config, loadStepTypes: loadStepTypes, saveDraft: saveDraft, contractWrite: contractWrite, archiveDir: archiveDir, archiveCopy: archiveCopy, archiveStaged: archiveStaged, stagedOf: stagedOf, readRaw: readRaw, applyCorrection: applyCorrection, decideFollowUp: decideFollowUp, decideReport: decideReport, loadDecisionsOn: loadDecisionsOn, loadRunReports: loadRunReports, loadReportNames: loadReportNames, loadReportDecisions: loadReportDecisions, rereadReport: rereadReport, readReport: readReport, saveStepType: saveStepType, recordValidation: recordValidation, recordStageValidation: recordStageValidation, signOffStage: signOffStage, stageCarried: stageCarried, savePeople: savePeople, readTeamValues: readTeamValues, saveTeamValues: saveTeamValues, writeTest: writeTest, loadAnswers: loadAnswers, loadAll: loadAll, loadRun: loadRun, loadHistory: loadHistory, readCopy: readCopy, removeCopy: removeCopy, keepDisplaced: keepDisplaced, saveRun: saveRun, addNote: addNote, saveAttachment: saveAttachment, saveShot: saveShot, publish: publish, stage: stage, readStage: readStage, loadStaged: loadStaged, promote: promote, decideStage: decideStage, startTestRun: startTestRun, savePlan: savePlan, saveScope: saveScope, recordPlanStatus: recordPlanStatus, decidePlan: decidePlan, resumeStart: resumeStart, decideCorrection: decideCorrection, scan: scan, loadConnection: loadConnection, sendProbe: sendProbe, sendAck: sendAck, cleanConnection: cleanConnection, readLoopChildren: readLoopChildren, CHILD_SCAN: CHILD_SCAN, depVerdict: depVerdict, depRead: depRead, depClosure: depClosure, judgeRunFile: judgeRunFile, gateWrites: gateWrites, originOf: originOf, readPeopleOnly: function (fs) { return loadPeople(readOnlyView(fs, 'Reading for other apps')); } };
 })();

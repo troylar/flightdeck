@@ -361,6 +361,20 @@ rule('Draft builder: phases as cards, steps as draggable rows, gates as striped 
   assert.ok(/id="draft-editor"/.test(html) && !/id="ob"/.test(html) && !/ob-form/.test(html) && !/Changed lines/.test(html), 'Markdown mode is the textarea, with no changes to list');
 });
 
+rule('Checks in the draft editor: the note that a route tip was left out keeps a step label from the draft as text', () => {
+  const { ctx, state } = setup();
+  const md = ['---', 'process: x', 'title: X', 'context: outcome:choice(approved|rejected)', '---', '## Ask · READ-DO {#ask}', '- [ ] {run.process} <img src=x onerror=alert(1)> {#rev}', '  process: nowhere',
+    '  accepts: approved', '  sets: outcome=result', '## Gate: Asked {#g1}', '## Rework · READ-DO {#rework}', '  only when ^outcome is rejected', '- [ ] {confirm} Rework it {#fix}', '## Gate: Done {#g2}', ''].join('\n');
+  const p = { id: 'x', title: 'X', latest: null, all: [], clashes: [], broken: [], skills: [], draft: { file: 'x.md', md }, draftChanged: true };
+  ctx.processes = () => [p]; ctx.data.validations = []; state.processId = 'x'; state.ptab = 'edit'; state.builder = false;
+  state.editor = { pid: 'x', base: md, baseHash: 'x', text: null };
+  const html = V.process(ctx);
+  assert.ok(html.includes(PF.util.esc(PF.library.ROUTE_NOTE.skipped)), 'the note is shown');
+  const why = /<ul class="small" aria-labelledby="tips-ed-why-h">([\s\S]*?)<\/ul>/.exec(html);
+  assert.ok(why && /&lt;img src=x onerror=alert\(1\)&gt;&quot; \{#rev\} starts/.test(why[1]) && !/<img/.test(why[1]), 'the label is text: ' + (why && why[1]));
+  assert.ok(!/<img src=x/.test(html), 'nowhere on the page');
+});
+
 rule('Draft builder: everything from the draft is escaped, and a draft it can\'t read safely sends you to Markdown', () => {
   const { ctx, state } = setup();
   const md = ['---', 'process: x', 'title: X', 'roles: lead', 'context: commit', '---', '## <img src=x onerror=alert(1)> · READ-DO {#one}', '### Track: <u>lane</u> @lead {#lane}',
