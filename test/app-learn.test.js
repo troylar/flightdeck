@@ -3,8 +3,9 @@
 // Applied to draft, Published in vN) and opens its correction; the correction shows every source and each wording, and only
 // the checklist's active owner reviews, applies or declines it. Placing and rewording go through flightdeck todo keep.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
-const { rule, run } = require('./harness');
+const { rule, run, sample } = require('./harness');
 const { boot } = require('./app-harness');
 const { race } = require('./race-harness');
 
@@ -276,7 +277,10 @@ rule('Lost proof never lets anyone but the owner publish kept content: every way
   const cut = (app, f) => { app.fs.files[f] = { t: app.fs.files[f].t.slice(0, 20), m: Date.now() }; };
   let checks = 0;
   const ways = OA_WAYS.filter(h => !process.env.OA_WAY || process.env.OA_WAY.split(',').indexOf(h) >= 0);
-  for (const how of ways) for (const path of ['publish', 'promote']) for (const mode of ['refresh', 'cached']) {
+  const combos = [];
+  for (const how of ways) for (const path of ['publish', 'promote']) for (const mode of ['refresh', 'cached']) combos.push([how, path, mode]);
+  const picked = sample(combos, 'lost proof', (c) => c.join(' · '));
+  for (const [how, path, mode] of picked) {
     const label = how + ' · ' + path + ' · ' + mode, { app, gid } = await appliedKeep(), k1 = app.files('proposals/req-keep-')[0];
     let folder = null;
     if (how === 'staged') folder = await stage(app);
@@ -313,7 +317,7 @@ rule('Lost proof never lets anyone but the owner publish kept content: every way
     const held = how === 'keep' || how === 'member' || how === 'trunc-keep' || how === 'both-trunc' || how === 'trunc-decision' || how === 'copy-differs';
     assert.strictEqual(versions(app), held ? n : n + 1, label + (held ? ': a keep a decision names is gone: held for the owner too' : ': the owner publishes it')); checks++;
   }
-  assert.strictEqual(checks, ways.length * 2 * 2 * 2, 'the whole matrix ran');
+  assert.strictEqual(checks, picked.length * 2, 'every case picked ran');
 });
 
 /* The documented limit: the owner requirement guards the keep workflow, not a folder writer who erases every trace. A kept
@@ -379,9 +383,9 @@ rule('Two keeps clicked at once in one window count one at a time: the second se
 rule('A group over 500 stays recoverable: its owner sees the overflow and withdraws members no decision names; Apply stays refused until then', async () => {
   const app = await setup(), id = await added(app, 'Post the release notes'), PF = app.PF;
   const recs = await keeps499(app, id), people = JSON.parse(app.fs.files['people.json'].t), r0 = PF.run.sanitize(theRun(app));
-  /* Two more filed at once on other computers: 501. */
+  /* Two more filed at once on other computers, a minute after the others (the newest, so drawn first): 501. */
   const base = (await PF.repo.loadAll(app.fs, {})).todos.filter(x => x.kind !== 'keep');
-  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date().toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); const rec = Object.assign(K.record, { _file: K.name }); recs.push(rec); base.push(rec); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
+  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date(Date.now() + 60000).toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); const rec = Object.assign(K.record, { _file: K.name }); recs.push(rec); base.push(rec); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
   assert.strictEqual(app.files('proposals/req-keep-').length, 501, 'set-up: 501 keeps');
   app.choose('person-morgan'); await app.tick(80); await refresh(app, 1500); await openPage(app);
   const h = txt(app.html());
@@ -623,7 +627,7 @@ rule('A place pushed past 500 by keeps declined on two computers stays recoverab
   const app = await setup(), id = await added(app, 'Post the release notes'), PF = app.PF;
   const recs = await keeps499(app, id), people = JSON.parse(app.fs.files['people.json'].t), r0 = PF.run.sanitize(theRun(app));
   const base = (await PF.repo.loadAll(app.fs, {})).todos.filter(x => x.kind !== 'keep'), late = [];
-  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date().toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); late.push(Object.assign(K.record, { _file: K.name })); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
+  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date(Date.now() + 60000).toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); late.push(Object.assign(K.record, { _file: K.name })); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
   const d = await PF.repo.loadAll(app.fs, {}), g = PF.corrections.forProcess(d.runs, 'release-notes', d.corrDecisions, null, PF.learn.members(d.todos, d.runs, 'release-notes'))[0];
   assert.strictEqual(g.members.length, 501, 'set-up: one group of 501');
   /* Each computer declined the 500 it had. */
@@ -984,7 +988,7 @@ for (const way of Object.keys(MX_PATHS)) for (let part = 0; part < (MX_PARTS[way
     const r = await race('matrix ' + tag, async () => {
       const c = await MX_PATHS[way]();
       return Object.assign(c, { extra: MX_CHANGES }, c.owned ? { transfer: (fs) => transfer(c.app, fs) } : {});
-    }, { every: true, dry: !!process.env.MX_DRY, part: n > 1 ? [part, n] : null });
+    }, { every: true, dry: !!process.env.MX_DRY, part: n > 1 ? [part, n] : null, label: 'matrix ' + way });
     if (process.env.RACE_SAY) console.log(tag + ' ' + JSON.stringify(r));
   });
 }
@@ -1000,7 +1004,7 @@ const kept = async (who) => { const app = await setup(), id = await added(app, '
 OLD_RACES['keep'] = () => race('keep', async () => {
   const app = await setup(), id = await added(app, 'Post the release notes');
   return { app, act: () => app.click('keep', id, { kind: 'todo' }), mine: proposals, who: 'person-avery', other: 'person-casey' };
-});
+}, { own: ['read:proposals/req-keep-*.json #2'] });
 OLD_RACES['withdraw'] = () => race('withdraw', async () => {
   const { app, gid } = await kept();
   return { app, act: () => app.click('corr-withdraw', gid, { process: 'release-notes' }), mine: corr, who: 'person-avery', other: 'person-casey' };

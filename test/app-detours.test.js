@@ -4,6 +4,7 @@
 // accepts offers Accept, which asks for the to-do done on that run, checked again against the folder right before it is
 // written. Linking a to-do and anything more complex goes through flightdeck todo.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');
@@ -444,27 +445,49 @@ rule('Run this checklist checks its pin again when the run starts: a pinned vers
 
 /* Every write path of a checklist-linked to-do, raced (test/race-harness.js): each async read before its writes paused in turn,
    the person switched, the folder switched, the person marked inactive or people.json made unreadable, then released. */
+/* A run saved after a pause is excused only as the run a decision already written started: the decision is an accepted one,
+   by Avery, naming that run, and the file is that run's own record (run.json or one save's candidate), created and recorded
+   by Avery. Read from the records' own fields, never from where a name shows up in their text. */
+const recordIn = (t) => { try { return JSON.parse(t); } catch (e) { return null; } };
+const runOf = (p, decisions, was) => {
+  const m = /^runs\/smoke-test\/([^/]+)\/(?:run|candidate-[a-z0-9]+-[a-z0-9]+)\.json$/.exec(p), r = m && recordIn(was.files[p] && was.files[p].t);
+  return !!r && r.id === m[1] && r.createdBy === 'person-avery' && !!r.recorder && r.recorder.person === 'person-avery' &&
+    decisions.map(recordIn).some(d => !!d && d.status === 'accepted' && d.run === m[1] && d.by === 'person-avery');
+};
+rule('A run saved after a pause is excused only as the run an accepted decision by its starter names: never another file, another author or a declined decision', () => {
+  const run = { id: 'r-1', createdBy: 'person-avery', recorder: { person: 'person-avery' } }, dec = { status: 'accepted', run: 'r-1', by: 'person-avery' };
+  const ok = (p, d, r) => runOf(p, [JSON.stringify(d)], { files: { [p]: { t: JSON.stringify(r) } } });
+  assert.ok(ok('runs/smoke-test/r-1/run.json', dec, run) && ok('runs/smoke-test/r-1/candidate-ab12-cd34.json', dec, run), 'the run the decision started');
+  [['an unexpected file in the run\'s folder', 'runs/smoke-test/r-1/unexpected.json', dec, run],
+    ['a declined decision that mentions the run', 'runs/smoke-test/r-1/run.json', { status: 'declined', reason: 'r-1', by: 'person-avery', note: 'person-avery' }, run],
+    ['a decision by someone else', 'runs/smoke-test/r-1/run.json', Object.assign({}, dec, { by: 'person-casey', note: 'person-avery' }), run],
+    ['a decision that started another run', 'runs/smoke-test/r-1/run.json', Object.assign({}, dec, { run: 'r-2', note: 'r-1' }), run],
+    ['a run created by someone else', 'runs/smoke-test/r-1/run.json', dec, Object.assign({}, run, { createdBy: 'person-casey', note: 'person-avery' })],
+    ['a run recorded by someone else', 'runs/smoke-test/r-1/run.json', dec, Object.assign({}, run, { recorder: { person: 'person-casey' } })],
+    ['another run\'s record in this run\'s folder', 'runs/smoke-test/r-1/run.json', dec, Object.assign({}, run, { id: 'r-2' })],
+    ['a file that isn\'t a record', 'runs/smoke-test/r-1/run.json', dec, 'person-avery r-1']
+  ].forEach(([what, p, d, r]) => assert.ok(!ok(p, d, r), what));
+});
+
 rule('Every checklist-linked write path is guarded after every read and right before every write: a pause and a change of person, folder, activity or people.json writes nothing after it', async () => {
   const only = process.env.RACE ? process.env.RACE.split(',') : null, want = (n) => !only || only.indexOf(n) >= 0, out = {};
   const completed = async () => { const S = await setup(), key = await runIt(S.app, S.todo); finish(S.app, key, 'pass'); await toParent(S.app); await refresh(S.app, 300); return Object.assign(S, { key }); };
   if (want('plan')) out.plan = await race('plan', async () => {
     const { app, todo } = await setup();
     return { app, act: () => app.click('td-detour', todo), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.json$/.test(p), who: 'person-avery', other: 'person-casey' };
-  });
+  }, { own: ['read:proposals/plan-ev-*.json #2'] });
   if (want('start')) out.start = await race('start', async () => {
     const { app, todo } = await setup();
     app.click('td-detour', todo); await app.tick(250);
-    /* Only a decision written before the pause may have its run saved after it, in the name of whoever started it. */
-    const allowed = (p, before, was) => {
-      const m = /^runs\/smoke-test\/([^/]+)\//.exec(p);
-      return !!m && Object.keys(before).some(k => /^proposals\/plan-ev-[0-9a-f]{24}\.status-/.test(k) && String(before[k]).indexOf('"' + m[1] + '"') >= 0) && /person-avery/.test(String(was.files[p] && was.files[p].t));
-    };
+    /* Only a decision written before the pause may have its run saved after it. */
+    const allowed = (p, before, was) => runOf(p, Object.keys(before).filter(k => /^proposals\/plan-ev-[0-9a-f]{24}\.status-/.test(k)).map(k => before[k]), was);
     return { app, act: () => app.chooseApprovers().submitForm('start-form'), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.status-/.test(p) || /^runs\/smoke-test\//.test(p), allowed, who: 'person-avery', other: 'person-casey' };
-  });
+  /* At the decision's own check (issue #153) the decision may land, and then only the run that very decision names. */
+  }, { own: [{ read: 'read:proposals/plan-ev-*.*-*-d.json #1', then: (p, before, was, paused) => runOf(p, [was.files[paused] && was.files[paused].t], was) }] });
   if (want('accept')) out.accept = await race('accept', async () => {
     const { app, todo, key } = await completed();
     return { app, act: () => app.click('td-evidence', todo, { run: key.split('/')[1] }), mine: (p) => /^proposals\/req-evidence-/.test(p), who: 'person-avery', other: 'person-casey' };
-  });
+  }, { own: ['read:proposals/req-*-*.json #2'] });
   if (want('decide')) out.decide = await race('decide', async () => {
     const { app, todo, key } = await completed();
     app.choose('person-casey'); await app.tick(80); await toParent(app);
@@ -475,7 +498,7 @@ rule('Every checklist-linked write path is guarded after every read and right be
     const m = /data-act="td-accept" data-id="([^"]+)" data-run="([^"]+)" data-fp="([^"]+)"/.exec(app.overlay() || app.html());
     assert.ok(m, 'set-up: Avery decides it');
     return { app, act: () => app.click('td-accept', m[1], { run: m[2], fp: m[3] }), mine: (p) => /^proposals\/req-evidence-[0-9a-f]+\.status-/.test(p) && !/apply|appl/.test(p), who: 'person-avery', other: 'person-casey' };
-  });
+  }, { own: ['read:proposals/req-*-*.*-*-*.json #2'] });
   /* The recorder's window lands a done on a run's result: the application record and the run's save (candidate, backup,
      run.json), each under the to-do guard read again right there, people.json last. */
   if (want('land')) out.land = await race('land', async () => {
@@ -490,7 +513,7 @@ rule('Every checklist-linked write path is guarded after every read and right be
     app.fs.files['proposals/' + P.name] = { t: PF.todos.text(P.file), m: Date.now() };
     const pp = parentPath(app), dir = pp.slice(0, pp.lastIndexOf('/') + 1);
     return { app, act: () => app.click('refresh'), mine: (p) => p.indexOf(dir) === 0 || (/^proposals\/req-evidence-/.test(p) && p !== 'proposals/' + P.name), who: 'person-avery', other: 'person-casey' };
-  }, { near: 8, settle: 600 });
+  }, { near: 8, settle: 600, own: ['read:runs/release-notes/*/candidate-*-*.json [2] #1', 'read:runs/release-notes/*/run.json #7'] });
   if (process.env.RACE_SAY) console.log(JSON.stringify(out));
 });
 

@@ -1,7 +1,23 @@
 // Runs the built app (dist/flightdeck.html) under a tiny stand-in for the browser, so tests can click buttons, pause the folder
 // at an exact moment, and check what ended up in the files. It isn't a browser: layout, focus and screen readers still need people.
 'use strict';
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm'), nodeCrypto = require('crypto');
+
+/* Web Crypto with SHA-256 worked out in this thread: Node's subtle.digest finishes on the thread pool, in real time that
+   test/virtual-clock.js can't see, so on a slower computer the timers a rule counts on could all fire before a hash lands. */
+/* Node 18 has Web Crypto only as require('crypto').webcrypto; a crypto global came in Node 19. */
+const webCrypto = globalThis.crypto || nodeCrypto.webcrypto;
+const appCrypto = {
+  getRandomValues: (a) => webCrypto.getRandomValues(a), randomUUID: () => webCrypto.randomUUID(),
+  subtle: {
+    digest(alg, data) {
+      if (String((alg && alg.name) || alg).toUpperCase() !== 'SHA-256') return webCrypto.subtle.digest(alg, data);
+      const view = ArrayBuffer.isView(data) ? data : new Uint8Array(data);
+      const out = nodeCrypto.createHash('sha256').update(new Uint8Array(view.buffer, view.byteOffset, view.byteLength)).digest();
+      return Promise.resolve(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength));
+    }
+  }
+};
 
 function element(id) {
   const attrs = {};
@@ -27,12 +43,34 @@ function locks() {
   return { request(name, fn) { const prev = tails[name] || Promise.resolve(); let release; const mine = new Promise(r => { release = r; }); tails[name] = prev.then(() => mine); return prev.then(() => Promise.resolve().then(fn)).then(v => { release(); return v; }, e => { release(); throw e; }); } };
 }
 
+/* Each boot used to read the 5 MB build and compile its scripts from text again. The text is read once per build file (again
+   only when the file changes) and each script compiled once per build, then run in every window's own context. */
+const builds = new Map(), compiled = new Map();
+function buildText(file) {
+  const st = fs.statSync(file), got = builds.get(file);
+  if (got && got.mtimeMs === st.mtimeMs && got.size === st.size) return got.html;
+  const html = fs.readFileSync(file, 'utf8');
+  builds.set(file, { mtimeMs: st.mtimeMs, size: st.size, html });
+  return html;
+}
+function scriptsOf(html) {
+  let s = compiled.get(html);
+  if (!s) {
+    s = {};
+    for (const id of ['pf-core', 'pf-storage', 'pf-app']) {
+      const m = new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html);
+      if (m) s[id] = new vm.Script(m[1]);
+    }
+    compiled.set(html, s);
+  }
+  return s;
+}
 function boot(opts) {
   opts = opts || {};
   /* opts.html: another build of the app (an older release, for the cross-version tests); this build by default. */
   /* APP_HTML=<file>: every app in this run boots that build instead (an earlier commit's, to show a new rule failing first). */
-  const html = opts.html || fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', 'dist', 'flightdeck.html'), 'utf8');
-  const script = id => new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html)[1];
+  const html = opts.html || buildText(process.env.APP_HTML || path.join(__dirname, '..', 'dist', 'flightdeck.html'));
+  const scripts = scriptsOf(html), run = (id, c) => scripts[id].runInContext(c);
   const intervals = [], downloads = [];
   let lastBlob = null;
   // Tests start past the first-run welcome unless they ask for it (firstRun).
@@ -361,15 +399,15 @@ function boot(opts) {
   const base = {
     window, document, history, location, localStorage: storage(), sessionStorage, navigator: Object.assign(opts.locks ? { locks: opts.locks } : {}, opts.navigator || {}), BroadcastChannel: opts.Channel, console, Date: opts.Date || Date, Math, JSON, Promise, Blob, fetch, btoa, Uint8Array,
     setTimeout: windowSetTimeout, clearTimeout: windowClearTimeout, setInterval: fn => { intervals.push(fn); return 0; }, requestAnimationFrame: fn => windowSetTimeout(fn, 0), URL: opts.urlParser ? Object.assign(class extends URL {}, { createObjectURL: b => { lastBlob = b; return 'blob:x'; }, revokeObjectURL() {} }) : { createObjectURL: b => { lastBlob = b; return 'blob:x'; }, revokeObjectURL() {} },
-    crypto: globalThis.crypto, TextEncoder, TextDecoder, indexedDB: opts.indexedDB, IntersectionObserver: opts.IntersectionObserver,
+    crypto: appCrypto, TextEncoder, TextDecoder, indexedDB: opts.indexedDB, IntersectionObserver: opts.IntersectionObserver,
     // An elapsed-time clock the test moves (performance.now()); left out, the app falls back on Date.now().
     performance: opts.performance,
     getComputedStyle: opts.layout ? () => ({ getPropertyValue: () => '#1D7650', backgroundColor: 'rgba(0, 0, 0, 0)', position: 'static', visibility: 'visible', lineHeight: '20px' }) : undefined
   };
   const ctx = vm.createContext(Object.assign({}, base));
-  vm.runInContext(script('pf-core'), ctx);
+  run('pf-core', ctx);
   /* Builds before 1.17 kept storage inside pf-app (the cross-version tests run those). */
-  if (/<script id="pf-storage">/.test(html)) vm.runInContext(script('pf-storage'), ctx);
+  if (scripts['pf-storage']) run('pf-storage', ctx);
   // Checklists parsed once are shared by every run of a version: frozen here, so a rule that changed one would fail a test.
   if (ctx.PF.run.mapMemo) ctx.PF.run.mapMemo.freeze = true;
   // Remember the in-browser folder the app creates, so tests can plant files in it as "another computer" would.
@@ -383,13 +421,15 @@ function boot(opts) {
       if (opts.sharedFiles) { Object.defineProperty(v.MemoryFS.prototype, 'files', { configurable: true, get: () => opts.sharedFiles, set: () => {} }); v.MemoryFS.prototype.persist = () => true; }
     }
   });
-  vm.runInContext(script('pf-app'), ctx);
+  run('pf-app', ctx);
   /* The scope an input sits in, read from the page as drawn now: the nearest data-scope before it. */
   const scopeOf = id => { const h = els.app.innerHTML, at = h.indexOf('id="' + id + '"'); if (at < 0) return null; const m = h.slice(0, at).match(/data-scope="([^"]*)"/g); return m ? { dataset: { scope: m[m.length - 1].slice(12, -1) } } : null; };
   const tick = (n = 20) => new Promise(res => { let i = 0; (function loop() { if (i++ >= n) return res(); setTimeout(loop, 0); })(); });
   app = {
     PF, store, session, fs: null, tick,
     close() { closed = true; pending.forEach(id => appClearTimeout(id)); pending.clear(); if (globalThis.__virtualClock) globalThis.__virtualClock.closed(app); },
+    /* Closed already: by the test, or by test/virtual-clock.js when the rule that opened it ended. */
+    get closed() { return closed; },
     // With opts.timers: move the app's clock by ms, firing every delayed timer that comes due, in order; and the ones waiting.
     advanceTimers(ms) { const until = clock.now + ms; for (;;) { timerQ.sort((x, y) => x.at - y.at); const t = timerQ[0]; if (!t || t.at > until) break; timerQ.shift(); clock.now = t.at; t.fn(); } clock.now = until; },
     pendingTimers: () => timerQ.map(t => ({ in: t.at - clock.now })),
@@ -418,8 +458,8 @@ function boot(opts) {
     otherRepo() {
       if (!this._otherRepo) {
         const c = vm.createContext(Object.assign({}, base, { window: {} }));
-        vm.runInContext(script('pf-core'), c);
-        if (/<script id="pf-storage">/.test(html)) vm.runInContext(script('pf-storage'), c);
+        run('pf-core', c);
+        if (scripts['pf-storage']) run('pf-storage', c);
         this._otherRepo = c.PF.repo;
       }
       return this._otherRepo;

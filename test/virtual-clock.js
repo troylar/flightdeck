@@ -6,7 +6,10 @@
 // as Node counts it, and Date moves with the clock. Time passes as on an idle computer: never faster or slower between two
 // timers, only nobody waits for it. Required first, before the harness, by the files that opt in.
 'use strict';
-const { AsyncLocalStorage } = require('async_hooks');
+const { AsyncLocalStorage, AsyncResource } = require('async_hooks');
+/* The async context a timer is set in, to run its callback in. AsyncLocalStorage.snapshot() is only in Node 18.16 and later;
+   on the earlier 18s, the same thing it is made of (an AsyncResource bound where the timer is set) does it. */
+const snapshot = AsyncLocalStorage.snapshot ? () => AsyncLocalStorage.snapshot() : () => AsyncResource.bind((fn, ...args) => fn(...args));
 /* REAL_CLOCK=1: the same files on real time, as before, to compare. */
 if (!globalThis.__virtualClock && !process.env.REAL_CLOCK) {
   const RealDate = Date, realImmediate = setImmediate;
@@ -42,7 +45,7 @@ if (!globalThis.__virtualClock && !process.env.REAL_CLOCK) {
       if (typeof fn !== 'function') throw new TypeError('The "callback" argument must be of type function');
       const d = Math.max(1, Math.floor(Number(ms)) || 0);
       this.fn = fn; this.args = args; this.at = clock.now + d; this.seq = ++clock.seq; this.every = every ? d : 0; this.delay = d;
-      this.id = this.seq; this._ref = true; this.queued = false; this.scope = AsyncLocalStorage.snapshot();
+      this.id = this.seq; this._ref = true; this.queued = false; this.scope = snapshot();
     }
     ref() { if (!this._ref) { this._ref = true; if (this.queued) live++; schedule(); } return this; }
     unref() { if (this._ref) { this._ref = false; if (this.queued) live--; } return this; }

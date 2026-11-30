@@ -255,9 +255,14 @@ rule('Guide: the type definitions, the fields every type accepts and the pins ar
   same(pins, was.PINS, 'pins');
 });
 rule('Guide: the example folder\'s publication files, signatures, brief, read contract, receipt and run log are byte for byte 2.4.0\'s', () => {
-  const was = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'entry-boxes', 'golden-2.4.0.json'), 'utf8')), now = golden(H);
-  Object.keys(was).forEach(id => Object.keys(was[id]).forEach(k => same(now[id][k], was[id][k], id + ' · ' + k)));
-  same(Object.keys(now).sort(), Object.keys(was).sort());
+  /* The golden was recorded in New York: the receipt and run log print local times. */
+  const tz = process.env.TZ;
+  process.env.TZ = 'America/New_York';
+  try {
+    const was = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'entry-boxes', 'golden-2.4.0.json'), 'utf8')), now = golden(H);
+    Object.keys(was).forEach(id => Object.keys(was[id]).forEach(k => same(now[id][k], was[id][k], id + ' · ' + k)));
+    same(Object.keys(now).sort(), Object.keys(was).sort());
+  } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
 });
 
 /* ---------- the run screen's entry forms ---------- */

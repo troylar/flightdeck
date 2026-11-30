@@ -5,6 +5,7 @@
 //   where it is, unless it's exempt (with a reason) or still waiting for the slice that bounds it (PENDING).
 // The registry is itself tested: PF.vk.PAGE_OFF turns paging off for one list, and the check must then fail for that list.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { load, rule, run } = require('./harness');
 const { boot } = require('./app-harness');
@@ -246,9 +247,11 @@ function personOrder(screen, root) {
 }
 
 /* ---------- the app on the big folder ---------- */
+/* The folder is made once (bounds-fixture.js keeps it); the app on it is opened again for each rule, since on
+   test/virtual-clock.js's clock a rule's windows close when it ends, and a closed window runs no timers or redraws. */
 let booted = null;
 async function bigApp() {
-  if (booted) return booted;
+  if (booted && !booted.app.closed) return booted;
   const t0 = Date.now(), fx = fixture(), t1 = Date.now();
   const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true }); await app.tick(60);
   await into(app, fx);
@@ -531,9 +534,10 @@ const PAGE_OFF = [
   { list: 'pv-whole', kind: 'joined', screen: 'Four hundred steps', go: stepsList, expect: /the whole checklist's skills joined into one line \(pv-whole\), 50 names draws \d+, over its bound of 50/ },
   /* Found in code review round 9: a skill's What it takes, the roles of a checklist that went from 1 to 300 (K.capJoin). */
   { list: 'sk-inputs', kind: 'joined', screen: 'A skill built on the 1-role version of a 300-role checklist', go: SCREENS.filter(s => s[0] === 'A skill built on the 1-role version of a 300-role checklist')[0][1], expect: /What it takes, the roles now and before joined into one line \(sk-inputs\), 50 names each draws \d+, over its bound of 100/ },
-  /* Found in code review round 10: a linked step's What it needs, Sample details, the outline's details card, who approves. */
+  /* Found in code review round 10: a linked step's What it needs, Sample details, the outline's details card, who approves.
+     Sample details opens the practice page, which the next screen's way in doesn't leave, so it gets an app of its own. */
   { list: 'ob-link-rows', kind: 'flat', screen: 'Links a big draft › Edit › Builder, the linked step', go: bigLink, expect: /what a linked step's child needs \(ob-link-rows\), 20 and the ones being filled in draws 300, over its bound of 20/ },
-  { list: 'pr-samples', kind: 'flat', screen: 'Big child draft › Practice, Sample details', go: bigSamples, expect: /Sample details \(pr-samples\), 20 and the ones not accepted draws 300, over its bound of 20/ },
+  { list: 'pr-samples', kind: 'flat', screen: 'Big child draft › Practice, Sample details', go: bigSamples, fresh: true, expect: /Sample details \(pr-samples\), 20 and the ones not accepted draws 300, over its bound of 20/ },
   { list: 'ob-det-context', kind: 'joined', screen: 'Big child draft › Edit › Builder, a step', go: inBuilder('bigkid', 'ob-sel', 's0'), expect: /Checklist details card, its run details \(ob-det-context\), 50 names draws 300, over its bound of 50/ },
   { list: 'ob-det-roles', kind: 'joined', screen: 'Many roles › Edit › Builder, a step', go: SCREENS.filter(s => s[0] === 'Many roles › Edit › Builder, a step')[0][1], expect: /Checklist details card, its roles \(ob-det-roles\), 50 names draws 300, over its bound of 50/ },
   { list: 'start-approves', kind: 'joined', screen: 'Start a run with 300 approvals', go: gatesStart, expect: /the approvals in a role's label \(start-approves\), 50 names draws 300, over its bound of 50/ },
