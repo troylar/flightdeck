@@ -49,7 +49,7 @@ node tools/type-table.js --write   # after changing step types or docs/map-forma
 node tools/baselines.js --write    # after changing example-folder/AGENTS.md, a skill or docs/map-format.md, and for every new version
 ```
 
-You need `python3`, Node 18 or later and a full clone with tags (`git fetch --tags --unshallow`; without tags the cross-version rules are skipped). One file runs alone with `node test/<name>.test.js`, but the suites that boot the app and the command-line tests read `dist/flightdeck.html`, so run `python3 build.py` first. `ONLY=<text>` runs only the rules whose names contain it, in any file; `STACK=1` prints stack traces; `PERF=big`, `SEEDS=<n>`, `TZ` and `CI=1` are in CONTRIBUTING.md, *Running some of the tests*.
+You need `python3`, Node 22 or later and a full clone with tags (`git fetch --tags --unshallow`; without tags the cross-version rules are skipped). One file runs alone with `node test/<name>.test.js`, but the suites that boot the app and the command-line tests read `dist/flightdeck.html`, so run `python3 build.py` first. `ONLY=<text>` runs only the rules whose names contain it, in any file; `STACK=1` prints stack traces; `PERF=big`, `SEEDS=<n>`, `TZ` and `CI=1` are in CONTRIBUTING.md, *Running some of the tests*.
 
 **A change is done only when `bash test/run.sh` passes**, `dist/flightdeck.html` is rebuilt, and the docs say what the code now does. Commit `dist/flightdeck.html` with the change. Show the test output; don't summarize it as "tests pass".
 

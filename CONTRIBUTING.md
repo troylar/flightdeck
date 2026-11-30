@@ -3,7 +3,7 @@
 ## What you need
 
 - **Python 3**, run as `python3` (`build.py` and the folder checker use only the standard library).
-- **Node 18 or later** (`package.json` `engines`). There is nothing to install: Flightdeck has no dependencies.
+- **Node 22 or later** (`package.json` `engines`). There is nothing to install: Flightdeck has no dependencies.
 - **Bash** for `./test/run.sh` (Git Bash on Windows).
 - **A full clone with its tags** for the cross-version tests. In a shallow clone or one without tags, those rules are skipped with a message; `git fetch --tags --unshallow` fixes it.
 
