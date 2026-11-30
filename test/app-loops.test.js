@@ -1196,7 +1196,7 @@ rule('HA: a request refused while a scope record can\'t be read is answered once
 const HA_CHANGES = BB.HOLD_CHANGES;
 for (const how of BB.holdPathsFor(bbLoop)) for (const ch of HA_CHANGES.filter(c => BB.holdApplies(how, c))) rule('HA: ' + how + ' on a plain loop, ' + ch + ' while a read of its guard waits, writes nothing', async () => {
   const r = await BB.suspension(bbLoop, how, [ch]);
-  console.log('HA cells · a plain loop · ' + how + ' · ' + ch + ' · ran ' + r.applicable + ' of ' + r.cells + ' cells' + (r.applicable < r.cells ? ' (a sample; CELLS=all runs every one)' : ', none left out') + ' (' + r.required + ' judged, ' + r.limit + ' at the stated limit)');
+  console.log('HA cells · a plain loop · ' + how + ' · ' + ch + ' · ran ' + r.applicable + ' of ' + r.cells + ' cells' + (r.applicable < r.cells ? ' (a sample' + (r.extra ? ' and ' + r.extra + ' more tried for one judged' : '') + '; CELLS=all runs every one)' : ', none left out') + ' (' + (r.required ? r.required + ' judged, ' : (r.applicable ? 'none judged: no cell run rereads the change before its write, ' : 'none judged, ')) + r.limit + ' at the stated limit)');
   assert.deepStrictEqual(r.off, []);
 });
 /* Round 15 (SD): a read inside the approval guard that never settles refuses at the guard's deadline, offers the click or

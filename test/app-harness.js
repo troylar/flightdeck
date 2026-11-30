@@ -5,7 +5,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), nodeCrypto
 
 /* Web Crypto with SHA-256 worked out in this thread: Node's subtle.digest finishes on the thread pool, in real time that
    test/virtual-clock.js can't see, so on a slower computer the timers a rule counts on could all fire before a hash lands. */
-const webCrypto = globalThis.crypto;
+/* Node 18 has Web Crypto only as require('crypto').webcrypto; a crypto global came in Node 19. */
+const webCrypto = globalThis.crypto || nodeCrypto.webcrypto;
 const appCrypto = {
   getRandomValues: (a) => webCrypto.getRandomValues(a), randomUUID: () => webCrypto.randomUUID(),
   subtle: {
@@ -427,6 +428,8 @@ function boot(opts) {
   app = {
     PF, store, session, fs: null, tick,
     close() { closed = true; pending.forEach(id => appClearTimeout(id)); pending.clear(); if (globalThis.__virtualClock) globalThis.__virtualClock.closed(app); },
+    /* Closed already: by the test, or by test/virtual-clock.js when the rule that opened it ended. */
+    get closed() { return closed; },
     // With opts.timers: move the app's clock by ms, firing every delayed timer that comes due, in order; and the ones waiting.
     advanceTimers(ms) { const until = clock.now + ms; for (;;) { timerQ.sort((x, y) => x.at - y.at); const t = timerQ[0]; if (!t || t.at > until) break; timerQ.shift(); clock.now = t.at; t.fn(); } clock.now = until; },
     pendingTimers: () => timerQ.map(t => ({ in: t.at - clock.now })),

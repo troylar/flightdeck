@@ -4,7 +4,7 @@
 // in between, writes nothing and puts the tentative change back.
 'use strict';
 const { gate, boot, locks } = require('./app-harness');
-const { sample } = require('./harness');
+const { sample, tried } = require('./harness');
 
 const PARENT_RE = /^runs\/release-readiness\/[^/]*\/run\.json$/;
 const CAND_RE = /^runs\/release-readiness\/[^/]*\/candidate-/;
@@ -159,9 +159,11 @@ module.exports = { matrix, useCopyAfterEio, retryAfter, requestApprove, WRITES, 
    for every such read point and every input change (CHANGES), a fresh app is run again with that read paused, the input
    changed while it waits, and the read let go. Where the guard reads that input again at or after the paused point before
    its last write (so the change is one it can see), the cell must write nothing more, put the change back and keep any
-   recovery source. Returns { cells, applicable, required, points, todo, off }: cells, every read point x change; todo, those where the
-   guard reads that input again after the point (in the dry run); applicable, those run (a sample unless CELLS=all); required, those where
-   it did read the changed input after the change, which must write nothing more. */
+   recovery source. Returns { cells, applicable, required, limit, extra, points, todo, off }: cells, every read point x change;
+   todo, those where the guard reads that input again after the point (in the dry run); applicable, those run (a sample unless
+   CELLS=all, and extra more when none of the sample's was judged); required, those where it did read the changed input after
+   the change, which must write nothing more (0 only when no cell in the shard is judged, every one of them tried); limit, the
+   cells at the stated limit, counted, not judged. */
 const KID_RE = /^runs\/validate-story\/[^/]*\/run\.json$/;
 const scopeFiles = (app) => app.files('proposals/').filter(p => /\/req-[^/]*\.json$/.test(p));
 const identicalCopy = (app) => {
@@ -550,11 +552,15 @@ async function suspension(o, how, changes, shard) {
     /* Round 15 (SC): every read point, whether or not the guard reads that input again after it. */
     for (let k = 0; k < points.length; k++) { cells++; todo.push([ch, points[k]]); }
   }
-  /* A seeded sample of the cells unless CELLS=all (test/harness.js, sample). */
+  /* A seeded sample of the cells unless CELLS=all (test/harness.js, sample). A cell at the stated limit asserts nothing, so a
+     sample whose cells all land there proves no refusal: the shard's other cells are then tried in turn until one is judged
+     or none is left (extra counts them). */
   const [si, sn] = shard || [0, 1], picked = sample(todo, 'HA ' + how, ([ch, pt]) => ch + ' · ' + pt.op + ' ' + pt.p + ' #' + pt.n);
-  for (let c = 0; c < picked.length; c++) {
-    if (c % sn !== si) continue;
-    const [ch, pt] = picked[c], C = CHANGES[ch];
+  const ours = picked.filter((x, c) => c % sn === si), order = ours.concat(todo.filter((x) => picked.indexOf(x) < 0).filter((x, c) => c % sn === si));
+  let extra = 0;
+  for (let c = 0; c < order.length; c++) {
+    if (c >= ours.length) { if (required) break; extra++; }
+    const [ch, pt] = order[c], C = CHANGES[ch];
     applicable++;
     const tag = [how, ch, 'at ' + pt.op + ' ' + pt.p + ' #' + pt.n].join(' · ');
     const { app, why } = await opened(tpl, P);
@@ -609,7 +615,8 @@ async function suspension(o, how, changes, shard) {
     w.off(); undo();
   }
   if (last) last.close();
-  return { cells, applicable, required, limit, points: points.length, todo: todo.length, off };
+  tried(extra);
+  return { cells, applicable, required, limit, extra, points: points.length, todo: todo.length, off };
 }
 module.exports.suspension = suspension;
 /* Round 15 (SD): the guard's first read never settles. Past the guard's deadline (waitMs, on the clock the file runs on) the approval has

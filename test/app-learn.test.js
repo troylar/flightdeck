@@ -988,7 +988,7 @@ for (const way of Object.keys(MX_PATHS)) for (let part = 0; part < (MX_PARTS[way
     const r = await race('matrix ' + tag, async () => {
       const c = await MX_PATHS[way]();
       return Object.assign(c, { extra: MX_CHANGES }, c.owned ? { transfer: (fs) => transfer(c.app, fs) } : {});
-    }, { every: true, dry: !!process.env.MX_DRY, part: n > 1 ? [part, n] : null });
+    }, { every: true, dry: !!process.env.MX_DRY, part: n > 1 ? [part, n] : null, label: 'matrix ' + way });
     if (process.env.RACE_SAY) console.log(tag + ' ' + JSON.stringify(r));
   });
 }
@@ -1004,7 +1004,7 @@ const kept = async (who) => { const app = await setup(), id = await added(app, '
 OLD_RACES['keep'] = () => race('keep', async () => {
   const app = await setup(), id = await added(app, 'Post the release notes');
   return { app, act: () => app.click('keep', id, { kind: 'todo' }), mine: proposals, who: 'person-avery', other: 'person-casey' };
-});
+}, { own: ['read:proposals/req-keep-*.json #2'] });
 OLD_RACES['withdraw'] = () => race('withdraw', async () => {
   const { app, gid } = await kept();
   return { app, act: () => app.click('corr-withdraw', gid, { process: 'release-notes' }), mine: corr, who: 'person-avery', other: 'person-casey' };

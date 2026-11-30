@@ -313,8 +313,8 @@ logs="$(mktemp -d "$base/flightdeck-run.XXXXXX")"
 tmp="$logs/tmp"; mkdir "$tmp"; export TMPDIR="$tmp" TEMP="$tmp" TMP="$tmp"   # TEMP and TMP: Node's temp folder on Windows
 if [ -n "${KEEP_LOGS:-}" ]; then echo "logs: $logs, temp files: $tmp"; else trap 'rm -rf "$logs"' EXIT; fi
 touch "$logs/status" "$logs/times"
-job() { # file, and its shard i/n, - for the whole file, or budgets for its budget rules alone
-  local f="$1" s="$2" name what rc=0 t0 mode=skip sh=
+job() { # file, and its shard i/n, - for the whole file, or budgets for its budget rules alone; the results file it adds to
+  local f="$1" s="$2" out="$3" name what rc=0 t0 mode=skip sh=
   case "$s" in
     -) name="$(basename "$f" .js)"; what="$f";;
     budgets) name="$(basename "$f" .js).budgets"; what="$f (budgets)"; mode=only;;
@@ -325,13 +325,14 @@ job() { # file, and its shard i/n, - for the whole file, or budgets for its budg
   BUDGETS="$mode" SHARD="$sh" node "$f" > "$logs/$name.log" 2>&1 < /dev/null || rc=$?
   # A failed rule is a failure whatever the exit code says, and so is a file that stopped before saying how its rules went.
   if [ "$rc" = 0 ] && { grep -q '^FAIL' "$logs/$name.log" || ! grep -Eq '^[0-9]+ passed, 0 failed$' "$logs/$name.log"; }; then rc=1; fi
-  printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "${STATUS:-$logs/status}"
+  # Always one of this run's own files, named by the caller: never a STATUS (or any other variable) the caller's shell has.
+  printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "$out"
   printf '%s\t%s\n' "$(( $(now_ms) - t0 ))" "$name" >> "$logs/times"
 }
 export -f job now_ms; export logs
 # The older releases are cached once, before any job reads them (tools/old-bundles.js); its own errors show in the tests.
 node tools/old-bundles.js > "$logs/old-bundles.log" 2>&1 || true
-if [ -n "$plain" ]; then printf '%s' "$plain" | xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1"'; fi
+if [ -n "$plain" ]; then printf '%s' "$plain" | xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1" "$logs/status"'; fi
 # A job that failed is run again, to help diagnose it. Its first result stands, unless node itself crashed with no rule failed:
 # then a full pass when run again replaces it, and the final output says so. The reruns go side by side, as the first pass
 # did: one after another, a few crashed long shards used to add most of an hour to the run.
@@ -341,7 +342,7 @@ while IFS=$'\t' read -r rc what name; do
   f="${what%% *}"; s="-"; case "$what" in *"(shard "*) s="${what##*shard }"; s="${s%)}";; esac
   cp "$logs/$name.log" "$logs/$name.parallel.log"; rerun="$rerun$f $s"$'\n'
 done < "$logs/status.par"
-if [ -n "$rerun" ]; then printf '%s' "$rerun" | STATUS="$logs/status.again" xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1"'; fi
+if [ -n "$rerun" ]; then printf '%s' "$rerun" | xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1" "$logs/status.again"'; fi
 while IFS=$'\t' read -r rc what name; do
   if [ "$rc" = 0 ]; then printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "$logs/status"; continue; fi
   crash=; if [ "$rc" = 139 ] && ! grep -q '^FAIL' "$logs/$name.parallel.log"; then crash=1; fi
@@ -363,7 +364,7 @@ if [ -n "$budgets" ]; then
   before="$(machine --wait "$wait_s")"
   echo "speed budgets: machine $before"
   for f in $budgets; do
-    job "$f" budgets
+    job "$f" budgets "$logs/status"
     last="$(tail -n 1 "$logs/status")"
     if [ "${last%%$'\t'*}" != 0 ]; then over+=("$f"); fi
   done

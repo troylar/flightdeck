@@ -247,9 +247,11 @@ function personOrder(screen, root) {
 }
 
 /* ---------- the app on the big folder ---------- */
+/* The folder is made once (bounds-fixture.js keeps it); the app on it is opened again for each rule, since on
+   test/virtual-clock.js's clock a rule's windows close when it ends, and a closed window runs no timers or redraws. */
 let booted = null;
 async function bigApp() {
-  if (booted) return booted;
+  if (booted && !booted.app.closed) return booted;
   const t0 = Date.now(), fx = fixture(), t1 = Date.now();
   const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true }); await app.tick(60);
   await into(app, fx);

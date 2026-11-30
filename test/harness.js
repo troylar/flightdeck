@@ -56,8 +56,9 @@ const SAMPLE_SEED = process.env.SAMPLE_SEED || '1';
 const fnv = (text) => { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
 let sampledOut = 0;
 /* items: the matrix's cells; label: the matrix (unique in the file); key(item, i): the cell's own name, so adding a cell
-   never moves another in or out. */
-function sample(items, label, key) {
+   never moves another in or out. within(item): the cells this rule runs, when it runs one shard of the matrix: only those
+   count as left out, so shards that each sample the whole matrix aren't counted once per shard. */
+function sample(items, label, key, within) {
   if (CELLS === 'all' || CELLS === '1' || items.length <= 1) return items.slice();
   const n = +CELLS, keyOf = key || ((x, i) => String(i));
   const kept = items.filter((x, i) => fnv(SAMPLE_SEED + '\u0000' + label + '\u0000' + keyOf(x, i)) % n === 0);
@@ -67,9 +68,12 @@ function sample(items, label, key) {
     items.forEach((x, i) => { const h = fnv(SAMPLE_SEED + '\u0001' + label + '\u0000' + keyOf(x, i)); if (h < low) { low = h; best = i; } });
     kept.push(items[best]);
   }
-  sampledOut += items.length - kept.length;
+  sampledOut += within ? items.filter(within).length - kept.filter(within).length : items.length - kept.length;
   return kept;
 }
+
+/* Cells outside the sample that a rule ran after all (none of its sample could be judged) weren't left out. */
+function tried(n) { sampledOut -= n; }
 
 let passed = 0, failed = 0;
 const queue = [];
@@ -141,4 +145,4 @@ function exactOf(PF, files) {
   return PF.publish.exactOf(raw);
 }
 
-module.exports = { FILES, CELLS, budget, sample, exactOf, completeRun, load, loadViews, example, exampleSetup, rule, run, sampleDone };
+module.exports = { FILES, CELLS, budget, sample, tried, exactOf, completeRun, load, loadViews, example, exampleSetup, rule, run, sampleDone };

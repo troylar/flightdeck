@@ -451,7 +451,7 @@ rule('Every checklist-linked write path is guarded after every read and right be
   if (want('plan')) out.plan = await race('plan', async () => {
     const { app, todo } = await setup();
     return { app, act: () => app.click('td-detour', todo), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.json$/.test(p), who: 'person-avery', other: 'person-casey' };
-  });
+  }, { own: ['read:proposals/plan-ev-*.json #2'] });
   if (want('start')) out.start = await race('start', async () => {
     const { app, todo } = await setup();
     app.click('td-detour', todo); await app.tick(250);
@@ -461,11 +461,11 @@ rule('Every checklist-linked write path is guarded after every read and right be
       return !!m && Object.keys(before).some(k => /^proposals\/plan-ev-[0-9a-f]{24}\.status-/.test(k) && String(before[k]).indexOf('"' + m[1] + '"') >= 0) && /person-avery/.test(String(was.files[p] && was.files[p].t));
     };
     return { app, act: () => app.chooseApprovers().submitForm('start-form'), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.status-/.test(p) || /^runs\/smoke-test\//.test(p), allowed, who: 'person-avery', other: 'person-casey' };
-  });
+  }, { own: ['read:proposals/plan-ev-*.*-*-d.json #1'] });
   if (want('accept')) out.accept = await race('accept', async () => {
     const { app, todo, key } = await completed();
     return { app, act: () => app.click('td-evidence', todo, { run: key.split('/')[1] }), mine: (p) => /^proposals\/req-evidence-/.test(p), who: 'person-avery', other: 'person-casey' };
-  });
+  }, { own: ['read:proposals/req-*-*.json #2'] });
   if (want('decide')) out.decide = await race('decide', async () => {
     const { app, todo, key } = await completed();
     app.choose('person-casey'); await app.tick(80); await toParent(app);
@@ -476,7 +476,7 @@ rule('Every checklist-linked write path is guarded after every read and right be
     const m = /data-act="td-accept" data-id="([^"]+)" data-run="([^"]+)" data-fp="([^"]+)"/.exec(app.overlay() || app.html());
     assert.ok(m, 'set-up: Avery decides it');
     return { app, act: () => app.click('td-accept', m[1], { run: m[2], fp: m[3] }), mine: (p) => /^proposals\/req-evidence-[0-9a-f]+\.status-/.test(p) && !/apply|appl/.test(p), who: 'person-avery', other: 'person-casey' };
-  });
+  }, { own: ['read:proposals/req-*-*.*-*-*.json #2'] });
   /* The recorder's window lands a done on a run's result: the application record and the run's save (candidate, backup,
      run.json), each under the to-do guard read again right there, people.json last. */
   if (want('land')) out.land = await race('land', async () => {
@@ -491,7 +491,7 @@ rule('Every checklist-linked write path is guarded after every read and right be
     app.fs.files['proposals/' + P.name] = { t: PF.todos.text(P.file), m: Date.now() };
     const pp = parentPath(app), dir = pp.slice(0, pp.lastIndexOf('/') + 1);
     return { app, act: () => app.click('refresh'), mine: (p) => p.indexOf(dir) === 0 || (/^proposals\/req-evidence-/.test(p) && p !== 'proposals/' + P.name), who: 'person-avery', other: 'person-casey' };
-  }, { near: 8, settle: 600 });
+  }, { near: 8, settle: 600, own: ['read:runs/release-notes/*/candidate-*-*.json #1', 'read:runs/release-notes/*/run.json #7'] });
   if (process.env.RACE_SAY) console.log(JSON.stringify(out));
 });
 
