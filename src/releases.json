@@ -1,5 +1,20 @@
 [
   {
+    "version": "4.2.0",
+    "date": "2026-11-29",
+    "headline": "The flightdeck command now needs Node 22 or later",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Command line",
+        "title": "The flightdeck command needs Node 22 or later",
+        "now": "npx @troylar/flightdeck and the flightdeck command now need Node 22 or later. Node 18 and 20 have reached end of life and are no longer supported. On an older Node, npm warns about the version and the command may not work, so update Node first. The app is the same: flightdeck.html still opens in Edge or Chrome with no Node at all.",
+        "before": "The package said Node 18 or later, which nothing tested.",
+        "where": "npx @troylar/flightdeck, the flightdeck command, the README's Quick start"
+      }
+    ]
+  },
+  {
     "version": "4.1.1",
     "date": "2026-11-22",
     "headline": "Wider lanes, full step sentences in the builder, a renamed draft that shows its new name, and clearer messages",
