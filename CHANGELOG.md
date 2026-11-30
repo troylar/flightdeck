@@ -8,7 +8,7 @@ The flightdeck command now needs Node 22 or later.
 
 ### Improved
 
-- **The flightdeck command needs Node 22 or later** (Command line). npx @troylar/flightdeck and the flightdeck command now need Node 22 or later. Node 18 and 20 have reached end of life and are no longer supported. On an older Node, npm warns about the version and the command may not work, so update Node first. The app is the same: flightdeck.html still opens in Edge or Chrome with no Node at all. *Where:* npx @troylar/flightdeck, the flightdeck command, the README's Quick start
+- **The flightdeck command needs Node 22 or later** (Command line). The flightdeck command now needs Node 22 or later. Node 18 and 20 are past end of life and no longer supported. On an older Node, npx @troylar/flightdeck quietly runs 4.1.1, the last release that supports it, and asking for a newer release by number warns or fails. Update Node to get new releases. The app is the same: flightdeck.html still opens in Edge or Chrome with no Node at all. *Where:* npx @troylar/flightdeck, the flightdeck command, the README's Quick start
 
 ## 4.1.1 · Nov 22, 2026
 

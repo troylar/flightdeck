@@ -8,7 +8,7 @@
 [![license](https://img.shields.io/badge/license-MIT-1d7650)](#license)
 [![dependencies](https://img.shields.io/badge/dependencies-0-1d7650)](#safe-by-design)
 [![offline](https://img.shields.io/badge/runs-offline-16202a)](#safe-by-design)
-[![node](https://img.shields.io/badge/node-%E2%89%A518-5a55a8)](#quick-start)
+[![node](https://img.shields.io/badge/node-%E2%89%A522-5a55a8)](#quick-start)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[Checklist format](#the-checklist-format)** · **[Process to skill](#process-to-skill)** · **[Command line](#command-line)** · **[FAQ](#faq)**
 

@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "9392dbd56e80558d45b48c934894688a2f53e9674327e5967557d9df319da9c2",
-      "reviewed": "4.2.0: the Node floor goes from 18 to 22 (package.json engines, README Quick start and its download link, the release entry, the changelog built from it, this version's baselines); wording and metadata only; checked for direct writes and unconditional deletes: none"
+      "sha256": "d4f1dc82ee9f08e0af4c49ece8411449cda2d5686cf06e7cc396dff0735a9381",
+      "reviewed": "4.2.0: the README header badge says node 22 like the other Node-floor edits, and the release note says what npx does on an older Node (it runs 4.1.1; a newer release by number warns or fails); wording only; checked for direct writes and unconditional deletes: none"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "68fcdf5002fe22a27b61d7fed7c7f57d31092173663ebb7b12fc27bcf34c628a",
-      "reviewed": "4.2.0: the Node floor goes from 18 to 22 (package.json engines, README Quick start and its download link, the release entry, the changelog built from it, this version's baselines); wording and metadata only; checked for direct writes and unconditional deletes: none"
+      "sha256": "c549de9ef5fdacabcf12678a0d5a95477a361e864ef2e3a81cbd5994e4557d37",
+      "reviewed": "4.2.0: the README header badge says node 22 like the other Node-floor edits, and the release note says what npx does on an older Node (it runs 4.1.1; a newer release by number warns or fails); wording only; checked for direct writes and unconditional deletes: none"
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -441,8 +441,8 @@
       "reviewed": "4.1.1 #109: lanes at least 320 px (builder flex-basis, Flight plan and run tracks minmax(min(320px, 100%))); CSS only; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "d912734d5953ebeeeeeb001279a22a0a7bb0e05d8cba7bca4b3ce26ab4198626",
-      "reviewed": "4.2.0: the Node floor goes from 18 to 22 (package.json engines, README Quick start and its download link, the release entry, the changelog built from it, this version's baselines); wording and metadata only; checked for direct writes and unconditional deletes: none"
+      "sha256": "fe729b2eadc897575e10cff475b4c1816e2da731ed81e0a50b7e876bdf65f24b",
+      "reviewed": "4.2.0: the README header badge says node 22 like the other Node-floor edits, and the release note says what npx does on an older Node (it runs 4.1.1; a newer release by number warns or fails); wording only; checked for direct writes and unconditional deletes: none"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
