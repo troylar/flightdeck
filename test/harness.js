@@ -77,6 +77,9 @@ function tried(n) { sampledOut -= n; }
 
 let passed = 0, failed = 0;
 const queue = [];
+/* Checks a helper makes once every rule has run (test/race-harness.js: a RACE_CASE that named no case anywhere it was asked). */
+const ends = [];
+function atEnd(fn) { if (ends.indexOf(fn) < 0) ends.push(fn); }
 function rule(name, fn) { queue.push([name, fn]); }
 /* A rule that asserts a wall-clock budget: test/run.sh holds these back from the parallel jobs and runs them alone at the end
    (BUDGETS=only there, BUDGETS=skip in the jobs). Run by hand, a file runs them with its other rules, as it always did. */
@@ -107,6 +110,7 @@ async function run() {
     if (globalThis.__virtualClock) globalThis.__virtualClock.ruleEnded();
     if (process.env.RULE_TIMES) console.log((Date.now() - t0) + ' ms: ' + name);
   }
+  for (const fn of ends) { try { fn(); } catch (e) { failed++; console.log('FAIL: ' + (e && e.message)); } }
   done = true;
   if (sampledOut) console.log('sampled: ' + sampledOut + ' matrix cells left out (CELLS=' + CELLS + ', SAMPLE_SEED=' + SAMPLE_SEED + '); CELLS=all runs every one');
   console.log(passed + ' passed, ' + failed + ' failed');
@@ -145,4 +149,4 @@ function exactOf(PF, files) {
   return PF.publish.exactOf(raw);
 }
 
-module.exports = { FILES, CELLS, budget, sample, tried, exactOf, completeRun, load, loadViews, example, exampleSetup, rule, run, sampleDone };
+module.exports = { FILES, CELLS, SAMPLE_SEED, atEnd, budget, sample, tried, exactOf, completeRun, load, loadViews, example, exampleSetup, rule, run, sampleDone };

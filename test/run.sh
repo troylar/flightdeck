@@ -10,6 +10,8 @@
 #                                    or a file's budgets alone (perf.budgets). A name no job has is an error.
 #   RULE=<text> bash test/run.sh     only the rules whose names hold the text, in whichever jobs run. It's the harness's
 #                                    ONLY=<text>, which still works when you run one file: ONLY=gate node test/rules.test.js
+#   RACE_CASE=<text> ONLY=app-learn bash test/run.sh   every race case whose name holds the text (test/race-harness.js). A file
+#                                    whose shards all ran and none had such a case fails the run.
 #
 # More settings: TIMES=1 prints every job's time, slowest first. LIST=1 prints the jobs chosen and runs nothing. JOBS=<n> sets
 # how many run at once (the CPU count by default). KEEP_LOGS=1 keeps the logs and prints where. PERF_WAIT=<seconds> (60) and
@@ -252,6 +254,7 @@ test/jira-search.test.js -
 test/save.test.js -
 test/link-fields.test.js -
 test/readers.test.js -
+test/race-harness.test.js -
 JOBS_LIST
 )"
 # Files with budget() rules; test/build.test.js checks this against the files.
@@ -374,6 +377,18 @@ failed=()
 while IFS=$'\t' read -r rc what name; do
   if [ "$rc" != 0 ]; then failed+=("$what"); echo "=== $what (exit $rc)"; cat "$logs/$name.log"; elif [ -n "$only" ]; then printf '%-34s %s\n' "$name" "$(tail -n 1 "$logs/$name.log")"; fi
 done < <(sort -t$'\t' -k2 "$logs/status")
+# RACE_CASE=<text> (test/race-harness.js): a shard with no such case only says so, since another shard of its file may have
+# it. Once every shard of the file has run and none had it, the request named nothing, which fails the run. With only some
+# of its shards run, that can't be known, and the run says so.
+if [ -n "${RACE_CASE:-}" ]; then
+  while read -r f; do
+    b="$(basename "$f" .js)"
+    if ! grep -qs '^RACE_CASE unmatched' "$logs/$b".*of*.log || grep -qs '^RACE_CASE matched' "$logs/$b".*of*.log; then continue; fi
+    ran="$(printf '%s' "$plain" | grep -c "^$f " || true)"; of="$(printf '%s\n' "$ALL_JOBS" | grep -c "^$f " || true)"
+    if [ "$ran" = "$of" ]; then failed+=("$f: RACE_CASE=$RACE_CASE names no case in any of its $of shards")
+    else echo "RACE_CASE=$RACE_CASE names no case in the $ran of $of shards of $f run here; the others may have it"; fi
+  done < <(printf '%s' "$plain" | awk '$2 != "-" { print $1 }' | sort -u)
+fi
 # Every job chosen has a result: one that left none is a failure, never a pass.
 want=$(( $(printf '%s' "$plain" | wc -l) + $(echo $budgets | wc -w) )); have="$(wc -l < "$logs/status" | tr -d ' ')"
 if [ "$have" != "$want" ]; then failed+=("$((want - have)) of $want jobs left no result"); fi
