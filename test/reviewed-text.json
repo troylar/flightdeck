@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "958d3742a972114cf0c9dfd1ac492e70704071e677c47d8f160134be04547ebe",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "8ad7278ca54d1a2c9aee17dcea14cc94958ffb987bbb2ec1dedc42ffc03ab3ae",
+      "reviewed": "Release note: a pinned 4.2.0 warns, engine-strict can refuse it, and an installed or cached copy can still run. Update runbook: without Node, finish a merge with I merged it in Settings, then Verify. Checked for direct writes and unconditional deletes."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "cc102cd8b9cd0d02e467db97298483d46b112f7ddd68dbff954ec72cd3d1bdc3",
-      "reviewed": "4.1.1: README download link names 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "c549de9ef5fdacabcf12678a0d5a95477a361e864ef2e3a81cbd5994e4557d37",
+      "reviewed": "4.2.0: the README header badge says node 22 like the other Node-floor edits, and the release note says what npx does on an older Node (it runs 4.1.1; a newer release by number warns or fails); wording only; checked for direct writes and unconditional deletes: none"
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -53,8 +53,8 @@
       "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
     },
     "docs/updating.md": {
-      "sha256": "4f9ea2085a9bb4f290f413e5fa20572ca631873c5e3f99bc99c56c1bf57ded31",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "c497b9ddfbe648d82dfe9a2a485ac017210a9acb6d1bb57f2d6b81e711cbffd0",
+      "reviewed": "Release note: a pinned 4.2.0 warns, engine-strict can refuse it, and an installed or cached copy can still run. Update runbook: without Node, finish a merge with I merged it in Settings, then Verify. Checked for direct writes and unconditional deletes."
     },
     "example-folder/.flightdeck/skills/_flightdeck/check_folder.py": {
       "sha256": "0201f9fb9e66b0d1682334fbf5c1589cd1f61d4103ae325a1c194fa8c9f2b4c6",
@@ -205,8 +205,8 @@
       "reviewed": "Round 20, at 64e1c01: the file list npm packs (npm pack --dry-run on a mirror of the tree), read in full: CHANGELOG.md, LICENSE, README.md, bin/flightdeck.js, the two dist files, package.json. Each is pinned whole or checked by parity. No new text."
     },
     "package.json": {
-      "sha256": "01bba07d6aeab40b44693f600be7dce958f07ef680dcc55abf2c26452420b6c1",
-      "reviewed": "4.1.1: the release entry, package version, changelog and baselines for 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "93b38383219157477d5a7770b0ac65be854ccf0d817e593365dfb5aa6f3dd895",
+      "reviewed": "4.2.0: the Node floor goes from 18 to 22 (package.json engines, README Quick start and its download link, the release entry, the changelog built from it, this version's baselines); wording and metadata only; checked for direct writes and unconditional deletes: none"
     },
     "rendered: the merge README, AGENTS.md held": {
       "sha256": "587c6fe0a4080614f1661c880aa058e9dd8180b5595d72bfaaf90b9f297f8d95",
@@ -225,8 +225,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as rendered as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 2 sentences here, each read by hand: a description of the staged copies, or a delete that says only if nobody changed the copy, never a direct write for an assistant."
     },
     "src/baselines.json": {
-      "sha256": "1b48c47df76117bff604c598b0f82da73c27ad5bf78e1a744ecab7a258a297c2",
-      "reviewed": "4.1.1: the release entry, package version, changelog and baselines for 4.1.1; checked for direct writes and unconditional deletes"
+      "sha256": "512d1eab4d03914eb6ef0b47ac3d98d62f629d9f66be96304d013d9bcf546a2b",
+      "reviewed": "4.2.0: the Node floor goes from 18 to 22 (package.json engines, README Quick start and its download link, the release entry, the changelog built from it, this version's baselines); wording and metadata only; checked for direct writes and unconditional deletes: none"
     },
     "src/core/appjson.js": {
       "sha256": "11e34bc4fac1219d75104336f0eae278fd0b4b942707c753a4c3867f4a8c33ec",
@@ -441,8 +441,8 @@
       "reviewed": "4.1.1 #109: lanes at least 320 px (builder flex-basis, Flight plan and run tracks minmax(min(320px, 100%))); CSS only; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "e601629c7dcac8c96967313cc8b5132d09452e95f3a6cc09989770a199258fda",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "330811f8cd0d0a2dca19531128ec5a42d6d040b73eaaf57fcaf39e4d37d66c66",
+      "reviewed": "Release note: a pinned 4.2.0 warns, engine-strict can refuse it, and an installed or cached copy can still run. Update runbook: without Node, finish a merge with I merged it in Settings, then Verify. Checked for direct writes and unconditional deletes."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",

@@ -8,7 +8,7 @@
 [![license](https://img.shields.io/badge/license-MIT-1d7650)](#license)
 [![dependencies](https://img.shields.io/badge/dependencies-0-1d7650)](#safe-by-design)
 [![offline](https://img.shields.io/badge/runs-offline-16202a)](#safe-by-design)
-[![node](https://img.shields.io/badge/node-%E2%89%A518-5a55a8)](#quick-start)
+[![node](https://img.shields.io/badge/node-%E2%89%A522-5a55a8)](#quick-start)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[Checklist format](#the-checklist-format)** · **[Process to skill](#process-to-skill)** · **[Command line](#command-line)** · **[FAQ](#faq)**
 
@@ -24,8 +24,8 @@
 
 ## Quick start
 
-1. `npx @troylar/flightdeck open` opens the app in your browser (needs Node 18 or later).
-2. No Node? Save [flightdeck.html](https://unpkg.com/@troylar/flightdeck@4.1.1/dist/flightdeck.html) from the npm package as a file (right-click, **Save link as…**) and open that file in Edge or Chrome.
+1. `npx @troylar/flightdeck open` opens the app in your browser (needs Node 22 or later).
+2. No Node? Save [flightdeck.html](https://unpkg.com/@troylar/flightdeck@4.2.0/dist/flightdeck.html) from the npm package as a file (right-click, **Save link as…**) and open that file in Edge or Chrome.
 3. Choose **Look around the examples** to try it, or **Start your team** to set up your team's folder.
 
 <p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/run-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-light.png" alt="A release in progress on the run screen: ‹ Home top left, then 7/15 answered, Finish the run and More in the header; a strip below saying Recording as Casey Nguyen, with Pause, Hand off, Details, Screen share and the run's details; Phases with each gate's state; the checklist with Next up pinned at its top; and the selected step, whose text shows the run's tag (Start the production deploy job v2026.10.16), with the values to copy, Record the result, Done, Done differently and Blocked" width="1000"></picture></a></p>
