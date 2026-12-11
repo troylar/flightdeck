@@ -1,5 +1,6 @@
-// The documentation: every link and anchor resolves, every image is used, the prose is US English, and the README says
-// how to start. Offline: links to this repo on GitHub are checked against the files here; other sites aren't fetched.
+// The documentation: every link and anchor resolves, every image is used, the prose is US English, the README says how
+// to start, and every Node floor the docs state is the package's. Offline: links to this repo on GitHub are checked against
+// the files here; other sites aren't fetched.
 'use strict';
 const assert = require('assert');
 const fs = require('fs'), path = require('path');
@@ -118,6 +119,34 @@ rule('Docs: the README says how to start, and the download it names is in the pa
   assert.ok(pkg.files.includes('dist/flightdeck.html'), 'the package ships the HTML it points at');
   assert.ok(!/github\.com\/troylar\/flightdeck\/releases/.test(md), 'no GitHub Releases: the repo doesn\'t publish them');
   assert.ok(md.indexOf('npx @troylar/flightdeck open') < 4000, 'on the first screen');
+});
+
+/* package.json's engines is the Node floor npm checks; each place that tells a person which Node to use says the same. The
+   reviewed-text snapshot only says a text was reviewed, so without this a refreshed hash lets a stale floor through. */
+rule('Docs: the Node support floor matches the package', () => {
+  const range = JSON.parse(read('package.json')).engines.node;
+  assert.strictEqual(range, '>=22', 'package.json engines.node: the floor changes only on purpose, with this rule and the docs');
+  const major = /^>=(\d+)$/.exec(range)[1], claim = 'Node ' + major + ' or later';
+  /* From a heading line to the next heading of the same or a higher level. */
+  const section = (f, heading) => {
+    const md = read(f), at = md.indexOf('\n' + heading + '\n');
+    assert.ok(at >= 0, f + ': no heading ' + heading);
+    const level = heading.indexOf(' '), rest = md.slice(at + heading.length + 2);
+    const end = rest.search(new RegExp('^#{1,' + level + '} ', 'm'));
+    return end < 0 ? rest : rest.slice(0, end);
+  };
+  const readme = read('README.md');
+  const badge = targets(readme.slice(0, readme.indexOf('\n## '))).map(u => /^https:\/\/img\.shields\.io\/badge\/node-(.+)-[0-9a-f]{6}$/.exec(u)).filter(Boolean);
+  assert.strictEqual(badge.length, 1, 'README.md: one Node badge above the first section');
+  assert.strictEqual(decodeURIComponent(badge[0][1]), '≥' + major, 'README.md: the Node badge');
+  const npx = section('README.md', '## Quick start').split('\n').find(l => l.includes('npx @troylar/flightdeck open'));
+  assert.ok(npx && npx.includes(claim), 'README.md, Quick start: the npx line says ' + claim);
+  assert.ok(section('CONTRIBUTING.md', '## What you need').includes('**' + claim + '**'), 'CONTRIBUTING.md, What you need: ' + claim);
+  const need = section('AGENTS.md', '## Commands').split('\n').find(l => l.startsWith('You need '));
+  assert.ok(need && need.includes(claim), 'AGENTS.md, Commands: the paragraph that starts "You need" says ' + claim);
+  const install = section('docs/updating.md', '## 5. Install'), npm = install.indexOf('npm install -g ');
+  assert.ok(npm >= 0, 'docs/updating.md, 5. Install: the npm install -g command');
+  assert.ok(install.slice(0, npm).includes(claim), 'docs/updating.md, 5. Install: ' + claim + ', before the npm install -g command');
 });
 
 /* Every command the CLI's help lists, as "draft save" or "export": a second word is a subcommand unless it's a placeholder. */
