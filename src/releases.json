@@ -8,7 +8,7 @@
         "kind": "improved",
         "area": "Command line",
         "title": "The flightdeck command needs Node 22 or later",
-        "now": "The flightdeck command now needs Node 22 or later. Node 18 and 20 are past end of life. On them, npx @troylar/flightdeck with no version quietly runs 4.1.1, the last release for them. Asking for 4.2.0 by number installs it with a warning, and npm refuses it when engine-strict is on. Update Node to get new releases. No Node? Open flightdeck.html in Edge or Chrome, as before.",
+        "now": "The flightdeck command now needs Node 22 or later. On Node 18 or 20, what npx @troylar/flightdeck runs depends on your npm version. It may quietly run 4.1.1, the last release for them, or run 4.2.0 with a warning. Asking for 4.2.0 by number also warns. With engine-strict on, npm refuses 4.2.0. Update Node to get new releases. No Node? Open flightdeck.html in Edge or Chrome, as before.",
         "before": "The package said Node 18 or later, which nothing tested.",
         "where": "npx @troylar/flightdeck, the flightdeck command, the README's Quick start"
       }

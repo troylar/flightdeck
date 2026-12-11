@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "e75ab0f51d1ba0fdf908d4ffcc372a6ec656f297892b8d3bf7e78bf434989952",
-      "reviewed": "Clarified the 4.2.0 Node requirement and update instructions. Checked for direct writes and unconditional deletes."
+      "sha256": "0f8af3aac3b49c5ab7ce83cdfd4e44a0447509bbb6053e8af091d1d872490299",
+      "reviewed": "Release note: unversioned npx on Node 18 or 20 depends on the npm version. Update runbook: the no-Node path copies the download into the team folder, then Verify. Checked for direct writes and unconditional deletes."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -53,8 +53,8 @@
       "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
     },
     "docs/updating.md": {
-      "sha256": "285cd21204358425300a918591b6e8a89a4303d9fb9e67028576f65645ec269e",
-      "reviewed": "Clarified the 4.2.0 Node requirement and update instructions. Checked for direct writes and unconditional deletes."
+      "sha256": "5ea2e0f0c7cc5f717b99d62a272d9e89ba4a12fba7e6ca0347c96953c554868c",
+      "reviewed": "Release note: unversioned npx on Node 18 or 20 depends on the npm version. Update runbook: the no-Node path copies the download into the team folder, then Verify. Checked for direct writes and unconditional deletes."
     },
     "example-folder/.flightdeck/skills/_flightdeck/check_folder.py": {
       "sha256": "0201f9fb9e66b0d1682334fbf5c1589cd1f61d4103ae325a1c194fa8c9f2b4c6",
@@ -441,8 +441,8 @@
       "reviewed": "4.1.1 #109: lanes at least 320 px (builder flex-basis, Flight plan and run tracks minmax(min(320px, 100%))); CSS only; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "81a9dc4391f0d3063db01d93966760c33e0c3e029e18e59b2fbec123685fa4fd",
-      "reviewed": "Clarified the 4.2.0 Node requirement and update instructions. Checked for direct writes and unconditional deletes."
+      "sha256": "2a3b2b13129e56ed73bb67e54eb107423a099909ee0b4773a44443ee0402a85a",
+      "reviewed": "Release note: unversioned npx on Node 18 or 20 depends on the npm version. Update runbook: the no-Node path copies the download into the team folder, then Verify. Checked for direct writes and unconditional deletes."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",

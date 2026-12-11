@@ -135,18 +135,20 @@ rule('Docs: the Node support floor matches the package', () => {
     const end = rest.search(new RegExp('^#{1,' + level + '} ', 'm'));
     return end < 0 ? rest : rest.slice(0, end);
   };
-  const readme = read('README.md');
-  const badge = targets(readme.slice(0, readme.indexOf('\n## '))).map(u => /^https:\/\/img\.shields\.io\/badge\/node-(.+)-[0-9a-f]{6}$/.exec(u)).filter(Boolean);
-  assert.strictEqual(badge.length, 1, 'README.md: one Node badge above the first section');
-  assert.strictEqual(decodeURIComponent(badge[0][1]), '≥' + major, 'README.md: the Node badge');
-  const npx = section('README.md', '## Quick start').split('\n').find(l => l.includes('npx @troylar/flightdeck open'));
-  assert.ok(npx && npx.includes(claim), 'README.md, Quick start: the npx line says ' + claim);
-  assert.ok(section('CONTRIBUTING.md', '## What you need').includes('**' + claim + '**'), 'CONTRIBUTING.md, What you need: ' + claim);
-  const need = section('AGENTS.md', '## Commands').split('\n').find(l => l.startsWith('You need '));
-  assert.ok(need && need.includes(claim), 'AGENTS.md, Commands: the paragraph that starts "You need" says ' + claim);
+  /* The badge is the image a reader sees: a Markdown image or an <img>, whatever its alt text or style parameters. */
+  const readme = read('README.md'), header = prose(readme.slice(0, readme.indexOf('\n## '))), images = [];
+  header.replace(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g, (x, u) => { images.push(u); return x; });
+  header.replace(/<img\s[^>]*\bsrc="([^"]+)"/g, (x, u) => { images.push(u); return x; });
+  const badges = images.map(u => /^https:\/\/img\.shields\.io\/badge\/node-([^?#]+)-[^-?#]+(?:[?#].*)?$/.exec(u)).filter(Boolean);
+  assert.strictEqual(badges.length, 1, 'README.md: one Node badge image above the first section');
+  assert.strictEqual(decodeURIComponent(badges[0][1]), '\u2265' + major, 'README.md: the Node badge');
+  [['README.md', '## Quick start'], ['CONTRIBUTING.md', '## What you need'], ['AGENTS.md', '## Commands']].forEach(([f, h]) =>
+    assert.ok(section(f, h).includes(claim), f + ', ' + h.slice(3) + ': ' + claim));
   const install = section('docs/updating.md', '## 5. Install'), npm = install.indexOf('npm install -g ');
   assert.ok(npm >= 0, 'docs/updating.md, 5. Install: the npm install -g command');
   assert.ok(install.slice(0, npm).includes(claim), 'docs/updating.md, 5. Install: ' + claim + ', before the npm install -g command');
+  const quickStart = targets(install).some(u => { const [p, h] = u.split('#'); return path.posix.join('docs', p) === 'README.md' && h === 'quick-start'; });
+  assert.ok(quickStart, 'docs/updating.md, 5. Install: a link to the standalone download in README.md#quick-start');
 });
 
 /* Every command the CLI's help lists, as "draft save" or "export": a second word is a subcommand unless it's a placeholder. */

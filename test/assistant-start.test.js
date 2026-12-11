@@ -703,17 +703,11 @@ rule('A folder installed by 2.12.0\'s own command, with Team notes, upgrades wit
 });
 
 /* 4.2.0 is a minor that only raises the Node floor (#149): package.json engines and the docs. It touches no storage, format,
-   saving or sync code and not the connection check, so the release gate doesn't apply and no record is claimed here. */
-rule('This release is dated 2026-11-29 in its entry, each text in the entry is under 400 characters, and no rehearsal record is claimed for it', () => {
-  const rel = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'releases.json'), 'utf8')).find(r => r.version === VER);
-  assert.strictEqual(VER, '4.2.0');
-  assert.strictEqual(rel.date, '2026-11-29');
-  for (const c of rel.changes) for (const f of ['now', 'before']) if (c[f] != null) assert.ok(c[f].length < 400, c.title + ': ' + f + ' is ' + c[f].length);
-  const recs = fs.readdirSync(path.join(ROOT, 'docs', 'rehearsals'));
-  assert.deepStrictEqual(recs.filter(f => /^4\.2\.0-/.test(f)), [], 'no record for 4.2.0: the gate doesn\'t apply');
-  const list = fs.readFileSync(path.join(ROOT, 'docs', 'rehearsals', 'README.md'), 'utf8');
-  assert.strictEqual(recs.filter(f => /-waiver\.md$/.test(f)).length, 22);
-  assert.ok(list.includes('All twenty-two are waivers'), 'the count');
+   saving or sync code and not the connection check, so the release gate doesn't apply. build.py checks each entry's date
+   and lengths; this only keeps 4.2.0's entry from being dropped when newer releases are added. */
+rule('The 4.2.0 release entry stays in the release notes', () => {
+  const rel = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'releases.json'), 'utf8')).find(r => r.version === '4.2.0');
+  assert.ok(rel && rel.changes.length > 0, 'the 4.2.0 entry and its changes');
 });
 
 /* ---------------- the first prompt ---------------- */

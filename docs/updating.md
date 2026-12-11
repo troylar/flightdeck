@@ -48,7 +48,9 @@ This copies the whole team folder to `Flightdeck backups` in your home folder, i
 
 ## 5. Install
 
-The `flightdeck` command needs Node 22 or later (from 4.2.0). Run `node --version` on the computer you install from, and on every machine that runs the command for you, like a CI job or a scheduled script. On an older Node, npm installs the new release with only a warning, or refuses it when engine-strict is on, so update Node first. Only using the app in a browser? You don't need Node: follow the [standalone HTML download instructions](../README.md#quick-start) and open the file in Edge or Chrome.
+The `flightdeck` command needs Node 22 or later (from 4.2.0). Run `node --version` on the computer you install from, and on every machine that runs the command for you, like a CI job or a scheduled script. On an older Node, npm installs the new release with only a warning, or refuses it when engine-strict is on, so update Node first.
+
+**No Node?** You can update the app without it. Download the new `flightdeck.html` with the [standalone HTML download instructions](../README.md#quick-start). After the backup (without Node, copy the whole team folder to a place outside it), copy the download into the team folder as `flightdeck.html`, in place of the old one. Then open that team copy. If your team uses AI assistant files, update them there with **Settings → AI assistant files** (**From the app**, below). Then go on to [6. Verify](updating.md#6-verify).
 
 ```bash
 npm install -g @troylar/flightdeck@latest
