@@ -111,44 +111,64 @@ rule('Docs: the prose is US English', () => {
   assert.deepStrictEqual(bad, []);
 });
 
+/* What a reader sees of a doc: HTML comments dropped. */
+const shown = md => md.replace(/<!--[\s\S]*?-->/g, '');
+/* One section as a reader sees it: from its heading line to the next heading of the same or a higher level. */
+function section(f, heading) {
+  const md = shown(read(f)), at = md.indexOf('\n' + heading + '\n');
+  assert.ok(at >= 0, f + ': no heading ' + heading);
+  const level = heading.indexOf(' '), rest = md.slice(at + heading.length + 2);
+  const end = rest.search(new RegExp('^#{1,' + level + '} ', 'm'));
+  return end < 0 ? rest : rest.slice(0, end);
+}
+/* Where the links a reader can click go: Markdown links (an image inside one still clicks through) and <a href>. */
+function clickable(md) {
+  const p = prose(shown(md)).replace(/!\[[^\]]*\]\([^)]*\)/g, 'image'), out = [];
+  p.replace(/\[[^\]]*\]\(\s*<?([^)\s>]+)/g, (x, u) => { out.push(u); return x; });
+  p.replace(/<a\s[^>]*\bhref="([^"]+)"/g, (x, u) => { out.push(u); return x; });
+  return out;
+}
+
 rule('Docs: the README says how to start, and the download it names is in the package', () => {
   const md = read('README.md'), pkg = JSON.parse(read('package.json'));
   assert.ok(md.includes('npx @troylar/flightdeck open'), 'the one-line start');
-  const dl = /https:\/\/unpkg\.com\/@troylar\/flightdeck@(\d+\.\d+\.\d+)\/dist\/flightdeck\.html/.exec(md);
-  assert.ok(dl, 'a pinned download of the HTML');
+  const dl = clickable(section('README.md', '## Quick start')).filter(u => /^https:\/\/unpkg\.com\/@troylar\/flightdeck@\d+\.\d+\.\d+\/dist\/flightdeck\.html$/.test(u));
+  assert.strictEqual(dl.length, 1, 'Quick start links a pinned download of the HTML (docs/updating.md sends people there for it)');
   assert.ok(pkg.files.includes('dist/flightdeck.html'), 'the package ships the HTML it points at');
   assert.ok(!/github\.com\/troylar\/flightdeck\/releases/.test(md), 'no GitHub Releases: the repo doesn\'t publish them');
   assert.ok(md.indexOf('npx @troylar/flightdeck open') < 4000, 'on the first screen');
 });
 
 /* package.json's engines is the Node floor npm checks; each place that tells a person which Node to use says the same. The
-   reviewed-text snapshot only says a text was reviewed, so without this a refreshed hash lets a stale floor through. */
+   reviewed-text snapshot only says a text was reviewed, so without this a refreshed hash lets a stale floor through. Only what
+   a reader sees counts, and a section that states the floor names no other Node version, so a lower minimum can't hide
+   beside the right one. */
 rule('Docs: the Node support floor matches the package', () => {
   const range = JSON.parse(read('package.json')).engines.node;
   assert.strictEqual(range, '>=22', 'package.json engines.node: the floor changes only on purpose, with this rule and the docs');
   const major = /^>=(\d+)$/.exec(range)[1], claim = 'Node ' + major + ' or later';
-  /* From a heading line to the next heading of the same or a higher level. */
-  const section = (f, heading) => {
-    const md = read(f), at = md.indexOf('\n' + heading + '\n');
-    assert.ok(at >= 0, f + ': no heading ' + heading);
-    const level = heading.indexOf(' '), rest = md.slice(at + heading.length + 2);
-    const end = rest.search(new RegExp('^#{1,' + level + '} ', 'm'));
-    return end < 0 ? rest : rest.slice(0, end);
-  };
   /* The badge is the image a reader sees: a Markdown image or an <img>, whatever its alt text or style parameters. */
-  const readme = read('README.md'), header = prose(readme.slice(0, readme.indexOf('\n## '))), images = [];
+  const readme = read('README.md'), header = prose(shown(readme.slice(0, readme.indexOf('\n## ')))), images = [];
   header.replace(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g, (x, u) => { images.push(u); return x; });
   header.replace(/<img\s[^>]*\bsrc="([^"]+)"/g, (x, u) => { images.push(u); return x; });
   const badges = images.map(u => /^https:\/\/img\.shields\.io\/badge\/node-([^?#]+)-[^-?#]+(?:[?#].*)?$/.exec(u)).filter(Boolean);
   assert.strictEqual(badges.length, 1, 'README.md: one Node badge image above the first section');
-  assert.strictEqual(decodeURIComponent(badges[0][1]), '\u2265' + major, 'README.md: the Node badge');
-  [['README.md', '## Quick start'], ['CONTRIBUTING.md', '## What you need'], ['AGENTS.md', '## Commands']].forEach(([f, h]) =>
-    assert.ok(section(f, h).includes(claim), f + ', ' + h.slice(3) + ': ' + claim));
-  const install = section('docs/updating.md', '## 5. Install'), npm = install.indexOf('npm install -g ');
+  assert.strictEqual(decodeURIComponent(badges[0][1]), '≥' + major, 'README.md: the Node badge');
+  const floor = (f, h) => {
+    const text = section(f, h), where = f + ', ' + h.replace(/^#+ /, '');
+    assert.ok(text.includes(claim), where + ': ' + claim);
+    (text.match(/\bNode \d+/g) || []).forEach(n => assert.strictEqual(n, 'Node ' + major, where + ': names ' + n + ', not the floor'));
+    return text;
+  };
+  const npx = floor('README.md', '## Quick start').split('\n').find(l => l.includes('npx @troylar/flightdeck'));
+  assert.ok(npx && npx.includes(claim), 'README.md, Quick start: the npx instruction says ' + claim);
+  floor('CONTRIBUTING.md', '## What you need');
+  floor('AGENTS.md', '## Commands');
+  const install = floor('docs/updating.md', '## 5. Install'), npm = install.indexOf('npm install -g ');
   assert.ok(npm >= 0, 'docs/updating.md, 5. Install: the npm install -g command');
   assert.ok(install.slice(0, npm).includes(claim), 'docs/updating.md, 5. Install: ' + claim + ', before the npm install -g command');
-  const quickStart = targets(install).some(u => { const [p, h] = u.split('#'); return path.posix.join('docs', p) === 'README.md' && h === 'quick-start'; });
-  assert.ok(quickStart, 'docs/updating.md, 5. Install: a link to the standalone download in README.md#quick-start');
+  const quickStart = clickable(install).some(u => { const [p, h] = u.split('#'); return path.posix.join('docs', p) === 'README.md' && h === 'quick-start'; });
+  assert.ok(quickStart, 'docs/updating.md, 5. Install: a link a reader can click to the standalone download in README.md#quick-start');
 });
 
 /* Every command the CLI's help lists, as "draft save" or "export": a second word is a subcommand unless it's a placeholder. */
