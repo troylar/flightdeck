@@ -494,10 +494,23 @@
     /* The place frame's row 1 (2.16, docs/design.md section 34): ‹ Current version (an older version only) and the title with
        its status in LEFT, the view strip in CENTER, then Plan a run and Start a run (the one primary, green) on the right. */
     var older = V.tabOf(ctx) === 'overview' && shown && !shown.current;
+    var runs = ctx.data.runs.filter(function (r) { return r.process === p.id; }).sort(function (a, b) { return a.created < b.created ? 1 : a.created > b.created ? -1 : runKey(a).localeCompare(runKey(b)); });
+    var active = V.tabOf(ctx) === 'overview' ? runs.filter(function (r) {
+      var key = runKey(r);
+      return r.state === 'running' && !r.ended && !r._unrunnable && !R.isTest(r) && !((st.unread || {}).runs || {})[key] && !(st.missing || {})[key];
+    }) : [];
+    var canStart = st.me ? '' : ' disabled';
     h += V.workHead({ hid: 'page-h', h1attrs: ' tabindex="-1"', cls: 'phd', h1: esc(p.title), back: older ? V.backc('back-current', null, 'Current version') : '',
       status: [{ kind: 'd', html: (pub ? 'v' + pub.info.version + ' · published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) : 'Not published yet') }, { kind: 'd', html: esc(p.category) + (pub ? ' · owner ' + esc(nameOf(ctx, pub.map.meta.owner)) : '') }],
       views: viewStrip(ctx, p),
-      acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '"' + (st.me ? '' : ' disabled') + '>Plan a run</button><button class="btn go" data-act="start" data-id="' + esc(p.id) + '"' + (st.me ? '' : ' disabled') + '>' + I('play') + 'Start a run</button>' : '' });
+      acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '"' + canStart + '>Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '"' + canStart + '>' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' });
+    var shownActive = active.slice(0, 3);
+    if (active.length) h += '<section class="panel" aria-labelledby="active-run-h"><h2 id="active-run-h">' + (active.length === 1 ? 'Active run' : 'Active runs') + '</h2><ul class="plist">' +
+      shownActive.map(function (r) {
+        var who = r.recorder && r.recorder.person, handoff = r.recorder && !r.recorder.session && R.waitingForHandoff(r);
+        return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="small">' +
+          (who ? (handoff ? 'Waiting for ' : 'Recorder: ') + esc(nameOf(ctx, who)) : 'No recorder') + '</span><span class="pill">' + (r.paused ? 'Paused' : 'Open run') + '</span></button></li>';
+      }).join('') + '</ul>' + (active.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All runs of this checklist</button>' : '') + '</section>';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them
@@ -565,11 +578,11 @@
       (earlier.length || stg ? '<details data-disc="vers:' + esc(p.id) + '"' + (verOpen ? ' open' : '') + '><summary class="small">All versions' + (earlier.length ? ' (' + p.all.length + ')' : '') + '</summary>' + (earlier.length ? K.list(st, 'vers:' + p.id, earlier.map(function (v, i) { return { v: v, i: i + 1 }; }), { keyOf: function (x) { return x.v.folder; }, focusOf: function (k) { return K.byId('ver-' + k); },
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
-    var runs = ctx.data.runs.filter(function (r) { return r.process === p.id; }).sort(function (a, b) { return a.created < b.created ? 1 : -1; });
-    h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (runs.length ? '<ul class="plist">' + runs.slice(0, 3).map(function (r) {
+    var recent = active.length ? runs.filter(function (r) { return shownActive.indexOf(r) < 0; }) : runs;
+    h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.slice(0, 3).map(function (r) {
       var hl = K.headline(r, R.mapOf(r));
       return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'running') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
-    }).join('') + '</ul>' + (runs.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' runs of this checklist</button>' : '') : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
+    }).join('') + '</ul>' + (recent.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' runs of this checklist</button>' : '') : active.length ? '<p class="small">No other runs yet.</p>' : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
     return h + (mine ? '' : skillsFold(ctx, p, pub)) + '</aside></div>';
   }
 

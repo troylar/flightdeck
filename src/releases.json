@@ -1,5 +1,26 @@
 [
   {
+    "version": "4.2.0",
+    "date": "2026-12-13",
+    "headline": "Find active runs and start a new practice at the first step",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Practice",
+        "title": "Practice follows your checklist from the first step",
+        "now": "Start a blank draft with one step. Open Add part if you need more structure. A fresh Practice opens on the first available step and advances when you check it. When you go to Edit and back, Practice returns to where you were.",
+        "where": "The draft editor and Practice"
+      },
+      {
+        "kind": "improved",
+        "area": "Search",
+        "title": "Open active runs directly",
+        "now": "Search puts active runs that match by name or category first. The checklist shows its active runs with who is recording. Choose Start a separate run to open a new one.",
+        "where": "Search and checklist overview"
+      }
+    ]
+  },
+  {
     "version": "4.1.1",
     "date": "2026-11-22",
     "headline": "Wider lanes, full step sentences in the builder, a renamed draft that shows its new name, and clearer messages",

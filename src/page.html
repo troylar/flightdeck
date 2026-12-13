@@ -766,6 +766,7 @@ html.pane-drag, html.pane-drag * { cursor: col-resize !important; -webkit-user-s
 .ob-none { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .ob-none p { margin: 0; overflow-wrap: anywhere; }
 .ob-addpart { display: none; }
+.fpe-panes.first-step .ob-addpart { display: inline-flex; }
 .ob-bar { align-items: flex-start; }
 .ob-bar > p { flex: 1 1 260px; }
 .ob-placing { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--amber-soft); border: 1px solid var(--amber); position: sticky; top: 8px; z-index: 3; box-shadow: var(--shadow); }
@@ -816,6 +817,8 @@ html.pane-drag, html.pane-drag * { cursor: col-resize !important; -webkit-user-s
   .ob-sheet { width: 100%; max-height: 88vh; border-radius: 14px 14px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   .fpe-ins .ob-form { background: var(--card); padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); }
   .ob-form { position: fixed; left: 0; right: 0; bottom: 0; max-height: 85vh; overflow: auto; z-index: 12; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  /* Quick entry keeps the selected step for Undo and shortcuts, but its sheet must leave the outline and Practice reachable. */
+  .fpe-panes:has(#ob-new-text) > .fpe-ins .ob-form { display: none; }
   .ob-done { display: inline-flex; }
   /* 2.10: every control in the phone's step sheet is a full-size target. */
   .ob-form :is(button, select, summary, .chipbtn) { min-height: 44px; }
@@ -1337,6 +1340,7 @@ p.pv-when { margin: 0 0 4px; }
 .fpe-panes { grid-template-columns: var(--pane-parts, 208px) var(--gut) minmax(0, 1fr) var(--gut) var(--pane-ins, clamp(320px, 27vw, 400px)); }
 .fpe-panes.rail { grid-template-columns: 72px 0 minmax(0, 1fr) var(--gut) var(--pane-ins, clamp(320px, 27vw, 400px)); }
 .fpe-panes.md { grid-template-columns: minmax(0, 1fr) var(--gut) var(--pane-ins, clamp(320px, 30vw, 460px)); }
+.fpe-panes.first-step { grid-template-columns: minmax(0, 1fr) var(--gut) var(--pane-ins, clamp(300px, 30vw, 400px)); }
 .fpe-tabpanel { padding: var(--pane-pt) var(--pane-px) var(--pane-pb); }
 .fpe-alerts .notice { padding: 6px 10px; font-size: 13px; }
 .fpe-alerts .notice .btn { padding: 4px 10px; }

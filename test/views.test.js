@@ -2861,7 +2861,10 @@ rule('Draft editor: a draft with no steps opens on Preview with Add your first s
   let html = V.process(ctx);
   assert.strictEqual(tabOf(html), 'preview', 'a new draft opens on Preview');
   assert.ok(/<p class="ob-first"[^>]*>Add your first step<\/p>/.test(html), 'the outline says what to do first');
-  assert.ok(/id="ins-t-checks"[^>]*>Checks <span class="cnt bad">1<\/span>/.test(html), 'the Checks tab still counts the empty phase');
+  assert.match(html, /id="ins-t-checks"[^>]*aria-label="Checks: add a step before publishing"[^>]*>Checks<\/button>/);
+  assert.match(html, /id="ins-p-checks"[^>]*>[\s\S]*?Phase [^<]+ has no steps\./, 'Checks still explains the publishing blocker');
+  assert.doesNotMatch(html, /id="ob-parts"/, 'parts stay out of the blank draft until needed');
+  assert.match(html, /data-act="ob-parts-open"/, 'the parts picker is available');
   state.obAdd = null;
   state.editor.text = front + '\n## First phase · READ-DO {#first}\n\n## Second phase · READ-DO {#second}\n';
   html = V.process(ctx);

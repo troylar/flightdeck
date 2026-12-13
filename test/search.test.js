@@ -237,6 +237,21 @@ rule('Search: among 500 runs that match equally, the open run and the newest one
   assert.strictEqual(first(S.query(ix, 'release train', { context: { run: 'release/r450' } })), 'run:release/r450', 'the open run comes first');
 });
 
+rule('Search: put matching active runs first by name or category while keeping exact ticket results', () => {
+  const active = run1({ id: 'current', title: 'Chat replies timing out ABC-123', category: 'Incidents', details: {} });
+  const ended = run1({ id: 'ended', title: 'Incident ABC-123', category: 'Incidents', state: 'completed', ended: { outcome: 'Completed' } });
+  const test = run1({ id: 'test', title: 'Incident test', category: 'Incidents', test: true });
+  const ix = built(input({ runs: [active, ended, test], drafts: [{ md: '# Incident', file: 'incident.md' }] }));
+  const opts = { preferRunning: true }, id = 'run:release/current';
+  const res = S.query(ix, 'incident', opts);
+  assert.strictEqual(res.groups[0].label, 'Active runs');
+  assert.strictEqual(ids(res)[0], id);
+  assert.strictEqual(res.groups[0].total, 1);
+  assert.deepStrictEqual(ids(res).filter(k => k === id), [id]);
+  assert.ok(!S.query(ix, 'ABC-123', opts).groups.some(g => g.kind === 'running-run'));
+  assert.ok(!S.query(ix, 'incident', { preferRunning: true, status: { 'release/current': 'unread' } }).groups.some(g => g.kind === 'running-run'));
+});
+
 rule('Search: a long note title is never cut inside an emoji or between a letter and its mark', () => {
   const whole = t => Buffer.from(t, 'utf8').toString('utf8') === t;
   [['emoji', 'a'.repeat(119) + '😀' + 'b'.repeat(20)], ['mark', 'a'.repeat(119) + 'é' + 'b'.repeat(20)]].forEach(([what, text]) => {

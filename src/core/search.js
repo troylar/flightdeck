@@ -149,6 +149,7 @@ PF.search = (function () {
     var people = [r.recorder && r.recorder.person, r.createdBy, r.ended && r.ended.by];
     Object.keys(r.roles || {}).forEach(function (k) { people.push(r.roles[k]); });
     return { id: 'run:' + key, kind: 'run', title: r.title, sub: (PF.run.isTest(r) ? 'Test run · staged v' : 'v') + (r.version || '?') + ' · ' + (r.ended ? str(r._unrunnable ? r.ended.outcome : PF.run.outcomeText(r)) || 'Ended' : 'Running'), fields: f,
+      activeWords: r.state === 'running' && !r.ended && !r._unrunnable && !PF.run.isTest(r) ? words(foldText(r.title + ' ' + (r.category || ''))) : null,
       people: uniq(people), types: [], at: r.savedAt || (r.ended && r.ended.at) || r.created || '', process: r.process, run: key, target: target({ view: 'run', run: key }) };
   }
   /* Each note's own signature, worked out once per note object (notes are built new from every read and never changed in
@@ -577,7 +578,7 @@ PF.search = (function () {
     });
     return { add: add, field: best ? best.f : null };
   }
-  /* opts: { context: {process, run}, status: {runKey: 'unread'|'missing'}, per: items per group }. Returns
+  /* opts: { context: {process, run}, status: {runKey: 'unread'|'missing'}, preferRunning, per: items per group }. Returns
      { q, terms, total, groups: [{ kind, label, total, items: [{ id, kind, title, sub, text, step, target, status, at }] }] },
      groups in the order of their best result. */
   function query(ix, q, opts) {
@@ -601,30 +602,37 @@ PF.search = (function () {
     });
     res.total = cand.length;
     var ctx = opts.context || {}, status = opts.status || {}, totals = Object.create(null);
-    cand.forEach(function (n) { var k = ix.docs[n].kind; totals[k] = (totals[k] || 0) + 1; });
+    var active = Object.create(null), prefer = opts.preferRunning && !/\b[a-z][a-z0-9]*-\d+\b/i.test(res.q);
+    cand.forEach(function (n) {
+      var d = ix.docs[n], names = prefer && d.activeWords, k = d.kind;
+      if (names && !own(status, d.run) && p.terms.every(function (t) {
+        return names.some(function (w) { return hits(t, w); });
+      })) { active[n] = true; k = 'running-run'; }
+      totals[k] = (totals[k] || 0) + 1;
+    });
     function ctxOf(d) { return (ctx.run && d.run === ctx.run ? 2 : 0) + (ctx.process && d.process === ctx.process ? 1 : 0); }
     /* Ties on the base score are broken here, before the cut, the same way as in the final order (context, then the most
        recent, then the ID), so 500 equal runs keep the open one and the newest rather than the first indexed. */
     var all = ix.docs;
     cand.sort(function (a, b) {
       var da = all[a], db = all[b];
-      return score[b] - score[a] || ctxOf(db) - ctxOf(da) || (da.at < db.at ? 1 : da.at > db.at ? -1 : 0) || (da.id < db.id ? -1 : da.id > db.id ? 1 : 0);
+      return Number(!!active[b]) - Number(!!active[a]) || score[b] - score[a] || ctxOf(db) - ctxOf(da) || (da.at < db.at ? 1 : da.at > db.at ? -1 : 0) || (da.id < db.id ? -1 : da.id > db.id ? 1 : 0);
     });
     /* Reranked (phrase, all words, context): the best RERANK overall, plus the best PER_KIND of every kind, so many results
        of one kind (500 runs named "Release") never push a process or a step that matches out of the list. */
-    var kept = Object.create(null), pick = cand.filter(function (n, i) { var k = ix.docs[n].kind; kept[k] = (kept[k] || 0) + 1; return i < RERANK || kept[k] <= PER_KIND; });
+    var kept = Object.create(null), pick = cand.filter(function (n, i) { var k = active[n] ? 'running-run' : ix.docs[n].kind; kept[k] = (kept[k] || 0) + 1; return i < RERANK || kept[k] <= PER_KIND; });
     var top = pick.map(function (n) {
       var d = ix.docs[n], b = bonus(d, p);
-      return { d: d, s: score[n] + b.add, c: ctxOf(d), field: b.field };
+      return { d: d, active: !!active[n], s: score[n] + b.add, c: ctxOf(d), field: b.field };
     });
-    top.sort(function (a, b) { return b.s - a.s || b.c - a.c || (a.d.at < b.d.at ? 1 : a.d.at > b.d.at ? -1 : 0) || (a.d.id < b.d.id ? -1 : a.d.id > b.d.id ? 1 : 0); });
+    top.sort(function (a, b) { return Number(b.active) - Number(a.active) || b.s - a.s || b.c - a.c || (a.d.at < b.d.at ? 1 : a.d.at > b.d.at ? -1 : 0) || (a.d.id < b.d.id ? -1 : a.d.id > b.d.id ? 1 : 0); });
     var groups = Object.create(null), per = opts.per || PER_GROUP;
     top.forEach(function (x) {
-      var d = x.d, g = groups[d.kind];
-      if (!g) { g = groups[d.kind] = { kind: d.kind, label: LABEL[d.kind] || d.kind, total: totals[d.kind], items: [] }; res.groups.push(g); }
+      var d = x.d, k = x.active ? 'running-run' : d.kind, g = groups[k];
+      if (!g) { g = groups[k] = { kind: k, label: x.active ? 'Active runs' : LABEL[k] || k, total: totals[k], items: [] }; res.groups.push(g); }
       if (g.items.length >= per) return;
       var f = x.field, t = d.target;
-      if (f && f.step && t.view === 'run' && !t.step) t = Object.assign({}, t, { step: f.step });
+      if (f && f.step && t.view === 'run' && !t.step && !x.active) t = Object.assign({}, t, { step: f.step });
       g.items.push({ id: d.id, kind: d.kind, title: d.title, shown: d.shown, sub: d.sub, text: f && f.t !== d.title ? f.t : '', target: t, status: (d.run && own(status, d.run)) || '', at: d.at });
     });
     return res;

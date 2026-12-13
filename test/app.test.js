@@ -6552,6 +6552,25 @@ rule('Search: results are grouped and highlighted, the arrow keys move the activ
   assert.notStrictEqual(app.html(), home, 'and went to the result');
 });
 
+rule('Search: find and join the running incident without starting a separate run', async () => {
+  const app = boot({ narrow: true }); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const runFiles = () => Object.keys(app.fs.files).filter(k => k.startsWith('runs/') && k.endsWith('/run.json')).sort();
+  const before = runFiles();
+  app.click('open-process', 'incident'); await app.tick();
+  assert.match(app.html(), /Start a separate run/);
+  assert.match(app.html(), /Active run[\s\S]+Chat replies timing out[\s\S]+Recorder: Morgan/);
+  app.click('search'); await app.tick();
+  await sxType(app, 'incident');
+  assert.match(app.overlay(), /Active runs/);
+  const active = sxIds(app)[0];
+  assert.match(active, /^run:incident\//);
+  sxKey(app, 'Enter'); await app.tick(40);
+  assert.strictEqual(app.overlay(), '');
+  assert.match(app.hash(), /^#\/run\/incident\//);
+  assert.match(app.html(), /Chat replies timing out/);
+  assert.deepStrictEqual(runFiles(), before);
+});
+
 rule('Search: an open palette that receives new data shows the new result without another keystroke, and keeps the active row', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.keyOn('k', { ctrlKey: true }); await app.tick(60);

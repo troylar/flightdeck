@@ -488,7 +488,7 @@
      announced only when the results shown or their total changed, so a refresh that changes nothing says nothing. */
   function sxRun() {
     var s = state.sx; if (!s) return;
-    var res = sx.ix ? PF.search.query(sx.ix, s.q, { context: { process: state.processId, run: state.runKey }, status: sxStatus() }) : null, flat = [];
+    var res = sx.ix ? PF.search.query(sx.ix, s.q, { context: { process: state.processId, run: state.runKey }, status: sxStatus(), preferRunning: true }) : null, flat = [];
     (res ? res.groups : []).forEach(function (g) { g.items.forEach(function (x) { flat.push(x); }); });
     var ids = flat.map(function (x) { return x.id; }), at = ids.indexOf(s.active);
     if (at < 0) at = flat.length ? Math.min(Math.max(0, s.pos || 0), flat.length - 1) : -1;
@@ -6313,7 +6313,7 @@
     if (r.state === e.st) return null;
     e.undo.push(PR.undoEntry(e.st, r.state, label)); if (e.undo.length > PR.UNDO_MAX) e.undo.shift();
     e.redo = []; e.st = r.state; prSave(e);
-    if (focus) state.focus = focus;
+    if (focus) state.focus = typeof focus === 'function' ? focus(e.st, c.map) : focus;
     render();
     return true;
   }
@@ -6489,7 +6489,8 @@
     var pend = prPending(p.id) || (state.obPending === p.id ? 'Apply or clear what you typed in the box first, then practice it.' : '');
     if (pend && state.view === 'process') { say(pend, 'warn'); state.focus = '[data-act="pr-open"]'; render(); return false; }
     var e = prEntry(p.id), was = !notEd && state.view === 'process' && state.ptab === 'edit' && state.processId === p.id;
-    if (was) { if (!e.trip) e.trip = { sel: null, top: null, insOpen: !narrow(), pick: null, target: null }; prTargetNow(p); }
+    if (was && e.trip) prTargetNow(p);
+    if (was && state.msg && state.msg.draftWelcome === p.id) say('');
     /* A change that arrived while away is adopted first, with the editor's own checks, so practice follows it. */
     followDrafts();
     leaveContext();
@@ -6526,9 +6527,12 @@
     var a = state.prArrive; state.prArrive = null; if (!a || state.view !== 'practice') return;
     var bx = a.box && document.getElementById(a.box.id);
     if (bx && document.activeElement === bx) { if (bx.setSelectionRange && a.box.s != null) try { bx.setSelectionRange(a.box.s, a.box.e); } catch (err) { /* not a text field */ } if (a.box.top) bx.scrollTop = a.box.top; }
-    var el = a.anchor ? document.getElementById('step-' + a.anchor.id) : a.reveal ? app.querySelector(a.reveal) : null; if (!el || !el.getBoundingClientRect) return;
-    if (a.anchor) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-list'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
-    else if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    var el = a.anchor ? document.getElementById('step-' + a.anchor.id) : a.reveal ? app.querySelector(a.reveal) : null;
+    if (a.anchor && el && el.getBoundingClientRect) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-list'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
+    else if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    /* The phone sheet restores its opener on close. Only then is the gate outside it available for focus. */
+    var target = a.focus && app.querySelector(a.focus);
+    if (target) target.focus({ preventScroll: true });
   }
   /* Practice follows the draft after every change applied in the editor, page shown or not, so renames are followed in order. */
   function prFollow(p) { var e = prs[edKey(p.id)]; if (e) prMap(e, prText(p)); }
@@ -6544,6 +6548,34 @@
     arriveAtStep(id);
     return e;
   }
+  /* Follow the run's order after its suggested practice step is checked. A manual detour stays selected. */
+  function prAfterCheck(id, st, map) {
+    var env = prEnv(), d = PR.derive(st, map, env), r = PR.asRun(d.view, d.map, state.me, true, env);
+    var step = M.findStep(d.map, id);
+    if (!step || !r.steps[id] || r.steps[id].s !== 'done') return prFocusRow(id);
+    var values = M.valuesOf(r), title = '"' + M.shownText(step.step, values) + '" checked.';
+    var next = R.nextInPhase(r, d.map, id);
+    if (next) {
+      prPickStep(next.id);
+      var row = '#step-' + cssEsc(next.id);
+      state.prArrive = { reveal: narrow() && state.refOpen ? null : row };
+      say(title + ' Next: "' + M.shownText(next, values) + '".', '');
+      state.msg.quiet = true;
+      return narrow() && state.refOpen ? 'ins-h' : prFocusRow(next.id);
+    }
+    var gate = d.map.phases[step.phaseIndex].gate;
+    if (R.canPass(r, d.map, step.phaseIndex)) {
+      if (narrow()) state.refOpen = false;
+      var sel = '#gate-' + cssEsc(gate.id);
+      state.prArrive = { reveal: sel, focus: sel + ' [data-act="pass"], ' + sel + ' [data-kind="pass"]' };
+      say(title + (gate.implicit ? ' Next: confirm the phase.' : ' Next: the "' + gate.title + '" gate.'), '');
+      state.msg.quiet = true;
+      return null;
+    }
+    say(title, '');
+    state.msg.quiet = true;
+    return prFocusRow(id);
+  }
   /* Check a step: with the evidence typed for it (its draft, else what the box would show); refused, the box says why. */
   function prAnswer(id, how) {
     var p = prNow(); if (!p) return; var e = prEntry(p.id), m = prModel(), s = m && m.P.steps[id]; if (!s) return;
@@ -6557,7 +6589,8 @@
     var err = null, label = how === 'open' ? 'Uncheck' : how === 'na' ? 'Not needed' : how === 'skip' ? 'Check without evidence' : 'Check';
     var to = how === 'open' ? 'open' : how === 'na' ? 'na' : 'done', opts = how === 'skip' ? { skipped: true } : values && Object.keys(values).length ? { values: values } : undefined;
     state.fieldErr = null;
-    var ok = prDo(p.id, label, function (st, map) { var r = PR.answer(st, map, id, to, prEnv(), new Date().toISOString(), opts); if (r.error && r.field) { err = r; return { state: st }; } return r; }, prFocusRow(id), id);
+    var focus = to === 'done' && m.P.model.nextUp.step === id ? function (st, map) { return prAfterCheck(id, st, map); } : prFocusRow(id);
+    var ok = prDo(p.id, label, function (st, map) { var r = PR.answer(st, map, id, to, prEnv(), new Date().toISOString(), opts); if (r.error && r.field) { err = r; return { state: st }; } return r; }, focus, id);
     if (err) { prPickStep(id); state.refOpen = true; state.fieldErr = { id: id, msg: err.error, field: 'rec-' + err.field }; state.focus = '#rec-' + cssEsc(err.field); render(); return; }
     if (ok && (to === 'done' || to === 'na')) dropDraft(prKey(p.id), id, ['record']);
     if (ok && to === 'done') land(state.processId, id);
@@ -11400,7 +11433,7 @@
             else msg = 'Draft created. Write its steps here.';
             msg += ' Choose Practice to run it as you go.';
           }
-          say(msg + (renamed ? ' ' + renamed : ''), 'good'); render(); window.scrollTo(0, 0); return;
+          say(msg + (renamed ? ' ' + renamed : ''), 'good'); state.msg.draftWelcome = f.id; render(); window.scrollTo(0, 0); return;
         }
         /* Publish v1 as it is: the same publish setup uses, of exactly the draft just saved. */
         var p = procFind(f.id), people = data.people, wfs = data.jira.workflows, pids = processes().filter(function (x) { return x.latest; }).map(function (x) { return x.id; });
