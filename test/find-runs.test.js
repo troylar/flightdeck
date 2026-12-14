@@ -88,7 +88,7 @@ rule('Follow-ups: an open Won\'t do form on row 300 is drawn through Show more, 
   await typeFind(app, 'fu', 'nothing matches this');
   assert.ok(drawn(), 'kept when Find leaves it out');
   app.click('find-clear', 'fu'); await app.tick(5);
-  for (const chip of ['all', 'mine', 'open']) { app.click('fu-filter', chip); await app.tick(5); assert.ok(drawn(), 'kept on ' + chip); }
+  for (const chip of ['all', 'mine', 'open']) { app.click(chip === 'mine' ? 'fu-owner' : 'fu-filter', chip); await app.tick(5); assert.ok(drawn(), 'kept on ' + chip); }
   const F = app.PF.followups, rec = F.decision({ process: proc, run: runId, id }, 'person-blake', 'done', {}, new Date().toISOString(), null);
   await app.fs.write('followups/' + proc + '/' + F.fileName(rec, 'w-other'), JSON.stringify(rec, null, 2) + '\n');
   await reread(app);

@@ -3119,7 +3119,7 @@ rule('Plans (2.1.1): a plan declined and then edited stays declined, "Decided on
   app.click('review-plan', PLAN); await app.tick();
   const h = app.html();
   assert.ok(/Decided on an earlier version of this plan/.test(h) && /declined/.test(h), shown(app));
-  assert.ok(!/id="start-form"/.test(h) && !/data-act="decline-plan"/.test(h) && !/data-act="plan-latest"/.test(h), 'no start, decline or switch');
+  assert.ok(!/id="start-form"/.test(h) && !/data-act="ask-decline-plan"/.test(h) && !/data-act="plan-latest"/.test(h), 'no start, decline or switch');
   app.click('nav', 'runs'); await app.tick();
   assert.ok(/Decided on an earlier version of this plan/.test(app.html()), 'Runs says so too');
   const n = decisionsOn(app).length;
@@ -3173,6 +3173,52 @@ rule('Plans: the example plan with a time shows on Home with one way to review a
   app.choose('person-casey'); await app.tick();
   assert.ok(/Release 2026\.10\.23 is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>in \d+ (hours|minutes)/.test(app.html()));
   assert.ok(/data-act="review-plan" data-id="plan-release-example-next">Review the plan</.test(app.html()));
+});
+
+rule('Plan review shows the planned time and starts early only after the named confirmation', async () => {
+  const app = boot({ Date: clockFrom('2026-10-14T22:17:00.000Z'), domFocus: true });
+  await app.tick(60); app.choose('person-casey'); await app.tick();
+  const path = 'proposals/' + PLAN + '.json', p = JSON.parse(app.fs.files[path].t);
+  p.when = '2026-10-15T01:00:00.000Z';
+  await app.fs.write(path, JSON.stringify(p));
+  app.click('refresh'); await app.tick(80);
+  app.click('review-plan', PLAN); await app.tick();
+  assert.match(app.html(), /Planned for [^<]*2026[^<]*(AM|PM) [A-Z]+/);
+  assert.match(app.html(), /Saved assignments/);
+  assert.match(app.html(), /Start early/);
+  const before = runsAndPlans(app);
+  app.chooseApprovers().submitForm('start-form'); await app.tick();
+  assert.match(app.overlay(), /Start this run early[\s\S]+Release 2026\.10\.24/);
+  assert.deepStrictEqual(runsAndPlans(app), before);
+  app.click('close-overlay'); await app.tick();
+  assert.strictEqual(app.overlay(), '');
+  assert.deepStrictEqual(runsAndPlans(app), before);
+  app.chooseApprovers().submitForm('start-form'); await app.tick();
+  app.click('confirm-plan-choice'); await app.tick(180);
+  assert.strictEqual(decisionsOn(app, PLAN).length, 1);
+  assert.strictEqual(decisionsOn(app, PLAN)[0].status, 'accepted');
+});
+
+rule('Plan review Leave plan unchanged discards draft values, and Decline must be confirmed separately', async () => {
+  const app = boot({ domFocus: true, replace: true });
+  await app.tick(60); app.choose('person-casey'); await app.tick();
+  app.click('review-plan', PLAN); await app.tick();
+  assert.match(app.html(), /No time scheduled/);
+  const before = runsAndPlans(app);
+  app.set('detail-ticket', 'ABC-999');
+  app.back(); await app.settle();
+  assert.match(app.html() + app.live(), /Choose Leave plan unchanged to discard your edits/);
+  app.click('leave-plan', PLAN); await app.settle();
+  assert.doesNotMatch(app.html(), /id="start-form"/);
+  assert.deepStrictEqual(runsAndPlans(app), before);
+  app.click('review-plan', PLAN); await app.tick();
+  assert.match(app.html(), /id="detail-ticket"[^>]*value="ABC-4801"/);
+  app.click('ask-decline-plan', PLAN); await app.tick();
+  assert.match(app.overlay(), /Decline this plan[\s\S]+Release 2026\.10\.24/);
+  assert.deepStrictEqual(runsAndPlans(app), before);
+  app.click('confirm-plan-choice'); await app.tick(120);
+  assert.strictEqual(decisionsOn(app, PLAN).length, 1);
+  assert.strictEqual(decisionsOn(app, PLAN)[0].status, 'declined');
 });
 
 rule('Plans: a switch pins the exact version chosen; a version published after the switch is pointed out, never started silently', async () => {
@@ -3366,6 +3412,20 @@ rule('App: Apply to draft compares three ways, saves the draft as one undoable c
   assert.strictEqual(app.fs.files[path].t, before);
   app.click('ptab', 'overview'); await app.tick(40); app.click('corr-filter', 'all'); await app.tick();
   assert.ok(/Changed since applied/.test(app.html()), 'the applied group no longer matches the draft');
+});
+
+rule('App: Practice this change selects the saved correction in the draft and writes no run or publication', async () => {
+  const app = await releasePage(), id = podsGroup(app);
+  app.click('corr-review', id); await app.tick();
+  app.click('corr-apply', id); await app.tick(180);
+  assert.match(app.html(), /data-act="corr-practice"[^>]*>Practice this change<\/button>/);
+  assert.match(app.html(), /New runs still use v2[.]/);
+  const saved = Object.entries(app.fs.files).filter(([path]) => /^(maps|runs|publications|corrections)\//.test(path)).map(([path, record]) => [path, record.t]);
+  app.click('corr-practice', id); await app.tick(80);
+  assert.strictEqual(app.hash(), '#/practice/release');
+  assert.match(app.html(), /class="step sel[^"]*"[^>]*id="step-pods"/);
+  assert.match(app.html(), /New pods stay up for 20 minutes with no restarts/);
+  assert.deepStrictEqual(Object.entries(app.fs.files).filter(([path]) => /^(maps|runs|publications|corrections)\//.test(path)).map(([path, record]) => [path, record.t]), saved);
 });
 
 rule('App: applying is refused while this window has unsaved edits to the draft, and needs a person\'s edit when the step changed', async () => {
@@ -5249,6 +5309,43 @@ rule('App: anyone says what became of a follow-up in a file of its own; Won\'t d
   assert.strictEqual(app.fs.files[runFile].t, runText, 'run.json is unchanged');
 });
 
+
+rule('A moved follow-up names its ticket, opens through filters, and can be reopened directly', async () => {
+  for (const action of ['view', 'reopen', 'changed']) {
+    const app = boot({ domFocus: true }); await app.tick(80);
+    app.choose('person-morgan'); await app.tick();
+    const key = /data-act="fu-pick" data-id="([^"]+)" data-status="ticket"/.exec(app.html())[1];
+    const base = app.PF.followups.formId(key);
+    app.click('fu-pick', key, { status: 'ticket' }); await app.tick();
+    app.set(base + '-ticket', 'ABC-123'); app.click('fu-save', key); await app.tick(100);
+    assert.match(app.html(), /Moved “Add a cache warm-up to the deploy job” to ABC-123[.]/);
+    assert.match(app.html(), /data-act="fu-reopen-move"/);
+    const decisions = () => app.files('followups/release/').filter(p => !/example-session/.test(p));
+    if (action === 'view') {
+      app.click('fu-view-move', key); await app.tick(60);
+      assert.match(app.hash(), /#\/followups$/);
+      assert.match(app.html(), /data-act="fu-filter" data-id="open" aria-pressed="true"/);
+      assert.equal(app.activeId(), 'fu-t-' + key);
+      assert.match(app.html(), /Moved to <span class="cat">ABC-123/);
+      app.click('fu-owner', 'mine'); await app.tick();
+      app.click('fu-filter', 'resolved'); await app.tick();
+      assert.match(app.html(), /data-act="fu-owner" data-id="mine" aria-pressed="true"/);
+      assert.match(app.html(), /Moved to <span class="cat">ABC-123/);
+      app.click('fu-reopen', key); await app.tick(150);
+    } else {
+      if (action === 'changed') {
+        const path = decisions()[0], previous = JSON.parse(app.fs.files[path].t), F = app.PF.followups;
+        previous._file = path.split('/').pop();
+        const next = F.decision({ process: previous.process, run: previous.run, id: previous.followUp }, 'person-avery', 'done', {}, new Date().toISOString(), previous);
+        await app.fs.write('followups/' + next.process + '/' + F.fileName(next, 'w-other'), JSON.stringify(next));
+      }
+      app.click('fu-reopen-move', key); await app.tick(150);
+    }
+    assert.deepStrictEqual(decisions().map(p => JSON.parse(app.fs.files[p].t).status).sort(),
+      action === 'changed' ? ['done', 'ticket'] : ['open', 'ticket']);
+    assert.match(app.html() + app.live(), action === 'changed' ? /Review the follow-up before reopening/ : /Reopened/);
+  }
+});
 
 rule('App: what was typed in one follow-up\'s form never goes with another\'s', async () => {
   const app = boot(); await app.tick(80);
@@ -7406,7 +7503,7 @@ const inPlace = (app, list) => { const was = JSON.parse(list), now = app.entries
 /* Since 2.16 an entry may also keep the one before it (b), as nav.entry reads it back. */
 const numbered = app => app.entries().forEach((e, i) => assert.ok(e.state && e.state.fd === 1 && e.state.n === i && /^b?,?f,fd,n$/.test(Object.keys(e.state).sort().join()) && (!e.state.b || app.PF.nav.entry(e.state).b), 'entry ' + i + ' ' + JSON.stringify(e)));
 const onRun = app => /id="run-h"/.test(app.html());
-const onReceipt = app => /<span class="d">Receipt<span class="dot">&nbsp;·&nbsp;<\/span>Copy it into your ticket/.test(app.html());
+const onReceipt = app => /<pre id="receipt-text" hidden>/.test(app.html());
 const onHome = app => /<div class="eyebrow">Home<\/div>/.test(app.html());
 const onProcess = (app, title) => /<h1 id="page-h" tabindex="-1">/.test(app.html()) && app.html().indexOf('data-act="ptab"') >= 0 && (!title || app.html().indexOf('>' + title + '</span></h1>') >= 0);
 const back = async app => { app.back(); await app.settle(); };
@@ -8067,7 +8164,7 @@ rule('Back and Forward: a decided plan never reopens with Start the run or Decli
   app.click('review-plan', 'plan-release-example-next'); await app.tick();
   app.click('decline-plan', 'plan-release-example-next'); await app.tick(100);
   const files = JSON.stringify(Object.keys(app.fs.files).filter(p => /^proposals\//.test(p)).map(p => [p, app.fs.files[p].t]));
-  const startOrDecline = h => /id="start-form"/.test(h) || /data-act="decline-plan"/.test(h);
+  const startOrDecline = h => /id="start-form"/.test(h) || /data-act="ask-decline-plan"/.test(h);
   await back(app); assert.ok(!startOrDecline(app.html()) && /That plan was declined\./.test(app.live()), 'declined: Runs');
   /* 2.16: the accepted plan's entry became its run's, so going back passes the run and never a start form. */
   const seen = [];
@@ -8983,7 +9080,9 @@ rule('Draft editor: a new checklist opens on Preview with Add your first step, a
   app.set('np-id', 'risk-review'); app.set('np-title', 'Risk review'); app.submit('new-process-form'); await app.tick(120);
   const tabOf = () => (/id="ins-t-(\w+)" aria-selected="true"/.exec(app.html()) || [])[1];
   assert.strictEqual(tabOf(), 'preview', 'Preview, not Checks');
-  assert.ok(/Add your first step/.test(app.html()) && /id="ins-t-checks"[^>]*>Checks <span class="cnt bad">1<\/span>/.test(app.html()), 'the words, and the Checks tab still counts it');
+  assert.match(app.html(), /Add your first step/);
+  assert.match(app.html(), /id="ins-t-checks"[^>]*aria-label="Checks: add a step before publishing"[^>]*>Checks<\/button>/);
+  assert.match(app.html(), /id="ins-p-checks"[^>]*>[\s\S]*?Phase [^<]+ has no steps\./, 'the blank draft warns about publishing in Checks');
   app.set('ob-new-text', 'Read the risk register'); app.click('ob-add-go'); await app.tick(20);
   const key = (/data-ob-step="([^"]+)"/.exec(app.html()) || [])[1];
   assert.ok(key, 'the step was added');

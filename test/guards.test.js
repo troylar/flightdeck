@@ -300,9 +300,15 @@ for (const how of ['decline', 'start']) rule('Round 24: a legacy plan (release-o
   await app.fs.write('proposals/release-old.json', JSON.stringify(legacy, null, 2));
   app.click('refresh'); await app.tick(80);
   app.click('review-plan', 'release-old'); await app.tick();
-  assert.ok(/data-act="decline-plan"/.test(app.html()), 'set-up: the legacy plan can be decided');
-  if (how === 'decline') { app.click('decline-plan', 'release-old'); await app.tick(150); }
-  else { app.chooseApprovers().submitForm('start-form'); await app.tick(200); }
+  assert.ok(/data-act="ask-decline-plan"/.test(app.html()), 'set-up: the legacy plan can be decided');
+  if (how === 'decline') {
+    app.click('ask-decline-plan', 'release-old'); await app.tick();
+    assert.match(app.overlay(), /Decline this plan[?]/);
+    app.click('confirm-plan-choice'); await app.tick(150);
+  } else {
+    app.chooseApprovers().submitForm('start-form'); await app.tick(200);
+    if (/Start this run early[?]/.test(app.overlay())) { app.click('confirm-plan-choice'); await app.tick(200); }
+  }
   const decs = app.files('proposals/').filter(f => /^proposals\/release-old\.status-/.test(f));
   assert.strictEqual(decs.length, 1, 'one decision: ' + decs.join(', '));
   assert.ok(/-d\.json$/.test(decs[0]), decs[0]);
@@ -312,7 +318,11 @@ for (const how of ['decline', 'start']) rule('Round 24: a legacy plan (release-o
   const plan = d.plans.find(x => x.id === 'release-old');
   assert.ok(plan && plan._status && plan._status.status === rec.status, 'the decision reads back: ' + JSON.stringify(plan && plan._status));
   assert.deepStrictEqual([d.refused.filter(x => /release-old/.test(x.path)).length, d.planUnread.filter(x => /release-old/.test(x.path)).length, JSON.parse(JSON.stringify(plan._statusHeld || []))], [0, 0, []], 'nothing about it refused or unread');
-  if (how === 'decline') { app.click('review-plan', 'release-old'); await app.tick(); app.click('decline-plan', 'release-old'); await app.tick(150); }
+  if (how === 'decline') {
+    app.click('review-plan', 'release-old'); await app.tick();
+    app.click('ask-decline-plan', 'release-old'); await app.tick();
+    assert.doesNotMatch(app.overlay(), /Decline this plan[?]/, 'the already-declined plan cannot be declined again');
+  }
   else { app.click('review-plan', 'release-old'); await app.tick(); if (/id="start-form"/.test(app.html())) { app.chooseApprovers().submitForm('start-form'); await app.tick(200); } }
   assert.strictEqual(app.files('proposals/').filter(f => /^proposals\/release-old\.status-/.test(f)).length, 1, 'still written once');
 });

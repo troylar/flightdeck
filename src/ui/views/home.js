@@ -162,22 +162,30 @@
 
   /* ---------- Runs › Follow-ups: every follow-up across runs, and what became of it ---------- */
   function followUpsPage(ctx) {
-    var st = ctx.state, me = st.me, all = V.fuList(ctx), F = PF.followups, filter = st.fuFilter === 'mine' || st.fuFilter === 'all' ? st.fuFilter : 'open';
-    var open = all.filter(F.isOpen), mine = F.mine(all, me);
-    /* Oldest open first: what's waited longest is what most needs a decision. Everything else newest first. */
-    var shown = filter === 'all' ? all.slice().reverse() : filter === 'mine' ? mine : open;
+    var st = ctx.state, me = st.me, all = V.fuList(ctx), F = PF.followups;
+    var filter = st.fuFilter === 'all' || st.fuFilter === 'resolved' ? st.fuFilter : 'open';
+    var mine = st.fuOwner === 'mine', owned = mine ? all.filter(function (x) { return !!me && x.owner === me; }) : all;
+    /* Open work starts with the oldest. The other lists start with the newest. */
+    var shown = filter === 'open' ? owned.filter(F.isOpen) : (filter === 'resolved' ? owned.filter(function (x) { return !F.isOpen(x); }) : owned.slice()).reverse();
+    var label = filter === 'open' ? (mine ? 'Open and yours' : 'Open') : filter === 'resolved' ? (mine ? 'Resolved and yours' : 'Resolved') : mine ? 'Your follow-ups' : 'Every follow-up';
+    var chips = function (label, act, options, current) {
+      return '<div class="filter" role="group" aria-label="' + label + '">' + options.map(function (f) {
+        return '<button class="chipbtn" data-act="' + act + '" data-id="' + f[0] + '" aria-pressed="' + (current === f[0]) + '">' + f[1] + '</button>';
+      }).join('') + '</div>';
+    };
     var h = notices(ctx) + V.backRow(V.backc('go-back', '#/runs', 'Runs')) +
       pageHead('Runs', 'Follow-ups', 'Work runs turned up that outlives them. Anyone on the team can say what became of one: done, moved to a ticket or another run, or won\'t do.', '', 'page-h');
-    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 id="fu-list-h" tabindex="-1" style="margin:0">' + (filter === 'all' ? 'Every follow-up · ' + all.length : filter === 'mine' ? 'Open and yours · ' + mine.length : 'Open · ' + open.length) + '</h2>' +
-      '<div class="filter" role="group" aria-label="Show follow-ups">' + [['open', 'Open'], ['mine', 'Yours'], ['all', 'All']].map(function (f) { return '<button class="chipbtn" data-act="fu-filter" data-id="' + f[0] + '" aria-pressed="' + (filter === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
+    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 id="fu-list-h" tabindex="-1" style="margin:0">' + label + ' · ' + shown.length + '</h2><div class="row">' +
+      chips('Follow-up status', 'fu-filter', [['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All statuses']], filter) +
+      chips('Follow-up owner', 'fu-owner', [['everyone', 'Everyone'], ['mine', 'Yours']], mine ? 'mine' : 'everyone') + '</div></div>';
     if (!me && shown.length) h += '<p class="small">Choose who you are at the top right to say what became of a follow-up.</p>';
     /* Find a follow-up (2.11): by its text, its run, its owner and its step, over the chip's whole list; 50 at a time. */
     var q = K.findQ(st, 'fu'), hit = K.finds(q), stepOf = function (x) { if (!x.f.step) return ''; var r = ctx.findRun ? ctx.findRun(x.runKey) : null, y = r ? M.findStep(R.mapOf(r), x.f.step) : null; return y ? K.stepPlain(y.step, null) : x.f.step; };
     var found = q ? shown.filter(function (x) { return hit([x.text, x.runTitle, x.owner ? nameOf(ctx, x.owner) : '', x.f.ticket, stepOf(x)]); }) : shown;
     /* With no match, the count says which chip applies too, and "No other" beside the row kept for its open form. */
     var fuRows = V.fuPaged(ctx, 'fu', found, all);
-    if (K.findOn(st, 'fu', shown.length > 0)) h += K.findBox(st, 'fu', 'Find a follow-up', found.length, shown.length, 'follow-up', { by: filter === 'all' ? '' : filter === 'mine' ? 'with Yours on' : 'with Open on', kept: !found.length && !!fuRows });
-    h += fuRows || (shown.length ? '' : '<p class="muted">' + (filter === 'all' ? 'No run has follow-ups yet. The recorder adds them while finishing a run.' : filter === 'mine' ? (me ? 'Nothing open is yours.' : 'Choose who you are to see yours.') : 'Nothing is open. Every follow-up has been dealt with.') + '</p>');
+    if (K.findOn(st, 'fu', shown.length > 0)) h += K.findBox(st, 'fu', 'Find a follow-up', found.length, shown.length, 'follow-up', { by: mine ? 'with Yours on' : filter === 'open' ? 'with Open on' : filter === 'resolved' ? 'with Resolved on' : '', kept: !found.length && !!fuRows });
+    h += fuRows || (shown.length ? '' : '<p class="muted">' + (mine && !me ? 'Choose who you are to see yours.' : 'No follow-ups match these filters.') + '</p>');
     return h + '</section>';
   }
 

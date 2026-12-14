@@ -1069,7 +1069,7 @@ rule('R2: an ended run with a conflict copy can still be resolved by whoever rec
 rule('R3: every editable area carries its own scope, so typed text can\'t move to another field, step or run', () => {
   const { ctx, state } = setup();
   state.edit = 'detail:commit'; state.runDetails = true;
-  assert.ok(/class="inline-edit" data-scope="edit:detail:commit"/.test(V.run(ctx)));
+  assert.ok(/data-scope="edit:detail:commit"/.test(V.run(ctx)));
   state.edit = 'detail:environment';
   assert.ok(/data-scope="edit:detail:environment"/.test(V.run(ctx)));
   state.edit = null; state.sel = 'approved';
@@ -1706,7 +1706,8 @@ rule('Run workspace: choosing a step changes the whole inspector, and the select
   assert.ok(/data-scope="ref:jenkins"/.test(ins) && /<li>Deploy<\/li><li>Step 2 of 4<\/li>/.test(ins) && /<h2 id="ins-h" class="rw-ins-h" tabindex="-1">Start the production deploy job <span class="ref-empty">‹tag›<\/span><\/h2>/.test(ins));
   assert.ok(/<b>Job:<\/b> web-app-deploy-prod/.test(ins) && /<code>TICKET=ABC-1 TAG=\(tag not set\)<\/code><button class="mini" data-act="copy"/.test(ins) && /Usually 25m/.test(ins), 'instructions, values with Copy, timing');
   assert.ok(/<h3 class="rw-h3" id="ins-rec">Record the result<\/h3>/.test(ins) && /id="rec-build"/.test(ins) && /data-act="pick" data-kind="fields" data-id="jenkins">/.test(ins), 'evidence and Fill in');
-  assert.ok(/data-act="record" data-id="jenkins">.*Done<\/button>/.test(ins) && !/data-act="toggle" data-id="jenkins">/.test(ins), 'Done collects the evidence boxes showing');
+  assert.ok(/data-act="set-from-step" data-id="tag">Set tag<\/button>/.test(ins));
+  assert.ok(/data-act="record" data-id="jenkins" aria-describedby="rw-missing-details">.*Check without tag<\/button>/.test(ins) && !/data-act="toggle" data-id="jenkins">/.test(ins), 'the named action still collects the evidence boxes showing');
   assert.ok(/Notes · 1/.test(ins) && /Queue is busy/.test(ins) && /<textarea id="note-text"/.test(ins), 'notes');
   assert.ok(!/data-act="na"/.test(ins), 'no N/A on a must-do step');
   assert.ok(/data-act="select" data-id="merge" data-nav="1">.*Previous<\/button><button class="mini" data-act="select" data-id="approve" data-nav="1">Next/.test(ins), 'Previous and Next');
@@ -2110,8 +2111,11 @@ rule('Follow-ups page: Open, Yours and All; a resolved one shows what became of 
   fuDecide(ctx, 'fu3', 'person-blake', 'moved', { to: 'release/run1x', link: '' }, 'w2');
   let html = V.followUpsPage(ctx);
   assert.ok(/Open · 1/.test(html) && !/Ask for a window/.test(html));
-  state.fuFilter = 'mine';
+  state.fuOwner = 'mine';
   assert.ok(/Open and yours · 1/.test(V.followUpsPage(ctx)));
+  state.fuFilter = 'resolved';
+  assert.match(V.followUpsPage(ctx), /Resolved and yours ·/);
+  state.fuOwner = 'everyone';
   state.fuFilter = 'all';
   html = V.followUpsPage(ctx);
   assert.ok(/Every follow-up · 3/.test(html));

@@ -885,10 +885,12 @@ PF.run = (function () {
     return true;
   }
   /* A detail was written: a new generation, and every search that uses it loses its results (section 5.3). */
-  function searchDetailWritten(r, map, field, who, now) {
+  function searchDetailWritten(r, map, field, who, now, preview) {
     if (!hasSearch(r)) return;
-    r.searchGen = r.searchGen && typeof r.searchGen === 'object' && !Array.isArray(r.searchGen) ? r.searchGen : {};
-    r.searchGen[field] = JS.token(r.searchGen[field]);
+    if (!preview) {
+      r.searchGen = r.searchGen && typeof r.searchGen === 'object' && !Array.isArray(r.searchGen) ? r.searchGen : {};
+      r.searchGen[field] = JS.token(r.searchGen[field]);
+    }
     searchSteps(map).forEach(function (x) { if (searchUses(map, x.step).indexOf(field) >= 0) searchStale(r, map, x, field + ' changed', who, now); });
   }
   function genDamaged(r, map, step) {
@@ -1406,7 +1408,7 @@ PF.run = (function () {
   }
 
   /* Changing a run detail sends tied steps back for a re-check; tied gates turn to "needs review" on their own. */
-  function setDetail(r, map, field, value, who, now, except) {
+  function setDetail(r, map, field, value, who, now, except, preview) {
     notPaused(r);
     if (map.meta.context.indexOf(field) < 0) throw new Error('Unknown run detail.');
     /* A bound detail (3.0) has one source: its decision, or its linked run's result. */
@@ -1420,10 +1422,10 @@ PF.run = (function () {
     var waiting = def && v ? openMigrations(r).filter(function (m) { return m.path === 'details.' + field; })[0] : null;
     if (waiting) waiting.resolved = { by: who, at: now, value: v };
     /* A search's damaged generation for this detail is repaired by its next write, even with the same value (5.6). */
-    if (old === v && hasSearch(r) && !(r.searchGen && typeof r.searchGen === 'object' && JS.genOk(r.searchGen[field])) && searchSteps(map).some(function (x) { return searchUses(map, x.step).indexOf(field) >= 0; })) { searchDetailWritten(r, map, field, who, now); addLog(r, who, now, 'Refreshed the generation of ' + field); return 0; }
+    if (old === v && hasSearch(r) && !(r.searchGen && typeof r.searchGen === 'object' && JS.genOk(r.searchGen[field])) && searchSteps(map).some(function (x) { return searchUses(map, x.step).indexOf(field) >= 0; })) { searchDetailWritten(r, map, field, who, now, preview); if (!preview) addLog(r, who, now, 'Refreshed the generation of ' + field); return 0; }
     if (old === v) return 0;
     r.details[field] = v;
-    searchDetailWritten(r, map, field, who, now);
+    searchDetailWritten(r, map, field, who, now, preview);
     var n = 0, viaChildren = [];
     M.steps(map).forEach(function (x) {
       var a = r.steps[x.step.id];
@@ -1449,12 +1451,39 @@ PF.run = (function () {
       var tied = p.gate.binds.indexOf(field) >= 0 || p.steps.some(function (st) { var a = r.steps[st.id]; return became.indexOf(st.id) >= 0 || (a && a.s === 'recheck' && (st.binds.indexOf(field) >= 0 || viaChildren.indexOf(st.id) >= 0 || condUses(p, st, field))); });
       if (tied) r.gates[p.gate.id] = { s: 'review', was: g.s, by: g.by, at: g.at, reason: field + ' changed', approved: g.approved };
     });
+    if (preview) return n;
     var nowNeeded = 0, notNeeded = 0;
     tested.forEach(function (x, k) { if (after[k] !== before[k]) { if (after[k] === false) notNeeded++; else if (before[k] === false) nowNeeded++; } });
     var plural = function (k, what) { return k + ' step' + (k === 1 ? '' : 's') + ' ' + what; };
     var parts = [n ? plural(n, 'need a re-check') : '', nowNeeded ? plural(nowNeeded, 'now needed') : '', notNeeded ? plural(notNeeded, 'not needed now') : ''].filter(Boolean);
     addLog(r, who, now, 'Changed ' + field + (old ? ' from ' + old : '') + ' to ' + (v || '(empty)') + (parts.length ? '; ' + parts.join(', ') : ''));
     return n;
+  }
+  /* Ask the same detail writer on a working copy. History and log records have no bearing on which work changes. */
+  function detailImpact(r, map, field, value) {
+    var trial = Object.assign({}, r, { details: Object.assign({}, r.details), gates: Object.assign({}, r.gates),
+      steps: Object.create(null), marks: Object.create(null), log: [], _overflow: [],
+      migrations: (r.migrations || []).map(function (m) { return Object.assign({}, m); }) });
+    Object.keys(r.steps).forEach(function (id) {
+      var a = r.steps[id]; trial.steps[id] = Object.assign({}, a, { history: [] });
+      if (a.child) trial.steps[id].child = Object.assign({}, a.child);
+    });
+    setDetail(trial, map, field, value, '', r.created, null, true);
+    var steps = [], gates = [];
+    M.steps(map).forEach(function (x) {
+      var id = x.step.id, a = trial.steps[id], prev = r.steps[id];
+      if (a && a.s === 'recheck' && (!prev || prev.s !== 'recheck')) steps.push(id);
+    });
+    map.phases.forEach(function (ph) {
+      var id = ph.gate.id, a = trial.gates[id], prev = r.gates[id];
+      if (a && a.s === 'review' && (!prev || prev.s !== 'review')) gates.push(id);
+    });
+    return { steps: steps, gates: gates };
+  }
+  function unsetDetails(r, map, step) {
+    return step.binds.filter(function (field) {
+      return map.meta.context.indexOf(field) >= 0 && !String(r.details[field] || '').trim() && !boundSource(map, field);
+    });
   }
   function setRole(r, map, role, person, who, now) {
     notPaused(r);
@@ -2820,7 +2849,7 @@ PF.run = (function () {
     phaseOpen: phaseOpen, applies: applies, linkedRuns: linkedRuns, held: held, stepNeeded: stepNeeded, canStartChild: canStartChild, phaseSkipped: phaseSkipped, condFields: condFields, canPass: canPass, canWaive: canWaive, allGatesOk: allGatesOk, headline: headline, fill: fill, fillOffered: fillOffered, solo: solo, log: addLog, evidenceFor: evidenceFor, checkEvidence: checkEvidence, checkFill: checkFill,
     pause: pause, resume: resume, activeMs: activeMs, schedule: schedule, linkChild: linkChild, settleChild: settleChild, childPinProblem: childPinProblem, childVerdict: childVerdict, resultMoved: resultMoved, resultChanged: resultChanged, resultMarks: resultMarks, RESULT_CHANGED: RESULT_CHANGED, unsettleResult: unsettleResult, todoLand: todoLand, unsettleLoop: unsettleLoop, resultFit: resultFit, answerOf: answerOf, resultOf: resultOf, outcomeText: outcomeText, resultHeld: resultHeld, acceptsOf: acceptsOf, boundSource: boundSource, teamUnrecorded: teamUnrecorded, childHeld: childHeld, childCurrent: childCurrent, childDetails: childDetails, detailKey: detailKey, childProblem: childProblem, jiraProblem: jiraProblem, jiraFor: jiraFor, childOutcome: childOutcome, rotation: rotation, analytics: analytics, fieldsOf: fieldsOf, effStep: effStep, setFields: setFields,
     done: done, na: na, block: block, clear: clear, differently: differently, doneDifferently: doneDifferently, start: start, setDeadline: setDeadline,
-    pass: pass, waive: waive, fail: fail, reopen: reopen, setDetail: setDetail, setRole: setRole,
+    pass: pass, waive: waive, fail: fail, reopen: reopen, setDetail: setDetail, detailImpact: detailImpact, unsetDetails: unsetDetails, setRole: setRole,
     handOff: handOff, pickUp: pickUp, takeOver: takeOver, legacyLinks: legacyLinks, continuation: continuation, continued: continued, skillWarning: skillWarning, cleanSkill: cleanSkill, LEGACY_CHILD: LEGACY_CHILD, waitingForHandoff: waitingForHandoff, compare: compare, adopt: adopt, addFollowUp: addFollowUp, removeFollowUp: removeFollowUp, corrections: corrections, end: end, myNext: myNext, nextUp: nextUp, nextInPhase: nextInPhase, totals: totals, receipt: receipt, blockedSteps: blockedSteps
   };
 })();

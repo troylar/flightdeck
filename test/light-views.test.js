@@ -95,7 +95,7 @@ rule('Process page: a warning in Corrections is never folded', async () => {
   assert.ok(!/data-disc="fx:release"/.test(html) && /<section class="panel" aria-labelledby="fx-h">/.test(html), 'the panel is drawn open');
 });
 
-rule('Process page: one version line with the rest folded, three recent runs with a way to all of them, and a short header', async () => {
+rule('Process page: one version line with the rest folded, at most three active and recent runs with a way to all of them, and a short header', async () => {
   const app = await releaseAs('person-casey'), html = app.html();
   const ver = html.slice(html.indexOf('id="ver-h"'), html.indexOf('id="pr-h"'));
   assert.ok(/<details data-disc="vers:release"><summary class="small">All versions \(2\)<\/summary>/.test(ver), 'earlier versions folded');
@@ -105,9 +105,10 @@ rule('Process page: one version line with the rest folded, three recent runs wit
   app.click('view-version', v1); await app.tick();
   assert.ok(/<details data-disc="vers:release" open>/.test(app.html()), 'viewing an earlier version opens the fold');
   const runs = html.slice(html.indexOf('id="pr-h"'));
-  const n = (runs.match(/data-act="open-run"/g) || []).length;
-  assert.ok(n <= 3, 'three runs at most: ' + n);
-  const all = /data-act="runs-of" data-id="release">All (\d+) runs of this checklist<\/button>/.exec(runs);
+  const active = /aria-labelledby="active-run-h">[\s\S]*?<\/section>/.exec(html);
+  const n = ((runs + (active ? active[0] : '')).match(/data-act="open-run"/g) || []).length;
+  assert.ok(n <= 3, 'three runs at most across both lists: ' + n);
+  const all = /data-act="runs-of" data-id="release">All (\d+) checklist runs<\/button>/.exec(html);
   assert.ok(all && +all[1] > 3, 'a way to the rest');
   assert.ok(/<span class="d">v2<span class="dot">&nbsp;·&nbsp;<\/span>published [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} by [A-Z][a-z]+ [A-Z][a-z]+<\/span>/.test(html) && !/Published by/.test(html), 'v2<span class="dot">&nbsp;·&nbsp;</span>published <day> by <name>');
   app.click('runs-of', 'release'); await app.tick();
@@ -325,7 +326,7 @@ rule('Finish: End as Canceled on screen, while the run file keeps Cancelled; the
   assert.strictEqual(runFile.length, 1, 'stored as Cancelled');
   const html = app.html();
   assert.ok(shown(html, /Ended: Canceled/) && !shown(html, /Cancelled/), 'the receipt says Canceled');
-  assert.ok(shown(html, /Copy it into your ticket, or take a screenshot/), 'the receipt\'s eyebrow');
+  assert.ok(/<span class="d">Receipt<\/span>/.test(html) && /data-act="copy-receipt"[^>]*>.*Copy for Jira<\/button>/.test(html), 'the receipt names its page and offers the Jira copy');
   const pre = app.el('receipt-text'); try { app.click('copy-receipt'); } catch (e) { /* no createRange in the harness */ }
   assert.ok(/Ended: Cancelled/.test(pre.textContent), 'the receipt\'s text keeps the stored word');
   void key;

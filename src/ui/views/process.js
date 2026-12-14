@@ -495,22 +495,25 @@
        its status in LEFT, the view strip in CENTER, then Plan a run and Start a run (the one primary, green) on the right. */
     var older = V.tabOf(ctx) === 'overview' && shown && !shown.current;
     var runs = ctx.data.runs.filter(function (r) { return r.process === p.id; }).sort(function (a, b) { return a.created < b.created ? 1 : a.created > b.created ? -1 : runKey(a).localeCompare(runKey(b)); });
+    var unreadRuns = (st.unread || {}).runs || {}, missingRuns = st.missing || {};
     var active = V.tabOf(ctx) === 'overview' ? runs.filter(function (r) {
       var key = runKey(r);
-      return r.state === 'running' && !r.ended && !r._unrunnable && !R.isTest(r) && !((st.unread || {}).runs || {})[key] && !(st.missing || {})[key];
+      return r.state === 'running' && !r.ended && !r._unrunnable && !R.isTest(r) &&
+        !Object.prototype.hasOwnProperty.call(unreadRuns, key) && !Object.prototype.hasOwnProperty.call(missingRuns, key);
     }) : [];
     var canStart = st.me ? '' : ' disabled';
     h += V.workHead({ hid: 'page-h', h1attrs: ' tabindex="-1"', cls: 'phd', h1: esc(p.title), back: older ? V.backc('back-current', null, 'Current version') : '',
       status: [{ kind: 'd', html: (pub ? 'v' + pub.info.version + ' · published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) : 'Not published yet') }, { kind: 'd', html: esc(p.category) + (pub ? ' · owner ' + esc(nameOf(ctx, pub.map.meta.owner)) : '') }],
       views: viewStrip(ctx, p),
       acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '"' + canStart + '>Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '"' + canStart + '>' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' });
-    var shownActive = active.slice(0, 3);
+    var shownActive = active.slice(0, 3), recentSlots = 3 - shownActive.length;
+    var allRuns = runs.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' checklist runs</button>' : '';
     if (active.length) h += '<section class="panel" aria-labelledby="active-run-h"><h2 id="active-run-h">' + (active.length === 1 ? 'Active run' : 'Active runs') + '</h2><ul class="plist">' +
       shownActive.map(function (r) {
         var who = r.recorder && r.recorder.person, handoff = r.recorder && !r.recorder.session && R.waitingForHandoff(r);
         return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="small">' +
-          (who ? (handoff ? 'Waiting for ' : 'Recorder: ') + esc(nameOf(ctx, who)) : 'No recorder') + '</span><span class="pill">' + (r.paused ? 'Paused' : 'Open run') + '</span></button></li>';
-      }).join('') + '</ul>' + (active.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All runs of this checklist</button>' : '') + '</section>';
+          (who ? (handoff ? 'Waiting for ' : 'Recorder: ') + esc(nameOf(ctx, who)) : 'No recorder') + '</span>' + (r.paused ? '<span class="pill">Paused</span>' : '') + '</button></li>';
+      }).join('') + '</ul>' + (recentSlots ? '' : allRuns) + '</section>';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them
@@ -548,6 +551,8 @@
       var c = M.check(M.parse(p.draft.md), V.checkOptions(ctx));
       h += '<section class="panel"><div class="row between"><h2 style="margin:0">Draft · ' + esc(p.draft.file) + '</h2><span class="small">' + (p.typesChanged && p.typesChanged.length ? 'Step type ' + esc(K.capJoin(p.typesChanged)) + ' changed since v' + pub.info.version + '; publish to use it' : p.draftChanged ? 'Has changes not yet published' : 'Same as the published version') + '</span></div>' + (p.draftTitle ? '<p class="small">Renamed to ' + esc(p.draftTitle) + ' in the draft. Publishing makes it the checklist\'s name.</p>' : '') + checkList(c, ctx.state, 'checks-ov') + designTips(ctx, p.draft.md, p.id, 'tips-ov');
       if (p.draftChanged) {
+        var cp = st.msg && st.msg.corrPractice;
+        if (cp && cp.pid === p.id) h += '<p class="small">' + (pub ? 'New runs still use v' + esc(pub.info.version) + '.' : 'Publish the draft before starting a run.') + '</p>';
         /* Publishing takes the draft in the folder: while newer edits wait unsaved in the editor, it would publish the older text. */
         var base = corrBase(ctx, p), shots = ctx.shotBusy ? ctx.shotBusy(p.id) : 0, held = base.dirty || base.conflict || shots;
         h += '<div class="row" style="margin-top:12px"><label class="field" style="flex:1;min-width:240px" for="change-note">What changed (one line, required)<input id="change-note" maxlength="200"' + (pub ? '' : ' value="First version"') + ' placeholder="e.g. Require the full test gate after the rebase"></label>' +
@@ -564,7 +569,8 @@
     h += V.checklistPanel(ctx, p);
     h += '</div><aside class="stack">';
     var mine = K.keeps(ctx, p);
-    h += fixesPanel(ctx, p) + (mine ? readyPanel(ctx, p, pub) + skillsPanel(ctx, p) : '') + libraryPanel(ctx, p);
+    var skillsLater = !mine || !!(pub && p.all.length === 1 && !p.skills.length && !runs.some(function (r) { return !R.isTest(r); }));
+    h += fixesPanel(ctx, p) + (skillsLater ? '' : readyPanel(ctx, p, pub) + skillsPanel(ctx, p)) + libraryPanel(ctx, p);
     /* Versions: the newest on show, earlier ones folded; one line each; the change note shows in full on hover and in Changes. */
     var verLi = function (v, i) {
       var older = p.all[i + 1];
@@ -578,12 +584,12 @@
       (earlier.length || stg ? '<details data-disc="vers:' + esc(p.id) + '"' + (verOpen ? ' open' : '') + '><summary class="small">All versions' + (earlier.length ? ' (' + p.all.length + ')' : '') + '</summary>' + (earlier.length ? K.list(st, 'vers:' + p.id, earlier.map(function (v, i) { return { v: v, i: i + 1 }; }), { keyOf: function (x) { return x.v.folder; }, focusOf: function (k) { return K.byId('ver-' + k); },
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
-    var recent = active.length ? runs.filter(function (r) { return shownActive.indexOf(r) < 0; }) : runs;
-    h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.slice(0, 3).map(function (r) {
+    var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, recentSlots);
+    if (recent.length || !runs.length) h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
       var hl = K.headline(r, R.mapOf(r));
       return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'running') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
-    }).join('') + '</ul>' + (recent.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' runs of this checklist</button>' : '') : active.length ? '<p class="small">No other runs yet.</p>' : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
-    return h + (mine ? '' : skillsFold(ctx, p, pub)) + '</aside></div>';
+    }).join('') + '</ul>' + allRuns : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
+    return h + (skillsLater ? skillsFold(ctx, p, pub) : '') + '</aside></div>';
   }
 
   /* ---------- proposals from AI assistants and who's editing (docs/design.md section 27) ---------- */
@@ -772,6 +778,15 @@
   }
 
   /* The exact publication a person switched this plan to, if it was in this folder, on this plan, as it reads now. */
+  function planTime(plan) {
+    return V.planWhen(plan) == null ? 'No time scheduled' : 'Planned for ' + U.full(plan.when);
+  }
+  function leavePlan(plan) {
+    return '<button class="mini" type="button" data-act="leave-plan" data-id="' + esc(plan.id) + '">Leave plan unchanged</button>';
+  }
+  function declinePlan(plan) {
+    return '<button class="mini" type="button" data-act="ask-decline-plan" data-id="' + esc(plan.id) + '">Decline this plan</button>';
+  }
   /* A plan/2 whose version can't be used: say which and why, and offer only an explicit switch to the latest. */
   function exactAsk(ctx, p, plan, pick) {
     var title = p.latest && p.latest.map ? p.latest.map.meta.title : p.title, to = plan._retarget ? plan._retarget.to : plan.pin;
@@ -780,8 +795,8 @@
     var h = formBack(ctx, p.id).row + '<div class="runhead"><div><div class="eyebrow">' + esc(title) + ' · ' + esc(V.plannedBy(ctx, plan)) + '</div><h1 id="page-h" tabindex="-1">Review the plan</h1></div></div>';
     h += '<div class="notice bad" role="alert"><span>This plan starts on ' + esc(title) + ' v' + esc(to.version) + ' (' + esc(to.folder) + '), which can\'t be used here: ' + esc(pick.ask) + '. It won\'t start on another version by itself.</span>' +
       '<span class="row">' + (p.latest ? '<button class="btn" type="button" data-act="plan-retarget" data-id="' + esc(plan.id) + '" data-folder="' + esc(p.latest.info.folder) + '">Start on v' + esc(p.latest.info.version) + ' instead</button>' : '') +
-      '<button class="mini" type="button" data-act="decline-plan" data-id="' + esc(plan.id) + '">Decline this plan</button>' + (o && o.hash === page ? '' : '<button class="mini" type="button" data-act="go-back" data-id="' + esc(page) + '">Back to the checklist</button>') + '</span></div>';
-    return h;
+      declinePlan(plan) + (o && o.hash === page ? '' : '<button class="mini" type="button" data-act="go-back" data-id="' + esc(page) + '">Back to the checklist</button>') + '</span></div>';
+    return h + '<p class="small">' + esc(planTime(plan)) + '</p>' + leavePlan(plan);
   }
   /* Why a plan can't be started, declined or switched now, and what an earlier decision said: PF.plans, shared with reading for other apps. */
   var planHeldWhy = PF.plans.heldWhy, earlierWords = PF.plans.earlierWords;
@@ -862,6 +877,14 @@
     var pub = pick.pub, latest = p.latest, meta = pub.map.meta, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; }), pre = planning || plan || {};
     var defTitle = plan ? plan.title : planning ? planning.title || meta.title : meta.title + ' · ' + U.day(new Date().toISOString());
     var h = notices(ctx) + fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · v' + pub.info.version + (plan ? ' · ' + esc(V.plannedBy(ctx, plan)) : '') + '</div><h1 id="page-h" tabindex="-1">' + (planning ? 'Plan a run' : plan ? 'Review the plan' : 'Start a run') + '</h1>' + (plan && plan.note ? '<div class="small">' + esc(plan.note) + '</div>' : '') + '</div></div>';
+    if (plan) {
+      var saved = meta.roles.filter(function (role) { return Object.prototype.hasOwnProperty.call(plan.roles || {}, role) && plan.roles[role]; });
+      h += '<section class="panel" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
+        (saved.length ? '<p class="small">Saved assignments · ' + K.capJoin(saved, function (role) {
+          var who = person(ctx, plan.roles[role]);
+          return esc(role) + ' · ' + (who && !who.inactive ? esc(who.name) : 'Person unavailable');
+        }, ' · ', 'plan-saved-roles') + '</p>' : '<p class="small">No assignments were saved.</p>') + '</section>';
+    }
     var claim = plan ? PF.requests.claim(plan) : null, copies = plan ? V.planCopies(plan) : '';
     if (claim) h += '<p class="small">Requested by ' + esc(claim.name + ' ' + claim.version) + ', by its own account. Flightdeck can\'t confirm which tool or person wrote this file. Nothing starts until you start it.</p>';
     if (plan && plan._copiesDiffer) h += '<div class="notice bad" role="alert"><span>' + copies + ' The files: ' + K.capJoin(plan._files || [], function (f) { return '<code>proposals/' + esc(f) + '</code>'; }) + '. Compare them, then delete the wrong one (When something goes wrong, A planned run arrived twice).</span></div>';
@@ -940,11 +963,11 @@
           var bad = st.fieldErr && st.fieldErr.id === 'start-approver' && st.fieldErr.field === 'role-' + role;
           h += '<div><label class="field" for="role-' + esc(role) + '">' + esc(role) + ' <span class="small">approves ' + esc(K.capJoin(apRole[role], function (t) { return '"' + t + '"'; }, ' and ', 'start-approves')) + '</span><select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(rv.was) + '"' + (sug ? ' data-suggested="' + esc(sug.person) + '"' : '') + (bad ? ' aria-invalid="true" aria-describedby="ferr-role-' + esc(role) + '"' : '') + '><option value="">Choose a person</option>' +
             people.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === rv.value ? ' selected' : '') + '>' + esc(nmStage(x)) + '</option>'; }).join('') + '</select></label>' +
-            (sug ? '<p class="small">Suggested: ' + esc(nameOf(ctx, sug.person)) + '&nbsp;·&nbsp;' + (sug.last ? 'last had this role on ' + esc(U.day(sug.last)) : 'hasn\'t had this role yet') + '</p>' : '') +
+            (sug && !chosenOf(role) ? '<p class="small">Suggested: ' + esc(nameOf(ctx, sug.person)) + '&nbsp;·&nbsp;' + (sug.last ? 'last had this role on ' + esc(U.day(sug.last)) : 'hasn\'t had this role yet') + '</p>' : '') +
             (bad ? '<p class="ferr" id="ferr-role-' + esc(role) + '" role="alert">' + esc(st.fieldErr.msg) + '</p>' : '') + '</div>';
           return h;
         }
-        h += '<label class="field" for="role-' + esc(role) + '">' + esc(role) + (sug ? ' <span class="small">suggestion: ' + esc(nameOf(ctx, sug.person)) + ' (' + esc(sug.why) + ')</span>' : '') + '<select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(rv.was) + '"><option value="">Nobody yet</option>' +
+        h += '<label class="field" for="role-' + esc(role) + '">' + esc(role) + (sug && !chosenOf(role) ? ' <span class="small">suggestion: ' + esc(nameOf(ctx, sug.person)) + ' (' + esc(sug.why) + ')</span>' : '') + '<select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(rv.was) + '"><option value="">Nobody yet</option>' +
           people.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === rv.value ? ' selected' : '') + '>' + esc(nmStage(x)) + '</option>'; }).join('') + '</select></label>';
         return h;
       };
@@ -960,9 +983,9 @@
       h += '</div>' + roleRows + '<p class="small">Suggestions rotate roles to whoever did them least recently, so everyone gets the experience. Change anything.</p>';
     }
     if (planning) return h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>Save the plan</button><span class="small">It waits under Runs until someone starts it.</span>' + fb.cancel + '</div></form>';
-    h += '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + 'Start the run</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll be the recorder. You can hand recording to someone else at any time.') + '</span>' +
-      /* Review the plan has no Cancel: Decline is a decision, not a way out. */
-      (plan ? '<button class="mini" type="button" data-act="decline-plan" data-id="' + esc(plan.id) + '">Decline this plan</button>' : fb.cancel) + '</div></form>';
+    var when = plan ? V.planWhen(plan) : null, early = when != null && when > ctx.now();
+    h += '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll be the recorder. You can hand recording to someone else at any time.') + '</span>' +
+      (plan ? leavePlan(plan) + declinePlan(plan) : fb.cancel) + '</div></form>';
     return h;
   }
 

@@ -276,7 +276,7 @@ rule('A late detour Start, Try again, Decline or plan read-back keeps what was s
     const pz = how === 'decline' ? pause(app.fs, 'write', (p) => /^proposals\/plan-ev-.*\.status-/.test(p)) : pause(app.fs, 'write', (p) => /^runs\/smoke-test\//.test(p));
     if (how === 'start') app.chooseApprovers().submitForm('start-form');
     if (how === 'retry') { const id = (/data-act="plan-resume"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="plan-resume"/.exec(app.html()))[1]; app.click('plan-resume', id); }
-    if (how === 'decline') { const id = (/data-act="decline-plan"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="decline-plan"/.exec(app.html()))[1]; app.click('decline-plan', id); }
+    if (how === 'decline') await declineShownPlan(app);
     for (let i = 0; i < 40 && !pz.on(); i++) await app.tick(20);
     assert.ok(pz.on(), label + ': set-up: its write is under way');
     await another(app);
@@ -347,10 +347,10 @@ rule('A detour Try again, Decline or plan read-back never navigates away from it
       app.fs.write = w;
       assert.ok(/data-act="plan-resume"/.test(app.html()), how + ': set-up: Try again offered');
     }
-    const act = how === 'retry' ? 'plan-resume' : 'decline-plan';
+    const act = how === 'retry' ? 'plan-resume' : 'ask-decline-plan';
     const id = (new RegExp('data-act="' + act + '"[^>]*data-id="([^"]+)"').exec(app.html()) || new RegExp('data-id="([^"]+)"[^>]*data-act="' + act + '"').exec(app.html()))[1];
     const pz = how === 'decline' ? pause(app.fs, 'write', (p) => /^proposals\/plan-ev-.*\.status-/.test(p)) : pause(app.fs, 'write', (p) => /^runs\/smoke-test\//.test(p));
-    app.click(act, id);
+    if (how === 'decline') await declineShownPlan(app); else app.click(act, id);
     for (let i = 0; i < 40 && !pz.on(); i++) await app.tick(20);
     assert.ok(pz.on(), how + ': set-up: its write is under way');
     /* As on a page, the box the page holds is the one replaced (the harness hands back its own node once marked); no event. */
@@ -397,9 +397,10 @@ rule('A detour Start, Try again, Decline or plan read-back with nothing touched 
     }
     if (how === 'start') { app.chooseApprovers().submitForm('start-form'); await app.tick(400); }
     else {
-      const act = how === 'retry' ? 'plan-resume' : 'decline-plan';
+      const act = how === 'retry' ? 'plan-resume' : 'ask-decline-plan';
       const id = (new RegExp('data-act="' + act + '"[^>]*data-id="([^"]+)"').exec(app.html()) || new RegExp('data-id="([^"]+)"[^>]*data-act="' + act + '"').exec(app.html()))[1];
-      app.click(act, id); await app.tick(400);
+      if (how === 'decline') await declineShownPlan(app); else app.click(act, id);
+      await app.tick(400);
     }
     const said = txt(app.html());
     assert.ok(!/left as it is/.test(said), how + ': nothing was left as it is: ' + (said.match(/[^.]*left as it is[^.]*\./) || [])[0]);
@@ -578,7 +579,7 @@ rule('A detour Start, Decline or plan creation writes nothing when its plan is t
       let done = false;
       fs.list = (d, ...a) => list(d, ...a).then((x) => { if (d === 'proposals' && !done) { done = true; change(app, planPath, how); } return x; });
       if (act === 'start') app.chooseApprovers().submitForm('start-form');
-      else { const id = (/data-act="decline-plan"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="decline-plan"/.exec(app.html()))[1]; app.click('decline-plan', id); }
+      else await declineShownPlan(app);
       await app.tick(400); fs.list = list;
       assert.ok(done, act + ' ' + how + ': set-up: a copy arrived');
       assert.strictEqual(kidPaths(app).length, before, act + ' ' + how + ': no run saved');
@@ -600,6 +601,12 @@ rule('A detour Start, Decline or plan creation writes nothing when its plan is t
 /* Round 15: a start whose first run save failed: its decision is written and Try again is on offer. */
 const mineDec = (app) => app.files('proposals/plan-ev-').filter(p => /\.status-.*-d\.json$/.test(p) && !/status-other-d/.test(p));
 const idOf = (app, act) => (new RegExp('data-act="' + act + '"[^>]*data-id="([^"]+)"').exec(app.html()) || new RegExp('data-id="([^"]+)"[^>]*data-act="' + act + '"').exec(app.html()))[1];
+async function declineShownPlan(app) {
+  app.click('ask-decline-plan', idOf(app, 'ask-decline-plan')); await app.tick();
+  assert.match(app.overlay(), /Decline this plan[?]/);
+  app.click('confirm-plan-choice');
+}
+
 const r15 = (h) => !process.env.SR_CASE || process.env.SR_CASE.split(',').indexOf(h) >= 0;
 async function interrupted() {
   const S = await setup(['pass']), app = S.app;
@@ -668,7 +675,7 @@ rule('A detour Decline writes nothing when the decliner is marked inactive or pe
       }
       return x;
     });
-    app.click('decline-plan', idOf(app, 'decline-plan')); await app.tick(400); fs.list = list;
+    await declineShownPlan(app); await app.tick(400); fs.list = list;
     assert.ok(done, how + ': set-up: changed during the plan\'s read');
     assert.deepStrictEqual(mineDec(app), [], how + ': no decline written');
     assert.ok(!/Plan declined/.test(txt(app.html()) + ' ' + app.live()), how + ': never said it was declined');
@@ -852,7 +859,7 @@ rule('A detour plan creation, Start or Decline writes nothing beside a linked fi
     id = plans(app)[0].slice('proposals/'.length, -'.json'.length);
     linked();
     if (act === 'start') app.chooseApprovers().submitForm('start-form');
-    else { const did = (/data-act="decline-plan"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="decline-plan"/.exec(app.html()))[1]; app.click('decline-plan', did); }
+    else await declineShownPlan(app);
     await app.tick(400); fs.list = list;
     assert.strictEqual(kidPaths(app).length, before, act + ': no run saved');
     assert.deepStrictEqual(decided(app), [], act + ': no decision written');

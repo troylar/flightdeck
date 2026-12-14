@@ -90,7 +90,6 @@ const ALLOWED = {
   'app.js|#tf-|p[0]': [2, 'f or e, then a row key the type form makes'],
   'app.js|corr-filter [data-id]|state.fixFilter': [1, FIXED],
   'app.js|ob-role-add [data-id]|nr.at': [1, 'gate, step or track, checked'],
-  'app.js|fu-filter [data-id]|state.fuFilter': [1, FIXED],
   'app.js|hist-mode [data-id]|ov.mode': [1, FIXED],
   'app.js|nc-open [data-kind]|kind': [1, 'gate or phase'],
   'app.js|setup-tpl [data-id]|id': [1, 'a built-in template\'s id'],

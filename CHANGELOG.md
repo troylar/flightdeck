@@ -4,12 +4,18 @@
 
 ## 4.2.0 · Dec 13, 2026
 
-Find active runs and start a new practice at the first step.
+Practice a checklist, join active runs and review before starting.
 
 ### Improved
 
 - **Practice follows your checklist from the first step** (Practice). Start a blank draft with one step. Open Add part if you need more structure. A fresh Practice opens on the first available step and advances when you check it. When you go to Edit and back, Practice returns to where you were. *Where:* The draft editor and Practice
 - **Open active runs directly** (Search). Search puts active runs that match by name or category first. The checklist shows its active runs with who is recording. Choose Start a separate run to open a new one. *Where:* Search and checklist overview
+- **Review the schedule and leave a plan unchanged** (Planning). Review the scheduled time and saved assignments. Confirm if you want to start early. Leave plan unchanged discards edits you made while reviewing. Declining a plan asks for confirmation. *Where:* Review the plan
+- **See what needs another check before saving a detail** (Run details). Set a missing detail from its step, or check the step first. While you edit a detail, see which steps and gates will need another check. Earlier answers stay in history. *Where:* The run workspace
+- **Find a moved follow-up or reopen it immediately** (Follow-ups). Moving a follow-up to a ticket names both the task and its ticket and lets you find or reopen it from the confirmation. Filter the follow-ups list by status and owner independently. *Where:* Home, runs and Follow-ups
+- **Open the new checklist version's start form** (Publishing). Choose Start a run with vN in the publication confirmation. You can still review the version and leave the form before starting a run. The first version's overview keeps Skills folded while the checklist is new. *Where:* Publish confirmation and checklist overview
+- **Practice the step you corrected** (Corrections). After applying a correction, Practice this change opens the draft on that step when it is available. The checklist still names the published version new runs use. *Where:* The checklist after applying a correction
+- **Return to work or get ready to run again** (Receipt). Return to the list or checklist that opened the run. Run again opens a fresh form with the current version. Copy for Jira and Export evidence stay available. *Where:* The receipt of an ended run
 
 ## 4.1.1 · Nov 22, 2026
 
