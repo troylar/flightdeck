@@ -76,10 +76,10 @@ PF.util = (function () {
   function nthOf(k) { var m = /^((?:[^\\#]|\\[\s\S])*)(?:#(\d+))?$/.exec(String(k)); return m ? { s: m[1].replace(/\\([\s\S])/g, '$1'), n: m[2] ? +m[2] : 1 } : { s: String(k), n: 1 }; }
   /* FNV-1a, 32-bit, as 8 hex characters. Identifies content; not for security. */
   function hash(str) {
-    var h = 0x811c9dc5;
+    var h = 0x811c9dc5, imul = Math.imul;
     str = String(str);
-    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-    return ('0000000' + h.toString(16)).slice(-8);
+    for (var i = 0; i < str.length; i++) h = imul(h ^ str.charCodeAt(i), 0x01000193);
+    return ('0000000' + (h >>> 0).toString(16)).slice(-8);
   }
 
   /* A time to show, or null: null, '' and anything that isn't a time are never formatted (new Date(null) is 1970, which

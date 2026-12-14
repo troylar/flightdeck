@@ -718,6 +718,7 @@ rule('Run from here: earlier steps and gates are assumed, never answers, and the
   assert.strictEqual(v.nextUp.step, 'b2');
   assert.ok(/assumed/.test(P.answer(st, map, 'a1', 'done', {}, NOW).error));
   assert.ok(/assumed/.test(P.gateAct(st, map, 0, 'pass', '', {}, NOW).error));
+  assert.ok(/assumed/.test(P.gateAct(st, map, 0, 'reopen', '', {}, NOW).error));
 });
 
 rule('Run from here: an unresolved or invalid earlier condition never locks the way; the live part keeps its conditions', () => {

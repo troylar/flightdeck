@@ -364,12 +364,20 @@ PF.practice = (function () {
     return { state: bump(st), changed: cf.changed };
   }
   function gateAct(state, map, pi, how, reason, types, now) {
-    var d = derive(state, map, types), r = asRun(d.view, d.map, null, true, types), p = map.phases[pi];
+    var p = map.phases[pi];
     if (!p) return { error: 'That phase isn\'t in the draft anymore.' };
+    // Reopening removes gate records by ID. It only needs to know where practice started.
+    if (how === 'reopen') {
+      var from = fromOf(state, map, types);
+      if (from && pi < from.pi) return { error: ASSUMED };
+      var reopened = copy(state);
+      R.reopenIds(map, pi).forEach(function (id) { delete reopened.gates[id]; });
+      return { state: bump(reopened) };
+    }
+    var d = derive(state, map, types), r = asRun(d.view, d.map, null, true, types);
     if (d.from && pi < d.from.pi) return { error: ASSUMED };
     map = d.map;
     var st = copy(state), gid = p.gate.id;
-    if (how === 'reopen') { R.reopenIds(map, pi).forEach(function (id) { delete st.gates[id]; }); return { state: bump(st) }; }
     if (how === 'pass' && !R.canPass(r, map, pi)) return { error: 'This gate isn\'t ready to pass.' };
     if (how === 'waive') {
       if (!R.canWaive(r, map, pi)) return { error: 'This gate can\'t be waived: every must-do step has to be done.' };

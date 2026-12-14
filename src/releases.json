@@ -8,14 +8,14 @@
         "kind": "improved",
         "area": "Practice",
         "title": "Practice follows your checklist from the first step",
-        "now": "Start a blank draft with one step. Open Add part if you need more structure. A fresh Practice opens on the first available step and advances when you check it. When you go to Edit and back, Practice returns to where you were.",
+        "now": "Start a blank draft with one step. Open Add part if you need more structure. A fresh Practice opens on the first available step and advances when you check it. When you go to Edit and back, Practice returns to where you were. Reopening a gate in a long practice is quicker.",
         "where": "The draft editor and Practice"
       },
       {
         "kind": "improved",
         "area": "Search",
         "title": "Open active runs directly",
-        "now": "Search puts active runs that match by name or category first. The checklist shows who is recording each active run or who needs to pick up recording after a handoff. Choose Start a separate run to open a new one.",
+        "now": "Search puts active runs that match by name or category first. The checklist shows who is recording each active run or who needs to pick up recording after a handoff. Choose Start a separate run to open a new one. Search uses less memory for notes and ranks matches faster.",
         "where": "Search and checklist overview"
       },
       {
