@@ -10396,8 +10396,7 @@
     'fu-reopen': function (id) { decideFu(id, 'open'); },
     'fu-view-move': function (id) {
       if (!ctx.followUps().some(function (x) { return x.key === id; })) { say('That follow-up is no longer in the folder.', 'warn'); render(); return; }
-      if (state.view !== 'followups') ACTIONS.nav('followups');
-      if (state.view !== 'followups') return;
+      if (state.view !== 'followups' && !go({ view: 'followups' })) return;
       ensureListItemVisible('fu', id, { focus: PF.vk.byId('fu-t-' + id), word: 'opened' }); render();
     },
     'fu-reopen-move': function (id) {
@@ -10469,7 +10468,10 @@
     'sx-open': function (id) { sxOpenResult(id); },
     'toggle-keys': function () { state.keys = !state.keys; lsSet('keys', state.keys); render(); },
     'start-mode': function (id, b) {
-      state.startMode[b.dataset.process] = id; state.startModeAt[b.dataset.process] = startFormKey(); render();
+      /* Reviewing a saved plan must never change the checklist's usual start mode. */
+      if (!state.planId) state.startMode[b.dataset.process] = id;
+      state.startModeAt[b.dataset.process] = { key: startFormKey(), mode: id };
+      render();
     },
     'show-roles': function () { state.showRoles = !state.showRoles; render(); },
     'new-folder': function () { ACTIONS['setup-mode']('start'); },
@@ -11919,7 +11921,7 @@
     return plan ? PF.plans.pick(p, plan, V.planChoice(ctx, plan)).pub : p.latest;
   }
   /* Which start or plan form is open, as the view names it (its scope and the version it starts): a choice of mode made on
-     it applies to it alone when the version has an approval role (2.10). */
+     it applies to it alone when reviewing a plan or when the version has an approval role (2.10). */
   function startFormKey() {
     var p = procFind(state.processId); if (!p || !p.latest) return '';
     var planning = state.planning && state.planning.process === p.id ? state.planning : null;

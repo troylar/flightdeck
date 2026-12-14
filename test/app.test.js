@@ -3199,6 +3199,60 @@ rule('Plan review shows the planned time and starts early only after the named c
   assert.strictEqual(decisionsOn(app, PLAN)[0].status, 'accepted');
 });
 
+rule('Plan review: leaving a plan unchanged restores its saved team when it starts', async () => {
+  const app = boot({ domFocus: true, replace: true });
+  await app.tick(60); app.choose('person-casey'); await app.tick();
+  const id = 'plan-incident-team', roles = { 'incident-lead': 'person-avery', comms: 'person-morgan' };
+  const plan = { kind: 'plan', id, process: 'incident', version: 1, title: 'Incident response', details: { alert: 'ABC-123' },
+    roles, by: 'person-avery', created: '2026-10-17T13:00:00Z' };
+  await app.fs.write('proposals/' + id + '.json', JSON.stringify(plan));
+  app.click('refresh'); await app.tick(80);
+  app.click('review-plan', id); await app.tick();
+  assert.match(app.html(), /id="start-mode" value="team"/);
+  app.click('start-mode', 'solo', { process: 'incident' }); await app.tick();
+  assert.match(app.html(), /id="start-mode" value="solo"/);
+  app.click('leave-plan', id); await app.settle();
+  assert.doesNotMatch(app.html(), /id="start-form"/);
+  app.click('review-plan', id); await app.tick();
+  assert.match(app.html(), /id="start-mode" value="team"/);
+  const before = runsOf(app, 'incident');
+  app.submitForm('start-form'); await app.tick(180);
+  const created = runsOf(app, 'incident').filter(path => !before.includes(path));
+  assert.strictEqual(created.length, 1);
+  assert.deepStrictEqual(JSON.parse(app.fs.files[created[0]].t).roles, roles);
+});
+
+rule('Follow-ups: View follow-up keeps an unsaved plan edit and focuses the field', async () => {
+  const app = boot({ domFocus: true, replace: true });
+  await app.tick(80); app.choose('person-morgan'); await app.tick();
+  const key = /data-act="fu-pick" data-id="([^"]+)" data-status="ticket"/.exec(app.html())[1];
+  app.click('fu-pick', key, { status: 'ticket' }); await app.tick();
+  app.set(app.PF.followups.formId(key) + '-ticket', 'ABC-123');
+  app.click('fu-save', key); await app.tick(100);
+  app.click('review-plan', PLAN); await app.tick();
+  assert.match(app.html(), /data-act="fu-view-move"/);
+  const hash = app.hash();
+  app.set('detail-ticket', 'ABC-999');
+  app.click('fu-view-move', key); await app.settle();
+  assert.strictEqual(app.hash(), hash);
+  assert.strictEqual(app.el('detail-ticket').value, 'ABC-999');
+  assert.strictEqual(app.activeId(), 'detail-ticket');
+  assert.match(app.html() + app.live(), /Choose Leave plan unchanged to discard your edits/);
+});
+
+rule('Process page: the checklist shows a handoff as waiting until the recipient picks up recording', async () => {
+  const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const { key, json } = app.run();
+  assert.ok(!json.recorder.session && !app.PF.run.waitingForHandoff(json));
+  app.click('open-process', 'release'); await app.tick();
+  const active = () => /aria-labelledby="active-run-h">[\s\S]*?<\/section>/.exec(app.html())[0];
+  assert.match(active(), /Waiting for Casey Nguyen/);
+  app.click('open-run', key); await app.tick();
+  app.click('pickup'); await app.tick(80);
+  app.click('open-process', 'release'); await app.tick();
+  assert.match(active(), /Recorder: Casey Nguyen/);
+});
+
 rule('Plan review Leave plan unchanged discards draft values, and Decline must be confirmed separately', async () => {
   const app = boot({ domFocus: true, replace: true });
   await app.tick(60); app.choose('person-casey'); await app.tick();
@@ -6655,7 +6709,7 @@ rule('Search: find and join the running incident without starting a separate run
   const before = runFiles();
   app.click('open-process', 'incident'); await app.tick();
   assert.match(app.html(), /Start a separate run/);
-  assert.match(app.html(), /Active run[\s\S]+Chat replies timing out[\s\S]+Recorder: Morgan/);
+  assert.match(app.html(), /Active run[\s\S]+Chat replies timing out[\s\S]+Waiting for Morgan/);
   app.click('search'); await app.tick();
   await sxType(app, 'incident');
   assert.match(app.overlay(), /Active runs/);

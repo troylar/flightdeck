@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "3fbf48337747f99ab68b646ce7c3dafa00c48ad6a88fbbaebbd8b715eaa3fad3",
-      "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
+      "sha256": "bcbdd34117fe846b4a4feae84a4702205962dd8efae873d0710e9bc45ff74206",
+      "reviewed": "Integrated the three review fixes for navigation, plan mode and handoff status. No direct writes or unconditional deletes added."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "16469fc1b0add03b45fdb738d3d3b5c0f41c7d91f7d6892d93d5388a82526d8f",
-      "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
+      "sha256": "d9fe1f33cc32ea7222174a1b1eb6dcbd4b04cd07a638146c55aa53128caffea6",
+      "reviewed": "Integrated the three review fixes for navigation, plan mode and handoff status. No direct writes or unconditional deletes added."
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -441,8 +441,8 @@
       "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
     },
     "src/releases.json": {
-      "sha256": "cc3347c0a376937a467d2d274498e4cc005feabd68831d8601093ac1efe34741",
-      "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
+      "sha256": "b2339de1a8481609f7bdd5ac1e6eb6a03037f773366d56424dc44fd470b45bb5",
+      "reviewed": "Integrated the three review fixes for navigation, plan mode and handoff status. No direct writes or unconditional deletes added."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -453,8 +453,8 @@
       "reviewed": "saveRun asks opts.still once before each write after the slice 3 fold: the guard ahead of the gate's recheck reads fresh only; checked for direct writes and unconditional deletes: none added, every write still through the gated write path"
     },
     "src/ui/app.js": {
-      "sha256": "84c080a7dae039f1067a291cc7991d58464aec326724bbc867beb4c67f2f4197",
-      "reviewed": "The detail preview cache is cleared every draw so it can’t keep impact from an earlier run state. No direct writes or unconditional deletes added."
+      "sha256": "c082e07c863c2aae475b7e6f98d288362dc58cf669dbf3af2b9a0b0380d679c0",
+      "reviewed": "Integrated the three review fixes for navigation, plan mode and handoff status. No direct writes or unconditional deletes added."
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
@@ -521,8 +521,8 @@
       "reviewed": "Reviewed the combined practice, active runs, planning, publishing, corrections, follow-ups and receipt workflows. They use existing checked writers and add no direct writes or unconditional deletes."
     },
     "src/ui/views/process.js": {
-      "sha256": "0e3f3bbd7effefe42f8067d14770b0f8a2895587a6387b38e451f74703fc1308",
-      "reviewed": "Shortened the route to all checklist runs. Review confirmed the change adds no direct writes or unconditional deletes."
+      "sha256": "49111e2b2ead6b126061b60c366e82873d18a7f364132703b762743fdb9cd82c",
+      "reviewed": "Integrated the three review fixes for navigation, plan mode and handoff status. No direct writes or unconditional deletes added."
     },
     "src/ui/views/reports.js": {
       "sha256": "5b1f9581d45a53bcb915ce479f4bef70ecb0e3c9132ae498baba4835a955f875",

@@ -510,7 +510,7 @@
     var allRuns = runs.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' checklist runs</button>' : '';
     if (active.length) h += '<section class="panel" aria-labelledby="active-run-h"><h2 id="active-run-h">' + (active.length === 1 ? 'Active run' : 'Active runs') + '</h2><ul class="plist">' +
       shownActive.map(function (r) {
-        var who = r.recorder && r.recorder.person, handoff = r.recorder && !r.recorder.session && R.waitingForHandoff(r);
+        var who = r.recorder && r.recorder.person, handoff = r.recorder && !r.recorder.session;
         return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="small">' +
           (who ? (handoff ? 'Waiting for ' : 'Recorder: ') + esc(nameOf(ctx, who)) : 'No recorder') + '</span>' + (r.paused ? '<span class="pill">Paused</span>' : '') + '</button></li>';
       }).join('') + '</ul>' + (recentSlots ? '' : allRuns) + '</section>';
@@ -927,8 +927,12 @@
     /* On my own or with others: the map suggests which (runs: solo), the person decides. A version with an approval role
        (2.10) opens With others unless On my own was chosen on this very form, so who approves is always a choice. */
     var aps = approvals(pub.map), apRole = Object.create(null); aps.forEach(function (a) { (apRole[a.role] = apRole[a.role] || []).push(a.title); });
-    var picked = st.startMode[p.id], pickedHere = picked && (st.startModeAt || {})[p.id] === scope + ':' + pub.info.folder;
-    var mode = aps.length ? (pickedHere ? picked : 'team') : picked || (meta.runs === 'solo' || !meta.roles.length ? 'solo' : 'team'), soloMap = mode === 'solo';
+    var choice = (st.startModeAt || {})[p.id], pickedHere = choice && choice.key === scope + ':' + pub.info.folder;
+    var mode = meta.runs === 'solo' || !meta.roles.length ? 'solo' : 'team';
+    if (aps.length || (plan && saved.length)) mode = 'team';
+    else if (!plan && st.startMode[p.id]) mode = st.startMode[p.id];
+    if (pickedHere) mode = choice.mode;
+    var soloMap = mode === 'solo';
     /* The approvals named in a sentence, 50 and how many more (D10, code review round 10): a checklist can have a gate a phase. */
     var apNames = K.capJoin(aps, function (a) { return '"' + a.title + '"'; }, ' and ', 'start-approvals');
     h += '<input type="hidden" id="start-mode" value="' + mode + '"><div class="seg" role="radiogroup" aria-label="Who is running it"><button type="button" role="radio" aria-checked="' + soloMap + '" data-act="start-mode" data-id="solo" data-process="' + esc(p.id) + '">On my own</button><button type="button" role="radio" aria-checked="' + !soloMap + '" data-act="start-mode" data-id="team" data-process="' + esc(p.id) + '">With others</button></div>';

@@ -1,7 +1,7 @@
 [
   {
     "version": "4.2.0",
-    "date": "2026-12-13",
+    "date": "2026-12-14",
     "headline": "Practice a checklist, join active runs and review before starting",
     "changes": [
       {
@@ -15,14 +15,14 @@
         "kind": "improved",
         "area": "Search",
         "title": "Open active runs directly",
-        "now": "Search puts active runs that match by name or category first. The checklist shows its active runs with who is recording. Choose Start a separate run to open a new one.",
+        "now": "Search puts active runs that match by name or category first. The checklist shows who is recording each active run or who needs to pick up recording after a handoff. Choose Start a separate run to open a new one.",
         "where": "Search and checklist overview"
       },
       {
         "kind": "improved",
         "area": "Planning",
         "title": "Review the schedule and leave a plan unchanged",
-        "now": "Review the scheduled time and saved assignments. Confirm if you want to start early. Leave plan unchanged discards edits you made while reviewing. Declining a plan asks for confirmation.",
+        "now": "Review the scheduled time and saved assignments. Plans with assignments open With others. Confirm if you want to start early. Leave plan unchanged discards edits, including a switch to On my own. Declining a plan asks for confirmation.",
         "where": "Review the plan"
       },
       {
@@ -36,7 +36,7 @@
         "kind": "improved",
         "area": "Follow-ups",
         "title": "Find a moved follow-up or reopen it immediately",
-        "now": "Moving a follow-up to a ticket names both the task and its ticket and lets you find or reopen it from the confirmation. Filter the follow-ups list by status and owner independently.",
+        "now": "Moving a follow-up to a ticket names both the task and its ticket and lets you find or reopen it from the confirmation. View follow-up keeps you on the page if you have unsaved edits. Filter the follow-ups list by status and owner independently.",
         "where": "Home, runs and Follow-ups"
       },
       {
