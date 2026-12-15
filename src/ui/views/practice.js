@@ -45,7 +45,7 @@
   V.practiceHead = function (ctx, P, t, pct) {
     var s = ctx.state, p = ctx.procOf(P.pid) || { id: P.pid, title: P.title, all: [] };
     void pct;
-    var timeline = '<button type="button" class="mini" data-act="pr-undo"' + (P.canUndo ? '' : ' disabled') + ' aria-label="Undo in practice' + (P.undoLabel ? ': ' + esc(P.undoLabel) : '') + '">' + I('undo') + 'Undo</button>' +
+    var timeline = '<button type="button" class="mini" data-act="pr-undo"' + (P.canUndo ? '' : ' disabled') + ' aria-label="Undo in practice' + (P.undoLabel ? ': ' + esc(P.undoLabel) : '') + '">' + I('undo') + 'Undo practice</button>' +
       '<button type="button" class="mini" data-act="pr-redo"' + (P.canRedo ? '' : ' disabled') + ' aria-label="Redo in practice">' + I('redo') + 'Redo</button>' +
       '<button type="button" class="mini" data-act="pr-reset"' + (P.hasAnswers ? '' : ' disabled') + '>Start over</button>';
     var panel = function (cls) {
@@ -65,7 +65,7 @@
   /* Under the header: messages, what's paused or refused, what changed while away, the end, sample details and Things to fix. */
   V.practiceAlerts = function (ctx, P) {
     var s = ctx.state, m = P.model, h = '';
-    if (s.msg && !s.msg.quiet) h += '<div class="notice ' + (s.msg.kind || '') + '" role="status"><span' + (s.msg.line ? ' id="ws-said" tabindex="-1"' : '') + '>' + esc(s.msg.text) + '</span><span class="row">' + (s.msg.act ? '<button class="btn" data-act="' + esc(s.msg.act) + '">' + esc(s.msg.label) + '</button>' : '') + '<button class="mini" data-act="dismiss">Dismiss</button></span></div>';
+    if (s.msg && !s.msg.quiet) h += '<div class="notice ' + (s.msg.kind || '') + '" role="status"><span' + (s.msg.line ? ' id="ws-said" tabindex="-1"' : '') + '>' + esc(s.msg.text) + '</span><span class="row">' + (s.msg.act ? '<button class="btn" data-act="' + esc(s.msg.startPub ? 'pr-start-published' : s.msg.act) + '">' + esc(s.msg.label) + '</button>' : '') + '<button class="mini" data-act="dismiss">Dismiss</button></span></div>';
     if (P.saveErr) h += '<div class="notice bad" role="alert"><span>' + esc(P.saveErr.msg) + '</span>' + (P.saveErr.conflict ? '<button type="button" class="btn" data-act="pr-back" data-id="compare">Compare in the editor</button>' : '<button type="button" class="btn" data-act="pr-save">Try saving again</button>') + '</div>';
     if (P.incoming) h += '<div class="notice warn" role="status"><span>' + esc(P.incoming) + '</span><button type="button" class="btn" data-act="pr-back">Edit</button></div>';
     if (P.problem) h += '<div class="notice warn pr-note"><span>The draft has a problem: ' + esc(P.problem) + ' Practicing the last version that worked.</span><button type="button" class="btn" data-act="pr-back">Fix it in Edit</button></div>';

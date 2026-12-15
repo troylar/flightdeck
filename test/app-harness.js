@@ -359,7 +359,7 @@ function boot(opts) {
   const windowSetTimeout = (fn, ms) => { if (closed) return 0; const id = appSetTimeout(() => { pending.delete(id); fn(); }, ms); pending.add(id); return id; };
   const windowClearTimeout = id => { pending.delete(id); appClearTimeout(id); };
   const base = {
-    window, document, history, location, localStorage: storage(), sessionStorage, navigator: Object.assign(opts.locks ? { locks: opts.locks } : {}, opts.navigator || {}), BroadcastChannel: opts.Channel, console, Date: opts.Date || Date, Math, JSON, Promise, Blob, fetch, btoa, Uint8Array,
+    window, document, history, location, localStorage: storage(), sessionStorage, navigator: Object.assign(opts.locks ? { locks: opts.locks } : {}, opts.navigator || {}), BroadcastChannel: opts.Channel, console, Date: opts.Date || Date, Math: opts.Math || Math, JSON, Promise, Blob, fetch, btoa, Uint8Array,
     setTimeout: windowSetTimeout, clearTimeout: windowClearTimeout, setInterval: fn => { intervals.push(fn); return 0; }, requestAnimationFrame: fn => windowSetTimeout(fn, 0), URL: opts.urlParser ? Object.assign(class extends URL {}, { createObjectURL: b => { lastBlob = b; return 'blob:x'; }, revokeObjectURL() {} }) : { createObjectURL: b => { lastBlob = b; return 'blob:x'; }, revokeObjectURL() {} },
     crypto: globalThis.crypto, TextEncoder, TextDecoder, indexedDB: opts.indexedDB, IntersectionObserver: opts.IntersectionObserver,
     // An elapsed-time clock the test moves (performance.now()); left out, the app falls back on Date.now().

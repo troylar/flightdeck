@@ -42,7 +42,15 @@ async function perturb(app, how, ctx, was) {
   if (how === 'person') { app.choose(ctx.other); return; }
   /* The switch is made once the window is on the other folder: a write that landed before that was before the switch. */
   /* A switch the window holds back (a dialog with something typed in it asks first) never happened: the case is skipped. */
-  if (how === 'folder') { const said = () => /Examples reset\./.test(app.html() + app.live()); app.click('reset-examples'); for (let k = 0; k < 200 && !said(); k++) await app.tick(5); return said(); }
+  if (how === 'folder') {
+    const changed = () => /Examples reset\./.test(app.html() + app.live());
+    const held = () => /Finish or cancel this first\./.test(app.html() + app.live());
+    app.click('reset-examples');
+    for (let k = 0; k < 200 && !changed() && !held(); k++) await app.tick(5);
+    if (changed()) return true;
+    assert.ok(held(), 'folder switch neither happened nor was refused by an open form');
+    return false;
+  }
   const f = was.files['people.json'];
   if (how === 'people') { was.files['people.json'] = { t: '{ torn', m: Date.now() }; return; }
   const ppl = JSON.parse(f.t), list = Array.isArray(ppl) ? ppl : ppl.people;
@@ -50,12 +58,35 @@ async function perturb(app, how, ctx, was) {
   was.files['people.json'] = { t: JSON.stringify(ppl), m: Date.now() };
 }
 
-/* One path's race. make() resolves to { app, act(), mine(path), who, other, allowed?(path, before, was), transfer?(fs) }. */
+/* The replay starts from the same wall time and random sequence so the real app names the same files.
+   Waiting and deadlines still use the test runner's timers. Each replay has its own window and folder. */
+function fixture(at) {
+  class FixtureDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [at])); }
+    static now() { return at; }
+  }
+  let seed = 0x691985b1;
+  const math = Object.create(Math);
+  math.random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  return { Date: FixtureDate, Math: math };
+}
+
+/* make(bootOptions) opens one fresh app. The other fields describe the gesture and the writes it guards. */
 async function race(name, make, o) {
   o = o || {};
   const settle = o.settle || 400;
-  const dry = await make(), dfs = dry.app.fs, ds = instrument(dfs);
-  ds.armed = true; dry.act(); await dry.app.tick(settle); ds.armed = false;
+  const at = Date.now(), dry = await make(fixture(at)), ds = instrument(dry.app.fs);
+  try {
+    ds.armed = true;
+    dry.act();
+    await dry.app.tick(settle);
+  } finally {
+    ds.armed = false;
+    dry.app.close();
+  }
   /* o.removes: the path's writes include removals (withdrawing a keep removes its record). */
   const mineW = (c) => (w) => (w.m === 'write' || (c.removes && w.m === 'remove')) && c.mine(w.p);
   const mineWrites = ds.writes.filter(mineW(dry));
@@ -83,38 +114,59 @@ async function race(name, make, o) {
     /* o.every: every change at every read (the full matrix), not one change in turn at reads before the last. */
     (before || o.every ? perts : [perts[i % perts.length]]).filter((how) => !((how === 'owner' || extra.indexOf(how) >= 0) && lastRead(s, i)) && !(extra.indexOf(how) >= 0 && nextIsLast(i))).forEach((how) => cases.push({ s, how }));
   });
+  assert.ok(cases.length, name + ': the dry run found no cases');
+  const identities = new Set(cases.map(({ s, how }) => JSON.stringify([s.sig, s.n, how])));
+  assert.strictEqual(identities.size, cases.length, name + ': duplicate race cases');
   /* o.dry: only count the steps and cases (sizing a matrix). o.part [i, n]: only every nth case from the ith (a shard). */
   if (o.dry) return { steps: steps.length, cases: cases.length, ran: 0 };
-  let ran = 0;
+  let reached = 0, ran = 0, folderHeld = 0;
+  const failures = [];
   /* RACE_CASE=<text>: only the cases whose label has it, while working on one. */
   const one = (c) => !process.env.RACE_CASE || (c.s.sig + ' #' + c.s.n + ' · ' + c.how).indexOf(process.env.RACE_CASE) >= 0;
-  for (const c of (o.part ? cases.filter((x, i) => i % o.part[1] === o.part[0]) : cases).filter(one)) {
-    const ctx = await make(), app = ctx.app, was = app.fs, st = instrument(was);
-    st.target = { sig: c.s.sig, n: c.s.n }; st.armed = true;
-    ctx.act();
-    for (let k = 0; k < 40 && !st.paused && !st.held; k++) await app.tick(10);
-    for (let k = 0; k < 40 && !st.paused; k++) await app.tick(10);
-    if (!st.paused) { st.armed = false; continue; }
-    ran++;
-    const at = st.writes.length, before = snapshot(was);
-    const made = await perturb(app, c.how, ctx, was);
-    await app.tick(20);
-    st.release();
-    await app.tick(settle);
-    st.armed = false;
-    if (made === false) { ran--; continue; }
-    const label = name + ' · paused ' + c.s.sig + ' #' + c.s.n + ' · ' + c.how;
-    const landed = st.writes.slice(at).filter(mineW(ctx)).map((w) => w.p)
-      .filter((p, i, a) => a.indexOf(p) === i && (textOf(was, p) !== null ? textOf(was, p) !== before[p] : before[p] != null))
-      .filter((p) => !(ctx.allowed && ctx.allowed(p, before, was)));
-    assert.deepStrictEqual(landed, [], label + ': written after the pause');
-    /* A version or stage folder is whole or absent: never files without its record. */
-    const dirs = {};
-    Object.keys(was.files).forEach((p) => { const m = /^(publications|staged)\/[^/]+\/[^/]+\//.exec(p); if (m) (dirs[m[0]] = dirs[m[0]] || []).push(p); });
-    Object.keys(dirs).forEach((d) => assert.ok(dirs[d].indexOf(d + 'publication.json') >= 0, label + ': ' + d + ' left without its record: ' + dirs[d].join(', ')));
+  const selected = cases.filter((c, i) => (!o.part || i % o.part[1] === o.part[0]) && one(c));
+  if (process.env.RACE_CASE && !o.part) assert.ok(selected.length, name + ': no matching race case');
+  for (const c of selected) {
+    const ctx = await make(fixture(at)), app = ctx.app, was = app.fs, st = instrument(was);
+    const label = name + ' · ' + c.s.sig + ' #' + c.s.n + ' · ' + c.how;
+    try {
+      st.target = { sig: c.s.sig, n: c.s.n }; st.armed = true;
+      ctx.act();
+      for (let k = 0; k < 80 && !st.held; k++) await app.tick(10);
+      assert.ok(st.paused, 'replay never reached the planned read');
+      reached++;
+      const at = st.writes.length, before = snapshot(was);
+      const made = await perturb(app, c.how, ctx, was);
+      await app.tick(20);
+      st.release();
+      await app.tick(settle);
+      st.armed = false;
+      if (made === false) {
+        folderHeld++;
+        continue;
+      }
+      ran++;
+      const landed = st.writes.slice(at).filter(mineW(ctx)).map((w) => w.p)
+        .filter((p, i, a) => a.indexOf(p) === i && (textOf(was, p) !== null ? textOf(was, p) !== before[p] : before[p] != null))
+        .filter((p) => !(ctx.allowed && ctx.allowed(p, before, was)));
+      assert.deepStrictEqual(landed, [], 'written after the pause');
+      /* A version or stage folder is whole or absent: never files without its record. */
+      const dirs = {};
+      Object.keys(was.files).forEach((p) => { const m = /^(publications|staged)\/[^/]+\/[^/]+\//.exec(p); if (m) (dirs[m[0]] = dirs[m[0]] || []).push(p); });
+      Object.keys(dirs).forEach((d) => assert.ok(dirs[d].indexOf(d + 'publication.json') >= 0, d + ' left without its record: ' + dirs[d].join(', ')));
+    } catch (error) {
+      failures.push(label + ': ' + error.message);
+    } finally {
+      st.armed = false;
+      if (st.paused) st.release();
+      app.close();
+    }
   }
-  assert.ok(ran >= Math.min(o.part ? cases.filter((x, i) => i % o.part[1] === o.part[0]).length : cases.length, 1), name + ': no step could be paused');
-  return { steps: steps.length, cases: cases.length, ran };
+  const counts = { steps: steps.length, cases: cases.length, selected: selected.length, reached, ran, folderHeld };
+  if (process.env.RACE_SAY || failures.length) console.log(name + ' ' + JSON.stringify(counts));
+  assert.ok(!failures.length, failures.join('\n  '));
+  assert.strictEqual(reached, selected.length, name + ': each selected read must be reached');
+  assert.strictEqual(ran + folderHeld, selected.length, name + ': each selected case must be accounted for');
+  return counts;
 }
 
 module.exports = { race, PERTS };

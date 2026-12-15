@@ -10,25 +10,35 @@
 [![offline](https://img.shields.io/badge/runs-offline-16202a)](#safe-by-design)
 [![node](https://img.shields.io/badge/node-%E2%89%A518-5a55a8)](#quick-start)
 
-**[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[Checklist format](#the-checklist-format)** · **[Process to skill](#process-to-skill)** · **[Command line](#command-line)** · **[FAQ](#faq)**
+**[Quick start](#quick-start)** · **[Run guide](docs/run-guide.md)** · **[How it works](#how-it-works)** · **[Checklist format](#the-checklist-format)** · **[Process to skill](#process-to-skill)** · **[Command line](#command-line)** · **[FAQ](#faq)**
 
 </div>
 
 <br>
 
-**Flightdeck turns the processes your team keeps in its head into checklists you can run, prove and hand to your AI assistant.**
+**Flightdeck turns a team process into a checklist you can run together.** One person records the work. Everyone else can follow along, add notes and suggest changes. Each run keeps the exact checklist version it started with.
 
-- **What it is:** one HTML file. No server, no sign-in, no network, no AI inside. It runs offline in Edge or Chrome, on a folder your team shares (OneDrive is the tested setup).
-- **Who it's for:** teams with work they repeat: the release, the incident, the access review, the month-end close, the check-in.
-- **Why it's different:** the shared folder is the whole backend. Every checklist version is frozen, every run is a record, and every AI skill you build is tied to the exact steps it automates. Change a step, and Flightdeck tells you which skills are now out of date.
+Open one offline HTML file in Edge or Chrome. Your team shares a folder through OneDrive. There's no server, sign-in or AI inside the app. You can also work alone or explore the examples without a shared folder.
 
 ## Quick start
 
-1. `npx @troylar/flightdeck open` opens the app in your browser (needs Node 18 or later).
-2. No Node? Save [flightdeck.html](https://unpkg.com/@troylar/flightdeck@4.1.1/dist/flightdeck.html) from the npm package as a file (right-click, **Save link as…**) and open that file in Edge or Chrome.
-3. Choose **Look around the examples** to try it, or **Start your team** to set up your team's folder.
+Choose one way to open Flightdeck in Edge or Chrome.
 
-<p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/run-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-light.png" alt="A release in progress on the run screen: ‹ Home top left, then 7/15 answered, Finish the run and More in the header; a strip below saying Recording as Casey Nguyen, with Pause, Hand off, Details, Screen share and the run's details; Phases with each gate's state; the checklist with Next up pinned at its top; and the selected step, whose text shows the run's tag (Start the production deploy job v2026.10.16), with the values to copy, Record the result, Done, Done differently and Blocked" width="1000"></picture></a></p>
+- **From this checkout**, open `dist/flightdeck.html` on your computer.
+- **With Node 18 or later**, run `npx @troylar/flightdeck open` for the latest published version.
+- **Without Node**, right-click the [4.2.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.2.0/dist/flightdeck.html), choose **Save link as…** and open the saved file. The download becomes available when 4.2.0 is published.
+
+| What do you need to do? | Start here |
+|---|---|
+| Try Flightdeck without touching team files | Choose **Look around** on the welcome screen. [Finish a two-step example](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#your-first-run) and leave yourself a follow-up. |
+| Join a release or incident | [Find the active run](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#join-a-run). Open its title to follow along. **Start a separate run** is for different work. |
+| Start or join a team | [Set up the folder](#getting-started) or select the existing one. Use Edge or Chrome on a computer that can open the folder. |
+| Pick up where a teammate stopped | [Hand off recording](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#hand-off-recording) and confirm the last answer together. |
+| Resolve a warning | [Find the message](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#when-something-looks-wrong) before retrying a save or starting another run. |
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-light.png" alt="Casey records a production release. The Next up bar points to Avery’s deploy job. The previous gate names the commit and environment Casey approved." width="1000"></picture></p>
+
+**[Open the illustrated run guide](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md)** · [Review a plan](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#review-a-plan) · [Change a detail](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#change-a-detail) · [Check a gate](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#check-a-gate) · [Use a receipt](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#finish-and-use-the-receipt)
 
 ## Words this README uses
 
@@ -36,7 +46,7 @@
 - A **run** is one time through a checklist. One person **records** it (the **recorder**); everyone else follows along.
 - A **window** is one open Flightdeck tab. Some file names include the window that wrote them.
 - A **run detail** is a value a run carries, like the commit or the release tag. Steps refer to one as `^commit`.
-- A **gate** ends a phase. Nothing after it opens until someone passes it, and it approves exactly what it says.
+- A **gate** ends a phase. It records what someone approved and when. Check the actual target again before an irreversible action.
 - The **Receipt** is a run's printable summary page. A **save receipt** is a file (`candidate-<window>-<save>.json`) a window writes before each run save, so a replaced save is never lost. They are different things.
 
 ## Getting started
@@ -66,7 +76,7 @@ Run it after setup, not before: setup wants an empty folder. Teammates then open
 
 **Finding your way around.** The top bar has **Home**, **Runs**, **Checklists** and **Settings**. **Skills** and **Step types** open from the Checklists page, from Settings and from search (Ctrl+K, or Cmd+K on a Mac), which finds runs, steps, notes, corrections, follow-ups, step types and skills, and keeps its index in memory on your computer.
 
-**Home** shows only what's yours, each with one button: the run you're recording, a plan to review, a skill to update, and your open follow-ups, 10 at a time with **Show 10 more**. **Checklists** lists every checklist in your team's own groups, with **Find a checklist** (by title, ID, group or tag), **Filter by tag** and each one's version and last run. A big folder shows 50 at a time, with **Show 50 more**. **New checklist** starts one.
+**Home** puts your work under **Needs you**, with one action for each item. Look for the run you're recording, a plan to review, or a skill to update. **Your follow-ups** lists open work you own, ten at a time with **Show 10 more**. **Checklists** lists every checklist in your team's own groups, with **Find a checklist** (by title, ID, group or tag), **Filter by tag** and each one's version and last run. A big folder shows 50 at a time, with **Show 50 more**. **New checklist** starts one.
 
 <p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/home-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/home-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/home-light.png" alt="Home for Casey: the things that need Casey, each with one button, then Your follow-ups with Done, Moved to a ticket, Moved to another run and Won't do" width="49%"></picture></a> <a href="https://github.com/troylar/flightdeck/blob/main/docs/images/processes-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/processes-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/processes-light.png" alt="Checklists: Find a checklist and Filter by tag, then the team's checklists grouped by hierarchy, each with its version, when it last ran and its skills, and Skills, Step types and New checklist at the top" width="49%"></picture></a></p>
 
@@ -127,7 +137,7 @@ You don't have to write Markdown. **New checklist** on the Checklists page asks 
 
 ### 2. Practice it, and stage it
 
-**Practice** in the editor runs the draft on the real run screen, marked **Practice · not recorded**: check steps, pass gates and give run details sample values, as a run would. **Edit step** or **Edit gate** takes you to the editor with it selected; **Practice** in the header returns you to the same place, with the steps you changed marked **Try it again**. **Run from here** starts partway. Practice lives in this browser tab only (a `#/practice/<process>` link reopens it); nothing is written to the team folder and it never counts as a run. Links and commands you follow still act on real systems.
+**Practice** opens the draft on the run screen. Look for **Practice** and **not recorded**. A fresh practice starts on the first available step. Check it to move to the next one. You can try sample details and pass gates. **Edit step** or **Edit gate** takes you to the editor with it selected; **Practice** in the header returns you to the same place, with the steps you changed marked **Try it again**. **Run from here** starts partway. Practice lives in this browser tab only (a `#/practice/<process>` link reopens it); nothing is written to the team folder and it never counts as a run. Links and commands you follow still act on real systems.
 
 To rehearse a change with real people before everyone uses it, **stage** it. A staged version is tried by **test runs** while every real run stays on the current default:
 
@@ -142,7 +152,9 @@ To rehearse a change with real people before everyone uses it, **stage** it. A s
 
 ### 3. Publish it
 
-Publishing freezes the checklist as a numbered version, with who, when and why, in a folder that is written once and never changed. Every run keeps the version it started on, forever, and carries its own copy of the checklist and step types, so it reads the same years later. Before you publish, the panel names anything the draft uses that older copies can't run, under **Needs Flightdeck 2.0** or **Needs Flightdeck 2.1**.
+Publishing freezes the checklist as a numbered version, with who, when and why, in a folder that is written once and never changed. Every run keeps the version it started on, forever, and carries its own copy of the checklist and step types, so it reads the same years later. Check the version requirements before you publish. [Mixed versions](https://github.com/troylar/flightdeck/blob/main/docs/updating.md#when-computers-run-different-versions) can leave teammates unable to start a run.
+
+Choose **Start a run with vN** in the publication confirmation to open the start form for the new default. The run starts when you submit that form.
 
 A checklist's page shows its steps (as **Checklist**, **Flight plan** or **Markdown**), **Start a run**, **Plan a run**, **How runs go** and its versions; an older version offers **Restore as draft**. Its owner and backup owner also see open corrections, **Ready for a skill?** and its skills; everyone else sees each of those as one line.
 
@@ -150,23 +162,31 @@ A checklist's page shows its steps (as **Checklist**, **Flight plan** or **Markd
 
 ### 4. Run it
 
-**Start a run** and type the run's details. Or **Plan a run** for later, with the details you know, who does what and an optional time; nothing starts until a person starts it, and a plan starts on the version it was planned on until you switch it. A plan you just saved shows in **Just planned** at the top of Runs, whatever filter is on. A checklist with many roles lists 20 at a time, with **Find a role**. **Plan another like this** on any run copies its details and roles, never its answers.
+**Already under way?** Open **Search** and type the run name or category. Matching active runs come first. Or open the checklist and choose the run under **Active runs**. **Waiting for** means a teammate still needs to pick up recording.
+
+**Starting new work?** Use **Start a run** or, if another run is active, **Start a separate run**. Check the version and details. Choose **On my own** or **With others**, then **Start the run**. A checklist with many roles lists 20 at a time, with **Find a role**.
+
+**Planning ahead?** Choose **Plan a run**. Set the known details, roles and optional time. **Save the plan** puts it under **Just planned** on Runs. A person starts it on the planned version unless they explicitly switch. [Review the plan](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#review-a-plan) explains early starts, declining and leaving without changes.
 
 <p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/runs-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/runs-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/runs-light.png" alt="Runs: Follow-ups · 2 open, More and Start a run at the top, one release running, two planned releases (one by Casey Nguyen with a time, one planned by an AI assistant), and the finished runs below" width="49%"></picture></a> <a href="https://github.com/troylar/flightdeck/blob/main/docs/images/plan-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/plan-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/plan-light.png" alt="Plan a run: run name, ticket, commit and environment filled in, a time and a note, and a person for each role with the rotation's suggestion" width="49%"></picture></a></p>
 
-The run screen fills the window:
+Use the run screen to check where you are and what needs attention.
 
 | Part | What it shows |
 |---|---|
-| **Header** | How far it is (`7/15 answered`), **Details**, **Screen share**, **Receipt** and **More** (with **Copy run key** and **Export evidence…**). A test run says **Test run** beside its name. |
-| **Recording strip** | Who's recording, with **Pause** and **Hand off** (which names the exact revision passed on), the run's details, and what this window saved and when it last checked the folder. Another window sees **Pick up recording** (when it was handed to you), **Record here** (when you're recording elsewhere) or **Take over recording** (for emergencies, when the recorder's computer is gone). |
+| **Header** | The run name, checklist version, progress and the action available to you. **More** includes **Copy run key** and **Export evidence…**. A test run says **Test run** beside its name. |
+| **Recording strip** | The recorder, run details and separate times for saving here and checking the folder. Use **Pause** to stop the clock or **Hand off** to change recorders. On a narrow screen, open **More → Details**. |
 | **Phases** | Each phase and its gate's state by name ("Confirm deploy · Passed"), the day timeline and follow-ups. |
 | **Checklist** | Every step, with **Next up** pinned at the top. Step text shows the run's details: `Start the production deploy job v2026.10.16`, or `‹tag›` until the tag is set. A phase behind its gate offers **Preview steps**; a finished one folds to a tally with **Show steps**. Steps this run doesn't need fold into one line at the end of their phase ("1 step not needed"), each with its reason. |
 | **Selected step** | What to do (only when there's something to say), the values to copy, the evidence to record (**Fill in** only when there's something to fill in), then **Done**, **Done differently**, **Blocked** and **N/A**, and its corrections and notes (the newest 20, with **Show 20 earlier**; a note you open from search is shown wherever it sorts). |
 
 Check the step Next up points at and the next one is selected, ready for **Space**. Typed evidence and unsent notes stay with their step while you move around. Notes and corrections take files (drop, paste or **Attach**): images, PDF, text and logs, CSV, JSON, YAML and .zip, up to 10 MB each. On a phone the checklist scrolls and a step opens as a full-screen sheet.
 
-Every answer keeps who and when, and a re-check keeps the earlier answer as history. A gate remembers what it approved: change the commit mid-run, and the gate and every step tied to `^commit` come back for a re-check. A run can be paused with a reason (paused time never counts) and ends with **Finish the run**, in its header, as Completed, Stopped early or Canceled.
+**Changing a commit?** Choose **Set commit** on a step or edit it in **Details**. The [re-check preview](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#change-a-detail) names affected steps and gates before you save. Earlier answers stay in history. Pass each affected gate again after checking the work.
+
+> A gate records who approved which values and when. Before an irreversible action, confirm the actual commit and environment with the team. OneDrive may still be syncing.
+
+**Finish the run** opens a review of follow-ups, corrections and outcomes. The [receipt](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#finish-and-use-the-receipt) lets you return to the list or checklist, copy a summary for Jira or export evidence. **Run again with vN** opens a fresh form on the current version. **Plan another like this** reuses details and roles without copying answers.
 
 ### 5. Learn from runs
 
@@ -175,6 +195,10 @@ When the checklist is wrong mid-run, anyone can **Correct this step** (or press 
 <p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/correction-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/correction-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/correction-light.png" alt="Correct this step during a run: what the checklist says, the suggested wording, a Before/After redline, why, Attach for files, and Save correction" width="49%"></picture></a> <a href="https://github.com/troylar/flightdeck/blob/main/docs/images/corrections-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/corrections-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/corrections-light.png" alt="Corrections on the checklist's page: a wording change suggested in two runs, with the runs listed, and a missing step, each with Review and apply, Mark as applied and Decline, then Copy correction brief" width="49%"></picture></a></p>
 
 Corrections wait on the checklist's page, grouped by step ("Suggested in 2 runs"), 50 suggestions at a time with **Show 50 more**; one a search or Home's **View change** opens is shown whatever the page. **Review and apply** shows what the run's version said, the draft now and the result side by side, and applies it to the draft as one change you can undo; you can also **Mark as applied**, **Decline** with a reason, or copy a correction brief for your AI assistant. The version that includes it records that, its runs show **Changed in v5** with **Why is this here?**, and Home tells whoever suggested it.
+
+After **Apply to draft**, choose [Practice this change](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#fix-the-checklist) to try the corrected step. New runs keep using the published version until a new default is published.
+
+**Runs → Follow-ups** lists work left after a run. Filter by status and owner independently. **Moved to a ticket** records the destination. The confirmation names the task and ticket and offers **View follow-up** and **Reopen**. [Try it with an example ticket](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#find-a-follow-up).
 
 **How runs go** shows typical time per phase, the steps that go off-script most, and who has held each role. A big checklist shows 50 phases, 50 people and 20 roles at a time (**Show 20 more roles**), and **Compare versions** 20 versions at a time. **Flight plan** draws a version's shape: phases as waypoints, gates as checkpoints, tracks side by side, and, from its runs, typical times, autopilot (steps skills cover) and turbulence (steps that go off-script most).
 
@@ -408,11 +432,11 @@ In `AGENTS.md`, only the part between the `flightdeck:begin` and `flightdeck:end
 
 <p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/safe-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/safe-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/safe-light.png" alt="Safe by design: nothing leaves your machine; no server or accounts; saves that check first; built for OneDrive; a careful command; accessible." width="1000"></picture></a></p>
 
-- **Nothing leaves your machine.** The app makes no network requests and loads nothing from the internet; its fonts and code are inside the file.
+- **The app runs offline.** The file includes its code and fonts. OneDrive syncs the files you put in the shared folder. Links you open can take you to external sites.
 - **No server to run, no accounts to manage.** Your data is files in a folder you already control.
 - **Saves that check first,** as described in [The team folder](#the-team-folder).
 - **The command is careful too.** No dependencies, nothing runs on install, no network. It refuses to write through links, replaces a file only with a complete copy, and never replaces a newer version without `--force`.
-- **Accessible.** Every control has a label, errors sit next to their field, keyboard shortcuts can be turned off, and everything works with a keyboard. Animations stop when your computer asks for less motion, and selections and focus stay visible in Windows high contrast.
+- **Keyboard and display options.** You can turn off single-key shortcuts. Flightdeck respects reduced motion and includes styles for Windows high contrast.
 
 Roles prevent ordinary mistakes, not attacks: anyone who can open the team folder can change any file in it. Keep secrets, tokens and customer data out of checklists, notes and attachments.
 
@@ -425,16 +449,14 @@ When the app shows a warning, **Settings → When something goes wrong** explain
 ## FAQ
 
 <details>
-<summary><b>What changed in 2.2 through 2.6.1?</b></summary>
+<summary><b>What's new in 4.2.0?</b></summary>
 
-- **2.2:** **Practice** runs the draft while you edit, recording nothing; Enter in **Add a step** keeps the box open for the next one; stage from the end of Practice.
-- **2.3:** Practice opens on the real run screen. **2.3.1:** step text shows the run's details, gates show their names, plain steps are quieter, and the editor's button is **Review & publish**. **2.16:** one way back at the top left, Edit | Practice in one header, and **Publish vN…** opens a dialog that publishes or stages.
-- **2.4:** a visual refresh with a new body typeface, and animations that stop for less motion.
-- **2.5:** folders with thousands of runs open and refresh without stalling.
-- **2.6:** every box in the step form asks a question with an example and a why; only the usual boxes show; one **Pull request** step.
-- **2.6.1:** `AGENTS.md`, the skills and these docs match the app. Run `flightdeck install` on your team folder to get the updated assistant files.
+- [Practice a draft](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#your-first-run) from the first step, then open the start form from the publication confirmation.
+- [Join an active run](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#join-a-run) or [review a planned one](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#review-a-plan) without losing the saved assignments.
+- [Preview re-checks](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#change-a-detail) before saving a detail.
+- [Return from a receipt](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#finish-and-use-the-receipt), [reopen a moved follow-up](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#find-a-follow-up) or [practice a correction](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#fix-the-checklist).
 
-None of these adds a checklist feature that needs a newer copy to run: the publish panel still names only what needs 2.0 or 2.1. The full list is under **What's new** in the app and in [CHANGELOG.md](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md).
+For earlier versions, open **What's new** in the app or read the [changelog](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md).
 
 </details>
 
@@ -477,6 +499,7 @@ Flightdeck was called Preflight before 1.9.0. Team folders, runs and published v
 
 | Doc | For | You'll get |
 |---|---|---|
+| [Illustrated run guide](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md) | Recorders, teammates and checklist authors | A first run, a release handoff, re-checks, receipts and recovery |
 | [Checklist format](https://github.com/troylar/flightdeck/blob/main/docs/map-format.md) | Anyone writing checklists, and their AI assistant | Every mark, field and step type, and what stops a checklist from publishing |
 | [Flightdeck and OneDrive](https://github.com/troylar/flightdeck/blob/main/docs/onedrive.md) | Whoever sets up the team folder | What keeps runs safe on a synced folder, and what it can't promise |
 | [Skills for your AI assistant](https://github.com/troylar/flightdeck/blob/main/docs/skills.md) | Anyone working with an AI assistant | Starting one, what to ask for, each skill by job |

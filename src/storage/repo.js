@@ -1288,7 +1288,7 @@ PF.repo = (function () {
      it, whatever object is passed as the folder (a wrapper, a Proxy, an object made from it): it is refused unless its
      guard hands over a token for exactly that write, its kind, path, the run it belongs to and its revision, the state the
      destination must be in (absent, or the fingerprint of the file it replaces) and the SHA-256 of its bytes. This writer
-     works all of them out itself, and reads the destination again right before writing. A copy that never installs a gate
+     works all of them out itself and confirms the destination and the people list before writing. A copy that never installs a gate
      (the command line, the storage tests, another window in a test) writes as before. */
   var GATE = null;
   function gateWrites(admit) {
@@ -1304,18 +1304,32 @@ PF.repo = (function () {
   var ORIGIN = typeof WeakMap === 'function' ? new WeakMap() : null;
   function writeAs(what, text, src) { var w = Object.freeze(Object.assign({}, what, { hash: fileHash(text) })); if (src && ORIGIN) ORIGIN.set(w, src); return w; }
   function originOf(w) { return ORIGIN && w && typeof w === 'object' ? ORIGIN.get(w) || null : null; }
-  /* One gated write: the destination read again, then the token, then the write, with nothing awaited between the last two. */
-  function gatedWrite(fs, w, text, tok) {
-    if (!GATE) return fs.write(w.path, text);
+  /* The last folder read checks the bytes the authority decision used, including when OneDrive delays the destination read. */
+  function samePeople(fs, hash) {
+    if (typeof hash !== 'string') return Promise.resolve(false);
+    return new Promise(function (res) {
+      var limit = (PF.health && PF.health.LIMITS && PF.health.LIMITS.slowRefreshMs) || 15000;
+      var timer = setTimeout(function () { res(false); }, limit);
+      var finish = function (ok) { clearTimeout(timer); res(ok); };
+      Promise.resolve().then(function () { return fs.read(PF.people.FILE); }).then(function (f) {
+        finish(!!f && typeof f.text === 'string' && fileHash(f.text) === hash);
+      }, function () { finish(false); });
+    });
+  }
+  /* Reread the destination before confirming authority. Consume the token and start the write in the same turn. */
+  function gatedWrite(fs, w, text, tok, beforeWrite) {
+    if (!GATE) { if (beforeWrite) beforeWrite(); return fs.write(w.path, text); }
     if (fileHash(text) !== w.hash) return Promise.reject(notAdmitted());
     return fs.read(w.path).then(function (f) { return f ? fileHash(f.text) : 'absent'; }).then(function (now) {
       if (now !== w.expect) {
         var e = new Error(w.expect === 'absent' ? 'A file is already at ' + w.path + ', so nothing was written over it.' : 'The file changed before it could be written, so nothing was written.');
         e.dropped = true; e.arrived = true; throw e;
       }
-      /* The gate is told the folder written to: a token is good only for the folder its guard read (round 21, ZA). */
-      if (GATE(tok, w, fs) !== true) throw notAdmitted();
-      return fs.write(w.path, text);
+      return samePeople(fs, tok && tok.peopleHash).then(function (same) {
+        if (GATE(tok, w, fs, same) !== true) throw notAdmitted();
+        if (beforeWrite) beforeWrite();
+        return fs.write(w.path, text);
+      });
     });
   }
   /* Round 22 (AC): every write that isn't a gated one reaches the folder here and only here (putFile, addToFile, makeDir;
@@ -1345,7 +1359,7 @@ PF.repo = (function () {
     e.dropped = true; e.refused = true;
     return Promise.reject(e);
   }
-  function plainPut(fs, path, data, how) {
+  function plainPut(fs, path, data, how, check) {
     var norm = plainPath(path);
     if (norm == null) return plainRefused(path, 'it isn\'t a plain path in the team folder');
     if (RUN_OWN.test(norm)) return plainRefused(path, 'it is one of a run\'s own files, which only the run writer writes');
@@ -1356,10 +1370,17 @@ PF.repo = (function () {
     return fs.read(path).then(function (f) {
       var o = f ? json(f.text) : null;
       if (f && (!o || typeof o !== 'object' || aRecord(o))) return plainRefused(path, 'the file there may be a scope or to-do record');
-      return go();
+      if (check && check.absent && f) { var e = new Error('A file is already at ' + path + '. Nothing was written over it.'); e.dropped = true; e.arrived = true; throw e; }
+      if (!check) return go();
+      return Promise.resolve(check.confirm ? check.confirm(fs) : true).then(function (ok) {
+        if (ok !== true) { var e = new Error('The people list changed or could not be checked. Nothing was written.'); e.dropped = true; throw e; }
+        stillOk(check);
+        if (check.writing) check.writing();
+        return go();
+      });
     });
   }
-  function putFile(fs, path, data) { return plainPut(fs, path, data, 'write'); }
+  function putFile(fs, path, data, check) { return plainPut(fs, path, data, 'write', check); }
   function addToFile(fs, path, data) { return plainPut(fs, path, data, 'append'); }
   function makeDir(fs, path) { return plainPut(fs, path, null, 'dir'); }
   /* Where Flightdeck's install and update files go (the contract): AGENTS.md, .flightdeck/ and, for a skills folder, its
@@ -1473,7 +1494,7 @@ PF.repo = (function () {
           var kt = JSON.stringify(stripMeta(run), null, 2), wk = asWrite(keep, 'absent', kt);
           /* 4.0's guard (fresh, still) and the gate's recheck for exactly this write, in that order, before each write. */
           return guard(null).then(function () { return archiveOverflow(fs, run, writer); }).then(function () { return guard(null, true); })
-            .then(function () { return recheck('conflict', wk); }).then(function (tok) { if (typeof opts.still === 'function' && !opts.still()) { var d = new Error('dropped'); d.dropped = true; throw d; } return gatedWrite(fs, wk, kt, tok); })
+            .then(function () { return recheck('conflict', wk); }).then(function (tok) { return gatedWrite(fs, wk, kt, tok, function () { stillOk(opts); }); })
             /* A guard that refuses there stays a refusal; a write that fails is carried on the conflict (e.keepFailed), so the
                caller knows no conflict copy holds this window's version. */
             .then(function () { forgetRun(fs, run); e.keptAs = keep; throw e; }, function (err) { if (err && err.dropped) throw err; e.keepFailed = err || new Error('The conflict copy couldn\'t be written.'); throw e; });
@@ -1483,15 +1504,14 @@ PF.repo = (function () {
          never written back by an ordinary save, only by an explicit restore. A run never saved yet is created here. */
       if (!f && run._fileHash && !opts.restoreMissing) { e = new Error('This run\'s file is gone from the team folder, so it wasn\'t written back. Someone may have deleted or moved it.'); e.missing = true; throw e; }
       var m = mk, copy = m.copy, dir = m.dir, text = m.text, cand = m.cand, wCand = asWrite(cand, 'absent', text), wRun = asWrite(path, f ? fileHash(f.text) : 'absent', text);
-      wrote = true;
       /* The guard again before each further write: a switch after the candidate landed writes nothing more, and the
          candidate stays where recovery finds it (a save not listed in run.json), never removed as a failed write. */
       var again = function () { if (typeof opts.still === 'function' && !opts.still()) { var d = new Error('dropped'); d.dropped = true; d.kept = cand; throw d; } };
-      return gatedWrite(fs, wCand, text, tokFirst)
+      return gatedWrite(fs, wCand, text, tokFirst, function () { if (GATE) again(); wrote = true; })
         .then(function () { return guard(cand); }).then(function () { return archiveOverflow(fs, run, writer); })
         .then(function () { return guard(cand, true); })
         .then(function () { return recheck('final', wRun).then(null, function (d) { d.kept = cand; throw d; }); })
-        .then(function (tok) { again(); return gatedWrite(fs, wRun, text, tok).then(null, function (d) { if (d && d.dropped) d.kept = cand; throw d; }); })
+        .then(function (tok) { return gatedWrite(fs, wRun, text, tok, again).then(null, function (d) { if (d && d.dropped) d.kept = cand; throw d; }); })
         .then(function () {
           forgetRun(fs, run);
           run.rev = copy.rev; run.savedAt = copy.savedAt; run._fileHash = fileHash(text); run.lineage = copy.lineage;
@@ -2037,7 +2057,7 @@ PF.repo = (function () {
      back, so two editors over a shared folder never silently overwrite each other. */
   /* opts.expectText: when given, the file must be exactly that text (null: not there), compared right before the write, not
      only its fingerprint (two different drafts can share an FNV fingerprint). */
-  function saveChecked(fs, path, text, expect, opts) { return checkedWith(function (p, t) { return putFile(fs, p, t); }, fs, path, text, expect, opts); }
+  function saveChecked(fs, path, text, expect, opts) { return checkedWith(function (p, t) { return putFile(fs, p, t, opts); }, fs, path, text, expect, opts); }
   function checkedWith(put, fs, path, text, expect, opts) {
     var exact = opts && opts.expectText !== undefined;
     /* Replacing a file needs the exact text it replaces: a fingerprint alone (32-bit FNV) could match a file that changed. */
@@ -2314,8 +2334,7 @@ PF.repo = (function () {
   function saveScope(fs, name, file, opts) {
     if (!/^req-[a-z0-9][a-z0-9-]{0,29}-[0-9a-f]{24}(\.status-[a-z0-9][a-z0-9-]{0,39}-[0-9a-f]{8})?\.json$/.test(name)) return Promise.reject(new Error('That isn\'t the name of a scope record.'));
     /* Round 20: with the gate, a scope or to-do record is written only on its guard's token for exactly this file: its path,
-       absent, the run it names and its bytes. The guard is asked right before the write; the gated write reads the path
-       again first. A refusal writes nothing ({ dropped }); a test build's gate throws, and that is the answer. */
+       absent, the run it names and its bytes. The gated writer checks the path and confirms the people list against the guard. A refusal writes nothing ({ dropped }); a test build's gate throws, and that is the answer. */
     if (GATE) {
       var rc = opts && opts.recheck, text = PF.loop.text(file), path = 'proposals/' + name;
       if (typeof rc !== 'function') { GATE(null, { kind: 'scope', path: path, unguarded: true }); return Promise.resolve({ dropped: true, unguarded: true }); }
@@ -2370,7 +2389,10 @@ PF.repo = (function () {
   /* A plan made in the app is a new file this window creates once (expect null: "doesn't exist yet"), so it never replaces one. */
   function savePlan(fs, plan, opts) {
     if (!/^plan-[a-z0-9-]{1,100}$/.test(plan.id)) return Promise.reject(new Error('A plan ID is plan- followed by lowercase letters, numbers and dashes.'));
-    return saveChecked(fs, 'proposals/' + plan.id + '.json', JSON.stringify(plan, null, 2) + '\n', null, opts);
+    return saveChecked(fs, 'proposals/' + plan.id + '.json', JSON.stringify(plan, null, 2) + '\n', null, Object.assign({}, opts, { absent: true })).catch(function (e) {
+      if (e && e.dropped) return { dropped: true };
+      throw e;
+    });
   }
   /* to: for a plan/2 switched to another version (status retargeted), the exact version folder { folder, version }. */
   /* The write-time gate for a plan (2.1): start, decline or switch it only on a fresh read of every file that is this plan's,
@@ -2459,13 +2481,13 @@ PF.repo = (function () {
   var PLAN_ID = /^(plan-[a-z0-9-]{1,100}|req-[a-z0-9][a-z0-9-]{0,29}-[0-9a-f]{24})$/, SESSION_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
   var OLD_PLAN_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,159}$/, NOT_OLD = /^((plan|req)-|(con|prn|aux|nul|com[0-9]|lpt[0-9])$)/i;
   function decidableId(id) { return typeof id === 'string' && (PLAN_ID.test(id) || (OLD_PLAN_ID.test(id) && !NOT_OLD.test(id))); }
-  function recordPlanStatus(fs, plan, session, status, runId, by, to, app, out) {
+  function recordPlanStatus(fs, plan, session, status, runId, by, to, app, out, check) {
     if (!plan || !decidableId(plan.id)) return Promise.reject(new Error('That isn\'t a plan Flightdeck can record a decision on. Nothing was written.'));
     if (typeof session !== 'string' || !SESSION_ID.test(session)) return Promise.reject(new Error('That isn\'t a window Flightdeck can record a decision for. Nothing was written.'));
     var rec = PF.plans.decision(plan, status, runId, by, new Date().toISOString(), to, app), path = 'proposals/' + plan.id + '.status-' + session + (status === 'retargeted' ? '' : '-d') + '.json', text = JSON.stringify(rec, null, 2);
-    /* out.text: the exact bytes written, which Try again's final read asks for again. */
-    if (out) { out.text = text; out.path = path; }
-    return putFile(fs, path, text).then(function () { return path; });
+    /* Set the recovery receipt only after the final checks, when the write may actually reach the folder. */
+    var writing = out ? function () { out.text = text; out.path = path; } : null;
+    return putFile(fs, path, text, Object.assign({}, check, { writing: writing })).then(function () { return path; });
   }
   /* Try again (2.1.1): the run a planned start reserved, written from the exact bytes this window kept when its first save
      failed (k: { process, id, path, text, cand, dec }), never made again. Under the plan's lock and then the run's, on a fresh
@@ -2489,7 +2511,7 @@ PF.repo = (function () {
         if (!f && k.unsure && typeof o.reserve === 'function' && typeof k.decText === 'string') {
           return Promise.resolve(o.reserve()).then(function () {
             stillOk(o);
-            return putFile(fs, k.dec, k.decText);
+            return putFile(fs, k.dec, k.decText, { absent: true, confirm: o.confirmReserve, still: o.still });
           }).then(function () { return fs.read(k.dec); }).then(function (b) {
             if (!b || b.text !== k.decText) throw new Error('Its decision on this plan couldn\'t be confirmed after it was written again, so the run wasn\'t saved. Try again.');
             if (typeof o.reserved === 'function') o.reserved();
@@ -2530,10 +2552,11 @@ PF.repo = (function () {
             var w = writeAs({ kind: 'create', path: path, expect: 'absent', key: proc + '/' + id, rev: run.rev || 0 }, k.text);
             var ask = !GATE ? Promise.resolve(null) : typeof o.create !== 'function' ? (GATE(null, { kind: 'create', key: w.key, unguarded: true }), Promise.reject(unguarded())) : Promise.resolve(o.create(fs, 'final', w)).then(function (t) { if (!t || typeof t !== 'object') throw unguarded(); return t; });
             return ask.then(function (tok) {
-              stillOk(o);
-              /* From here the run may land whatever the write answers: the caller is told first (2.3.1). */
-              if (typeof o.writing === 'function') o.writing();
-              return gatedWrite(fs, w, k.text, tok).then(function () { forgetRun(fs, run); return { written: true }; }, function (e) { if (e && typeof e === 'object' && !e.dropped) e.maybeWritten = true; throw e; });
+              return gatedWrite(fs, w, k.text, tok, function () {
+                stillOk(o);
+                /* From here the run may land whatever the write answers: the caller is told first (2.3.1). */
+                if (typeof o.writing === 'function') o.writing();
+              }).then(function () { forgetRun(fs, run); return { written: true }; }, function (e) { if (e && typeof e === 'object' && !e.dropped) e.maybeWritten = true; throw e; });
             });
           });
         }, function (e) { throw new Error('The run\'s folder ' + why(e) + '.' + said); });
@@ -4442,5 +4465,5 @@ PF.repo = (function () {
   }
 
   return { loadProposed: loadProposed, loadProposedOne: loadProposedOne, loadProposalSet: loadProposalSet, readProposal: readProposal, listRecords: listRecords, writeRecord: writeRecord, loadPresence: loadPresence, writePresence: writePresence, removePresence: removePresence, cleanPresence: cleanPresence,
-    digests: digests, contractBlocked: contractBlocked, readOnly: readOnlyView, ledger: ledger, fileHash: fileHash, groupPlans: groupPlans, readPlans: readPlans, proposalsFinal: proposalsFinal, planFinal: planFinal, proposalsSig: proposalsSig, readTodos: readTodos, readKept: readKept, withdrawKeep: withdrawKeep, readEvidence: readEvidence, readProcess: readProcess, loadRegistrations: loadRegistrations, loadLegacySkills: loadLegacySkills, runMismatch: runMismatch, pubProblem: pubProblem, readRunOnly: readRunOnly, decisionTexts: decisionTexts, collectEvidence: collectEvidence, exportEvidence: exportEvidence, poolOf: poolOf, lane: bounded, runSig: runSig, historyDir: historyDir, appendHistory: appendHistory, loadEditHistory: loadEditHistory, config: config, loadStepTypes: loadStepTypes, saveDraft: saveDraft, contractWrite: contractWrite, archiveDir: archiveDir, archiveCopy: archiveCopy, archiveStaged: archiveStaged, stagedOf: stagedOf, readRaw: readRaw, applyCorrection: applyCorrection, decideFollowUp: decideFollowUp, decideReport: decideReport, loadDecisionsOn: loadDecisionsOn, loadRunReports: loadRunReports, loadReportNames: loadReportNames, loadReportDecisions: loadReportDecisions, rereadReport: rereadReport, readReport: readReport, saveStepType: saveStepType, recordValidation: recordValidation, recordStageValidation: recordStageValidation, signOffStage: signOffStage, stageCarried: stageCarried, savePeople: savePeople, readTeamValues: readTeamValues, saveTeamValues: saveTeamValues, writeTest: writeTest, loadAnswers: loadAnswers, loadAll: loadAll, loadRun: loadRun, loadHistory: loadHistory, readCopy: readCopy, removeCopy: removeCopy, keepDisplaced: keepDisplaced, saveRun: saveRun, addNote: addNote, saveAttachment: saveAttachment, saveShot: saveShot, publish: publish, stage: stage, readStage: readStage, loadStaged: loadStaged, promote: promote, decideStage: decideStage, startTestRun: startTestRun, savePlan: savePlan, saveScope: saveScope, recordPlanStatus: recordPlanStatus, decidePlan: decidePlan, resumeStart: resumeStart, decideCorrection: decideCorrection, scan: scan, loadConnection: loadConnection, sendProbe: sendProbe, sendAck: sendAck, cleanConnection: cleanConnection, readLoopChildren: readLoopChildren, CHILD_SCAN: CHILD_SCAN, depVerdict: depVerdict, depRead: depRead, depClosure: depClosure, judgeRunFile: judgeRunFile, gateWrites: gateWrites, originOf: originOf, readPeopleOnly: function (fs) { return loadPeople(readOnlyView(fs, 'Reading for other apps')); } };
+    digests: digests, contractBlocked: contractBlocked, readOnly: readOnlyView, ledger: ledger, fileHash: fileHash, groupPlans: groupPlans, readPlans: readPlans, proposalsFinal: proposalsFinal, planFinal: planFinal, proposalsSig: proposalsSig, readTodos: readTodos, readKept: readKept, withdrawKeep: withdrawKeep, readEvidence: readEvidence, readProcess: readProcess, loadRegistrations: loadRegistrations, loadLegacySkills: loadLegacySkills, runMismatch: runMismatch, pubProblem: pubProblem, readRunOnly: readRunOnly, decisionTexts: decisionTexts, collectEvidence: collectEvidence, exportEvidence: exportEvidence, poolOf: poolOf, lane: bounded, runSig: runSig, historyDir: historyDir, appendHistory: appendHistory, loadEditHistory: loadEditHistory, config: config, loadStepTypes: loadStepTypes, saveDraft: saveDraft, contractWrite: contractWrite, archiveDir: archiveDir, archiveCopy: archiveCopy, archiveStaged: archiveStaged, stagedOf: stagedOf, readRaw: readRaw, applyCorrection: applyCorrection, decideFollowUp: decideFollowUp, decideReport: decideReport, loadDecisionsOn: loadDecisionsOn, loadRunReports: loadRunReports, loadReportNames: loadReportNames, loadReportDecisions: loadReportDecisions, rereadReport: rereadReport, readReport: readReport, saveStepType: saveStepType, recordValidation: recordValidation, recordStageValidation: recordStageValidation, signOffStage: signOffStage, stageCarried: stageCarried, savePeople: savePeople, readTeamValues: readTeamValues, saveTeamValues: saveTeamValues, writeTest: writeTest, loadAnswers: loadAnswers, loadAll: loadAll, loadRun: loadRun, loadHistory: loadHistory, readCopy: readCopy, removeCopy: removeCopy, keepDisplaced: keepDisplaced, saveRun: saveRun, addNote: addNote, saveAttachment: saveAttachment, saveShot: saveShot, publish: publish, stage: stage, readStage: readStage, loadStaged: loadStaged, promote: promote, decideStage: decideStage, startTestRun: startTestRun, savePlan: savePlan, saveScope: saveScope, recordPlanStatus: recordPlanStatus, decidePlan: decidePlan, resumeStart: resumeStart, decideCorrection: decideCorrection, scan: scan, loadConnection: loadConnection, sendProbe: sendProbe, sendAck: sendAck, cleanConnection: cleanConnection, readLoopChildren: readLoopChildren, CHILD_SCAN: CHILD_SCAN, depVerdict: depVerdict, depRead: depRead, depClosure: depClosure, judgeRunFile: judgeRunFile, gateWrites: gateWrites, samePeople: samePeople, originOf: originOf, readPeopleOnly: function (fs) { return loadPeople(readOnlyView(fs, 'Reading for other apps')); } };
 })();

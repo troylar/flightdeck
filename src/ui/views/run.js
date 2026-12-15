@@ -500,6 +500,18 @@
   }
   /* Details: every run detail and role, editable by the recorder as before, and where this run sits. A typed value that isn't
      right, or one still waiting since the run started, says so beside it. */
+  V.detailImpact = function (r, map, info) {
+    var values = M.valuesOf(r);
+    var words = function (howMany, one, many, names) {
+      return howMany ? '<p>' + howMany + ' ' + (howMany === 1 ? one : many) + '.</p><p>' +
+        names.slice(0, 6).map(esc).join(' · ') + (howMany > 6 ? ' · and ' + (howMany - 6) + ' more' : '') + '</p>' : '';
+    };
+    var steps = info.steps.map(function (id) { return M.shownText(M.findStep(map, id).step, values); });
+    var gates = map.phases.filter(function (ph) { return info.gates.indexOf(ph.gate.id) >= 0; }).map(function (ph) { return ph.gate.implicit ? 'Confirm ' + ph.title : ph.gate.title; });
+    return words(steps.length, 'step will need a re-check', 'steps will need a re-check', steps) +
+      words(gates.length, 'gate will need review', 'gates will need review', gates) ||
+      '<p>No checked steps or gates will need another check.</p>';
+  };
   function details(ctx, r, map, rec) {
     var s = ctx.state, waiting = R.openMigrations(r);
     var det = map.meta.context.map(function (f) {
@@ -508,9 +520,13 @@
       /* A bound result (3.0) has one source, its decision or its linked run: read-only here, with where it comes from. */
       var src = R.boundSource(map, f);
       if (src) return '<span class="chip' + (r.details[f] ? '' : ' empty') + '"><span class="k">' + esc(f) + '</span>' + (r.details[f] ? '<span class="v">' + esc(def ? K.valueText(def, r.details[f]) : r.details[f]) + '</span>' : '') + '<span class="small">' + esc(src.from === 'decision' ? 'Set by "' + src.step.text + '"' : 'From the run "' + src.step.text + '"') + '</span></span>';
-      if (s.edit === 'detail:' + f && rec && def) return '<span class="inline-edit" data-scope="edit:detail:' + esc(f) + '">' + K.typedField('edit-input', f, def, r.details[f], def.kind === 'yes-no' || V0(def) ? '' : 'data-enter="save-edit"', 'small') + '<button class="mini" data-act="save-edit">Save</button><button class="mini" data-act="unedit">Cancel</button>' + (note ? '<span class="small">' + esc(note) + '</span>' : '') + '</span>';
+      if (s.edit === 'detail:' + f && rec) {
+        var field = def ? K.typedField('edit-input', f, def, r.details[f], def.kind === 'yes-no' || V0(def) ? '' : 'data-enter="save-edit"', 'small') :
+          '<label class="small" for="edit-input">' + esc(f) + '</label><input id="edit-input" maxlength="120" value="' + esc(r.details[f]) + '" data-enter="save-edit">';
+        return '<div class="rw-detail-edit" data-scope="edit:detail:' + esc(f) + '"><div class="inline-edit">' + field + '<button class="mini" data-act="save-edit">Save</button><button class="mini" data-act="unedit">Cancel</button>' +
+          (note ? '<span class="small">' + esc(note) + '</span>' : '') + '</div><div class="small" id="edit-impact" aria-live="polite"></div></div>';
+      }
       if (def) return '<button class="chip' + (r.details[f] ? '' : ' empty') + (note ? ' warn' : '') + '" data-act="edit" data-id="detail:' + esc(f) + '"' + (rec ? '' : ' disabled') + '><span class="k">' + (r.details[f] ? '' : 'Set ') + esc(f) + '</span>' + (r.details[f] ? '<span class="v">' + esc(K.valueText(def, r.details[f])) + '</span>' : '') + (note ? '<span class="small">' + esc(note) + '</span>' : '') + '</button>';
-      if (s.edit === 'detail:' + f && rec) return '<span class="inline-edit" data-scope="edit:detail:' + esc(f) + '"><label class="small" for="edit-input">' + esc(f) + '</label><input id="edit-input" maxlength="120" value="' + esc(r.details[f]) + '" data-enter="save-edit"><button class="mini" data-act="save-edit">Save</button><button class="mini" data-act="unedit">Cancel</button></span>';
       return '<button class="chip' + (r.details[f] ? '' : ' empty') + '" data-act="edit" data-id="detail:' + esc(f) + '"' + (rec ? '' : ' disabled') + '><span class="k">' + (r.details[f] ? '' : 'Set ') + esc(f) + '</span>' + (r.details[f] ? '<span class="v">' + esc(r.details[f]) + '</span>' : '') + '</button>';
     }).join('');
     var nmRole = PF.people.labeler(ctx.data.people);
@@ -876,6 +892,11 @@
     if (P) h += V.prStepNote(P, st.id);
     else if (aState === 'blocked' || aState === 'recheck') h += '<div class="notice ' + (aState === 'blocked' ? 'bad' : 'warn') + ' rw-why"><span><b>' + (aState === 'blocked' ? 'Blocked' : 'Needs a re-check') + ':</b> ' + esc(a.reason) + (a.by ? ' · ' + esc(nameOf(ctx, a.by)) + ' ' + U.hm(a.at) : '') + '</span></div>';
 
+    var missing = rec && work && !P && !s.pick && (aState === 'open' || aState === 'recheck') && !R.answerable(r, map, st.id, 'done') ? R.unsetDetails(r, map, st) : [];
+    if (missing.length) h += '<div class="notice warn"><span id="rw-missing-details">' + (missing.length === 1 ? 'Run detail ' : 'Run details ') + esc(missing.join(', ')) +
+      (missing.length === 1 ? ' is' : ' are') + ' still blank. If you check this step now, it will need another check after you fill in ' + (missing.length === 1 ? 'that detail' : 'those details') + '.</span><span class="row">' +
+      missing.map(function (field) { return '<button type="button" class="mini" data-act="set-from-step" data-id="' + esc(field) + '">Set ' + esc(field) + '</button>'; }).join('') + '</span></div>';
+
     /* What to do */
     /* The plain type's generic hint says nothing the step doesn't; What to do shows only when it has something (2.3.1). */
     var how = (T.hintOf(t) && t.id !== 'confirm' ? '<p class="small">' + esc(T.hintOf(t)) + '</p>' : '') + (st.note ? '<div class="note">' + U.mdBlock(st.note) + '</div>' : '');
@@ -961,7 +982,11 @@
       if (!a || a.s === 'open' || a.s === 'recheck') {
         var filling = s.pick && s.pick.id === st.id && s.pick.kind === 'fields';
         if (t.id !== 'run.process' && t.id !== 'for.each' && filling) acts += '<button class="btn go" disabled aria-describedby="donewhy-' + esc(st.id) + '">' + I('check') + 'Done</button><span class="small rw-why-off" id="donewhy-' + esc(st.id) + '">Save or cancel Fill in first.</span>';
-        else if (t.id !== 'run.process' && t.id !== 'for.each') acts += showRec ? '<button class="btn go" data-act="record" data-id="' + esc(st.id) + '">' + I('check') + 'Done</button>' : '<button class="btn go" data-act="toggle" data-id="' + esc(st.id) + '">' + I('check') + 'Done</button>';
+        else if (t.id !== 'run.process' && t.id !== 'for.each') {
+          var check = missing.length ? 'Check without ' + (missing.length === 1 ? missing[0] : 'those details') : 'Done';
+          acts += '<button class="btn go" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '"' +
+            (missing.length ? ' aria-describedby="rw-missing-details"' : '') + '>' + I('check') + esc(check) + '</button>';
+        }
         if (t.id !== 'run.process' && t.id !== 'for.each' && !filling && !reread) acts += '<button class="btn" data-act="corr-open" data-mode="differently" data-id="' + esc(st.id) + '"' + (cf && cf.mode === 'differently' ? ' aria-expanded="true"' : '') + '>Done differently</button>';
         if (!reread) acts += '<button class="btn" data-act="pick" data-kind="block" data-id="' + esc(st.id) + '">Blocked</button>';
         if (!st.must && !reread) acts += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">N/A</button>';
@@ -1184,9 +1209,11 @@
      removed it. id: the list's paging id; page: its size. */
   function fuPaged(ctx, id, items, all, o) {
     var st = ctx.state, pick = st.fuPick, key = pick && pick.key, opts = { run: true, age: true };
+    var just = st.justShown && st.justShown.lists && st.justShown.lists[id];
+    var outside = just && just !== key && !items.some(function (x) { return x.key === just; }) ? all.filter(function (x) { return x.key === just; }) : [];
     var row = function (x) { return fuRow(ctx, x, opts); };
     var h = K.list(st, id, items, { draw: function (shown) { return '<ul class="fulist">' + shown.map(row).join('') + '</ul>'; }, keyOf: function (x) { return x.key; },
-      focusOf: function (k) { return K.byId(fuTextId(k)); }, page: o && o.page, keep: key ? [key] : [], empty: '' });
+      focusOf: function (k) { return K.byId(fuTextId(k)); }, page: o && o.page, outside: outside, keep: key ? [key] : [], empty: '' });
     if (!key || items.some(function (x) { return x.key === key; })) return h;
     var x = all.filter(function (y) { return y.key === key; })[0];
     if (!x && !pick.snap) return h;
@@ -1469,7 +1496,7 @@
     if (dtb) h += '<p class="small td-from">' + I('nest') + ' Started for ' + (dtb.todo ? 'the to-do "' + esc(dtb.text) + '"' : 'a to-do') + ' on <b>' + esc(dtb.title) + '</b>. <button class="linkish" data-act="td-back" data-id="' + esc(dtb.from) + '"' + (dtb.todo ? ' data-todo="' + esc(dtb.todo) + '"' : '') + '>Back to the to-do</button></p>';
     /* Messages, a failed save, folder trouble, conflicts and Details stay in view, right under the strip. */
     var al = '';
-    if (s.msg && !s.msg.quiet) al += '<div class="notice ' + (s.msg.kind || '') + '" role="status"><span>' + esc(s.msg.text) + '</span><span class="row">' + (s.msg.act ? '<button class="btn" data-act="' + esc(s.msg.act) + '">' + esc(s.msg.label) + '</button>' : '') + '<button class="mini" data-act="dismiss">Dismiss</button></span></div>';
+    if (s.msg && !s.msg.quiet) al += '<div class="notice ' + (s.msg.kind || '') + '"' + (s.msg.fuMove ? '' : ' role="status"') + '><span>' + esc(s.msg.text) + '</span><span class="row">' + (s.msg.act ? '<button class="btn" data-act="' + esc(s.msg.act) + '"' + (s.msg.id ? ' data-id="' + esc(s.msg.id) + '"' : '') + '>' + esc(s.msg.label) + '</button>' : '') + K.followUpReopen(ctx) + '<button class="mini" data-act="dismiss">Dismiss</button></span></div>';
     if (s.unsaved[r.id]) al += '<div class="notice bad" role="alert"><span><b>Your last change isn\'t saved.</b> ' + esc(s.saveErr[r.id] || '') + ' It\'s on this screen but not in the team folder' + (r.ended ? ', so the run hasn\'t really ended yet' : '') + '. Try again, or discard it, from the bar above.</span></div>';
     /* Part of the folder, or this run's own file, couldn't be read on the last check: what's shown is the last version read. */
     if ((s.missing || {})[runKey(r)]) al += '<div class="notice bad rw-gone" role="alert"><span><b>This run\'s file is gone from the team folder.</b> Someone may have deleted or moved it. You\'re seeing the version this window read; nothing is saved, so a deletion is never undone by accident.</span><span class="row">' + (ctx.canRecover(r) ? '<button class="btn" data-act="restore-missing">Restore it here</button>' : '') + '<button class="mini" data-act="recovery" data-id="a-runs-file-is-gone">What to do</button></span></div>';

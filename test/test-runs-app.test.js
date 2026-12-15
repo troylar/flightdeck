@@ -38,7 +38,7 @@ rule('Start a test run from the stage\'s line: run/3 on the stage, test and stag
   const before = runFiles(app).length;
   app.click('start-test', folder); await app.tick();
   const form = app.html();
-  assert.ok(/staged v3/.test(form) && /isn.t counted in How runs go/.test(form) && !/data-act="decline-plan"/.test(form), 'the form says what a test run is');
+  assert.ok(/staged v3/.test(form) && /isn.t counted in How runs go/.test(form) && !/data-act="ask-decline-plan"/.test(form), 'the form says what a test run is');
   app.chooseApprovers().submitForm('start-form', {}); await app.tick(200);
   assert.strictEqual(runFiles(app).length, before + 1);
   const r = testRuns(app)[0];

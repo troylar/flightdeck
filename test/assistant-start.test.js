@@ -705,16 +705,27 @@ rule('A folder installed by 2.12.0\'s own command, with Team notes, upgrades wit
 /* 4.1.1 is a patch. It touches recover() in app.js (#130: a message and a return before any write), so whether it needs a
    rehearsal or a waiver is the owner's call (docs/rehearsals/README.md, "when in doubt"); none is claimed here. If the owner
    records one, this rule names it. */
-rule('This release is dated 2026-11-22 in its entry, each text in the entry is under 400 characters, and no rehearsal record is claimed for it', () => {
-  const rel = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'releases.json'), 'utf8')).find(r => r.version === VER);
-  assert.strictEqual(VER, '4.1.1');
+rule('The 4.1.1 release entry keeps its recorded date and no rehearsal is claimed for it', () => {
+  const rel = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'releases.json'), 'utf8')).find(r => r.version === '4.1.1');
   assert.strictEqual(rel.date, '2026-11-22');
-  for (const c of rel.changes) for (const f of ['now', 'before']) if (c[f] != null) assert.ok(c[f].length < 400, c.title + ': ' + f + ' is ' + c[f].length);
   const recs = fs.readdirSync(path.join(ROOT, 'docs', 'rehearsals'));
   assert.deepStrictEqual(recs.filter(f => /^4\.1\.1-/.test(f)), [], 'no record for 4.1.1 yet');
-  const list = fs.readFileSync(path.join(ROOT, 'docs', 'rehearsals', 'README.md'), 'utf8');
-  assert.strictEqual(recs.filter(f => /-waiver\.md$/.test(f)).length, 22);
-  assert.ok(list.includes('All twenty-two are waivers'), 'the count');
+});
+
+rule('The rehearsal index lists each waiver once and includes the 4.2.0 waiver', () => {
+  const dir = path.join(ROOT, 'docs', 'rehearsals');
+  const waivers = fs.readdirSync(dir).filter(f => f.endsWith('-waiver.md')).sort();
+  assert.ok(waivers.includes('4.2.0-2026-12-14-waiver.md'));
+  const list = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
+  const linked = Array.from(list.matchAll(/\]\(([^()/\s]+-waiver\.md)\)/g), m => m[1]);
+  assert.deepStrictEqual(linked.sort(), waivers);
+  assert.ok(list.includes('There are ' + waivers.length + ' waiver records.'), 'the count');
+});
+
+rule('The current release has an entry with short descriptions', () => {
+  const rel = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'releases.json'), 'utf8'))[0];
+  assert.strictEqual(rel.version, VER);
+  for (const c of rel.changes) for (const f of ['now', 'before']) if (c[f] != null) assert.ok(c[f].length < 400, c.title + ': ' + f + ' is ' + c[f].length);
 });
 
 /* ---------------- the first prompt ---------------- */

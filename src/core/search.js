@@ -17,7 +17,7 @@ PF.search = (function () {
      symbols, general punctuation, arrows, technical and other symbols, dingbats, CJK punctuation. Emoji outside the basic
      plane are folded to a space (foldPiece), so they separate words too. Anything else is part of a word. */
   var SEPS = '\\s\\u0000-\\u002f\\u003a-\\u0040\\u005b-\\u0060\\u007b-\\u00bf\\u00d7\\u00f7\\u2000-\\u206f\\u2190-\\u2bff\\u2e00-\\u2e7f\\u3000-\\u303f\\uff01-\\uff0f';
-  var SEP = new RegExp('[' + SEPS + ']+'), WORD = new RegExp('[^' + SEPS + ']+', 'g'), ENDS_SEP = new RegExp('[' + SEPS + ']$');
+  var WORD = new RegExp('[^' + SEPS + ']+', 'g'), ENDS_SEP = new RegExp('[' + SEPS + ']$');
   var ASCII = /^[\u0000-\u007f]*$/, SHARP_S = /ß/g, FINAL_SIGMA = /ς/g;
   var KINDS = ['run', 'step', 'note', 'correction', 'followup', 'process', 'version', 'type', 'skill', 'page'];
   var LABEL = { run: 'Runs', step: 'Steps', note: 'Notes', correction: 'Corrections', followup: 'Follow-ups', process: 'Checklists', version: 'Versions', type: 'Step types', skill: 'Skills', page: 'Pages' };
@@ -58,7 +58,7 @@ PF.search = (function () {
     each(s, function (f, i, n) { for (var k = 0; k < f.length; k++) { out.push(f.charAt(k)); start.push(i); end.push(i + n); } });
     return { text: out.join(''), start: start, end: end };
   }
-  function words(folded) { return folded ? folded.split(SEP).filter(Boolean) : []; }
+  function words(folded) { return folded ? folded.match(WORD) || [] : []; }
   /* A query: its folded words (the last a prefix unless the query ends with a space or punctuation) and its phrase. */
   function parse(q) {
     var f = foldText(String(q == null ? '' : q).slice(0, MAX_QUERY)), w = words(f).slice(0, MAX_TERMS), prefix = w.length > 0 && !ENDS_SEP.test(f);
@@ -149,6 +149,7 @@ PF.search = (function () {
     var people = [r.recorder && r.recorder.person, r.createdBy, r.ended && r.ended.by];
     Object.keys(r.roles || {}).forEach(function (k) { people.push(r.roles[k]); });
     return { id: 'run:' + key, kind: 'run', title: r.title, sub: (PF.run.isTest(r) ? 'Test run · staged v' : 'v') + (r.version || '?') + ' · ' + (r.ended ? str(r._unrunnable ? r.ended.outcome : PF.run.outcomeText(r)) || 'Ended' : 'Running'), fields: f,
+      activeWords: r.state === 'running' && !r.ended && !r._unrunnable && !PF.run.isTest(r) ? words(foldText(r.title + ' ' + (r.category || ''))) : null,
       people: uniq(people), types: [], at: r.savedAt || (r.ended && r.ended.at) || r.created || '', process: r.process, run: key, target: target({ view: 'run', run: key }) };
   }
   /* Each note's own signature, worked out once per note object (notes are built new from every read and never changed in
@@ -258,9 +259,10 @@ PF.search = (function () {
   function noteDoc(r, x) {
     var n = x.n, key = r.process + '/' + r.id, f = [], corr = n.kind === 'correction' || n.kind === 'fix' || n.kind === 'map';
     field(f, n.text, 6); field(f, n.why, 4); field(f, n.happened, 4); field(f, n.change && typeof n.change.to === 'string' ? n.change.to : '', 4);
-    fileNames(n).forEach(function (name) { field(f, name, 3); });
-    return { id: 'note:' + key + ':' + n.id + '#' + x.k, kind: corr ? 'correction' : 'note', title: clip(str(n.text).split('\n')[0], 120) || 'Note', sub: (PF.run.isTest(r) ? 'Test run · ' : '') + r.title, fields: f, people: uniq([n.by]), types: [],
-      at: n.at || '', process: r.process, run: key, target: noteTarget(key, n, x.twins || [n]) };
+    if (n.files && n.files.length) fileNames(n).forEach(function (name) { field(f, name, 3); });
+    var text = str(n.text), lineEnd = text.indexOf('\n');
+    return { id: 'note:' + key + ':' + n.id + '#' + x.k, kind: corr ? 'correction' : 'note', title: clip(lineEnd < 0 ? text : text.slice(0, lineEnd), 120) || 'Note', sub: (PF.run.isTest(r) ? 'Test run · ' : '') + r.title, fields: f, people: str(n.by) ? [n.by] : [], types: [],
+      at: n.at || '', process: r.process, run: key, noteRef: x };
   }
   function noteTarget(key, n, twins) {
     var s = noteStand(twins, n), t = target({ view: 'run', run: key, step: n.step, note: n.id, noteAt: s.k });
@@ -292,8 +294,10 @@ PF.search = (function () {
       (ph.steps || []).forEach(function (s) {
         var sf = []; field(sf, s.text, 6); field(sf, s.note, 2); field(sf, s.id, 3);
         /* Its conditions and its phase's (2.1), as written after "only when". */
-        field(sf, (ph.when || []).concat(s.when || []).map(function (w) { return w.text; }).join(' and '), 2);
-        out.push({ id: 'step:' + proc + '/' + x.folder + '/' + s.id, kind: 'step', title: s.text, shown: PF.map.shownText(s, null), sub: (ph.title || '') + ' · ' + title, fields: sf, people: [], types: uniq([s.type]),
+        if ((ph.when && ph.when.length) || (s.when && s.when.length)) {
+          field(sf, (ph.when || []).concat(s.when || []).map(function (w) { return w.text; }).join(' and '), 2);
+        }
+        out.push({ id: 'step:' + proc + '/' + x.folder + '/' + s.id, kind: 'step', title: s.text, shown: PF.map.shownText(s, null), sub: (ph.title || '') + ' · ' + title, fields: sf, people: [], types: str(s.type) ? [s.type] : [],
           at: x.info.publishedAt || '', process: proc, run: '', target: target({ view: 'process', process: proc, mapVer: x.folder, step: s.id }) });
       });
     });
@@ -418,12 +422,19 @@ PF.search = (function () {
   function addDoc(ix, d) {
     var n = ix.docs.length, best = Object.create(null);
     d.n = n; ix.docs.push(d); ix.byId[d.id] = n; ix.live++; ix.stats.added++;
-    d.fields.forEach(function (f) { words(foldText(f.t)).forEach(function (w) { if (!(best[w] >= f.w)) best[w] = f.w; }); });
-    Object.keys(best).forEach(function (w) {
-      var p = ix.post[w];
-      if (!p) { p = ix.post[w] = []; var c = w.charAt(0); (ix.pfx[c] = ix.pfx[c] || []).push(w); }
-      p.push(n * 16 + Math.min(15, best[w]));
-    });
+    for (var i = 0; i < d.fields.length; i++) {
+      var f = d.fields[i], tokens = words(foldText(f.t));
+      for (var k = 0; k < tokens.length; k++) {
+        var word = tokens[k];
+        if (!(best[word] >= f.w)) best[word] = f.w;
+      }
+    }
+    var code = n * 16, keys = Object.keys(best);
+    for (var j = 0; j < keys.length; j++) {
+      var w = keys[j], posting = ix.post[w], weight = best[w];
+      if (!posting) { posting = ix.post[w] = []; var c = w.charAt(0); (ix.pfx[c] = ix.pfx[c] || []).push(w); }
+      posting.push(code + (weight > 15 ? 15 : weight));
+    }
     d.people.forEach(function (id) { (ix.byPerson[id] = ix.byPerson[id] || []).push(n); });
     d.types.forEach(function (id) { (ix.byType[id] = ix.byType[id] || []).push(n); });
   }
@@ -577,7 +588,7 @@ PF.search = (function () {
     });
     return { add: add, field: best ? best.f : null };
   }
-  /* opts: { context: {process, run}, status: {runKey: 'unread'|'missing'}, per: items per group }. Returns
+  /* opts: { context: {process, run}, status: {runKey: 'unread'|'missing'}, preferRunning, per: items per group }. Returns
      { q, terms, total, groups: [{ kind, label, total, items: [{ id, kind, title, sub, text, step, target, status, at }] }] },
      groups in the order of their best result. */
   function query(ix, q, opts) {
@@ -601,30 +612,38 @@ PF.search = (function () {
     });
     res.total = cand.length;
     var ctx = opts.context || {}, status = opts.status || {}, totals = Object.create(null);
-    cand.forEach(function (n) { var k = ix.docs[n].kind; totals[k] = (totals[k] || 0) + 1; });
+    var active = Object.create(null), hasActive = false, prefer = opts.preferRunning && !/\b[a-z][a-z0-9]*-\d+\b/i.test(res.q);
+    cand.forEach(function (n) {
+      var d = ix.docs[n], names = prefer && d.activeWords, k = d.kind;
+      if (names && !own(status, d.run) && p.terms.every(function (t) {
+        return names.some(function (w) { return hits(t, w); });
+      })) { active[n] = true; hasActive = true; k = 'running-run'; }
+      totals[k] = (totals[k] || 0) + 1;
+    });
     function ctxOf(d) { return (ctx.run && d.run === ctx.run ? 2 : 0) + (ctx.process && d.process === ctx.process ? 1 : 0); }
     /* Ties on the base score are broken here, before the cut, the same way as in the final order (context, then the most
        recent, then the ID), so 500 equal runs keep the open one and the newest rather than the first indexed. */
     var all = ix.docs;
     cand.sort(function (a, b) {
       var da = all[a], db = all[b];
-      return score[b] - score[a] || ctxOf(db) - ctxOf(da) || (da.at < db.at ? 1 : da.at > db.at ? -1 : 0) || (da.id < db.id ? -1 : da.id > db.id ? 1 : 0);
+      return (hasActive ? (active[b] ? 1 : 0) - (active[a] ? 1 : 0) : 0) || score[b] - score[a] || ctxOf(db) - ctxOf(da) || (da.at < db.at ? 1 : da.at > db.at ? -1 : 0) || (da.id < db.id ? -1 : da.id > db.id ? 1 : 0);
     });
     /* Reranked (phrase, all words, context): the best RERANK overall, plus the best PER_KIND of every kind, so many results
        of one kind (500 runs named "Release") never push a process or a step that matches out of the list. */
-    var kept = Object.create(null), pick = cand.filter(function (n, i) { var k = ix.docs[n].kind; kept[k] = (kept[k] || 0) + 1; return i < RERANK || kept[k] <= PER_KIND; });
+    var kept = Object.create(null), pick = cand.filter(function (n, i) { var k = active[n] ? 'running-run' : ix.docs[n].kind; kept[k] = (kept[k] || 0) + 1; return i < RERANK || kept[k] <= PER_KIND; });
     var top = pick.map(function (n) {
       var d = ix.docs[n], b = bonus(d, p);
-      return { d: d, s: score[n] + b.add, c: ctxOf(d), field: b.field };
+      return { d: d, active: !!active[n], s: score[n] + b.add, c: ctxOf(d), field: b.field };
     });
-    top.sort(function (a, b) { return b.s - a.s || b.c - a.c || (a.d.at < b.d.at ? 1 : a.d.at > b.d.at ? -1 : 0) || (a.d.id < b.d.id ? -1 : a.d.id > b.d.id ? 1 : 0); });
+    top.sort(function (a, b) { return (b.active ? 1 : 0) - (a.active ? 1 : 0) || b.s - a.s || b.c - a.c || (a.d.at < b.d.at ? 1 : a.d.at > b.d.at ? -1 : 0) || (a.d.id < b.d.id ? -1 : a.d.id > b.d.id ? 1 : 0); });
     var groups = Object.create(null), per = opts.per || PER_GROUP;
     top.forEach(function (x) {
-      var d = x.d, g = groups[d.kind];
-      if (!g) { g = groups[d.kind] = { kind: d.kind, label: LABEL[d.kind] || d.kind, total: totals[d.kind], items: [] }; res.groups.push(g); }
+      var d = x.d, k = x.active ? 'running-run' : d.kind, g = groups[k];
+      if (!g) { g = groups[k] = { kind: k, label: x.active ? 'Active runs' : LABEL[k] || k, total: totals[k], items: [] }; res.groups.push(g); }
       if (g.items.length >= per) return;
-      var f = x.field, t = d.target;
-      if (f && f.step && t.view === 'run' && !t.step) t = Object.assign({}, t, { step: f.step });
+      // Only displayed notes need a navigation target. Its full anchor stays lazy until the note opens.
+      var f = x.field, note = d.noteRef, t = note ? noteTarget(d.run, note.n, note.twins) : d.target;
+      if (f && f.step && t.view === 'run' && !t.step && !x.active) t = Object.assign({}, t, { step: f.step });
       g.items.push({ id: d.id, kind: d.kind, title: d.title, shown: d.shown, sub: d.sub, text: f && f.t !== d.title ? f.t : '', target: t, status: (d.run && own(status, d.run)) || '', at: d.at });
     });
     return res;

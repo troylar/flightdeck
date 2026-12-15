@@ -237,6 +237,7 @@
     /* Whether this person may decide on a run's to-dos (and so delegate them): never while people.json can't be read. */
     todoMay: function (r) { return !!state.me && !(data.todosUnread || []).some(function (u) { return u && u.file === 'people.json'; }) && !PF.todos.personWhy(r, state.me, data.people); },
     runOrigin: function (r) { return runOrigin(r); },
+    receiptOrigin: function (r) { return receiptOrigin(r); },
     /* A form's (Start a run, Plan a run, Start a test run, Review the plan): whichever screen opened it, else its checklist's page. */
     formOrigin: function (pid) { return originOf(function (loc) { return loc.view !== 'plan' && !loc.sub; }, procFind(pid) ? { view: 'process', process: pid } : { view: 'processes' }); },
     /* Skills and Step types: Checklists or Settings, whichever opened them, else Checklists. A skill: whichever screen opened
@@ -488,7 +489,7 @@
      announced only when the results shown or their total changed, so a refresh that changes nothing says nothing. */
   function sxRun() {
     var s = state.sx; if (!s) return;
-    var res = sx.ix ? PF.search.query(sx.ix, s.q, { context: { process: state.processId, run: state.runKey }, status: sxStatus() }) : null, flat = [];
+    var res = sx.ix ? PF.search.query(sx.ix, s.q, { context: { process: state.processId, run: state.runKey }, status: sxStatus(), preferRunning: true }) : null, flat = [];
     (res ? res.groups : []).forEach(function (g) { g.items.forEach(function (x) { flat.push(x); }); });
     var ids = flat.map(function (x) { return x.id; }), at = ids.indexOf(s.active);
     if (at < 0) at = flat.length ? Math.min(Math.max(0, s.pos || 0), flat.length - 1) : -1;
@@ -2203,7 +2204,7 @@
     repHarvest();
     corrHarvest();
     tdHarvest();
-    procCache = null; pplBy = { list: null, len: -1, by: null }; pplSorted = null; fixMemo = Object.create(null); fuMemo = null; insMemo = Object.create(null); repMemo = Object.create(null); repCurMemo = null; tdMemo = null; tdBox = null; spBox = null; fcMemo = null; pvnMemo = null;
+    procCache = null; pplBy = { list: null, len: -1, by: null }; pplSorted = null; fixMemo = Object.create(null); fuMemo = null; insMemo = Object.create(null); repMemo = Object.create(null); repCurMemo = null; tdMemo = null; tdBox = null; spBox = null; fcMemo = null; pvnMemo = null; detailImpactMemo = null;
     pruneUnapplied();
     var keep = {}, ae = document.activeElement, focusKey = null;
     /* What a person typed or ticked survives a redraw of the same thing: the same screen, run, step and open form. Moving to
@@ -2310,6 +2311,7 @@
     var piKey = pi ? [pi.id, state.view, state.runKey, state.processId, state.pick ? state.pick.kind + ':' + state.pick.id : '', state.edit || ''].join('|') : '';
     if (pi && piKey !== lastPick && !wins && document.activeElement !== pi) pi.focus({ preventScroll: true });
     lastPick = piKey;
+    drawDetailImpact();
     pinOffsets();
     if (window.scrollY !== y) window.scrollTo(0, y);
     /* An open dialog isn't rebuilt by background refreshes unless its content changed, so focus inside it stays put. */
@@ -2777,6 +2779,12 @@
      when any of that changes with time alone, even if nothing in the folder did. */
   var planSig = null;
   function planClock(now) {
+    if (state.view === 'start' && state.planId) {
+      var plan = data.plans.filter(function (p) { return p.id === state.planId; })[0], when = plan && V.planWhen(plan);
+      var review = state.planId + ':' + (when != null && when > now);
+      if (planSig !== null && planSig !== review) later();
+      planSig = review; return;
+    }
     if (state.view !== 'home' && state.view !== 'runs') { planSig = null; return; }
     var sig = state.view + '|' + data.plans.map(function (p) {
       var t = p._status || p._decidedEarlier ? null : V.planWhen(p);
@@ -3234,7 +3242,7 @@
     return new Promise(function (res) {
       var rk = rk0, r0 = rk ? findRun(rk) : null, runs = Object.create(null), disk = Object.create(null);
       if (r0) { runs[rk] = r0.rev || 0; disk[rk] = r0._fileHash; }
-      var answer = function (ok) { if (answered) return; answered = true; if (timer != null) clearTimeout(timer); res(ok === true ? (w ? mintFor(w, { runs: runs, disk: disk, folder: fs || (cx && cx.fs) }) : true) : false); };
+      var answer = function (ok) { if (answered) return; answered = true; if (timer != null) clearTimeout(timer); res(ok ? (w ? mintFor(w, { runs: runs, disk: disk, folder: fs || (cx && cx.fs), cx: cx, peopleHash: ok }) : true) : false); };
       timer = setTimeout(function () { answer(false); }, GUARD_MS);
       snapshotOnce(cx, fs, pin).then(answer, function () { answer(false); });
     });
@@ -3325,9 +3333,9 @@
     }).then(function (ok) {
       if (!ok) return false;
       /* The judgment is the snapshot's; then one stability pass, and the same judgment again (nothing it reads is awaited),
-         after which the caller writes with nothing else awaited. */
+         before handing off to the writer for its destination and final authority checks. */
       if (!judgeSnapshot(cx, rk, h, loops, snap)) return false;
-      return stillSame(raw, rec.seen, pin).then(function (same) { return same && judgeSnapshot(cx, rk, h, loops, snap); }, no);
+      return stillSame(raw, rec.seen, pin).then(function (same) { return same && judgeSnapshot(cx, rk, h, loops, snap) && rec.seen.reads[PF.people.FILE]; }, no);
     }, no);
   }
   /* Why me may not approve on r now, by people (a checked people.json), or ''. */
@@ -3372,7 +3380,7 @@
     if (!ks.length && !o.create) return Promise.resolve(false);
     /* Round 20: what this guard checked, and the token for exactly the write it was asked about (o.w), or true for a guard
        asked outside a write. */
-    var token = function () { return o.w ? mintFor(o.w, { runs: revs, disk: disk, create: o.create || '', absent: absent, folder: raw }) : true; };
+    var token = function () { return o.w ? mintFor(o.w, { runs: revs, disk: disk, create: o.create || '', absent: absent, folder: raw, cx: cx, peopleHash: rec.seen.reads[PF.people.FILE] }) : true; };
     var judged = function () { return o.light ? settle() : plans(); };
     var next = function (i) { return i + 1 < ks.length ? runAt(i + 1) : o.create ? created() : o.kids ? kidsFresh() : judged(); };
     /* Round 20 (YC, YD): a new run's guard reads where it goes: no run.json there (a folder holding only this save's
@@ -3478,18 +3486,18 @@
      one the guard covered: a run it read with that revision, its run.json in the state read (a candidate or conflict copy
      where nothing is), a new run it found absent, or a record about one of its runs. admitWrite, the gate repo was given
      once in this window, takes each token once, for exactly that write; a test build throws on anything else. */
-  /* Round 21 (ZA): each token is kept with the folder its guard read (never one a caller names), and admitted only for a
-     write to that very folder, the one this window has open. */
+  /* Admission leaves the guard bound to its person and folder, including across the destination read. The writer
+     compares the current people list with the bytes the guard judged. A stale token is a normal refused save. */
   var MINTED = typeof WeakMap === 'function' ? new WeakMap() : null;
   var WFIELDS = ['kind', 'path', 'expect', 'hash', 'key', 'rev'];
-  function writeToken(w, folder) {
-    var t = Object.freeze(WFIELDS.reduce(function (o, k) { o[k] = w[k]; return o; }, {}));
-    if (MINTED) MINTED.set(t, folder);
+  function writeToken(w, g) {
+    var t = Object.freeze(WFIELDS.reduce(function (o, k) { o[k] = w[k]; return o; }, { peopleHash: g.peopleHash }));
+    if (MINTED) MINTED.set(t, { folder: g.folder, gen: g.cx.g, me: g.cx.me });
     return t;
   }
   function mintFor(w, g) {
     if (!w || typeof w !== 'object' || w.unguarded || typeof w.path !== 'string' || typeof w.hash !== 'string') return false;
-    if (!g.folder || g.folder !== state.fs) return false;
+    if (!g.folder || g.folder !== state.fs || typeof g.peopleHash !== 'string') return false;
     var key = typeof w.key === 'string' ? w.key : '', dir = 'runs/' + key + '/', has = function (k) { return !!k && Object.prototype.hasOwnProperty.call(g.runs || {}, k); };
     var ok = false;
     if (w.kind === 'run') ok = has(key) && g.runs[key] === w.rev && w.path.indexOf(dir) === 0 && (w.path === dir + 'run.json' ? !!g.disk && w.expect === g.disk[key] : w.expect === 'absent');
@@ -3497,13 +3505,20 @@
     /* Round 21 (ZD): a recovery's backup, beside the run, never over a file. */
     else if (w.kind === 'backup') ok = has(key) && g.runs[key] === w.rev && w.expect === 'absent' && w.path.indexOf(dir + 'replaced-') === 0 && w.path.slice(dir.length).indexOf('/') < 0 && /\.json$/.test(w.path);
     else if (w.kind === 'scope') ok = w.expect === 'absent' && /^proposals\/[^/]+$/.test(w.path) && (!key || has(key));
-    return ok ? writeToken(w, g.folder) : false;
+    return ok ? writeToken(w, g) : false;
   }
-  function admitWrite(tok, w, dest) {
-    var ok = !!(MINTED && tok && typeof tok === 'object' && MINTED.has(tok) && w && !w.unguarded);
-    if (ok) { var folder = MINTED.get(tok); MINTED.delete(tok); ok = !!folder && folder === dest && dest === state.fs && WFIELDS.every(function (k) { return tok[k] === w[k]; }); }
-    if (!ok && window.FLIGHTDECK_STRICT_GUARDS) throw new Error('A write its guard didn\'t admit: ' + JSON.stringify(w));
-    return ok;
+  function admitWrite(tok, w, dest, samePeople) {
+    var proof = MINTED && tok && MINTED.get(tok);
+    if (proof) MINTED.delete(tok);
+    var valid = proof && w && !w.unguarded && proof.folder === dest && WFIELDS.every(function (k) { return tok[k] === w[k]; });
+    if (!valid) {
+      if (window.FLIGHTDECK_STRICT_GUARDS) throw new Error('A write its guard didn\'t admit: ' + JSON.stringify(w));
+      return false;
+    }
+    if (!samePeople || dest !== state.fs || proof.gen !== gen || proof.me !== state.me) {
+      var e = new Error('The folder, person or people list changed before the write. Nothing was written.'); e.dropped = true; throw e;
+    }
+    return true;
   }
   PF.repo.gateWrites(admitWrite);
   /* Round 20 (YC): a new run's guard, captured when its start begins (the folder, the person): a token only after the
@@ -4278,7 +4293,7 @@
       return !late;
     }, late: function () { return late; } });
     /* PA: proposals/ read last before people.json: no different or unreadable copy of this plan beside it. */
-    repo.savePlan(cx.fs, F.plan, { fresh: function (fx) { return depsAgain(fx).then(function () { return repo.planFinal(fx, F.plan, { create: true }); }).then(function () { return pg.fresh(fx); }); }, still: pg.still }).then(function (res) {
+    repo.savePlan(cx.fs, F.plan, { fresh: function (fx) { return depsAgain(fx).then(function () { return repo.planFinal(fx, F.plan, { create: true }); }).then(function () { return pg.fresh(fx); }); }, confirm: pg.confirm, still: pg.still }).then(function (res) {
       endBusy(); if (sg !== gen) return;
       if (res && res.dropped && late) { say('Nothing was written: ' + late + ' Run this checklist again once that\'s fixed.', 'warn'); render(); return; }
       if (res && res.dropped) { say('Nothing was written: the folder, the person or the run changed before its plan was. Run this checklist again if it still needs doing.', 'warn'); render(); return; }
@@ -4362,15 +4377,15 @@
   /* o.at: the folder, generation and person taken at the click ({ me, fs, gen }), for a guard made later, in a queue. */
   function writeGuard(o) {
     o = o || {};
-    var at = o.at || { me: state.me, fs: state.fs, gen: gen }, me = at.me, dfs = at.fs, gg = at.gen, ppl = null, read = false, late = '';
+    var at = o.at || { me: state.me, fs: state.fs, gen: gen }, me = at.me, dfs = at.fs, gg = at.gen, ppl = null, peopleHash = null, read = false, late = '';
     return {
       fresh: function (f) {
-        ppl = null; read = false; late = '';
+        ppl = null; peopleHash = null; read = false; late = '';
         var fx = f || dfs, ok = true;
         /* The path's own reads first, people.json last: nothing read after it before the write. */
         return Promise.resolve(o.fresh ? o.fresh(fx) : true).then(function (v) { ok = v !== false; return fx.read(PF.people.FILE); }).then(function (x) {
           var o; try { o = x ? JSON.parse(x.text) : null; } catch (e) { return; }
-          if (PF.people.verdict(o).ok) ppl = PF.people.clean(o);
+          if (PF.people.verdict(o).ok && x && typeof x.text === 'string') { ppl = PF.people.clean(o); peopleHash = repo.fileHash(x.text); }
         }, function () { ppl = null; }).then(function () { read = true; return ok; });
       },
       still: function () {
@@ -4387,6 +4402,7 @@
         return !late;
       },
       why: function () { return late || 'the folder or the person changed before it was written.'; },
+      confirm: function (fx) { return repo.samePeople(fx, peopleHash); },
       people: function () { return ppl; }
     };
   }
@@ -6313,7 +6329,7 @@
     if (r.state === e.st) return null;
     e.undo.push(PR.undoEntry(e.st, r.state, label)); if (e.undo.length > PR.UNDO_MAX) e.undo.shift();
     e.redo = []; e.st = r.state; prSave(e);
-    if (focus) state.focus = focus;
+    if (focus) state.focus = typeof focus === 'function' ? focus(e.st, c.map) : focus;
     render();
     return true;
   }
@@ -6485,11 +6501,12 @@
   }
   /* Into the practice page for the open draft, from the editor or a link: the editor's typing is applied first (refused with
      the usual hint); the run that was open is put away (its typing kept, as leaving it does), never restored from here. */
-  function prEnter(p, how, notEd) {
+  function prEnter(p, how, notEd, correctionStep) {
     var pend = prPending(p.id) || (state.obPending === p.id ? 'Apply or clear what you typed in the box first, then practice it.' : '');
     if (pend && state.view === 'process') { say(pend, 'warn'); state.focus = '[data-act="pr-open"]'; render(); return false; }
     var e = prEntry(p.id), was = !notEd && state.view === 'process' && state.ptab === 'edit' && state.processId === p.id;
-    if (was) { if (!e.trip) e.trip = { sel: null, top: null, insOpen: !narrow(), pick: null, target: null }; prTargetNow(p); }
+    if (was && e.trip) prTargetNow(p);
+    if (was && state.msg && state.msg.draftWelcome === p.id) say('');
     /* A change that arrived while away is adopted first, with the editor's own checks, so practice follows it. */
     followDrafts();
     leaveContext();
@@ -6500,6 +6517,11 @@
     state.obPlace = null; state.obAsk = null; state.obRename = null; state.obRenamed = null; state.sel = null; state.pick = null; state.edit = null; state.fieldErr = null;
     prFollow(p);
     var c = prMap(e, prText(p)), model = c.map ? PR.follow(e.st, c.map, prEnv(), state.me) : null, dest = model ? prResolve(e, model) : null, t = e.trip;
+    if (correctionStep && model) {
+      var shown = model.phases.some(function (ph) { return ph.steps.some(function (step) { return step.id === correctionStep && step.status !== 'hidden'; }); });
+      if (shown) dest = { kind: 'step', id: correctionStep };
+      else say('The changed step is not available in this practice. Use the checklist to continue.', 'warn');
+    }
     /* The restore order (docs/design.md section 34): reconciled, the target resolved, its phase unfolded, drawn, the inspector
        and a form it had open, the place on screen, then focus last. */
     if (dest && dest.kind === 'step') {
@@ -6526,9 +6548,12 @@
     var a = state.prArrive; state.prArrive = null; if (!a || state.view !== 'practice') return;
     var bx = a.box && document.getElementById(a.box.id);
     if (bx && document.activeElement === bx) { if (bx.setSelectionRange && a.box.s != null) try { bx.setSelectionRange(a.box.s, a.box.e); } catch (err) { /* not a text field */ } if (a.box.top) bx.scrollTop = a.box.top; }
-    var el = a.anchor ? document.getElementById('step-' + a.anchor.id) : a.reveal ? app.querySelector(a.reveal) : null; if (!el || !el.getBoundingClientRect) return;
-    if (a.anchor) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-list'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
-    else if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    var el = a.anchor ? document.getElementById('step-' + a.anchor.id) : a.reveal ? app.querySelector(a.reveal) : null;
+    if (a.anchor && el && el.getBoundingClientRect) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-list'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
+    else if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    /* The phone sheet restores its opener on close. Only then is the gate outside it available for focus. */
+    var target = a.focus && app.querySelector(a.focus);
+    if (target) target.focus({ preventScroll: true });
   }
   /* Practice follows the draft after every change applied in the editor, page shown or not, so renames are followed in order. */
   function prFollow(p) { var e = prs[edKey(p.id)]; if (e) prMap(e, prText(p)); }
@@ -6544,6 +6569,34 @@
     arriveAtStep(id);
     return e;
   }
+  /* Follow the run's order after its suggested practice step is checked. A manual detour stays selected. */
+  function prAfterCheck(id, st, map) {
+    var env = prEnv(), d = PR.derive(st, map, env), r = PR.asRun(d.view, d.map, state.me, true, env);
+    var step = M.findStep(d.map, id);
+    if (!step || !r.steps[id] || r.steps[id].s !== 'done') return prFocusRow(id);
+    var values = M.valuesOf(r), title = '"' + M.shownText(step.step, values) + '" checked.';
+    var next = R.nextInPhase(r, d.map, id);
+    if (next) {
+      prPickStep(next.id);
+      var row = '#step-' + cssEsc(next.id);
+      state.prArrive = { reveal: narrow() && state.refOpen ? null : row };
+      say(title + ' Next: "' + M.shownText(next, values) + '".', '');
+      state.msg.quiet = true;
+      return narrow() && state.refOpen ? 'ins-h' : prFocusRow(next.id);
+    }
+    var gate = d.map.phases[step.phaseIndex].gate;
+    if (R.canPass(r, d.map, step.phaseIndex)) {
+      if (narrow()) state.refOpen = false;
+      var sel = '#gate-' + cssEsc(gate.id);
+      state.prArrive = { reveal: sel, focus: sel + ' [data-act="pass"], ' + sel + ' [data-kind="pass"]' };
+      say(title + (gate.implicit ? ' Next: confirm the phase.' : ' Next: the "' + gate.title + '" gate.'), '');
+      state.msg.quiet = true;
+      return null;
+    }
+    say(title, '');
+    state.msg.quiet = true;
+    return prFocusRow(id);
+  }
   /* Check a step: with the evidence typed for it (its draft, else what the box would show); refused, the box says why. */
   function prAnswer(id, how) {
     var p = prNow(); if (!p) return; var e = prEntry(p.id), m = prModel(), s = m && m.P.steps[id]; if (!s) return;
@@ -6557,7 +6610,8 @@
     var err = null, label = how === 'open' ? 'Uncheck' : how === 'na' ? 'Not needed' : how === 'skip' ? 'Check without evidence' : 'Check';
     var to = how === 'open' ? 'open' : how === 'na' ? 'na' : 'done', opts = how === 'skip' ? { skipped: true } : values && Object.keys(values).length ? { values: values } : undefined;
     state.fieldErr = null;
-    var ok = prDo(p.id, label, function (st, map) { var r = PR.answer(st, map, id, to, prEnv(), new Date().toISOString(), opts); if (r.error && r.field) { err = r; return { state: st }; } return r; }, prFocusRow(id), id);
+    var focus = to === 'done' && m.P.model.nextUp.step === id ? function (st, map) { return prAfterCheck(id, st, map); } : prFocusRow(id);
+    var ok = prDo(p.id, label, function (st, map) { var r = PR.answer(st, map, id, to, prEnv(), new Date().toISOString(), opts); if (r.error && r.field) { err = r; return { state: st }; } return r; }, focus, id);
     if (err) { prPickStep(id); state.refOpen = true; state.fieldErr = { id: id, msg: err.error, field: 'rec-' + err.field }; state.focus = '#rec-' + cssEsc(err.field); render(); return; }
     if (ok && (to === 'done' || to === 'na')) dropDraft(prKey(p.id), id, ['record']);
     if (ok && to === 'done') land(state.processId, id);
@@ -6694,6 +6748,7 @@
     'pr-leave': function () { var p = prNow(); if (!p) return; prTouch(prEntry(p.id)); wsLeave(p, true); },
     'pr-publish-open': function (id) { var p = prNow(); if (p && p.id === id) wsPublishOpen(id); },
     'pr-promote-open': function (folder) { if (prNow()) wsPromoteOpen(folder); },
+    'pr-start-published': function () { openPublishedStart(); },
     'pr-start-test': function (folder) { var p = prNow(); if (!p) return; var e = prEntry(p.id); prHarvest(); prTripOut(e); prTouch(e); ACTIONS['start-test'](folder); },
     'pr-test-run': function (key) { var p = prNow(); if (!p || !ctx.findRun(key)) return; var e = prEntry(p.id); prHarvest(); prTripOut(e); prTouch(e); ACTIONS['open-run'](key); },
     'pr-held': function () { if (prNow()) { state.focus = 'ws-why'; render(); } },
@@ -6927,7 +6982,21 @@
       return pubd ? 'Published v' + r.version + '.' + (ended ? ' Your practice was cleared because it matched what you published.' : kept ? ' Your practice is still open.' : '') + (r.included ? ' It includes ' + r.included + ' correction' + (r.included === 1 ? '' : 's') + '.' : '')
         : 'Staged.' + (ended ? ' Your practice was cleared because it matched what you staged.' : kept ? ' Your practice is still open.' : '') + ' Start a test run from it.';
     };
-    if (pubd) { var ended = end(); closeOverlay(); say(said(ended), 'good'); state.msg.line = true; wsFocusNow(t, 'ws-said'); return load(true); }
+    if (pubd) {
+      var ended = end();
+      closeOverlay(); say(said(ended), 'good'); state.msg.line = true;
+      var message = state.msg;
+      wsFocusNow(t, 'ws-said');
+      return loadAfterWrite().then(function () {
+        var current = procFind(pid), latest = current && current.latest;
+        if (!t.same() || state.msg !== message || state.processId !== pid || state.folderErr ||
+            (data.failed || {}).publications || !latest || latest.folder !== r.folder) return;
+        message.startPub = { pid: pid, folder: r.folder, version: r.version };
+        message.act = state.view === 'practice' ? 'pr-start-published' : 'start-published';
+        message.label = 'Start a run with v' + r.version;
+        render();
+      });
+    }
     closeOverlay(); render();
     return loadAfterWrite().then(function () {
       if (!t.same()) return;
@@ -6942,6 +7011,25 @@
     var s = sp && cp ? sp.stages.filter(function (x) { return x.folder === folder; })[0] : null;
     if (state.folderErr || (data.failed || {}).stages || !s || !s.ok || s.newer || sp.unlisted || sp.unread.length || sp.refused.some(function (x) { return /\/decisions\//.test(x.path); })) return false;
     return PF.staging.status(s, sp.decisions, cp.all).status === 'staged';
+  }
+  function openPublishedStart() {
+    var msg = state.msg, target = msg && msg.startPub;
+    if (!target || state.processId !== target.pid || !state.me) return;
+    var dirty = pendingBox();
+    if (dirty) { refuseFor(dirty); return; }
+    var t = wsTicket(target.pid);
+    loadAfterWrite().then(function () {
+      if (!t.still() || state.msg !== msg) return;
+      var p = currentProcess(), pub = p && p.latest;
+      if (state.folderErr || (data.failed || {}).publications || !pub || pub.folder !== target.folder) {
+        var unread = state.folderErr || (data.failed || {}).publications;
+        say(unread ? 'The team folder could not confirm v' + target.version + '. Open the checklist to check again.' :
+          'v' + target.version + ' is no longer the available default. Open the checklist to review its current version.', 'warn');
+        state.focus = 'ws-said'; state.msg.line = true; render(); return;
+      }
+      say(null); ACTIONS.start(p.id);
+      state.focus = 'page-h'; render();
+    });
   }
   function wsFailed(dlg, sel) {
     return function (m) {
@@ -7034,6 +7122,7 @@
       },
       after: function () {
         if (gg !== gen) return null;
+        var message = state.msg;
         return gs.reduce(function (pr, y) {
           return pr.then(function () {
             var res = C.outcome(y, text, y === g ? added : ''), k = caKey(p.id, y.id), rec = C.decision(y, me, 'applied', '', new Date().toISOString(), { current: y.decision, act: U.randomId(10), result: res });
@@ -7043,7 +7132,11 @@
               return repo.decideCorrection(dfs, rec, WRITER, kg.still, kg.fresh).then(null, function (e) { if (e && e.dropped) throw new Error(kg.why()); throw e; });
             }).then(function () { delete state.corrApplied[k]; });
           });
-        }, Promise.resolve()).catch(function (e) { if (gg === gen) say('The draft has the correction, but marking it as applied didn\'t save: ' + e.message + ' Review it again and choose Link this correction.', 'warn'); });
+        }, Promise.resolve()).then(function () {
+          if (gg === gen && state.msg === message && message && state.view === 'process' && state.processId === p.id) {
+            message.corrPractice = { pid: p.id, id: g.id, step: C.outcome(g, text, added).step };
+          }
+        }).catch(function (e) { if (gg === gen) say('The draft has the correction, but marking it as applied didn\'t save: ' + e.message + ' Review it again and choose Link this correction.', 'warn'); });
       }
     });
   }
@@ -8360,11 +8453,16 @@
   }
   /* ---------- where a ‹ control goes (2.16) ---------- */
   /* The entry before this one (its b), as a location in this team folder, or null. */
-  function navOrigin() {
+  function navOrigin(skip) {
     if (!H.on) return null;
     /* Drawn before the URL is written: a screen that will be pushed has the drawn entry before it, else the entry keeps its b. */
     var c = H.cur, push = !H.pending && navHere() !== c.hash && H.mode !== 'replace' && !(H.hold && H.hold.replace), b = push ? (c.gone ? null : histB(c)) : H.backIn ? backOrigin(c.b, navHere(), navFp()) : c.b;
-    return b && b.f === navFp() ? PF.nav.parse(b.h) : null;
+    var f = navFp();
+    for (; b && b.f === f; b = b.b) {
+      var loc = PF.nav.parse(b.h);
+      if (!loc || !skip || !skip(loc)) return loc;
+    }
+    return null;
   }
   var ORIGIN_PAGES = { runs: 'Runs', followups: 'Follow-ups', processes: 'Checklists', skills: 'Skills', settings: 'Settings' };
   /* What a ‹ control says for a location: its place and, in the workspace, the view; null when it isn't a screen one names. */
@@ -8379,8 +8477,8 @@
     return null;
   }
   /* The screen before this one when allow() takes it and it can be named, else the fallback. */
-  function originOf(allow, fallback) {
-    var loc = navOrigin(), l = loc && allow(loc) ? originLabel(loc) : null;
+  function originOf(allow, fallback, skip) {
+    var loc = navOrigin(skip), l = loc && allow(loc) ? originLabel(loc) : null;
     if (!l) { loc = fallback; l = originLabel(fallback) || { place: 'Home' }; }
     return { hash: PF.nav.format(loc), place: l.place, view: l.view || '', loc: loc };
   }
@@ -8392,6 +8490,14 @@
       if (loc.view === 'run') return loc.process + '/' + loc.run !== key && !loc.sub;
       return loc.view === 'home' || loc.view === 'runs' || loc.view === 'followups' || loc.view === 'practice' || (loc.view === 'process' && !loc.sub && (loc.tab == null || loc.tab === 'edit'));
     }, { view: 'runs' });
+  }
+  /* An ended receipt returns past its run and Finish to the list that brought you here. */
+  function receiptOrigin(r) {
+    return originOf(function (loc) {
+      return loc.view === 'home' || loc.view === 'runs' || loc.view === 'followups' || (loc.view === 'process' && !loc.sub && loc.tab !== 'edit');
+    }, { view: 'runs' }, function (loc) {
+      return loc.view === 'run' && loc.process === r.process && loc.run === r.id;
+    });
   }
   function scheduleSync() { if (!H.on || H.queued) return; H.queued = true; Promise.resolve().then(function () { H.queued = false; syncLocation(); }); }
   function syncLocation() { syncNav(); syncLayer(); }
@@ -8528,8 +8634,12 @@
     var c = H.cur, up = layerUp();
     if (histWrite(false, c.hash, H.pos, c.f, up ? layerB(c) : c.b)) { H.cur = { n: H.pos, hash: c.hash, f: c.f, b: c.b || null }; H.layer = up ? { n: H.pos } : null; }
   }
+  function leaveWords(dirty) {
+    if (/^ob-/.test(dirty.id || '')) return 'Apply or clear what you typed in the box first ' + applyHint(dirty.id) + ', then go there.';
+    return state.view === 'start' && state.planId ? 'Choose Leave plan unchanged to discard your edits and go back.' : 'Finish or cancel this first.';
+  }
   function refuseFor(dirty) {
-    say(/^ob-/.test(dirty.id || '') ? 'Apply or clear what you typed in the box first ' + applyHint(dirty.id) + ', then go there.' : 'Finish or cancel this first.', 'warn');
+    say(leaveWords(dirty), 'warn');
     holdAt(state.processId, dirty.id);
     /* Focus never lands on a box in a closed phone sheet. */
     if (state.view === 'run' && narrow() && !state.refOpen) state.refOpen = true;
@@ -8871,13 +8981,13 @@
   /* A Practice control: the draft opens in the editor as Edit does (with its checks), then its practice. From history (Back,
      Forward, a reload or a link opened) a practice is only resumed: with none kept in this tab for this checklist and folder,
      Edit stays, and the entry is given Edit's URL (arrive). Only a control starts one. */
-  function moveToPractice(loc, fromHist) {
+  function moveToPractice(loc, fromHist, correctionStep) {
     if (state.view === 'practice' && state.processId === loc.process) return 'moved';
     var res = moveToProcess({ view: 'process', process: loc.process, tab: 'edit' });
     var p = currentProcess();
     if (fromHist && p && p.id === loc.process && !prKept(p.id)) return res;
     /* Arriving from outside the editor (the checklist page, a link): the editor's last-touched part isn't the place to return to. */
-    if (p && p.id === loc.process && state.view === 'process' && state.ptab === 'edit') { prEnter(p, null, true); return 'focus'; }
+    if (p && p.id === loc.process && state.view === 'process' && state.ptab === 'edit') { prEnter(p, null, true, correctionStep); return 'focus'; }
     return res;
   }
   function moveToPlan(loc) {
@@ -8971,6 +9081,30 @@
   });
 
   var BACK = { home: 'Home', runs: 'Runs', run: 'The run', processes: 'Checklists', process: 'The checklist', skills: 'Skills', skill: 'The skill', types: 'Step types', settings: 'Settings', health: 'Folder health', connection: 'Connection check' };
+  /* Confirm what was reviewed, then go through the same checked start or decline that runs without a schedule. */
+  function confirmPlanChoice(plan, action, folder, title) {
+    var still = planStill(gen, state.fs, fsKey(), state.me), hash = plan._sha;
+    var heading = action === 'start' ? 'Start this run early?' : 'Decline this plan?';
+    state.overlayFocus = '#plan-choice-cancel';
+    openOverlay({ planChoice: function () {
+      var current = data.plans.filter(function (p) { return p.id === plan.id; })[0];
+      if (!still() || state.view !== 'start' || state.planId !== plan.id || !current || current._sha !== hash) {
+        closeOverlay(); say('The plan changed. Review it again before deciding.', 'warn'); render(); return;
+      }
+      closeOverlay();
+      if (action === 'decline') { ACTIONS['decline-plan'](plan.id); return; }
+      var form = document.getElementById('start-form');
+      if (!form || form.dataset.folder !== folder || form.dataset.planHash !== hash) {
+        say('The version or plan changed. Review it again before starting.', 'warn'); render(); return;
+      }
+      startRunForm(form, true);
+    }, html: function () {
+      return '<div class="overlay" data-act="close-overlay"><div class="help" role="dialog" aria-modal="true" aria-labelledby="plan-choice-h" aria-describedby="plan-choice-description"><h2 id="plan-choice-h">' + heading + '</h2><p id="plan-choice-description">' +
+        (action === 'start' ? '“' + U.esc(title) + '” is scheduled for ' + U.esc(U.full(plan.when)) + '. Starting early records the run now.' : 'Declining “' + U.esc(plan.title || 'Planned run') + '” records a decision for the team.') +
+        '</p><div class="row"><button type="button" class="btn' + (action === 'start' ? ' go' : ' stop') + '" data-act="confirm-plan-choice">' +
+        (action === 'start' ? 'Start early now' : 'Decline the plan') + '</button><button type="button" class="mini" id="plan-choice-cancel" data-act="close-overlay">Keep reviewing</button></div></div></div>';
+    } });
+  }
   var ACTIONS = {
     home: function () { home(); render(); },
     /* ---------- Folder health, the connection check, When something goes wrong ---------- */
@@ -9745,6 +9879,7 @@
     /* From a loop's table (data-loop): come back to that row. From a story's run to its loop (data-parent-loop): land on its row. */
     'open-run': function (id, b) { var ds = b && b.dataset; loopMem().ret = ds && ds.loop && state.runKey ? { runKey: state.runKey, step: ds.loop, item: ds.item || '', child: id } : ds && ds.parentLoop ? { runKey: id, step: ds.parentLoop, item: ds.item || '', child: null } : null; openRun(id); render(); },
     'review-plan': function (id) { var p = data.plans.filter(function (x) { return x.id === id; })[0]; if (!p) return; setView('start'); state.processId = p.process; state.planId = id; state.planning = null; state.testStage = null; state.planDiff = false; if (!state.planPick || state.planPick.plan !== id) state.planPick = null; state.fieldErr = null; render(); window.scrollTo(0, 0); },
+    'start-published': function () { openPublishedStart(); },
     start: function (id) { setView('start'); state.processId = id; state.planId = null; state.planning = null; state.fieldErr = null; state.testStage = null; render(); window.scrollTo(0, 0); },
     /* A test run (2.1), from a stage's line under All versions on the open process. */
     'start-test': function (folder) { var pid = state.processId; if (!pid || !PF.publish.STAGE.test(String(folder))) return; setView('start'); state.processId = pid; state.planId = null; state.planning = null; state.fieldErr = null; state.testStage = folder; render(); window.scrollTo(0, 0); },
@@ -9795,7 +9930,7 @@
       var rfs = state.fs, rkey = fsKey(), who = state.me, still = planStill(g, rfs, rkey, who);
       queued(function () {
         if (!still()) return { dropped: true };
-        return repo.decidePlan(rfs, plan, { action: 'retargeted', sha: plan._sha, lock: LOCKS ? lock : null, still: still, write: function () { return repo.recordPlanStatus(rfs, plan, WRITER, 'retargeted', null, who, { folder: pub.info.folder, version: pub.info.version }, APP_VERSION); } });
+        return repo.decidePlan(rfs, plan, { action: 'retargeted', sha: plan._sha, lock: LOCKS ? lock : null, still: still, write: function () { return repo.recordPlanStatus(rfs, plan, WRITER, 'retargeted', null, who, { folder: pub.info.folder, version: pub.info.version }, APP_VERSION, null, { still: still }); } });
       }).then(function (res) {
         state.planRetargeting = false;
         if (res && res.dropped) { say('The plan wasn\'t switched. ' + nothingWritten(g, rfs, rkey, who) + ' Open the plan again to switch it.', 'warn'); render(); return; }
@@ -9828,7 +9963,7 @@
         /* VA: a reservation this window couldn't confirm, found absent now, is made again with its exact bytes only past the
            plan's own final check and the starter's authority, as the start's was. */
         var reserve = dt && k.unsure ? function () { return detourPinWhy(k.fs, k.pinPlan, k.pub).then(function (w) { if (w) throw new Error(w.charAt(0).toUpperCase() + w.slice(1) + ' Nothing was written.'); return repo.planFinal(k.fs, { id: k.plan }, { action: 'start', sha: k.sha, folder: k.folder }); }).then(function () { return rg.fresh(k.fs); }).then(function () { if (!still() || !rg.still()) { rlate = rg.why(); var e = new Error(rlate); e.dropped = true; throw e; } }); } : null;
-        return repo.resumeStart(k.fs, k.plan, k, { me: k.me, lock: LOCKS ? lock : null, still: still, create: createGuard(k.process + '/' + k.id, [], null, { light: true }), reserve: reserve, reserved: function () { k.unsure = false; }, final: dt ? function () { return detourPinWhy(k.fs, k.pinPlan, k.pub).then(function (w) { if (w) throw new Error(w.charAt(0).toUpperCase() + w.slice(1) + ' Nothing was written.'); return repo.planFinal(k.fs, { id: k.plan }, { action: 'start', sha: k.sha, folder: k.folder, own: { path: k.dec, text: k.decText } }); }).then(function () { return rg.fresh(k.fs); }).then(function () { if (!still() || !rg.still()) { rlate = rg.why(); var e = new Error(rlate); e.dropped = true; throw e; } }); } : null, writing: function () { k.certain = false; if (state.msg && state.msg.pendingStart) state.msg = null; render(); } });
+        return repo.resumeStart(k.fs, k.plan, k, { me: k.me, lock: LOCKS ? lock : null, still: still, create: createGuard(k.process + '/' + k.id, [], null, { light: true }), reserve: reserve, confirmReserve: rg && rg.confirm, reserved: function () { k.unsure = false; }, final: dt ? function () { return detourPinWhy(k.fs, k.pinPlan, k.pub).then(function (w) { if (w) throw new Error(w.charAt(0).toUpperCase() + w.slice(1) + ' Nothing was written.'); return repo.planFinal(k.fs, { id: k.plan }, { action: 'start', sha: k.sha, folder: k.folder, own: { path: k.dec, text: k.decText } }); }).then(function () { return rg.fresh(k.fs); }).then(function () { if (!still() || !rg.still()) { rlate = rg.why(); var e = new Error(rlate); e.dropped = true; throw e; } }); } : null, writing: function () { k.certain = false; if (state.msg && state.msg.pendingStart) state.msg = null; render(); } });
       }).then(function (res) {
         state.resuming = false;
         if (res && res.dropped && rlate) { releaseNav(held); say('The run wasn\'t saved: ' + rlate + ' The plan stays started for this run; Try again once that\'s fixed.', 'warn'); render(); return null; }
@@ -9849,11 +9984,36 @@
           say(aboutWhat(same, g, k.fs, k.key, k.me) + (k.saved ? 'Couldn\'t save the run: ' : k.certain === false ? 'Flightdeck couldn\'t confirm whether the run saved: ' : 'Couldn\'t save the run: ') + e.message, 'bad'); render();
         });
     },
+    'leave-plan': function (id) {
+      if (state.view !== 'start' || state.planId !== id || state.overlay) return;
+      var origin = ctx.formOrigin(state.processId), form = document.getElementById('start-form');
+      /* An unchanged rendered node keeps its edited value, so discard this form's values before running the leave guard. */
+      if (form && form.reset) form.reset();
+      state.planFormReset = true; state.planPick = null; state.planDiff = false; state.fieldErr = null;
+      say(null); render();
+      ACTIONS['go-back'](origin.hash);
+      if (state.view === 'home' || state.view === 'runs') {
+        var row = '[data-act="review-plan"][data-id="' + cssEsc(id) + '"]';
+        if (app.querySelector(row)) { state.focus = row; revealAt(row, true); render(); }
+      }
+    },
+    'ask-decline-plan': function (id) {
+      if (state.view !== 'start' || state.planId !== id || !state.me) return;
+      var plan = data.plans.filter(function (p) { return p.id === id; })[0];
+      if (!plan) return;
+      var why = planHeld(plan);
+      if (why) { say(why, 'warn'); render(); return; }
+      confirmPlanChoice(plan, 'decline');
+    },
+    'confirm-plan-choice': function () {
+      var ov = state.overlay;
+      if (ov && ov.planChoice) ov.planChoice();
+    },
     'decline-plan': function (id) { var p = data.plans.filter(function (x) { return x.id === id; })[0], g = gen; if (!p) return; if (planHeld(p)) { say(planHeld(p), 'warn'); render(); return; } var dfs = state.fs, dkey = fsKey(), who = state.me, still = planStill(g, dfs, dkey, who), dt = /^plan-ev-[0-9a-f]{24}$/.test(String(p.id)), pmark = pageMark(navSeq), moved = function () { return dt && pmark(); };
       /* SC: a to-do's plan is declined under the write guard: after the plan's final read, people.json is read again and the
          decliner's authority asked right before the decision is written. */
       var dg = dt ? writeGuard({}) : null, late = '';
-      var record = function () { return repo.recordPlanStatus(dfs, p, WRITER, 'declined', null, who, null, APP_VERSION); };
+      var record = function () { return repo.recordPlanStatus(dfs, p, WRITER, 'declined', null, who, null, APP_VERSION, null, { confirm: dg && dg.confirm, still: still }); };
       queued(function () { if (!still()) return { dropped: true }; return repo.decidePlan(dfs, p, { action: 'declined', sha: p._sha, final: dt, lock: LOCKS ? lock : null, still: still, write: function () {
         if (!dt) return record();
         return dg.fresh(dfs).then(function () { if (!still() || !dg.still()) { late = dg.why(); var e = new Error(late); e.dropped = true; throw e; } return record(); });
@@ -9900,7 +10060,7 @@
         if (res.refused) { if (fail) fail(res.refused); else { say(res.refused, 'warn'); render(); } return load(true); }
         if (res.changed) { state.publishBusy = null; if (fail) fail('The draft changed since this page was drawn, so nothing was published. Here is the newest draft: check it, then publish.'); else say('The draft changed since this page was drawn, so nothing was published. Here is the newest draft: check it, then publish.', 'warn'); return load(true); }
         if (res.blockers) { state.publishBusy = null; if (fail) fail(res.blockers[0]); else { say(res.blockers[0], 'warn'); render(); } return; }
-        if (dlg) return wsWritten(dlg, tk, { kind: 'publish', version: res.version, text: shown, included: res.included });
+        if (dlg) return wsWritten(dlg, tk, { kind: 'publish', version: res.version, folder: res.folder, text: shown, included: res.included });
         prEnded(id, shown); state.clearInputs = 'change-note'; say('Published v' + res.version + '. New runs use it; runs already started keep their version.' + (res.included ? ' It includes ' + res.included + ' correction' + (res.included === 1 ? '' : 's') + '.' : ''), 'good');
         return load(true);
       }, function (e) { state.publishBusy = null; if (pg !== gen) return; if (fail) { fail('Couldn\'t publish: ' + e.message); return; } say('Couldn\'t publish: ' + e.message, 'bad'); render(); });
@@ -10183,6 +10343,19 @@
     waive: function (pi) { var why = val('pick-input'), kw = state.runKey, ew = loopEdit(loopGuard({ run: kw, holds: { phase: +pi } }), kw, function (r, map, me, now) { R.waive(r, map, +pi, why, me, now); }, { guard: 'snapshot' }); mutate(ew.fn, ew.opts); },
     fail: function (pi) { var why = val('pick-input') || 'Failed'; mutate(function (r, map, me, now) { R.fail(r, map, +pi, why, me, now); }); },
     reopen: function (pi) { mutate(function (r, map, me, now) { R.reopen(r, map, +pi, me, now); }); },
+    'set-from-step': function (id) {
+      var r = ctx.run(), map = r && R.mapOf(r), s = map && M.findStep(map, state.sel);
+      if (!s || !ctx.recording(r) || R.unsetDetails(r, map, s.step).indexOf(id) < 0) return;
+      var dirty = pendingBox();
+      if (dirty) { refuseFor(dirty); return; }
+      harvest(); state.runDetails = true; state.refOpen = false; state.focus = 'edit-input';
+      ACTIONS.edit('detail:' + id);
+      // Closing the phone's sheet restores the step row first, then focus can enter Details.
+      var input = document.getElementById('edit-input');
+      if (input && input.tagName === 'FIELDSET') input = input.querySelector('input:checked, input');
+      if (input) input.focus({ preventScroll: true });
+      revealRun('#edit-input');
+    },
     edit: function (id) { childEpoch++; state.edit = id; render(); },
     unedit: function () { childEpoch++; state.edit = null; render(); },
     'save-edit': function () {
@@ -10229,8 +10402,29 @@
     },
     'fu-save': function (id) { if (state.fuPick && state.fuPick.key === id) decideFu(id, state.fuPick.status); },
     'fu-reopen': function (id) { decideFu(id, 'open'); },
-    /* Open, Yours or All: an open form stays open with what's typed in it (2.11); its row is drawn whichever chip is on. */
-    'fu-filter': function (id) { state.fuFilter = id === 'mine' || id === 'all' ? id : 'open'; state.more = Object.assign({}, state.more); delete state.more.fu; state.focus = '[data-act="fu-filter"][data-id="' + state.fuFilter + '"]'; render(); },
+    'fu-view-move': function (id) {
+      if (!ctx.followUps().some(function (x) { return x.key === id; })) { say('That follow-up is no longer in the folder.', 'warn'); render(); return; }
+      if (state.view !== 'followups' && !go({ view: 'followups' })) return;
+      ensureListItemVisible('fu', id, { focus: PF.vk.byId('fu-t-' + id), word: 'opened' }); render();
+    },
+    'fu-reopen-move': function (id) {
+      var message = state.msg, move = message && message.fuMove, g = gen, by = state.me;
+      if (!move || move.key !== id || move.by !== by) return;
+      loadAfterWrite().then(function () {
+        if (g !== gen || state.me !== by || state.msg !== message) return;
+        var current = ctx.followUps().filter(function (x) { return x.key === id; })[0];
+        var unread = current && (data.fuUnread || []).some(function (u) {
+          return u.process === current.process && u._file.indexOf(current.run + '.' + current.id + '.') === 0;
+        });
+        if (!current || current.tie || !current.decision || current.decision._file !== move.file || state.folderErr || (data.failed || {})['follow-ups'] || unread) {
+          say('The latest decision could not be confirmed. Review the follow-up before reopening.', 'warn', { act: 'fu-view-move', id: id, label: 'View follow-up' }); render(); return;
+        }
+        decideFu(id, 'open');
+      });
+    },
+    /* The same open form stays visible while the list filters change. */
+    'fu-filter': function (id) { state.fuFilter = id === 'resolved' || id === 'all' ? id : 'open'; fuFilterFocus('fu-filter', state.fuFilter); },
+    'fu-owner': function (id) { state.fuOwner = id === 'mine' ? id : 'everyone'; fuFilterFocus('fu-owner', state.fuOwner); },
     /* Recovery: conflict copies sit next to run.json until someone keeps or deletes them. */
     'compare-copy': function (name) {
       var r = ctx.run(), g = gen, key = state.runKey; if (!r) return;
@@ -10282,7 +10476,10 @@
     'sx-open': function (id) { sxOpenResult(id); },
     'toggle-keys': function () { state.keys = !state.keys; lsSet('keys', state.keys); render(); },
     'start-mode': function (id, b) {
-      state.startMode[b.dataset.process] = id; state.startModeAt[b.dataset.process] = startFormKey(); render();
+      /* Reviewing a saved plan must never change the checklist's usual start mode. */
+      if (!state.planId) state.startMode[b.dataset.process] = id;
+      state.startModeAt[b.dataset.process] = { key: startFormKey(), mode: id };
+      render();
     },
     'show-roles': function () { state.showRoles = !state.showRoles; render(); },
     'new-folder': function () { ACTIONS['setup-mode']('start'); },
@@ -10521,6 +10718,18 @@
         /* Choices made in the dialog live in it: an edited result, alternatives being combined, or a decline started. */
         held: function () { return !!(this.declining || this.combine || (this.edit && this.edit.text !== this.edit.from)); } });
     },
+    'corr-practice': function (id) {
+      var c = state.msg && state.msg.corrPractice;
+      if (!c || c.id !== id || state.view !== 'process' || state.processId !== c.pid) return;
+      var x = caFind(c.pid, id), p = x.p, g = x.g, C = PF.corrections;
+      if (!p || !p.draft || draftUnread(p) || state.folderErr || (data.failed || {}).corrections || !g || g.status !== 'applied' || g.tie || C.changedSince(g, prText(p))) {
+        say('The correction or draft has changed. Review the draft before practicing it.', 'warn'); render(); return;
+      }
+      var dirty = pendingBox();
+      if (dirty) { refuseFor(dirty); return; }
+      say(null);
+      if (moveToPractice({ view: 'practice', process: p.id }, false, c.step) !== 'focus') render();
+    },
     'corr-apply': function (id, b) { var ov = caOv(); if (ov && ov.gid === id && !ov.busy) applyCorr(ov, b && b.dataset.how === 'edit' ? 'edit' : ''); },
     'corr-edit': function (id) {
       var ov = caOv(); if (!ov || ov.gid !== id) return;
@@ -10636,6 +10845,23 @@
     },
     mission: function () { if (state.view === 'run') savePanes(); setView('mission'); render(); window.scrollTo(0, 0); },
     receipt: function () { setView('receipt'); render(); window.scrollTo(0, 0); },
+    'receipt-run-again': function (folder) {
+      var r = ctx.run(), p = r && procFind(r.process), pub = p && p.latest;
+      if (state.view !== 'receipt' || !r || !r.ended || R.isTest(r) || r._unrunnable || !state.me || !pub || pub.folder !== folder) return;
+      var dirty = pendingBox();
+      if (dirty) { refuseFor(dirty); return; }
+      var still = planStill(gen, state.fs, fsKey(), state.me), t = navSeq, ui = uiActs, key = state.runKey;
+      loadAfterWrite().then(function () {
+        if (!still() || t !== navSeq || ui !== uiActs || state.runKey !== key) return;
+        var current = procFind(p.id);
+        if (state.folderErr || (data.failed || {}).publications || !current || !current.latest || current.latest.folder !== folder) {
+          say('The team folder could not confirm v' + pub.info.version + ' as the current version. Review the checklist before starting again.', 'warn');
+          state.focus = 'page-h'; render(); return;
+        }
+        ACTIONS.start(p.id);
+        state.focus = 'page-h'; render();
+      });
+    },
     /* ‹ The run: straight there, in this entry's place (rule 4), restored as reenterRun does. */
     'exit-mission': function () {
       if (!backInPlace()) return;
@@ -10819,6 +11045,11 @@
   }
   /* A decision on a follow-up is a new file written once, following the decision this window shows; run.json never changes. */
   var FU_SAID = { open: 'Reopened. It\'s open again.', done: 'Marked done.', ticket: 'Marked as moved to a ticket.', moved: 'Marked as moved to another run.', wont: 'Marked won\'t do. The run shows why.' };
+  function fuFilterFocus(action, id) {
+    state.more = Object.assign({}, state.more); delete state.more.fu;
+    if (state.justShown && state.justShown.lists) delete state.justShown.lists.fu;
+    state.focus = PF.vk.byAct(action, id); render();
+  }
   /* Saving is tracked per follow-up (state.fuSaving: key → true, one object per folder): another follow-up's form stays open
      and saves on its own, and a save that finishes closes only its own form. */
   function decideFu(key, status) {
@@ -10835,10 +11066,13 @@
     saving[key] = true; if (state.fieldErr && state.fieldErr.id.indexOf(base + '-') === 0) state.fieldErr = null; render();
     /* Switching folders replaces state.fuSaving, so this only ever clears its own folder's entry. */
     function settle() { delete saving[key]; }
-    queued(function () { return repo.decideFollowUp(dfs, rec, WRITER); }).then(function () {
+    queued(function () { return repo.decideFollowUp(dfs, rec, WRITER); }).then(function (path) {
       settle();
       if (gg !== gen) return;
-      say(FU_SAID[status], 'good');
+      if (status === 'ticket') {
+        say('Moved “' + x.text + '” to ' + (rec.ticket || 'the ticket link') + '.', 'good', { act: 'fu-view-move', id: key, label: 'View follow-up' });
+        state.msg.fuMove = { key: key, file: path.split('/').pop(), by: rec.by };
+      } else say(FU_SAID[status], 'good');
       /* Only this follow-up's form closes; one open for another follow-up keeps its place and its text. */
       if (state.fuPick && state.fuPick.key === key) {
         state.fuPick = null;
@@ -11239,6 +11473,21 @@
     });
   }
   /* A fieldset of radios (a typed yes/no or choice) reads as its checked value. */
+  var detailImpactTimer = null, detailImpactMemo = null;
+  function drawDetailImpact() {
+    var box = document.getElementById('edit-impact'), r = box && ctx.run();
+    if (!r || !state.edit || state.edit.indexOf('detail:') !== 0) { detailImpactMemo = null; return; }
+    var field = state.edit.slice(7), value = val('edit-input'), memo = detailImpactMemo;
+    if (!memo || memo.run !== r || memo.rev !== r.rev || memo.field !== field || memo.value !== value) {
+      var map = R.mapOf(r), html = '';
+      if (value !== String(r.details[field] || '')) {
+        try { html = V.detailImpact(r, map, R.detailImpact(r, map, field, value)); }
+        catch (err) { html = '<p>' + U.esc(err.message) + '</p>'; }
+      }
+      memo = detailImpactMemo = { run: r, rev: r.rev, field: field, value: value, html: html };
+    }
+    if (box.innerHTML !== memo.html) box.innerHTML = memo.html;
+  }
   function val(id) { var el = document.getElementById(id); return !el ? '' : el.tagName === 'FIELDSET' ? inputValue(el) : el.value; }
   function setInput(el, v) { if (el.tagName !== 'FIELDSET') { el.value = v; return; } el.querySelectorAll('input[type="radio"]').forEach(function (x) { x.checked = x.value === v; }); }
   function inputValue(el) { if (el.tagName !== 'FIELDSET') return el.value; var c = el.querySelector('input:checked'); return c ? c.value : ''; }
@@ -11400,7 +11649,7 @@
             else msg = 'Draft created. Write its steps here.';
             msg += ' Choose Practice to run it as you go.';
           }
-          say(msg + (renamed ? ' ' + renamed : ''), 'good'); render(); window.scrollTo(0, 0); return;
+          say(msg + (renamed ? ' ' + renamed : ''), 'good'); state.msg.draftWelcome = f.id; render(); window.scrollTo(0, 0); return;
         }
         /* Publish v1 as it is: the same publish setup uses, of exactly the draft just saved. */
         var p = procFind(f.id), people = data.people, wfs = data.jira.workflows, pids = processes().filter(function (x) { return x.latest; }).map(function (x) { return x.id; });
@@ -11466,12 +11715,16 @@
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'start-form') return;
     e.preventDefault();
-    var p = procFind(e.target.dataset.process);
-    if (p && state.me && e.target.dataset.test === '1') { startTestRun(e.target, p); return; }
+    if (state.overlay && state.overlay.planChoice) return;
+    startRunForm(e.target, false);
+  });
+  function startRunForm(form, confirmedEarly) {
+    var p = procFind(form.dataset.process);
+    if (p && state.me && form.dataset.test === '1') { startTestRun(form, p); return; }
     if (!p || !p.latest || !state.me) return;
     var details = {}, roles = {};
-    e.target.querySelectorAll('[data-detail]').forEach(function (el) { details[el.dataset.detail] = inputValue(el); });
-    e.target.querySelectorAll('[data-role]').forEach(function (el) { roles[el.dataset.role] = el.value; });
+    form.querySelectorAll('[data-detail]').forEach(function (el) { details[el.dataset.detail] = inputValue(el); });
+    form.querySelectorAll('[data-role]').forEach(function (el) { roles[el.dataset.role] = el.value; });
     var plan = state.planId && data.plans.filter(function (x) { return x.id === state.planId; })[0];
     /* A plan that isn't there now (gone, or its file can't be read) never becomes an ordinary run. */
     if (state.planId && !plan) { say('This plan isn\'t in the folder as read now, so nothing was started. Check Folder health, then open it again.', 'warn'); render(); return; }
@@ -11479,7 +11732,7 @@
        an older version (the one it was planned on), and only until the person switches to the latest. */
     var pick = plan ? PF.plans.pick(p, plan, V.planChoice(ctx, plan)) : null, pub = plan ? pick.pub : p.latest;
     if (!pub) { say('This plan\'s version can\'t be used here: ' + pick.ask + '. It won\'t start on another version by itself.', 'warn'); render(); return; }
-    if (e.target.dataset.folder !== pub.info.folder) { say(plan ? 'The version this plan starts on changed while you were filling this in. Check the form, then start again.' : 'A new version was published while you were filling this in. Check the form, then start again.', 'warn'); render(); return; }
+    if (form.dataset.folder !== pub.info.folder) { say(plan ? 'The version this plan starts on changed while you were filling this in. Check the form, then start again.' : 'A new version was published while you were filling this in. Check the form, then start again.', 'warn'); render(); return; }
     if (val('start-mode') === 'solo') pub.map.meta.roles.forEach(function (ro) { roles[ro] = state.me; });
     if (approverMissing(pub, roles)) return;
     /* A decision on the plan that can't be read could say it was started already: nothing starts until it reads. */
@@ -11489,14 +11742,16 @@
     /* Two different copies of the plan (OneDrive kept both): nothing starts until a person deletes one. */
     if (plan && plan._copiesDiffer) { say('Two different copies of this plan are in the folder. Delete the wrong one, then start it.', 'warn'); render(); return; }
     /* Decisions on the plan started to disagree after this form was drawn: show the warning before anything starts. */
-    if (plan && plan._conflicting && e.target.dataset.planConflict !== '1') { say('Someone decided on this plan while you were filling this in, and the decisions disagree. Check Runs, then start again if it still needs to run.', 'warn'); render(); return; }
-    if (plan && e.target.dataset.planHash !== plan._sha) { say('Someone changed this plan while you were reviewing it. The form now shows the new plan; check it, then start again.', 'warn'); state.planFormReset = true; render(); return; }
+    if (plan && plan._conflicting && form.dataset.planConflict !== '1') { say('Someone decided on this plan while you were filling this in, and the decisions disagree. Check Runs, then start again if it still needs to run.', 'warn'); render(); return; }
+    if (plan && form.dataset.planHash !== plan._sha) { say('Someone changed this plan while you were reviewing it. The form now shows the new plan; check it, then start again.', 'warn'); state.planFormReset = true; render(); return; }
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (err) { tz = ''; }
     /* R.create refuses a version this copy can't fully read; verified versions never get here, but the refusal is shown. */
     /* A plan's details are text: typed ones are migrated from it (PF.run.create), never guessed. */
     var from = plan && plan.details && typeof plan.details === 'object' ? { source: pick.chosen ? 'switch' : 'plan', details: plan.details } : null;
     var r; try { r = R.create(pub, { title: val('run-title') || p.title, details: details, from: from, roles: roles, by: state.me, session: SESSION, now: new Date().toISOString(), tz: tz, workflows: data.jira.workflows, teamValues: data.teamValues, app: APP_VERSION, pins: pinsAtStart(pub) }); }
     catch (err) { if (err.field) state.focus = 'detail-' + err.field; say(err.message, 'warn'); render(); return; }
+    var when = plan ? V.planWhen(plan) : null;
+    if (when != null && when > Date.now() && !confirmedEarly) { confirmPlanChoice(plan, 'start', pub.info.folder, r.title); return; }
     var endBusy = busyStart();
     /* The run replaces the form's entry and takes over its origin (2.16): Back never reopens a form just submitted. */
     var sfs = state.fs, sg = gen, who = state.me, held = holdNav(true), skey = fsKey(), still = planStill(sg, sfs, skey, who);
@@ -11505,7 +11760,7 @@
        plan's lock, whatever this page last read. Its decision, naming the run, is written first and the run then (2.1.1):
        the decision reserves the plan for this one run, so a run that doesn't save can only be saved again, never started
        twice. The exact bytes it tried are kept in this window, by plan (state.pendingStarts), for Try again (repo.resumeStart). */
-    var formSha = e.target.dataset.planHash, startFolder = pub.info.folder, dec = null, decUnsure = false, decOut = {}, pinLate = '', detour = !!(plan && plan.pin && /^plan-ev-[0-9a-f]{24}$/.test(String(plan.id)));
+    var formSha = form.dataset.planHash, startFolder = pub.info.folder, dec = null, decUnsure = false, decOut = {}, pinLate = '', detour = !!(plan && plan.pin && /^plan-ev-[0-9a-f]{24}$/.test(String(plan.id)));
     var sg2 = detour ? writeGuard({}) : null;
     /* YC: a detour's start lands only on the form it was submitted from: anything done since (another form opened, a name
        typed, a layer opened) keeps it saved and says so, and nothing on screen is reset or navigated away from. */
@@ -11524,13 +11779,14 @@
       if (!still()) return { dropped: true };
       var decide = function () {
         return repo.decidePlan(sfs, plan, { action: 'start', sha: formSha, folder: startFolder, final: detour, lock: LOCKS ? lock : null, still: still, write: function () {
-          var mark = function () { return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut).then(function (path) { dec = path; return save(true); }); };
+          var check = { confirm: sg2 && sg2.confirm, still: still };
+          var mark = function () { return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut, check).then(function (path) { dec = path; return save(true); }); };
           /* UD, VA: a to-do plan's decision write that answered an error may have landed. Read back: found exactly as written,
              the plan is reserved for this run; not found, or a read-back that fails, can't tell, so the reservation is kept as
              unsure (decUnsure). Either way its run is kept, unwritten, for Try again, which confirms the exact reservation
              first (and makes it again only once it is confirmed absent), never stranded. Another text there is refused. */
           if (detour) mark = function () {
-            return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut).then(function (path) { dec = path; return save(true); }, function (e) {
+            return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut, check).then(function (path) { dec = path; return save(true); }, function (e) {
               if (!decOut.path) throw e;
               var msg = String(e && e.message || e);
               return sfs.read(decOut.path).then(function (f) { return { f: f }; }, function () { return { failed: true }; }).then(function (b) {
@@ -11573,7 +11829,7 @@
         if (dec && err && err.pending) { say(aboutWhat(still, sg, sfs, skey, who) + 'The plan is marked started, but ' + PF.vk.unsavedWords(err.pending) + ' (' + err.message + '). The person using this window changed while it was saving, so Try again isn\'t offered here.', 'warn'); render(); return; }
         say(aboutWhat(still, sg, sfs, skey, who) + 'Couldn\'t start the run: ' + err.message, 'bad'); render();
       });
-  });
+  }
 
   /* Start a test run (2.1) from its form: the stage and its decisions are read again when it's saved (repo.startTestRun), and
      the run is built only then, after every read, in the name of the person who submitted, if they're still this window's. */
@@ -11674,7 +11930,7 @@
     return plan ? PF.plans.pick(p, plan, V.planChoice(ctx, plan)).pub : p.latest;
   }
   /* Which start or plan form is open, as the view names it (its scope and the version it starts): a choice of mode made on
-     it applies to it alone when the version has an approval role (2.10). */
+     it applies to it alone when reviewing a plan or when the version has an approval role (2.10). */
   function startFormKey() {
     var p = procFind(state.processId); if (!p || !p.latest) return '';
     var planning = state.planning && state.planning.process === p.id ? state.planning : null;
@@ -11751,6 +12007,10 @@
     if (PF.vk.isSelMore(e.target)) return;
     ovKeep(e.target);
     prActivity(e.target);
+    if (e.target.id === 'edit-input' || (e.target.closest && e.target.closest('#edit-input'))) {
+      clearTimeout(detailImpactTimer);
+      detailImpactTimer = setTimeout(drawDetailImpact, 180);
+    }
     if (e.target && e.target.dataset && e.target.dataset.prSample) { var tpx = currentProcess(); if (tpx) { var tpe = prEntry(tpx.id); tpe.typed[e.target.dataset.prSample] = e.target.value; } return; }
     /* Evidence, Fill in and a waiver's reason on the practice page reach this tab's storage as they're typed (a reload keeps them). */
     if (prTypedBox(e.target)) { prHarvest(); return; }
@@ -12147,7 +12407,7 @@
     var dirty = pendingBox();
     if (!dirty && state.overlay && state.overlay.held && state.overlay.held()) { overlayRefuse(); return false; }
     if (dirty) {
-      say(/^ob-/.test(dirty.id || '') ? 'Apply or clear what you typed in the box first ' + applyHint(dirty.id) + ', then go there.' : 'Finish or cancel this first.', 'warn');
+      say(leaveWords(dirty), 'warn');
       holdAt(state.processId, dirty.id);
       state.focus = dirty.id ? '#' + cssEsc(dirty.id) : null; render(); return false;
     }

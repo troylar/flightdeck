@@ -4,6 +4,7 @@
 // accepts offers Accept, which asks for the to-do done on that run, checked again against the folder right before it is
 // written. Linking a to-do and anything more complex goes through flightdeck todo.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');
@@ -35,8 +36,8 @@ const refresh = async (app, ms) => { app.click('refresh'); await app.tick(ms || 
 const toParent = async (app) => { const r = parentRun(app); app.click('open-run', r.process + '/' + r.id); await app.tick(120); };
 
 /* A release-notes run, started in the app by Avery; a smoke-test checklist; a to-do on the run linked to it, landed. */
-async function setup(accepts) {
-  const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true }); await app.tick(80); app.choose('person-avery'); await app.tick();
+async function setup(accepts, bootOptions) {
+  const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true, ...bootOptions }); await app.tick(80); app.choose('person-avery'); await app.tick();
   publish(app, PARENT, 'rn000001'); const kp = publish(app, SMOKE, 'sm000001');
   await refresh(app, 80);
   app.click('start', 'release-notes'); await app.settle();
@@ -276,7 +277,7 @@ rule('A late detour Start, Try again, Decline or plan read-back keeps what was s
     const pz = how === 'decline' ? pause(app.fs, 'write', (p) => /^proposals\/plan-ev-.*\.status-/.test(p)) : pause(app.fs, 'write', (p) => /^runs\/smoke-test\//.test(p));
     if (how === 'start') app.chooseApprovers().submitForm('start-form');
     if (how === 'retry') { const id = (/data-act="plan-resume"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="plan-resume"/.exec(app.html()))[1]; app.click('plan-resume', id); }
-    if (how === 'decline') { const id = (/data-act="decline-plan"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="decline-plan"/.exec(app.html()))[1]; app.click('decline-plan', id); }
+    if (how === 'decline') await declineShownPlan(app);
     for (let i = 0; i < 40 && !pz.on(); i++) await app.tick(20);
     assert.ok(pz.on(), label + ': set-up: its write is under way');
     await another(app);
@@ -347,10 +348,10 @@ rule('A detour Try again, Decline or plan read-back never navigates away from it
       app.fs.write = w;
       assert.ok(/data-act="plan-resume"/.test(app.html()), how + ': set-up: Try again offered');
     }
-    const act = how === 'retry' ? 'plan-resume' : 'decline-plan';
+    const act = how === 'retry' ? 'plan-resume' : 'ask-decline-plan';
     const id = (new RegExp('data-act="' + act + '"[^>]*data-id="([^"]+)"').exec(app.html()) || new RegExp('data-id="([^"]+)"[^>]*data-act="' + act + '"').exec(app.html()))[1];
     const pz = how === 'decline' ? pause(app.fs, 'write', (p) => /^proposals\/plan-ev-.*\.status-/.test(p)) : pause(app.fs, 'write', (p) => /^runs\/smoke-test\//.test(p));
-    app.click(act, id);
+    if (how === 'decline') await declineShownPlan(app); else app.click(act, id);
     for (let i = 0; i < 40 && !pz.on(); i++) await app.tick(20);
     assert.ok(pz.on(), how + ': set-up: its write is under way');
     /* As on a page, the box the page holds is the one replaced (the harness hands back its own node once marked); no event. */
@@ -397,9 +398,10 @@ rule('A detour Start, Try again, Decline or plan read-back with nothing touched 
     }
     if (how === 'start') { app.chooseApprovers().submitForm('start-form'); await app.tick(400); }
     else {
-      const act = how === 'retry' ? 'plan-resume' : 'decline-plan';
+      const act = how === 'retry' ? 'plan-resume' : 'ask-decline-plan';
       const id = (new RegExp('data-act="' + act + '"[^>]*data-id="([^"]+)"').exec(app.html()) || new RegExp('data-id="([^"]+)"[^>]*data-act="' + act + '"').exec(app.html()))[1];
-      app.click(act, id); await app.tick(400);
+      if (how === 'decline') await declineShownPlan(app); else app.click(act, id);
+      await app.tick(400);
     }
     const said = txt(app.html());
     assert.ok(!/left as it is/.test(said), how + ': nothing was left as it is: ' + (said.match(/[^.]*left as it is[^.]*\./) || [])[0]);
@@ -445,14 +447,18 @@ rule('Run this checklist checks its pin again when the run starts: a pinned vers
 /* Every write path of a checklist-linked to-do, raced (test/race-harness.js): each async read before its writes paused in turn,
    the person switched, the folder switched, the person marked inactive or people.json made unreadable, then released. */
 rule('Every checklist-linked write path is guarded after every read and right before every write: a pause and a change of person, folder, activity or people.json writes nothing after it', async () => {
-  const only = process.env.RACE ? process.env.RACE.split(',') : null, want = (n) => !only || only.indexOf(n) >= 0, out = {};
-  const completed = async () => { const S = await setup(), key = await runIt(S.app, S.todo); finish(S.app, key, 'pass'); await toParent(S.app); await refresh(S.app, 300); return Object.assign(S, { key }); };
-  if (want('plan')) out.plan = await race('plan', async () => {
-    const { app, todo } = await setup();
+  const only = process.env.RACE ? process.env.RACE.split(',') : null, want = (n) => !only || only.indexOf(n) >= 0;
+  const failures = [];
+  const audit = async (name, make, options) => {
+    try { await race(name, make, options); } catch (error) { failures.push(error.message); }
+  };
+  const completed = async (bootOptions) => { const S = await setup(undefined, bootOptions), key = await runIt(S.app, S.todo); finish(S.app, key, 'pass', new bootOptions.Date().toISOString()); await toParent(S.app); await refresh(S.app, 300); return Object.assign(S, { key }); };
+  if (want('plan')) await audit('plan', async (bootOptions) => {
+    const { app, todo } = await setup(undefined, bootOptions);
     return { app, act: () => app.click('td-detour', todo), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.json$/.test(p), who: 'person-avery', other: 'person-casey' };
   });
-  if (want('start')) out.start = await race('start', async () => {
-    const { app, todo } = await setup();
+  if (want('start')) await audit('start', async (bootOptions) => {
+    const { app, todo } = await setup(undefined, bootOptions);
     app.click('td-detour', todo); await app.tick(250);
     /* Only a decision written before the pause may have its run saved after it, in the name of whoever started it. */
     const allowed = (p, before, was) => {
@@ -461,12 +467,12 @@ rule('Every checklist-linked write path is guarded after every read and right be
     };
     return { app, act: () => app.chooseApprovers().submitForm('start-form'), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.status-/.test(p) || /^runs\/smoke-test\//.test(p), allowed, who: 'person-avery', other: 'person-casey' };
   });
-  if (want('accept')) out.accept = await race('accept', async () => {
-    const { app, todo, key } = await completed();
+  if (want('accept')) await audit('accept', async (bootOptions) => {
+    const { app, todo, key } = await completed(bootOptions);
     return { app, act: () => app.click('td-evidence', todo, { run: key.split('/')[1] }), mine: (p) => /^proposals\/req-evidence-/.test(p), who: 'person-avery', other: 'person-casey' };
   });
-  if (want('decide')) out.decide = await race('decide', async () => {
-    const { app, todo, key } = await completed();
+  if (want('decide')) await audit('decide', async (bootOptions) => {
+    const { app, todo, key } = await completed(bootOptions);
     app.choose('person-casey'); await app.tick(80); await toParent(app);
     app.click('td-evidence', todo, { run: key.split('/')[1] }); await app.tick(250);
     assert.strictEqual(evRecs(app).length, 1, 'set-up: Casey asked');
@@ -478,8 +484,8 @@ rule('Every checklist-linked write path is guarded after every read and right be
   });
   /* The recorder's window lands a done on a run's result: the application record and the run's save (candidate, backup,
      run.json), each under the to-do guard read again right there, people.json last. */
-  if (want('land')) out.land = await race('land', async () => {
-    const { app, todo, key } = await completed(), PF = app.PF;
+  if (want('land')) await audit('land', async (bootOptions) => {
+    const { app, todo, key } = await completed(bootOptions), PF = app.PF;
     const r = PF.run.sanitize(parentRun(app)), id = key.split('/')[1];
     const sn = await PF.repo.readTodos(app.fs, { evidence: true, also: [{ process: 'smoke-test', id }] });
     const x = PF.todos.view(r, { records: sn.records, unread: sn.unread, people: sn.people, evidence: sn.evidence }).byTodo[todo];
@@ -491,7 +497,7 @@ rule('Every checklist-linked write path is guarded after every read and right be
     const pp = parentPath(app), dir = pp.slice(0, pp.lastIndexOf('/') + 1);
     return { app, act: () => app.click('refresh'), mine: (p) => p.indexOf(dir) === 0 || (/^proposals\/req-evidence-/.test(p) && p !== 'proposals/' + P.name), who: 'person-avery', other: 'person-casey' };
   }, { near: 8, settle: 600 });
-  if (process.env.RACE_SAY) console.log(JSON.stringify(out));
+  assert.ok(!failures.length, failures.join("\n  "));
 });
 
 /* SE: Accept's write guard reads the evidence run again; a part of it that can't be read now (its notes file) is part of the
@@ -578,7 +584,7 @@ rule('A detour Start, Decline or plan creation writes nothing when its plan is t
       let done = false;
       fs.list = (d, ...a) => list(d, ...a).then((x) => { if (d === 'proposals' && !done) { done = true; change(app, planPath, how); } return x; });
       if (act === 'start') app.chooseApprovers().submitForm('start-form');
-      else { const id = (/data-act="decline-plan"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="decline-plan"/.exec(app.html()))[1]; app.click('decline-plan', id); }
+      else await declineShownPlan(app);
       await app.tick(400); fs.list = list;
       assert.ok(done, act + ' ' + how + ': set-up: a copy arrived');
       assert.strictEqual(kidPaths(app).length, before, act + ' ' + how + ': no run saved');
@@ -600,6 +606,12 @@ rule('A detour Start, Decline or plan creation writes nothing when its plan is t
 /* Round 15: a start whose first run save failed: its decision is written and Try again is on offer. */
 const mineDec = (app) => app.files('proposals/plan-ev-').filter(p => /\.status-.*-d\.json$/.test(p) && !/status-other-d/.test(p));
 const idOf = (app, act) => (new RegExp('data-act="' + act + '"[^>]*data-id="([^"]+)"').exec(app.html()) || new RegExp('data-id="([^"]+)"[^>]*data-act="' + act + '"').exec(app.html()))[1];
+async function declineShownPlan(app) {
+  app.click('ask-decline-plan', idOf(app, 'ask-decline-plan')); await app.tick();
+  assert.match(app.overlay(), /Decline this plan[?]/);
+  app.click('confirm-plan-choice');
+}
+
 const r15 = (h) => !process.env.SR_CASE || process.env.SR_CASE.split(',').indexOf(h) >= 0;
 async function interrupted() {
   const S = await setup(['pass']), app = S.app;
@@ -668,7 +680,7 @@ rule('A detour Decline writes nothing when the decliner is marked inactive or pe
       }
       return x;
     });
-    app.click('decline-plan', idOf(app, 'decline-plan')); await app.tick(400); fs.list = list;
+    await declineShownPlan(app); await app.tick(400); fs.list = list;
     assert.ok(done, how + ': set-up: changed during the plan\'s read');
     assert.deepStrictEqual(mineDec(app), [], how + ': no decline written');
     assert.ok(!/Plan declined/.test(txt(app.html()) + ' ' + app.live()), how + ': never said it was declined');
@@ -852,7 +864,7 @@ rule('A detour plan creation, Start or Decline writes nothing beside a linked fi
     id = plans(app)[0].slice('proposals/'.length, -'.json'.length);
     linked();
     if (act === 'start') app.chooseApprovers().submitForm('start-form');
-    else { const did = (/data-act="decline-plan"[^>]*data-id="([^"]+)"/.exec(app.html()) || /data-id="([^"]+)"[^>]*data-act="decline-plan"/.exec(app.html()))[1]; app.click('decline-plan', did); }
+    else await declineShownPlan(app);
     await app.tick(400); fs.list = list;
     assert.strictEqual(kidPaths(app).length, before, act + ': no run saved');
     assert.deepStrictEqual(decided(app), [], act + ': no decision written');

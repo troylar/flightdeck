@@ -196,7 +196,7 @@ rule('Workspace: one header on both views: ‹ <title> top left, Edit | Practice
     assert.ok(primary(app).length <= 1, view + ': one primary at most');
   }
   const app = await practiced();
-  assert.deepStrictEqual(buttons(head(app).slice(head(app).indexOf('<div class="tr'))).filter(b => /^pr-(undo|redo|reset|samples|found-open)$/.test(b.act)).map(b => b.text), ['Undo', 'Redo', 'Start over', 'Sample details', 'Things to fix'].filter(t => t !== 'Sample details' || /pr-samples/.test(head(app))));
+  assert.deepStrictEqual(buttons(head(app).slice(head(app).indexOf('<div class="tr'))).filter(b => /^pr-(undo|redo|reset|samples|found-open)$/.test(b.act)).map(b => b.text), ['Undo practice', 'Redo', 'Start over', 'Sample details', 'Things to fix'].filter(t => t !== 'Sample details' || /pr-samples/.test(head(app))));
   assert.match(head(app), /Practice<\/span> not recorded<span class="dot">&nbsp;·&nbsp;<\/span>kept in this tab/);
 });
 
@@ -393,6 +393,41 @@ rule('Publish dialog: Publish vN publishes once, closes, says so, and focus goes
   }
 });
 
+rule('The publication confirmation opens the named version start form without starting a run', async () => {
+  const app = await changed({ domFocus: true });
+  await into(app, 'edit');
+  const before = app.files('runs/').filter(f => f.endsWith('/run.json'));
+  const b = primary(app); app.click(b[0].act, b[0].id); await app.tick();
+  app.set('change-note', 'Tell on-call'); ovClick(app, 'publish', 'release'); await app.tick(300);
+  assert.match(app.html(), /Published v3[.]/);
+  assert.match(app.html(), /data-act="start-published"[^>]*>Start a run with v3<\/button>/);
+  app.click('start-published'); await app.tick(200);
+  assert.strictEqual(app.hash(), '#/process/release/start');
+  assert.match(app.html(), /id="start-form"[^>]*data-folder="v3-/);
+  assert.deepStrictEqual(app.files('runs/').filter(f => f.endsWith('/run.json')), before);
+  app.click('go-back', '#/process/release/edit'); await app.settle();
+  assert.ok(inEditor(app));
+  assert.deepStrictEqual(app.files('runs/').filter(f => f.endsWith('/run.json')), before);
+});
+
+rule('The publication confirmation refuses to open a start for a superseded default', async () => {
+  const app = await changed({ domFocus: true }); await into(app, 'edit');
+  const b = primary(app); app.click(b[0].act, b[0].id); await app.tick();
+  app.set('change-note', 'Tell on-call'); ovClick(app, 'publish', 'release'); await app.tick(300);
+  const before = app.files('runs/').filter(f => f.endsWith('/run.json'));
+  const PF = app.PF;
+  const next = await PF.repo.publish(app.fs, app.fs.files[STAGED].t, {
+    people: JSON.parse(app.fs.files['people.json'].t), ...require('./harness').exampleSetup(PF),
+    by: 'person-avery', changes: 'Publish from another window',
+    existing: [{ version: 3 }], rand: 'abcd1234', now: new Date().toISOString()
+  });
+  assert.strictEqual(next.version, 4, JSON.stringify(next.blockers || []));
+  app.click('start-published'); await app.tick(200);
+  assert.ok(inEditor(app));
+  assert.match(app.html() + app.live(), /v3 is no longer the available default/);
+  assert.deepStrictEqual(app.files('runs/').filter(f => f.endsWith('/run.json')), before);
+});
+
 rule('Publish dialog: Stage for testing instead stages once, and the header\'s primary becomes Start a test run with focus on it', async () => {
   for (const view of ['edit', 'practice']) {
     const app = await changed(); await into(app, view);
@@ -583,6 +618,40 @@ rule('Screen share, Finish and Receipt: ‹ The run top left; it, and Escape, re
     app.keyOn('Escape', {}, { tagName: 'BUTTON', dataset: {}, closest: () => null }); await app.settle();
     assert.ok(onRun(app), sub + ': Escape');
   }
+});
+
+rule('An ended receipt returns to the list that opened the run and leaves its saved record intact', async () => {
+  const app = await start(); await fromRuns(app);
+  app.click('pickup'); await app.tick(60);
+  app.click('finish'); await app.tick();
+  app.click('end', 'Stopped early'); await app.tick(200);
+  assert.ok(app.hash().endsWith('/receipt'));
+  const ended = app.fs.files[app.run().path].t;
+  assert.strictEqual(app.run().json.ended.outcome, 'Stopped early');
+  const leave = buttons(app.html()).find(b => b.text === 'Return to Runs');
+  assert.deepStrictEqual([leave.act, leave.id], ['go-back', '#/runs']);
+  assert.match(app.html(), /class="btn go" data-act="copy-receipt"/, 'Jira release keeps its copy action primary');
+  app.click(leave.act, leave.id); await app.settle();
+  assert.strictEqual(app.hash(), '#/runs');
+  assert.strictEqual(app.fs.files[app.run().path].t, ended);
+});
+
+rule('Run again from a receipt opens a fresh named version and creates nothing when cancelled', async () => {
+  const app = await start(); await fromRuns(app);
+  app.click('pickup'); await app.tick(60);
+  app.click('finish'); await app.tick();
+  app.click('end', 'Stopped early'); await app.tick(200);
+  const before = app.files('runs/').filter(f => f.endsWith('/run.json'));
+  const again = buttons(app.html()).find(b => b.act === 'receipt-run-again');
+  assert.match(again.text, /^Run again with v2$/);
+  assert.match(again.id, /^v2-/);
+  app.click(again.act, again.id); await app.tick(200);
+  assert.strictEqual(app.hash(), '#/process/release/start');
+  assert.match(app.html(), /id="start-form"[^>]*data-folder="v2-/);
+  assert.doesNotMatch(app.html(), /id="run-title"[^>]*value="Release 2026[.]10[.]16"/);
+  const cancel = buttons(app.html()).find(b => b.text === 'Cancel');
+  app.click(cancel.act, cancel.id); await app.settle();
+  assert.deepStrictEqual(app.files('runs/').filter(f => f.endsWith('/run.json')), before);
 });
 
 /* ---------- 2.7 the history record ---------- */

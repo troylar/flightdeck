@@ -785,11 +785,51 @@ rule('A file dropped on the practice page is caught, so the browser never swaps 
   assert.match(app.live(), /Practice doesn.t keep files/);
 });
 
-rule('Practice opened from the editor starts on the step selected there', async () => {
+rule('A fresh practice starts with the first available step even when another was selected in the editor', async () => {
   const app = await editor({ localStore: { 'preflight:builder': 'true' } });
   app.click('ob-sel', 'flags'); await app.tick();
-  app.click('pr-open'); await app.tick(60);
-  assert.ok(onPage(app));
+  await practice(app);
+  assert.strictEqual(app.selected(), 'approved');
+});
+
+rule('Writing and practicing two steps checks them in order without writing a run', async () => {
+  for (const narrow of [false, true]) {
+    const app = boot({ narrow, domFocus: true, localStore: { 'preflight:builder': 'true' } });
+    await app.tick(60); app.choose('person-casey'); await app.tick();
+    app.click('nav', 'processes'); await app.tick();
+    app.click('new-process'); await app.tick();
+    app.set('np-title', 'Support queue'); app.submit('new-process-form'); await app.tick(120);
+    assert.match(app.html(), /Add your first step/);
+    assert.doesNotMatch(app.html(), /problem blocks publishing/);
+    assert.doesNotMatch(app.html(), /id="ins-t-checks"[^>]*1 thing to fix before publishing/);
+    for (const value of ['Read the queue', 'Assign urgent requests']) {
+      app.set('ob-new-text', value);
+      app.keyOn('Enter', {}, { tagName: 'INPUT', id: 'ob-new-text', value, dataset: { enter: 'ob-add-go' }, closest: () => null });
+      await app.tick();
+    }
+    const before = JSON.stringify(app.fs.files);
+    await practice(app);
+    assert.strictEqual(app.selected(), 'read-the-queue');
+    assert.doesNotMatch(app.html(), /Type a step and press Enter for the next one/);
+    if (narrow) { app.click('select', 'read-the-queue'); await app.tick(); }
+    app.click('toggle', 'read-the-queue'); await app.tick();
+    assert.strictEqual(row(app, 'read-the-queue'), 'done');
+    assert.strictEqual(row(app, 'assign-urgent-requests'), 'open');
+    assert.strictEqual(app.selected(), 'assign-urgent-requests');
+    if (narrow) assert.strictEqual(app.activeId(), 'ins-h');
+    app.click('toggle', 'assign-urgent-requests'); await app.tick();
+    assert.strictEqual(row(app, 'assign-urgent-requests'), 'done');
+    assert.match(app.activeId() || '', /pass/);
+    assert.strictEqual(JSON.stringify(app.fs.files), before);
+  }
+});
+
+rule('Practicing a later step out of order keeps it selected', async () => {
+  const app = await editor();
+  await practice(app);
+  app.click('select', 'flags'); await app.tick();
+  app.click('record', 'flags'); await app.tick();
+  assert.strictEqual(row(app, 'flags'), 'done');
   assert.strictEqual(app.selected(), 'flags');
 });
 

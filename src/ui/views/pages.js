@@ -74,7 +74,7 @@
     h += '<section class="panel stack"><h2>End the run</h2><div class="row">' + ['Completed', 'Stopped early', 'Cancelled'].map(function (o) {
       var allowed = o !== 'Completed' || ok;
       return '<button class="btn' + (o === 'Completed' ? ' go' : '') + '" data-act="end" data-id="' + o + '"' + (allowed ? '' : ' disabled aria-describedby="end-why"') + '>End as ' + esc(K.outcomeWord(o)) + '</button>';
-    }).join('') + '</div>' + (ok ? '' : '<p class="small" id="end-why">Completed needs every gate passed or waived.</p>') + '<p class="small">The receipt opens next, ready to copy into Jira.</p></section></div>';
+    }).join('') + '</div>' + (ok ? '' : '<p class="small" id="end-why">Completed needs every gate passed or waived.</p>') + '<p class="small">The receipt opens next.</p></section></div>';
     return h;
   }
 
@@ -150,9 +150,16 @@
     var rcItems = cor.length ? V.corrItems(PF.corrections.forRun(r, map, { at: true })) : [];
     if (cor.length) body += '<div class="r-corr"><h4><span>Corrections · ' + cor.length + '</span></h4>' + K.list(st, 'rcpt-corr:' + rkey, rcItems, { hold: false, keep: heldCorr(st, r, rcItems), keptLabel: 'You\'re on this one', keyOf: function (x) { return x.k; }, focusOf: corrFocus,
       draw: function (shown) { return '<ul class="corrlist">' + shown.map(function (x) { return V.corrRow(ctx, x.c, idx[x.c.id], { step: true, run: r, domId: x.dom }); }).join('') + '</ul>'; } }) + '</div>';
-    return notices(ctx) + pageHead(ctx, r, { title: esc(r.title), status: [{ kind: 'd', html: 'Receipt · Copy it into your ticket, or take a screenshot' }],
-      acts: '<button type="button" class="btn go" data-act="copy-receipt">' + I('copy') + 'Copy for Jira</button>',
-      panels: '<button type="button" class="mini" data-act="ev-open" data-id="' + esc(r.process + '/' + r.id) + '">' + I('doc') + 'Export evidence</button>' + V.planAgain(ctx, r, 'mini'),
+    var test = R.isTest(r), origin = r.ended && ctx.receiptOrigin ? ctx.receiptOrigin(r) : null;
+    var jira = !!(r.details || {}).ticket || M.steps(map).some(function (x) { return x.step.type === 'jira.issue' || x.step.type === 'jira.sprint'; });
+    var leaveFirst = origin && !jira;
+    var copy = '<button type="button" class="btn' + (leaveFirst ? '' : ' go') + '" data-act="copy-receipt">' + I('copy') + 'Copy for Jira</button>';
+    var leave = origin ? '<button type="button" class="btn' + (leaveFirst ? ' go' : '') + '" data-act="go-back" data-id="' + esc(origin.hash) + '">Return to ' + esc(origin.place) + '</button>' : '';
+    var p = origin && !test && !r._unrunnable && st.me && ctx.procOf ? ctx.procOf(r.process) : null, latest = p && p.latest;
+    var again = latest ? '<button type="button" class="mini" data-act="receipt-run-again" data-id="' + esc(latest.folder) + '">Run again with v' + esc(latest.info.version) + '</button>' : '';
+    return notices(ctx) + pageHead(ctx, r, { title: esc(r.title), status: [{ kind: 'd', html: test ? 'Test run receipt' : 'Receipt' }],
+      acts: leaveFirst ? leave + copy : copy + leave,
+      panels: again + '<button type="button" class="mini" data-act="ev-open" data-id="' + esc(r.process + '/' + r.id) + '">' + I('doc') + 'Export evidence</button>' + (test ? '' : V.planAgain(ctx, r, 'mini')),
       facts: '<span class="small" id="copy-msg" aria-live="polite"></span>' }) +
       '<div class="receipt"><div class="head"><div><div class="eyebrow">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + '</div><div class="rt">' + esc(r.title) + '</div>' + (det ? '<div class="small">' + esc(det) + '</div>' : '') + '</div><div style="text-align:right"><div class="pill ' + hl.s + '">' + esc(r.ended ? K.hlText(r, hl) : 'In progress') + '</div><div class="small">started ' + esc(U.when(r.created)) + '<br>run ' + esc(r.id) + '</div></div></div>' + body +
       '<div class="small">✓ done · N/A not applicable · ■ blocked · ↻ re-check · ○ not checked</div></div><pre id="receipt-text" hidden></pre>';

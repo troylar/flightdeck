@@ -1,6 +1,7 @@
 // Loads Flightdeck's core and storage modules from src/ into a sandbox, with an in-memory localStorage.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
+const { performance } = require('node:perf_hooks');
 const SRC = path.join(__dirname, '..', 'src');
 
 /* Every temp folder a test makes, and every child process it starts, lands in one folder per process, removed when the
@@ -68,14 +69,14 @@ async function run() {
     if (i % of !== at) continue;
     if (process.env.BUDGETS === 'only' ? !timed : process.env.BUDGETS === 'skip' && timed) continue;
     if (process.env.ONLY && name.indexOf(process.env.ONLY) < 0) continue;
-    const t0 = Date.now();
+    const t0 = performance.now();
     try { await fn(); passed++; } catch (e) {
       failed++;
       console.log('FAIL: ' + name + '\n  ' + (process.env.STACK ? e && e.stack : e && e.message) + (timed ? '\n  (a speed budget; load average ' + os.loadavg()[0].toFixed(1) + ' on ' + os.cpus().length + ' CPUs when it ended)' : ''));
     }
     /* On test/virtual-clock.js's clock, the windows this rule opened close with it. */
     if (globalThis.__virtualClock) globalThis.__virtualClock.ruleEnded();
-    if (process.env.RULE_TIMES) console.log((Date.now() - t0) + ' ms: ' + name);
+    if (process.env.RULE_TIMES) console.log(Math.round(performance.now() - t0) + ' ms: ' + name);
   }
   done = true;
   console.log(passed + ' passed, ' + failed + ' failed');

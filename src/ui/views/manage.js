@@ -114,10 +114,11 @@
     }
     if (!p.draftChanged) return out;
     out.kind = 'publish';
-    var nb = M.check(M.parse(p.draft.md), V.checkOptions(ctx)).blockers.length;
-    var why = !st.me ? 'Choose who you are first.' : nb ? nb + (nb === 1 ? ' problem blocks' : ' problems block') + ' publishing.' : '';
+    var map = M.parse(p.draft.md), blockers = M.check(map, V.checkOptions(ctx)).blockers, nb = blockers.length;
+    var blank = !pr && nb && freshDraft(map, blockers);
+    var why = !st.me ? 'Choose who you are first.' : blank ? 'Add a step before publishing.' : nb ? nb + (nb === 1 ? ' problem blocks' : ' problems block') + ' publishing.' : '';
     out.html = btn(act('publish-open', 'pr-publish-open'), p.id, 'Publish v' + next + '…', why ? ' aria-disabled="true" aria-describedby="ws-why"' : '');
-    if (why) out.why = wsWhy(why, !st.me ? ' <button type="button" class="mini" data-act="' + act('ws-me', 'pr-me') + '" data-id="why" aria-haspopup="dialog">Choose who you are</button>' : nb ? ' <button type="button" class="mini" data-act="' + act('ws-problems', 'pr-problems') + '">Show problems</button>' : '');
+    if (why) out.why = wsWhy(why, !st.me ? ' <button type="button" class="mini" data-act="' + act('ws-me', 'pr-me') + '" data-id="why" aria-haspopup="dialog">Choose who you are</button>' : nb && !blank ? ' <button type="button" class="mini" data-act="' + act('ws-problems', 'pr-problems') + '">Show problems</button>' : '');
     return out;
   }
   /* The Publish dialog (2.16): the only place to publish or stage from the workspace. One What changed box, the needs and
@@ -159,7 +160,9 @@
     var map = M.parse(text), c = M.check(map, V.checkOptions(ctx));
     var dirty = ed && ed.text != null && ed.text !== ed.base || st.obPending === p.id, file = p.draft ? p.draft.file : p.id + '.md', saving = (st.draftSaving || {})[ctx.fsKey + '\n' + p.id];
     var builder = st.builder !== false, o = PF.outline.parse(text), sel = builder && !o.unsupported && st.obSel && st.obSel.pid === p.id ? st.obSel : null;
-    var nb = c.blockers.length, nt = c.suggestions.length, count = nb, checksLabel = nb ? nb + ' thing' + (nb === 1 ? '' : 's') + ' to fix before publishing' : nt ? nt + ' tip' + (nt === 1 ? '' : 's') : 'ready to publish', tab = insTabOf(st, !!sel, nb, builder, freshDraft(map, c.blockers));
+    var nb = c.blockers.length, nt = c.suggestions.length, fresh = freshDraft(map, c.blockers), count = fresh ? 0 : nb;
+    var checksLabel = fresh ? 'add a step before publishing' : nb ? nb + ' thing' + (nb === 1 ? '' : 's') + ' to fix before publishing' : nt ? nt + ' tip' + (nt === 1 ? '' : 's') : 'ready to publish';
+    var tab = insTabOf(st, !!sel, nb, builder, fresh);
     var status = draftStatus(ctx, p, ed, text);
     /* Three groups that never trade places: who it is, the editing tools, and saving. Discard my changes is drawn only while
        there are changes, first in row 1's right column (workHead's sa slot), never in the status line. */
@@ -174,7 +177,7 @@
     /* Messages and conflicts stay in view, right under the header. */
     var al = '';
     /* No live role: messages are announced once, through #live (say and announce in app.js). */
-    if (st.msg && !st.msg.quiet) al += '<div class="notice ' + (st.msg.kind || '') + '"><span' + (st.msg.line ? ' id="ws-said" tabindex="-1" role="status"' : '') + '>' + esc(st.msg.text) + '</span><span class="row">' + (st.msg.act ? '<button type="button" class="btn" data-act="' + esc(st.msg.act) + '"' + (st.msg.id ? ' data-id="' + esc(st.msg.id) + '"' : '') + '>' + esc(st.msg.label) + '</button>' : '') + '<button type="button" class="mini" data-act="dismiss">Dismiss</button></span></div>';
+    if (st.msg && !st.msg.quiet) al += '<div class="notice ' + (st.msg.kind || '') + '"><span' + (st.msg.line ? ' id="ws-said" tabindex="-1" role="status"' : '') + '>' + esc(st.msg.text) + '</span><span class="row">' + (st.msg.act ? '<button type="button" class="btn" data-act="' + esc(st.msg.startPub ? 'start-published' : st.msg.act) + '"' + (st.msg.id ? ' data-id="' + esc(st.msg.id) + '"' : '') + '>' + esc(st.msg.label) + '</button>' : '') + '<button type="button" class="mini" data-act="dismiss">Dismiss</button></span></div>';
     if (st.folderErr) al += '<div class="notice bad" role="alert"><span><b>Can\'t read the team folder.</b> ' + esc(st.folderErr) + '</span><button type="button" class="btn" data-act="refresh">Try again</button></div>';
     if (ed && ed.conflict) al += '<div class="notice bad" role="alert"><span>' + (ed.conflict.afterWrite ? '<b>Your save was written, then replaced by another change.</b> Compare them below, then keep yours or take theirs.' : '<b>Someone else changed this draft</b> since you opened it (a teammate, or your AI assistant). Nothing was saved. Compare below, then keep yours or take theirs.') + '</span>' + (saving ? '<span class="small" role="status">Saving…</span>' : '<button class="btn stop" data-act="draft-keep-mine">Keep mine</button><button class="mini" data-act="draft-take-theirs">Take theirs</button>') + '</div>' +
       '<details open class="fpe-theirs"><summary class="small">Their version</summary><pre class="source">' + esc(ed.conflict.theirs || '(the draft was deleted)') + '</pre></details>';
@@ -200,7 +203,7 @@
       var on = t[0] === tab;
       return '<button type="button" role="tab" id="ins-t-' + t[0] + '" aria-selected="' + on + '" aria-controls="ins-p-' + t[0] + '" tabindex="' + (on ? 0 : -1) + '" data-act="ins-tab" data-id="' + t[0] + '"' + (t[0] === 'checks' ? ' aria-label="Checks: ' + esc(checksLabel) + '"' : '') + '>' + t[1] + (t[0] === 'checks' && count ? ' <span class="cnt' + (nb ? ' bad' : '') + '">' + count + '</span>' : '') + '</button>';
     }).join('') + '</div>' + tabs.map(function (t) { return '<div class="fpe-tabpanel" role="tabpanel" id="ins-p-' + t[0] + '" aria-labelledby="ins-t-' + t[0] + '" tabindex="0"' + (t[0] === tab ? '' : ' hidden') + '>' + panes[t[0]] + '</div>'; }).join('') + '</aside>';
-    if (builder) h += '<div class="fpe-panes' + (st.partsRail ? ' rail' : '') + '"' + V.paneAttr(ctx, ['parts', 'ins']) + '>' + V.obPartsPane(ctx, p) + V.splitter(ctx, 'parts') + '<section class="fpe-pane fpe-outline" id="ob-outline" aria-label="Outline">' + V.obHoldIn(ctx, p, V.builder(ctx, p, text)) + '</section>' + ins + '</div>';
+    if (builder) h += '<div class="fpe-panes' + (fresh ? ' first-step' : st.partsRail ? ' rail' : '') + '"' + V.paneAttr(ctx, fresh ? ['ins'] : ['parts', 'ins']) + '>' + (fresh ? '' : V.obPartsPane(ctx, p) + V.splitter(ctx, 'parts')) + '<section class="fpe-pane fpe-outline" id="ob-outline" aria-label="Outline">' + V.obHoldIn(ctx, p, V.builder(ctx, p, text)) + '</section>' + ins + '</div>';
     else h += '<div class="fpe-panes md"' + V.paneAttr(ctx, ['ins']) + '><section class="fpe-pane fpe-md" aria-label="Markdown">' + mdCorrections(ctx, p, text) + '<label class="sr" for="draft-editor">Checklist Markdown</label><textarea id="draft-editor" data-draft-kept class="code-editor" spellcheck="false" data-bound>\n' + esc(text) + '</textarea></section>' + ins + '</div>';
     return h + '</div>';
   }

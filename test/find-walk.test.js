@@ -36,7 +36,7 @@ async function press(app, id, n, type) { app.fire('pointerdown', { target: n, po
 /* Checklists removed from the folder by a newer read, so a list that needed Find no longer does. */
 async function shrink(app) { await arrive(app, app.files('publications/proc-00').filter(f => /proc-00[1-6]/.test(f)).map(f => [f, null])); await settle(app); }
 async function heldFu(app) {
-  app.fire('focusin', { target: box('fu') }); app.click('fu-filter', 'mine'); await settle(app);
+  app.fire('focusin', { target: box('fu') }); app.click('fu-owner', 'mine'); await settle(app);
   app.doc.activeElement = app.el('find-fu');
   assert.ok(/id="find-fu"[^>]*value=""/.test(app.html()) && !fuRows(app.html()), 'set-up: drawn, empty, for its focus alone');
 }
@@ -80,7 +80,7 @@ rule('Walkthrough: leaving a Find box that stays drawn (Checklists, Follow-ups, 
 rule('Walkthrough: a Find box drawn for its focus alone: leaving it draws nothing; the next redraw drops it with focus elsewhere and keeps it with focus back in it', async () => {
   const app = await freshT(small({ followUps: 0 }));
   app.click('nav', 'followups'); await app.tick(10);
-  app.click('fu-filter', 'mine'); await settle(app);
+  app.click('fu-owner', 'mine'); await settle(app);
   assert.ok(!/id="find-fu"/.test(app.html()), 'set-up: none of them is yours, no Find');
   /* Left by a press: nothing is drawn, through the release and after it. */
   await heldFu(app);
@@ -190,12 +190,12 @@ rule('Walkthrough: Follow-ups: with Yours or Open on, "No follow-up matches" say
   await typeFind(app, 'fu', 'Follow up 23');
   assert.strictEqual(fuRows(app.html()), 1, 'set-up: one match among all');
   const key = /<li class="fu[^"]*" id="fu-([^"]+)"/.exec(app.html())[1].replace(/--/g, '/');
-  app.click('fu-filter', 'mine'); await app.tick(5);
+  app.click('fu-owner', 'mine'); await app.tick(5);
   assert.strictEqual(fuRows(app.html()), 0, 'set-up: it isn\'t yours');
   assert.strictEqual(count(app.html(), 'fu'), 'No follow-up matches "Follow up 23" with Yours on');
   await typeFind(app, 'fu', 'nothing like it');
   assert.strictEqual(count(app.html(), 'fu'), 'No follow-up matches "nothing like it" with Yours on');
-  app.click('fu-filter', 'all'); await app.tick(5);
+  app.click('fu-owner', 'everyone'); await app.tick(5);
   assert.strictEqual(count(app.html(), 'fu'), 'No follow-up matches "nothing like it"', 'All: Find text alone');
   await typeFind(app, 'fu', 'Follow up 23');
   app.click('fu-pick', key, { status: 'wont' }); await app.tick(5);

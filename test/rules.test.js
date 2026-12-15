@@ -25,6 +25,25 @@ function release() {
 }
 function answerPhase(r, map, pi) { map.phases[pi].steps.forEach(s => { if (s.type === 'ci.gate' || true) done(r, map, s.id, 'person-casey', NOW); }); }
 
+rule('Previewing a changed commit names the checks it will reopen and preserves their earlier answers', () => {
+  const r = R.create(pub('check-in'), { title: 'Synthetic check-in', details: { branch: 'example-branch' }, by: 'person-avery', session: 'window', now: NOW, id: 'run1' });
+  const map = R.mapOf(r);
+  const rebase = M.findStep(map, 'rebase').step;
+  same(R.unsetDetails(r, map, rebase), ['commit']);
+  done(r, map, 'rebase', 'person-avery', NOW);
+  done(r, map, 'gate', 'person-avery', NOW);
+  const before = JSON.stringify(r);
+  const change = R.detailImpact(r, map, 'commit', 'abcd1234');
+  same(change, { steps: ['rebase', 'gate'], gates: [] });
+  assert.strictEqual(JSON.stringify(r), before, 'review does not change run data');
+  assert.strictEqual(R.setDetail(r, map, 'commit', 'abcd1234', 'person-avery', NOW), 2);
+  change.steps.forEach(id => {
+    assert.strictEqual(r.steps[id].s, 'recheck');
+    assert.strictEqual(r.steps[id].history[0].s, 'done');
+  });
+  same(R.unsetDetails(r, map, rebase), []);
+});
+
 rule('Every example map is valid and can be published', () => { MAPS.forEach(pub); });
 
 rule('A map can\'t be published with an untyped step', () => {
@@ -169,6 +188,9 @@ rule('A passed gate records what it approved', () => {
 rule('Changing the commit sends tied steps back for a re-check, and the gate that approved the old commit needs review', () => {
   const r = release(), map = R.mapOf(r);
   answerPhase(r, map, 0); R.pass(r, map, 0, 'person-casey', NOW);
+  const before = JSON.stringify(r);
+  same(R.detailImpact(r, map, 'commit', 'bbb222'), { steps: ['tests', 'notes'], gates: ['ready'] });
+  assert.strictEqual(JSON.stringify(r), before, 'the gate receipt and linked run are unchanged in preview');
   const n = R.setDetail(r, map, 'commit', 'bbb222', 'person-casey', NOW);
   assert.strictEqual(n, 2, 'the step tied to ^commit, and the step whose child run carried the commit');
   assert.strictEqual(r.steps.tests.s, 'recheck');
@@ -2295,9 +2317,12 @@ rule('The connection check never says "synced" or "everyone": it proves one trip
   const strings = text => (text.match(/'(?:[^'\\\n]|\\.)*'/g) || []).join('\n');
   const view = src('ui/views/health.js'), app = src('ui/app.js');
   const conn = view.slice(view.indexOf('/* ---------- Connection check'), view.indexOf('/* ---------- When something goes wrong'));
-  const appConn = app.slice(app.indexOf('/* ---------- The connection check'), app.indexOf('/* ---------- Folder health (on demand)') > app.indexOf('/* ---------- The connection check') ? app.indexOf('function sendCheck') + 2000 : undefined);
-  assert.ok(conn.length > 1000 && appConn.length > 1000, 'found the connection check code');
-  [['core/connection.js', strings(src('core/connection.js'))], ['the Connection check screen', strings(conn)], ['the app\'s connection check', strings(appConn)]].forEach(([where, s]) => {
+  const start = app.indexOf('/* ---------- The connection check');
+  const appConn = app.slice(start, app.indexOf('function refreshRun()', start));
+  const actionsStart = app.indexOf("    'conn-send':");
+  const actions = app.slice(actionsStart, app.indexOf('    recovery: function', actionsStart));
+  assert.ok(conn.length > 1000 && appConn.includes('function sendCheck()') && actions.includes("'conn-name'"), 'found the connection check code and actions');
+  [['core/connection.js', strings(src('core/connection.js'))], ['the Connection check screen', strings(conn)], ['the app\'s connection check', strings(appConn + actions)]].forEach(([where, s]) => {
     assert.ok(!/synced|everyone/i.test(s), where + ' says "synced" or "everyone": ' + (s.match(/.*(synced|everyone).*/i) || [''])[0]);
   });
   CN.HINTS.forEach(h => assert.ok(!/synced|everyone/i.test(h)));

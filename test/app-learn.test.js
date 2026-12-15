@@ -3,6 +3,7 @@
 // Applied to draft, Published in vN) and opens its correction; the correction shows every source and each wording, and only
 // the checklist's active owner reviews, applies or declines it. Placing and rewording go through flightdeck todo keep.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');
@@ -12,8 +13,8 @@ const MD = ['---', 'process: release-notes', 'title: Release notes', 'owner: per
   '## Draft · DO-CONFIRM {#draft}', '- [!] {confirm} Write the notes {#write}', '',
   '## Review · READ-DO {#review}', '- [!] {confirm} Read them {#read}', ''].join('\n');
 
-async function setup() {
-  const app = boot({ localStore: { 'preflight:builder': 'false' } }); await app.tick(80); app.choose('person-avery'); await app.tick();
+async function setup(bootOptions) {
+  const app = boot({ localStore: { 'preflight:builder': 'false' }, ...bootOptions }); await app.tick(80); app.choose('person-avery'); await app.tick();
   const PF = app.PF, people = JSON.parse(app.fs.files['people.json'].t), now = new Date().toISOString();
   const b = PF.publish.build(MD, { people, ...require('./harness').exampleSetup(PF), by: 'person-morgan', changes: 'First', existing: [], now, rand: 'rn000001', app: '4.0.0' });
   assert.ok(!b.blockers, JSON.stringify(b.blockers));
@@ -81,8 +82,8 @@ rule('The to-do opens its correction, which shows its source; only the checklist
 });
 
 /* A keep applied to the draft by the owner, Morgan: the draft has the step and the group is Applied to draft. */
-async function appliedKeep() {
-  const app = await setup(), id = await added(app, 'Post the release notes');
+async function appliedKeep(bootOptions) {
+  const app = await setup(bootOptions), id = await added(app, 'Post the release notes');
   app.click('keep', id, { kind: 'todo' }); await app.tick(120); await refresh(app, 300);
   const gid = groupId(app);
   app.click('keep-open', gid, { process: 'release-notes' }); await app.tick(120);
@@ -365,7 +366,15 @@ rule('A keep checks the 500 limit on the keep records read again at the write: o
    refused until it is back within the limit. */
 async function keeps499(app, id) {
   const PF = app.PF, people = JSON.parse(app.fs.files['people.json'].t), d0 = await PF.repo.loadAll(app.fs, {}), r0 = PF.run.sanitize(theRun(app)), recs = [];
-  for (let i = 0; i < 499; i++) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: 'Wording ' + i, by: { person: 'person-blake' }, records: d0.todos.concat(recs), unread: [], people, at: new Date().toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); recs.push(Object.assign(K.record, { _file: K.name })); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
+  // Keep the seeded records older than the two later arrivals, even when the virtual clock is on one tick.
+  const firstAt = Date.now() - 499;
+  for (let i = 0; i < 499; i++) {
+    const K = PF.learn.prepare(r0, { source: { todo: id }, text: 'Wording ' + i, by: { person: 'person-blake' },
+      records: d0.todos.concat(recs), unread: [], people, at: new Date(firstAt + i).toISOString(), app: '4.0.0' });
+    assert.ok(!K.why, K.why);
+    recs.push(Object.assign(K.record, { _file: K.name }));
+    app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() };
+  }
   return recs;
 }
 rule('Two keeps clicked at once in one window count one at a time: the second sees the first and stops at 500', async () => {
@@ -932,9 +941,9 @@ const MX_BASE = {
     return app; }
 };
 const mxSnaps = Object.create(null);
-async function mxFrom(kind, who) {
+async function mxFrom(kind, who, bootOptions) {
   if (!mxSnaps[kind]) mxSnaps[kind] = MX_BASE[kind]().then((app) => ({ files: structuredClone(app.fs.files), gid: app.mxGid }));
-  const { files, gid } = await mxSnaps[kind], app = boot({ localStore: { 'preflight:builder': 'false' } }); await app.tick(80);
+  const { files, gid } = await mxSnaps[kind], app = boot({ localStore: { 'preflight:builder': 'false' }, ...bootOptions }); await app.tick(80);
   Object.keys(app.fs.files).forEach((k) => { delete app.fs.files[k]; });
   Object.keys(files).forEach((k) => { app.fs.files[k] = structuredClone(files[k]); });
   app.choose(who); await app.tick(40); await refresh(app, 300);
@@ -942,37 +951,37 @@ async function mxFrom(kind, who) {
   return app;
 }
 /* A keep's correction opened and reviewed by its owner (Morgan): the overlay the decision paths act from. */
-async function mxReviewed(kind) {
-  const app = await mxFrom(kind || 'kept', 'person-morgan'), gid = app.mxGid;
+async function mxReviewed(bootOptions, kind) {
+  const app = await mxFrom(kind || 'kept', 'person-morgan', bootOptions), gid = app.mxGid;
   app.click('keep-open', gid, { process: 'release-notes' }); await app.tick(120);
   app.click('corr-review', gid); await app.tick(60);
   return { app, gid };
 }
 const MX_PATHS = {
-  applied: async () => { const app = await mxFrom('kept', 'person-morgan'), gid = app.mxGid; await openPage(app);
+  applied: async (bootOptions) => { const app = await mxFrom('kept', 'person-morgan', bootOptions), gid = app.mxGid; await openPage(app);
     return { app, act: () => app.click('corr-applied', gid), mine: mxCorr, who: 'person-morgan', other: 'person-avery', owned: true }; },
-  'decline-page': async () => { const app = await mxFrom('kept', 'person-morgan'), gid = app.mxGid; await openPage(app);
+  'decline-page': async (bootOptions) => { const app = await mxFrom('kept', 'person-morgan', bootOptions), gid = app.mxGid; await openPage(app);
     app.click('pick', gid, { kind: 'corr-decline' }); await app.tick(20); app.set('pick-input', 'Not for this checklist');
     return { app, act: () => app.click('corr-decline', gid), mine: mxCorr, who: 'person-morgan', other: 'person-avery', owned: true }; },
-  'decline-review': async () => { const { app, gid } = await mxReviewed(); app.click('corr-ca-declining', gid); await app.tick(20); app.set('ca-reason', 'Not for this checklist');
+  'decline-review': async (bootOptions) => { const { app, gid } = await mxReviewed(bootOptions); app.click('corr-ca-declining', gid); await app.tick(20); app.set('ca-reason', 'Not for this checklist');
     return { app, act: () => app.click('corr-ca-decline', gid), mine: mxCorr, who: 'person-morgan', other: 'person-avery', owned: true }; },
-  addressed: async () => { const { app, gid } = await mxReviewed();
+  addressed: async (bootOptions) => { const { app, gid } = await mxReviewed(bootOptions);
     return { app, act: () => app.click('corr-addressed', gid), mine: mxCorr, who: 'person-morgan', other: 'person-avery', owned: true }; },
-  link: async () => { const { app, gid } = await mxReviewed('lost');
+  link: async (bootOptions) => { const { app, gid } = await mxReviewed(bootOptions, 'lost');
     assert.ok(/data-act="corr-link"/.test(app.overlay()), 'set-up: Link this correction');
     return { app, act: () => app.click('corr-link', gid), mine: mxCorr, who: 'person-morgan', other: 'person-avery', owned: true }; },
-  apply: async () => { const { app, gid } = await mxReviewed();
+  apply: async (bootOptions) => { const { app, gid } = await mxReviewed(bootOptions);
     return { app, act: () => app.click('corr-apply', gid), mine: (p) => mxCorr(p) || /^maps\/drafts\//.test(p), who: 'person-morgan', other: 'person-avery', owned: true }; },
-  withdraw: async () => { const app = await mxFrom('kept', 'person-avery'), gid = app.mxGid;
+  withdraw: async (bootOptions) => { const app = await mxFrom('kept', 'person-avery', bootOptions), gid = app.mxGid;
     return { app, act: () => app.click('corr-withdraw', gid, { process: 'release-notes' }), mine: mxCorr, who: 'person-avery', other: 'person-casey' }; },
-  'withdraw-one': async () => { const app = await mxFrom('kept', 'person-avery'), k = keeps(app)[0]; await openPage(app);
+  'withdraw-one': async (bootOptions) => { const app = await mxFrom('kept', 'person-avery', bootOptions), k = keeps(app)[0]; await openPage(app);
     return { app, act: () => app.click('keep-withdraw', k.id, { process: 'release-notes' }), mine: mxProps, removes: true, who: 'person-avery', other: 'person-casey' }; },
-  'withdraw-copies': async () => { const app = await mxFrom('copies', 'person-avery'), k = keeps(app)[0]; await openPage(app);
+  'withdraw-copies': async (bootOptions) => { const app = await mxFrom('copies', 'person-avery', bootOptions), k = keeps(app)[0]; await openPage(app);
     assert.strictEqual(app.files('proposals/req-keep-').length, 3, 'set-up: three identical copies');
     return { app, act: () => app.click('keep-withdraw', k.id, { process: 'release-notes' }), mine: mxProps, removes: true, who: 'person-avery', other: 'person-casey' }; },
-  publish: async () => { const app = await mxFrom('applied', 'person-morgan'); await openPage(app); app.set('change-note', 'Post the notes');
+  publish: async (bootOptions) => { const app = await mxFrom('applied', 'person-morgan', bootOptions); await openPage(app); app.set('change-note', 'Post the notes');
     return { app, act: () => app.click('publish', 'release-notes'), mine: mxPub, who: 'person-morgan', other: 'person-avery', owned: true }; },
-  promote: async () => { const app = await mxFrom('staged', 'person-morgan'); await openPage(app);
+  promote: async (bootOptions) => { const app = await mxFrom('staged', 'person-morgan', bootOptions); await openPage(app);
     const st = app.files('staged/release-notes/').filter(f => /publication\.json$/.test(f)), folder = JSON.parse(app.fs.files[st[0]].t).folder;
     return { app, act: () => app.click('promote-stage', folder), mine: mxPub, who: 'person-morgan', other: 'person-avery', owned: true }; }
 };
@@ -981,11 +990,10 @@ const MX_PARTS = { publish: 4, promote: 4, 'withdraw-copies': 2 };
 for (const way of Object.keys(MX_PATHS)) for (let part = 0; part < (MX_PARTS[way] || 1); part++) {
   const n = MX_PARTS[way] || 1, tag = n > 1 ? way + ', part ' + (part + 1) + ' of ' + n : way;
   rule('The one keep guard order, as a matrix: ' + tag + ' writes nothing after a change at any read (a differing or torn copy, the keep deleted, ownership moved, the person, folder, activity or people.json)', async () => {
-    const r = await race('matrix ' + tag, async () => {
-      const c = await MX_PATHS[way]();
+    await race('matrix ' + tag, async (bootOptions) => {
+      const c = await MX_PATHS[way](bootOptions);
       return Object.assign(c, { extra: MX_CHANGES }, c.owned ? { transfer: (fs) => transfer(c.app, fs) } : {});
     }, { every: true, dry: !!process.env.MX_DRY, part: n > 1 ? [part, n] : null });
-    if (process.env.RACE_SAY) console.log(tag + ' ' + JSON.stringify(r));
   });
 }
 
@@ -996,26 +1004,26 @@ const OLD_RACES = {};
 const proposals = (p) => /^proposals\/req-/.test(p), corr = (p) => /^corrections\//.test(p);
 /* MA: the keep a published or promoted version rests on is deleted mid-write: it holds for everyone, the owner too. */
 const keepGone = { keepgone: (fs) => { Object.keys(fs.files).filter(p => /^proposals\/req-keep-/.test(p)).forEach(p => { delete fs.files[p]; }); } };
-const kept = async (who) => { const app = await setup(), id = await added(app, 'Post the release notes'); app.click('keep', id, { kind: 'todo' }); await app.tick(120); await refresh(app, 300); const gid = groupId(app); if (who) { app.choose(who); await app.tick(80); } return { app, gid }; };
-OLD_RACES['keep'] = () => race('keep', async () => {
-  const app = await setup(), id = await added(app, 'Post the release notes');
+const kept = async (bootOptions, who) => { const app = await setup(bootOptions), id = await added(app, 'Post the release notes'); app.click('keep', id, { kind: 'todo' }); await app.tick(120); await refresh(app, 300); const gid = groupId(app); if (who) { app.choose(who); await app.tick(80); } return { app, gid }; };
+OLD_RACES['keep'] = () => race('keep', async (bootOptions) => {
+  const app = await setup(bootOptions), id = await added(app, 'Post the release notes');
   return { app, act: () => app.click('keep', id, { kind: 'todo' }), mine: proposals, who: 'person-avery', other: 'person-casey' };
 });
-OLD_RACES['withdraw'] = () => race('withdraw', async () => {
-  const { app, gid } = await kept();
+OLD_RACES['withdraw'] = () => race('withdraw', async (bootOptions) => {
+  const { app, gid } = await kept(bootOptions);
   return { app, act: () => app.click('corr-withdraw', gid, { process: 'release-notes' }), mine: corr, who: 'person-avery', other: 'person-casey' };
 });
 /* OB: withdrawing one keep removes its record, under the same guard. */
-OLD_RACES['withdraw-keep'] = () => race('withdraw-keep', async () => {
-  const app = await setup(), id = await added(app, 'Post the release notes'); app.click('keep', id, { kind: 'todo' }); await app.tick(120); await refresh(app, 300);
+OLD_RACES['withdraw-keep'] = () => race('withdraw-keep', async (bootOptions) => {
+  const app = await setup(bootOptions), id = await added(app, 'Post the release notes'); app.click('keep', id, { kind: 'todo' }); await app.tick(120); await refresh(app, 300);
   const k = keeps(app)[0]; assert.ok(k, 'set-up: a keep'); await openPage(app);
   return { app, act: () => app.click('keep-withdraw', k.id, { process: 'release-notes' }), mine: proposals, removes: true, who: 'person-avery', other: 'person-casey' };
 });
 /* YA: a keep with three identical copies: every delete is guarded right before it removes, at every position, against a
    change of person, folder, activity, people.json, or a copy's bytes. */
 const touch = { bytes: (fs) => { Object.keys(fs.files).filter(p => /^proposals\/req-keep-/.test(p)).forEach(p => { fs.files[p] = { t: fs.files[p].t + ' ', m: Date.now() }; }); } };
-OLD_RACES['withdraw-copies'] = () => race('withdraw-copies', async () => {
-  const app = await setup(), id = await added(app, 'Post the release notes'); app.click('keep', id, { kind: 'todo' }); await app.tick(120);
+OLD_RACES['withdraw-copies'] = () => race('withdraw-copies', async (bootOptions) => {
+  const app = await setup(bootOptions), id = await added(app, 'Post the release notes'); app.click('keep', id, { kind: 'todo' }); await app.tick(120);
   const k = keeps(app)[0], t = app.fs.files['proposals/' + k.id + '.json'].t;
   app.fs.files['proposals/' + k.id + ' (1).json'] = { t, m: Date.now() }; app.fs.files['proposals/' + k.id + '-LAPTOP.json'] = { t, m: Date.now() };
   await refresh(app, 300); await openPage(app);
@@ -1024,28 +1032,28 @@ OLD_RACES['withdraw-copies'] = () => race('withdraw-copies', async () => {
 });
 /* YB: withdrawing the whole correction reads the keep's copies again too: a differing copy arriving refuses it. */
 const differs = { copy: (fs) => { const p = Object.keys(fs.files).filter(q => /^proposals\/req-keep-[a-z0-9-]+\.json$/.test(q))[0], o = JSON.parse(fs.files[p].t); o.reason = 'Another reason'; fs.files[p.replace(/\.json$/, ' (1).json')] = { t: JSON.stringify(o, null, 2) + '\n', m: Date.now() }; } };
-OLD_RACES['withdraw-differs'] = () => race('withdraw-differs', async () => {
-  const { app, gid } = await kept();
+OLD_RACES['withdraw-differs'] = () => race('withdraw-differs', async (bootOptions) => {
+  const { app, gid } = await kept(bootOptions);
   return { app, act: () => app.click('corr-withdraw', gid, { process: 'release-notes' }), mine: corr, who: 'person-avery', other: 'person-casey', extra: differs };
 });
-OLD_RACES['decide'] = () => race('decide', async () => {
-  const { app, gid } = await kept('person-morgan'); await openPage(app);
+OLD_RACES['decide'] = () => race('decide', async (bootOptions) => {
+  const { app, gid } = await kept(bootOptions, 'person-morgan'); await openPage(app);
   return { app, act: () => app.click('corr-applied', gid), mine: corr, who: 'person-morgan', other: 'person-avery', transfer: (fs) => transfer(app, fs) };
 });
-OLD_RACES['apply'] = () => race('apply', async () => {
-  const { app, gid } = await kept();
+OLD_RACES['apply'] = () => race('apply', async (bootOptions) => {
+  const { app, gid } = await kept(bootOptions);
   app.click('keep-open', gid, { process: 'release-notes' }); await app.tick(120);
   app.choose('person-morgan'); await app.tick(80);
   app.click('corr-review', gid); await app.tick(60);
   return { app, act: () => app.click('corr-apply', gid), mine: (p) => corr(p) || /^maps\/drafts\//.test(p), who: 'person-morgan', other: 'person-avery', transfer: (fs) => transfer(app, fs) };
 });
-OLD_RACES['publish'] = () => race('publish', async () => {
-  const { app } = await appliedKeep(); await openPage(app);
+OLD_RACES['publish'] = () => race('publish', async (bootOptions) => {
+  const { app } = await appliedKeep(bootOptions); await openPage(app);
   app.set('change-note', 'Post the notes');
   return { app, act: () => app.click('publish', 'release-notes'), mine: (p) => /^publications\//.test(p) && !/\/v\d+-ow/.test(p), who: 'person-morgan', other: 'person-avery', transfer: (fs) => transfer(app, fs), extra: keepGone };
 });
-OLD_RACES['promote'] = () => race('promote', async () => {
-  const { app } = await appliedKeep(); await openPage(app);
+OLD_RACES['promote'] = () => race('promote', async (bootOptions) => {
+  const { app } = await appliedKeep(bootOptions); await openPage(app);
   app.set('change-note', 'Post the notes'); app.click('stage-draft', 'release-notes'); await app.tick(300);
   const st = app.files('staged/release-notes/').filter(f => /publication\.json$/.test(f)), folder = JSON.parse(app.fs.files[st[0]].t).folder;
   await refresh(app, 200); await openPage(app);
@@ -1054,8 +1062,7 @@ OLD_RACES['promote'] = () => race('promote', async () => {
 for (const name of Object.keys(OLD_RACES)) {
   rule('Every keep write path is guarded after every read and right before every write: ' + name + ', a pause and a change of person, folder, activity or people.json writes nothing after it', async () => {
     if (process.env.RACE && process.env.RACE.split(',').indexOf(name) < 0) return;
-    const r = await OLD_RACES[name]();
-    if (process.env.RACE_SAY) console.log(name + ' ' + JSON.stringify(r));
+    await OLD_RACES[name]();
   });
 }
 
@@ -1075,6 +1082,27 @@ rule('A keep files nothing when the run it keeps from was deleted, emptied or it
     assert.strictEqual(keeps(app).length, 0, how + ': no keep filed: ' + app.live());
     assert.ok(!/Suggest for next time in release-notes/.test(txt(app.html()) + ' ' + app.live()), how + ': never said kept');
   }
+});
+
+rule('A race fails when the replay never reaches a read found in the dry run', async () => {
+  if (process.env.RACE_CASE) return;
+  let opened = 0, closed = 0;
+  await assert.rejects(race('missing read', () => {
+    const path = opened++ === 0 ? 'original.json' : 'different.json';
+    const fs = {
+      files: {},
+      async read() {},
+      async remove(name) { delete this.files[name]; },
+      async write(name, text) { this.files[name] = { t: text }; }
+    };
+    const app = { fs, async tick() {}, close() { closed++; } };
+    return {
+      app,
+      act: () => { fs.read(path).then(() => fs.write('result.json', 'result')); },
+      mine: name => name === 'result.json'
+    };
+  }), /replay never reached the planned read/);
+  assert.strictEqual(closed, opened, 'every window was closed');
 });
 
 run();

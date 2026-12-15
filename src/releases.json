@@ -1,5 +1,75 @@
 [
   {
+    "version": "4.2.0",
+    "date": "2026-12-14",
+    "headline": "Practice a checklist, join active runs and review before starting",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Practice",
+        "title": "Practice follows your checklist from the first step",
+        "now": "Start a blank draft with one step. Open Add part if you need more structure. A fresh Practice opens on the first available step and advances when you check it. When you go to Edit and back, Practice returns to where you were. Reopening a gate in a long practice is quicker.",
+        "where": "The draft editor and Practice"
+      },
+      {
+        "kind": "improved",
+        "area": "Search",
+        "title": "Open active runs directly",
+        "now": "Search puts active runs that match by name or category first. The checklist shows who is recording each active run or who needs to pick up recording after a handoff. Choose Start a separate run to open a new one. Search uses less memory for notes and ranks matches faster.",
+        "where": "Search and checklist overview"
+      },
+      {
+        "kind": "improved",
+        "area": "Planning",
+        "title": "Review the schedule and leave a plan unchanged",
+        "now": "Review the scheduled time and saved assignments. Plans with assignments open With others. Confirm if you want to start early. Leave plan unchanged discards edits, including a switch to On my own. Declining a plan asks for confirmation.",
+        "where": "Review the plan"
+      },
+      {
+        "kind": "improved",
+        "area": "Run details",
+        "title": "See what needs another check before saving a detail",
+        "now": "Set a missing detail from its step, or check the step first. While you edit a detail, see which steps and gates will need another check. Earlier answers stay in history.",
+        "where": "The run workspace"
+      },
+      {
+        "kind": "improved",
+        "area": "Follow-ups",
+        "title": "Find a moved follow-up or reopen it immediately",
+        "now": "Moving a follow-up to a ticket names both the task and its ticket and lets you find or reopen it from the confirmation. View follow-up keeps you on the page if you have unsaved edits. Filter the follow-ups list by status and owner independently.",
+        "where": "Home, runs and Follow-ups"
+      },
+      {
+        "kind": "improved",
+        "area": "Publishing",
+        "title": "Open the new checklist version's start form",
+        "now": "Choose Start a run with vN in the publication confirmation. You can still review the version and leave the form before starting a run. The first version's overview keeps Skills folded while the checklist is new.",
+        "where": "Publish confirmation and checklist overview"
+      },
+      {
+        "kind": "improved",
+        "area": "Corrections",
+        "title": "Practice the step you corrected",
+        "now": "After applying a correction, Practice this change opens the draft on that step when it is available. The checklist still names the published version new runs use.",
+        "where": "The checklist after applying a correction"
+      },
+      {
+        "kind": "improved",
+        "area": "Receipt",
+        "title": "Return to work or get ready to run again",
+        "now": "Return to the list or checklist that opened the run. Run again opens a fresh form with the current version. Copy for Jira and Export evidence stay available.",
+        "where": "The receipt of an ended run"
+      },
+      {
+        "kind": "fixed",
+        "area": "Saving",
+        "title": "Stop a save if who can write changes while it waits",
+        "now": "If you switch people or folders while a save waits, or the people list changes or cannot be checked, Flightdeck stops the write. Open the work again and check who can continue.",
+        "where": "Linked plans, kept changes, and run saves"
+      }
+    ]
+  },
+  {
     "version": "4.1.1",
     "date": "2026-11-22",
     "headline": "Wider lanes, full step sentences in the builder, a renamed draft that shows its new name, and clearer messages",

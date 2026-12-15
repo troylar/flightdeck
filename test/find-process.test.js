@@ -786,6 +786,7 @@ const callsAny = (body, names) => [...names].filter(h => new RegExp('(^|[^\\w$.]
 /* Every hit, with why it's allowed: covered by a bound, a person picker (D6), or a list that doesn't grow with the folder. */
 const PERSON = 'a person picker, a native select by name (D6)';
 const D10_OK = [
+  { file: 'run.js', has: 'id="edit-impact"', why: 'one preview for the detail named by state.edit, even when other details are listed' },
   { file: 'builder.js', has: 'esc(x) + \'"\' + (x === v', why: 'a step type\'s own choices, set by the type' },
   { file: 'common.js', has: 'is marked started, but', why: 'this window\'s own unsaved starts, not the folder\'s' },
   { file: 'common.js', has: '(o === v ? \' selected\'', why: 'a step\'s choices, set by its type' },
@@ -858,6 +859,8 @@ const FILE = 'text written to a file (front matter, a step\'s lines), never draw
 const FIXED = 'a fixed set of parts, at most a handful';
 const GROUP = 'one group path (Group / Subgroup), as deep as its author wrote it';
 const D10_JOIN_OK = [
+  { file: 'run.js', has: 'names.slice(0, 6).map(esc).join', why: 'a run detail preview names at most six steps or gates and counts the rest' },
+  { file: 'run.js', has: 'id="rw-missing-details"', why: 'the missing details for one selected step are drawn only from the checklist’s at most 40 declared run details (core/map.js)' },
   { file: 'run.js', has: "esc('Counted now, after the end: ' + out.join(' · '))", why: 'an ended living run\'s counts now: at most the four progress counts (gates, steps, items, to-dos), said apart from the frozen lines' },
   { file: 'pages.js', has: "return out.join('\\n');", why: 'Copy for Jira\'s plan versus now: the receipt\'s frozen lines (one per count kind and one per spread, a receipt names at most its limit of spreads) and what arrived after, one line each' },
   { file: 'run.js', has: 'i.planConflict.options.map(', why: 'a story\'s plans in conflict, every one, since each is a choice a person must be able to make (round 9); options of a select, not drawn as text, each naming at most 5 inputs' },
