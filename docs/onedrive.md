@@ -8,9 +8,9 @@ Flightdeck reads and writes files in the team folder on your computer. OneDrive 
 
 In short:
 
-- **Every file has one writer**, so OneDrive never has to merge two saves.
+- **One person records each run.** Everyone else can add notes in separate files. OneDrive can still deliver changes out of order.
 - **Every run save checks first and leaves a save receipt**, so a run save that loses a race is kept as a copy, never silently dropped. A draft save that finds a change writes nothing.
-- **A gate is a record, not a lock.** It means "passed for this commit, by this person, at this time."
+- **A gate records a past decision.** Confirm the actual commit and environment again before an irreversible action.
 
 **On this page:** [Set up](onedrive.md#set-up) · [What keeps runs safe](onedrive.md#what-keeps-runs-safe) · [What refreshing costs](onedrive.md#what-refreshing-costs) · [What it can't promise](onedrive.md#what-it-cant-promise) · [Older copies](onedrive.md#older-copies) · [Who writes the other files](onedrive.md#who-writes-the-other-files) · [Release gate](onedrive.md#release-gate-the-two-computer-rehearsal)
 
@@ -27,7 +27,7 @@ In short:
 
 - **One writer per file.** The recorder's window writes `run.json`; each window writes its own `notes-<window>.jsonl` (notes and corrections) and `history-<window>.jsonl`, and names every attached file it adds in the run's `files/` folder after itself; publishing writes a new folder every time. That keeps ordinary use conflict-free. **It is a discipline, not a guarantee:** two computers that can't see each other's changes yet can still both write.
 - **One recorder per run.** Other windows are read-only for the run itself.
-  - **Hand off** saves the run and names the exact revision being passed on. The old window stops writing at once. The new recorder sees the handoff only once that revision has synced to their computer, and their log says which revision they picked up.
+  - **Hand off** saves the run and names the exact revision being passed on. The old window stops writing at once. The checklist can show **Waiting for** before the last change arrives. **Pick up recording** becomes available to the recipient once the required revision arrives. The log records which revision they picked up. [Walk through a handoff](run-guide.md#hand-off-recording).
   - **Take over recording** is for emergencies. If the old recorder's computer still has changes OneDrive hasn't delivered, they arrive as a **conflict copy**, and someone has to choose.
 - **Every save leaves a save receipt.** Before writing `run.json`, a window writes its version to its own `candidate-<window>-<save>.json`, and `run.json` lists the saves it includes. Windows on one computer save one at a time (Web Locks); two browsers or two computers can't take turns, so if one save replaces another, the replaced save's candidate isn't on the list and shows up in the run as a conflict copy after a minute. Candidates that made it in are cleaned up by the next save.
 - **A check before every save.** If `run.json` changed at all since this window read it (another save, a sync, an unreadable file), Flightdeck doesn't overwrite it. It compares a SHA-256 of the file's exact text, from 2.1; `people.json` and step types are saved only over the exact text that was read. It switches to the other version and **writes yours next to it as `run.conflict-<window>-<time>.json`**.
@@ -38,6 +38,8 @@ In short:
 - **Each folder keeps to itself.** Switching folders discards anything still being read from the old one; a save always goes to the folder its change was made in; changes kept in this browser are filed under their folder's name.
 - **An unreadable folder isn't an empty one.** If OneDrive or permissions stop Flightdeck reading the folder, it keeps showing what it last read, says when that was, and offers **Try again**. If only part of it can't be read (one run, the skills), that part keeps what was read before, everything else refreshes, and Folder health and the Runs page name what couldn't be read.
 - **Folder health and the connection check.** **Settings → Folder health** reads every file on request and lists what needs a person (conflict copies, OneDrive's second copies, files that can't be read, versions still arriving after 2 hours, hand-offs nobody picked up, runs nobody saved for a week, clocks that are off, a folder getting big), each with one thing to do. **Settings → Connection check** sends a small file from this computer and times another computer's answer, so you can see files travel both ways before a release. It proves the trip happened just now; it doesn't promise the next one will be as quick.
+
+**Reading the two times on a run.** **Saved here** tells you when this computer saved. **Folder checked** tells you when it read its local folder. To confirm delivery, ask the other person to open the same run and check the last answer and current details. If they disagree, [check sync](recovery.md#onedrive-isnt-syncing) before continuing.
 
 ## What refreshing costs
 

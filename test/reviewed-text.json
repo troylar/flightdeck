@@ -9,8 +9,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "13aa9fd40240f814b8a9d55d83e3d9073bd36b48292a1f00fe67c8b5a390c8d6",
-      "reviewed": "Updated the receipt wording and the README download version. This adds no writes or deletes."
+      "sha256": "facc53989c14741d0c27df0a21d4df9ccd94c79f284687d7a19b82bf501ae9da",
+      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "41ec0c6d37697683e73fef52d51d235155fbb4f12aa8f8f1107d83c92fcc9080",
-      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "ce33d37395154f047c067cb6c315cc2b578e3646cce32abd788681c7ded0547c",
+      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -41,12 +41,16 @@
       "reviewed": "Merge of 3.0.1 (origin/main, PR #103) into 4.0: its checker, skills, map-format, command guide, AGENTS.md and release entry combined with 4.0's to-do additions; checked for direct writes and unconditional deletes (none)"
     },
     "docs/onedrive.md": {
-      "sha256": "c7f8aafc0b6744546bff8c1327990a7d546b65119f5fcbc16bf44f0426e10b52",
-      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "76ebfa0f2d69aafa85a1aa07741fc86d11e1a4917036c4b890f3f84f2f468f82",
+      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
     },
     "docs/recovery.md": {
       "sha256": "d55aea27f2a07c0e370704e225a49c07a0a679536dc5dd99fe4c0801ea0cac0b",
       "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+    },
+    "docs/run-guide.md": {
+      "sha256": "5f0ca9cd9528192d2d57ce73c4230973f9e67cfed1a5fa3f370523beb1107e2e",
+      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
     },
     "docs/skills.md": {
       "sha256": "07e4403840c68862faf5a8975e094e0aa9fa32fa43eb71229271d32492d442d8",

@@ -12,7 +12,7 @@
 >
 > This file is over 50,000 words. Sections are numbered in the order they were written, not by topic, and the numbers never change: about 100 code and test comments cite them.
 
-Status: **current to Flightdeck 2.6.1**, which changed documentation and the instructions for AI assistants, not behavior. Every section starts with a status line: **Current** (it says what the code does), **Partly superseded (see §N)** (a later release changed part of it, and notes in the text say where), **Historical** (kept as the record of a decision or a milestone), **Planned** (decided, not built) or **Dropped**. Where a later release changed something, the older sentence stays and a note beside it says *Superseded by §N (version)*, so the history stays readable. References such as D5, D18, H10 or "review #1" name items in release plans that aren't in this repository. Supersedes the v0.1 "lightweight checklist" scope.
+For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and the [release map](#releases-and-sections). Every section starts with a status line: **Current** (it says what the code does), **Partly superseded (see §N)** (a later release changed part of it, and notes in the text say where), **Historical** (kept as the record of a decision or a milestone), **Planned** (decided, not built) or **Dropped**. Where a later release changed something, the older sentence stays and a note beside it says *Superseded by §N (version)*, so the history stays readable. References such as D5, D18, H10 or "review #1" name items in release plans that aren't in this repository. Supersedes the v0.1 "lightweight checklist" scope.
 
 ### Topic index
 
@@ -124,6 +124,7 @@ Status: **current to Flightdeck 2.6.1**, which changed documentation and the ins
 | 2.12 | [42](#42-ai-assistant-files-in-the-app-212) |
 | 3.0 | [43](#43-module-results-done-is-not-ready-30-slice-2), [44](#44-loops-one-run-per-item-approved-from-the-list-30-slice-3) |
 | 4.0 | [45](#45-living-runs-to-dos-that-change-a-run-while-it-runs-40-slice-1) |
+| 4.2 | [Publishing](#6-publishing-and-versioning), [runs and receipts](#7-runs-v1), [plans and corrections](#19-versions-and-staging-staging-built-in-21), [search](#22-search-117), [practice](#34-practice-the-draft-22-on-the-run-screen-since-23) |
 
 ### Planned, built differently and not built
 
@@ -307,9 +308,11 @@ roles: release-lead, qa, backend
 
 ## 7. Runs (v1)
 
-**Status:** Current. The "(v1)" in the heading is historical; the section is kept up to date (2.0.1 is the latest addition).
+**Status:** Current. The "(v1)" in the heading is historical; the section includes the 4.2.0 run and receipt changes.
 
 **States:** `running`, `completed`, `stopped` and `cancelled` (`RUN_STATES` in run.js; screens say Canceled). A planned run isn't a state: it's a plan in `proposals/` until someone starts it (section 19). *Corrected in 2.6.1: this listed "planned" as a state.* A running run can be paused with a reason; while paused, steps, gates and timers stand still (1.8.0).
+
+**Joining an active run (4.2).** The checklist overview lists up to three active, readable production runs, including paused runs. It omits tests, ended runs, missing files and runs that failed the last read. A pending handoff names the recipient with **Waiting for** until pickup. Opening the title opens the same run. **Start a separate run** opens a new form. An empty list alone cannot establish that no run exists on another computer.
 
 **One recorder.** Only the recorder's window writes `run.json`. Other windows are read-only viewers; while a run is open they reread just that run every 5 seconds. **Hand off** saves the run and names the exact revision passed on; the old window stops writing, and the new recorder's log records which revision they picked up. **Take over** is for emergencies: if the old computer had changes OneDrive hadn't delivered, they arrive as a conflict copy to review. One writer per file is a discipline that prevents ordinary conflicts, not a guarantee across disconnected computers (see `docs/onedrive.md`).
 
