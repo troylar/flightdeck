@@ -710,9 +710,16 @@ rule('The 4.1.1 release entry keeps its recorded date and no rehearsal is claime
   assert.strictEqual(rel.date, '2026-11-22');
   const recs = fs.readdirSync(path.join(ROOT, 'docs', 'rehearsals'));
   assert.deepStrictEqual(recs.filter(f => /^4\.1\.1-/.test(f)), [], 'no record for 4.1.1 yet');
-  const list = fs.readFileSync(path.join(ROOT, 'docs', 'rehearsals', 'README.md'), 'utf8');
-  assert.strictEqual(recs.filter(f => /-waiver\.md$/.test(f)).length, 22);
-  assert.ok(list.includes('All twenty-two are waivers'), 'the count');
+});
+
+rule('The rehearsal index lists each waiver once and includes the 4.2.0 waiver', () => {
+  const dir = path.join(ROOT, 'docs', 'rehearsals');
+  const waivers = fs.readdirSync(dir).filter(f => f.endsWith('-waiver.md')).sort();
+  assert.ok(waivers.includes('4.2.0-2026-12-14-waiver.md'));
+  const list = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
+  const linked = Array.from(list.matchAll(/\]\(([^()/\s]+-waiver\.md)\)/g), m => m[1]);
+  assert.deepStrictEqual(linked.sort(), waivers);
+  assert.ok(list.includes('There are ' + waivers.length + ' waiver records.'), 'the count');
 });
 
 rule('The current release has an entry with short descriptions', () => {

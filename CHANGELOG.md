@@ -17,6 +17,10 @@ Practice a checklist, join active runs and review before starting.
 - **Practice the step you corrected** (Corrections). After applying a correction, Practice this change opens the draft on that step when it is available. The checklist still names the published version new runs use. *Where:* The checklist after applying a correction
 - **Return to work or get ready to run again** (Receipt). Return to the list or checklist that opened the run. Run again opens a fresh form with the current version. Copy for Jira and Export evidence stay available. *Where:* The receipt of an ended run
 
+### Fixed
+
+- **Stop a save if who can write changes while it waits** (Saving). If you switch people or folders while a save waits, or the people list changes or cannot be checked, Flightdeck stops the write. Open the work again and check who can continue. *Where:* Linked plans, kept changes, and run saves
+
 ## 4.1.1 · Nov 22, 2026
 
 Wider lanes, full step sentences in the builder, a renamed draft that shows its new name, and clearer messages.

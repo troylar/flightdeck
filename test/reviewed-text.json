@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "05de3373fa8e226f1fb8d40288777f23897bd5cf9f563aad150f22a9a34301b7",
-      "reviewed": "Reviewed the indexing, content hash and Practice reopen optimizations. No direct writes or unconditional deletes added."
+      "sha256": "dae5a6de7242b78448058067b8535adbd82c592d47d96e3a4d5e809061922d27",
+      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "184bef07aefb869f330ef48112fd494f57da5715a12e2a703a3481aa919d8aa0",
-      "reviewed": "Reviewed the indexing, content hash and Practice reopen optimizations. No direct writes or unconditional deletes added."
+      "sha256": "41ec0c6d37697683e73fef52d51d235155fbb4f12aa8f8f1107d83c92fcc9080",
+      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -41,8 +41,8 @@
       "reviewed": "Merge of 3.0.1 (origin/main, PR #103) into 4.0: its checker, skills, map-format, command guide, AGENTS.md and release entry combined with 4.0's to-do additions; checked for direct writes and unconditional deletes (none)"
     },
     "docs/onedrive.md": {
-      "sha256": "e11b0fc58b4abf3ba2057f922a35599951384be2c68674f55432c0bfaaf232c5",
-      "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 8 sentences here, each read by hand: a rule, a prohibition or a description of what a command writes, never a direct write for an assistant."
+      "sha256": "c7f8aafc0b6744546bff8c1327990a7d546b65119f5fcbc16bf44f0426e10b52",
+      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
     },
     "docs/recovery.md": {
       "sha256": "d55aea27f2a07c0e370704e225a49c07a0a679536dc5dd99fe4c0801ea0cac0b",
@@ -441,20 +441,20 @@
       "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
     },
     "src/releases.json": {
-      "sha256": "110afa49b467d81aeb6105128559ca1ee1b6f355faad05fca2c4956417d7ca59",
-      "reviewed": "Reviewed the indexing, content hash and Practice reopen optimizations. No direct writes or unconditional deletes added."
+      "sha256": "fab7a4d3d3e7dde69454c56239722b44e57ae0a2c1e2f3b9f1be8ed3af0904e4",
+      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
     },
     "src/storage/repo.js": {
-      "sha256": "bfe02339f475d0951c345c40bb26a945f6dce1e55ec03bf578de9a978ef85faa",
-      "reviewed": "saveRun asks opts.still once before each write after the slice 3 fold: the guard ahead of the gate's recheck reads fresh only; checked for direct writes and unconditional deletes: none added, every write still through the gated write path"
+      "sha256": "e038f1efb07a4b7f99ea1d79b7b9072f0f24c26db453cf0e96fa817a4a8a7e69",
+      "reviewed": "Preserve the storage-only callback sequence while checking the app save at the final write. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "c082e07c863c2aae475b7e6f98d288362dc58cf669dbf3af2b9a0b0380d679c0",
-      "reviewed": "Integrated the three review fixes for navigation, plan mode and handoff status. No direct writes or unconditional deletes added."
+      "sha256": "21fd1283e19e7ababd94ddf9fb32692e0a03fa74f1a54e5a4ac2bc691ce2ac30",
+      "reviewed": "Document the final destination and people checks at the write boundary. Checked for direct writes and unconditional deletes."
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",

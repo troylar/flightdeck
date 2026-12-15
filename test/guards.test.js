@@ -152,6 +152,26 @@ for (const [m, call] of [
   assert.deepStrictEqual([refused(o), o.wrote], [true, false], JSON.stringify(o));
   assert.ok(o.how === 'threw' || /guard didn't admit|wasn't admitted|no write-time check/.test(o.why) || (o.value && o.value.dropped), 'refused by the writer\'s check: ' + JSON.stringify(o));
 });
+rule('A missing answer to the final people check times out and a late read cannot allow it', async () => {
+  const app = boot({ timers: true });
+  const text = '{}', hold = require('./app-harness').gate();
+  let started = false;
+  const checked = app.PF.repo.samePeople({
+    read(name) { assert.strictEqual(name, 'people.json'); started = true; return hold.p.then(() => ({ text })); }
+  }, app.PF.repo.fileHash(text));
+  try {
+    await app.tick(1);
+    assert.ok(started, 'the final check started reading');
+    app.advanceTimers(app.PF.health.LIMITS.slowRefreshMs);
+    assert.strictEqual(await checked, false);
+    hold.open();
+    await app.tick(1);
+    assert.strictEqual(await checked, false);
+  } finally {
+    hold.open();
+    app.close();
+  }
+});
 rule('The write gate is set once: a second gate, or none, is refused', async () => {
   const app = await opened();
   assert.throws(() => app.PF.repo.gateWrites(() => true), /already set/);

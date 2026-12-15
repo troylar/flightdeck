@@ -4,6 +4,7 @@
 // accepts offers Accept, which asks for the to-do done on that run, checked again against the folder right before it is
 // written. Linking a to-do and anything more complex goes through flightdeck todo.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');
@@ -35,8 +36,8 @@ const refresh = async (app, ms) => { app.click('refresh'); await app.tick(ms || 
 const toParent = async (app) => { const r = parentRun(app); app.click('open-run', r.process + '/' + r.id); await app.tick(120); };
 
 /* A release-notes run, started in the app by Avery; a smoke-test checklist; a to-do on the run linked to it, landed. */
-async function setup(accepts) {
-  const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true }); await app.tick(80); app.choose('person-avery'); await app.tick();
+async function setup(accepts, bootOptions) {
+  const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true, ...bootOptions }); await app.tick(80); app.choose('person-avery'); await app.tick();
   publish(app, PARENT, 'rn000001'); const kp = publish(app, SMOKE, 'sm000001');
   await refresh(app, 80);
   app.click('start', 'release-notes'); await app.settle();
@@ -446,14 +447,18 @@ rule('Run this checklist checks its pin again when the run starts: a pinned vers
 /* Every write path of a checklist-linked to-do, raced (test/race-harness.js): each async read before its writes paused in turn,
    the person switched, the folder switched, the person marked inactive or people.json made unreadable, then released. */
 rule('Every checklist-linked write path is guarded after every read and right before every write: a pause and a change of person, folder, activity or people.json writes nothing after it', async () => {
-  const only = process.env.RACE ? process.env.RACE.split(',') : null, want = (n) => !only || only.indexOf(n) >= 0, out = {};
-  const completed = async () => { const S = await setup(), key = await runIt(S.app, S.todo); finish(S.app, key, 'pass'); await toParent(S.app); await refresh(S.app, 300); return Object.assign(S, { key }); };
-  if (want('plan')) out.plan = await race('plan', async () => {
-    const { app, todo } = await setup();
+  const only = process.env.RACE ? process.env.RACE.split(',') : null, want = (n) => !only || only.indexOf(n) >= 0;
+  const failures = [];
+  const audit = async (name, make, options) => {
+    try { await race(name, make, options); } catch (error) { failures.push(error.message); }
+  };
+  const completed = async (bootOptions) => { const S = await setup(undefined, bootOptions), key = await runIt(S.app, S.todo); finish(S.app, key, 'pass', new bootOptions.Date().toISOString()); await toParent(S.app); await refresh(S.app, 300); return Object.assign(S, { key }); };
+  if (want('plan')) await audit('plan', async (bootOptions) => {
+    const { app, todo } = await setup(undefined, bootOptions);
     return { app, act: () => app.click('td-detour', todo), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.json$/.test(p), who: 'person-avery', other: 'person-casey' };
   });
-  if (want('start')) out.start = await race('start', async () => {
-    const { app, todo } = await setup();
+  if (want('start')) await audit('start', async (bootOptions) => {
+    const { app, todo } = await setup(undefined, bootOptions);
     app.click('td-detour', todo); await app.tick(250);
     /* Only a decision written before the pause may have its run saved after it, in the name of whoever started it. */
     const allowed = (p, before, was) => {
@@ -462,12 +467,12 @@ rule('Every checklist-linked write path is guarded after every read and right be
     };
     return { app, act: () => app.chooseApprovers().submitForm('start-form'), mine: (p) => /^proposals\/plan-ev-[0-9a-f]{24}\.status-/.test(p) || /^runs\/smoke-test\//.test(p), allowed, who: 'person-avery', other: 'person-casey' };
   });
-  if (want('accept')) out.accept = await race('accept', async () => {
-    const { app, todo, key } = await completed();
+  if (want('accept')) await audit('accept', async (bootOptions) => {
+    const { app, todo, key } = await completed(bootOptions);
     return { app, act: () => app.click('td-evidence', todo, { run: key.split('/')[1] }), mine: (p) => /^proposals\/req-evidence-/.test(p), who: 'person-avery', other: 'person-casey' };
   });
-  if (want('decide')) out.decide = await race('decide', async () => {
-    const { app, todo, key } = await completed();
+  if (want('decide')) await audit('decide', async (bootOptions) => {
+    const { app, todo, key } = await completed(bootOptions);
     app.choose('person-casey'); await app.tick(80); await toParent(app);
     app.click('td-evidence', todo, { run: key.split('/')[1] }); await app.tick(250);
     assert.strictEqual(evRecs(app).length, 1, 'set-up: Casey asked');
@@ -479,8 +484,8 @@ rule('Every checklist-linked write path is guarded after every read and right be
   });
   /* The recorder's window lands a done on a run's result: the application record and the run's save (candidate, backup,
      run.json), each under the to-do guard read again right there, people.json last. */
-  if (want('land')) out.land = await race('land', async () => {
-    const { app, todo, key } = await completed(), PF = app.PF;
+  if (want('land')) await audit('land', async (bootOptions) => {
+    const { app, todo, key } = await completed(bootOptions), PF = app.PF;
     const r = PF.run.sanitize(parentRun(app)), id = key.split('/')[1];
     const sn = await PF.repo.readTodos(app.fs, { evidence: true, also: [{ process: 'smoke-test', id }] });
     const x = PF.todos.view(r, { records: sn.records, unread: sn.unread, people: sn.people, evidence: sn.evidence }).byTodo[todo];
@@ -492,7 +497,7 @@ rule('Every checklist-linked write path is guarded after every read and right be
     const pp = parentPath(app), dir = pp.slice(0, pp.lastIndexOf('/') + 1);
     return { app, act: () => app.click('refresh'), mine: (p) => p.indexOf(dir) === 0 || (/^proposals\/req-evidence-/.test(p) && p !== 'proposals/' + P.name), who: 'person-avery', other: 'person-casey' };
   }, { near: 8, settle: 600 });
-  if (process.env.RACE_SAY) console.log(JSON.stringify(out));
+  assert.ok(!failures.length, failures.join("\n  "));
 });
 
 /* SE: Accept's write guard reads the evidence run again; a part of it that can't be read now (its notes file) is part of the

@@ -59,6 +59,13 @@
         "title": "Return to work or get ready to run again",
         "now": "Return to the list or checklist that opened the run. Run again opens a fresh form with the current version. Copy for Jira and Export evidence stay available.",
         "where": "The receipt of an ended run"
+      },
+      {
+        "kind": "fixed",
+        "area": "Saving",
+        "title": "Stop a save if who can write changes while it waits",
+        "now": "If you switch people or folders while a save waits, or the people list changes or cannot be checked, Flightdeck stops the write. Open the work again and check who can continue.",
+        "where": "Linked plans, kept changes, and run saves"
       }
     ]
   },

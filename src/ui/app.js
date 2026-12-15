@@ -3242,7 +3242,7 @@
     return new Promise(function (res) {
       var rk = rk0, r0 = rk ? findRun(rk) : null, runs = Object.create(null), disk = Object.create(null);
       if (r0) { runs[rk] = r0.rev || 0; disk[rk] = r0._fileHash; }
-      var answer = function (ok) { if (answered) return; answered = true; if (timer != null) clearTimeout(timer); res(ok === true ? (w ? mintFor(w, { runs: runs, disk: disk, folder: fs || (cx && cx.fs) }) : true) : false); };
+      var answer = function (ok) { if (answered) return; answered = true; if (timer != null) clearTimeout(timer); res(ok ? (w ? mintFor(w, { runs: runs, disk: disk, folder: fs || (cx && cx.fs), cx: cx, peopleHash: ok }) : true) : false); };
       timer = setTimeout(function () { answer(false); }, GUARD_MS);
       snapshotOnce(cx, fs, pin).then(answer, function () { answer(false); });
     });
@@ -3333,9 +3333,9 @@
     }).then(function (ok) {
       if (!ok) return false;
       /* The judgment is the snapshot's; then one stability pass, and the same judgment again (nothing it reads is awaited),
-         after which the caller writes with nothing else awaited. */
+         before handing off to the writer for its destination and final authority checks. */
       if (!judgeSnapshot(cx, rk, h, loops, snap)) return false;
-      return stillSame(raw, rec.seen, pin).then(function (same) { return same && judgeSnapshot(cx, rk, h, loops, snap); }, no);
+      return stillSame(raw, rec.seen, pin).then(function (same) { return same && judgeSnapshot(cx, rk, h, loops, snap) && rec.seen.reads[PF.people.FILE]; }, no);
     }, no);
   }
   /* Why me may not approve on r now, by people (a checked people.json), or ''. */
@@ -3380,7 +3380,7 @@
     if (!ks.length && !o.create) return Promise.resolve(false);
     /* Round 20: what this guard checked, and the token for exactly the write it was asked about (o.w), or true for a guard
        asked outside a write. */
-    var token = function () { return o.w ? mintFor(o.w, { runs: revs, disk: disk, create: o.create || '', absent: absent, folder: raw }) : true; };
+    var token = function () { return o.w ? mintFor(o.w, { runs: revs, disk: disk, create: o.create || '', absent: absent, folder: raw, cx: cx, peopleHash: rec.seen.reads[PF.people.FILE] }) : true; };
     var judged = function () { return o.light ? settle() : plans(); };
     var next = function (i) { return i + 1 < ks.length ? runAt(i + 1) : o.create ? created() : o.kids ? kidsFresh() : judged(); };
     /* Round 20 (YC, YD): a new run's guard reads where it goes: no run.json there (a folder holding only this save's
@@ -3486,18 +3486,18 @@
      one the guard covered: a run it read with that revision, its run.json in the state read (a candidate or conflict copy
      where nothing is), a new run it found absent, or a record about one of its runs. admitWrite, the gate repo was given
      once in this window, takes each token once, for exactly that write; a test build throws on anything else. */
-  /* Round 21 (ZA): each token is kept with the folder its guard read (never one a caller names), and admitted only for a
-     write to that very folder, the one this window has open. */
+  /* Admission leaves the guard bound to its person and folder, including across the destination read. The writer
+     compares the current people list with the bytes the guard judged. A stale token is a normal refused save. */
   var MINTED = typeof WeakMap === 'function' ? new WeakMap() : null;
   var WFIELDS = ['kind', 'path', 'expect', 'hash', 'key', 'rev'];
-  function writeToken(w, folder) {
-    var t = Object.freeze(WFIELDS.reduce(function (o, k) { o[k] = w[k]; return o; }, {}));
-    if (MINTED) MINTED.set(t, folder);
+  function writeToken(w, g) {
+    var t = Object.freeze(WFIELDS.reduce(function (o, k) { o[k] = w[k]; return o; }, { peopleHash: g.peopleHash }));
+    if (MINTED) MINTED.set(t, { folder: g.folder, gen: g.cx.g, me: g.cx.me });
     return t;
   }
   function mintFor(w, g) {
     if (!w || typeof w !== 'object' || w.unguarded || typeof w.path !== 'string' || typeof w.hash !== 'string') return false;
-    if (!g.folder || g.folder !== state.fs) return false;
+    if (!g.folder || g.folder !== state.fs || typeof g.peopleHash !== 'string') return false;
     var key = typeof w.key === 'string' ? w.key : '', dir = 'runs/' + key + '/', has = function (k) { return !!k && Object.prototype.hasOwnProperty.call(g.runs || {}, k); };
     var ok = false;
     if (w.kind === 'run') ok = has(key) && g.runs[key] === w.rev && w.path.indexOf(dir) === 0 && (w.path === dir + 'run.json' ? !!g.disk && w.expect === g.disk[key] : w.expect === 'absent');
@@ -3505,13 +3505,20 @@
     /* Round 21 (ZD): a recovery's backup, beside the run, never over a file. */
     else if (w.kind === 'backup') ok = has(key) && g.runs[key] === w.rev && w.expect === 'absent' && w.path.indexOf(dir + 'replaced-') === 0 && w.path.slice(dir.length).indexOf('/') < 0 && /\.json$/.test(w.path);
     else if (w.kind === 'scope') ok = w.expect === 'absent' && /^proposals\/[^/]+$/.test(w.path) && (!key || has(key));
-    return ok ? writeToken(w, g.folder) : false;
+    return ok ? writeToken(w, g) : false;
   }
-  function admitWrite(tok, w, dest) {
-    var ok = !!(MINTED && tok && typeof tok === 'object' && MINTED.has(tok) && w && !w.unguarded);
-    if (ok) { var folder = MINTED.get(tok); MINTED.delete(tok); ok = !!folder && folder === dest && dest === state.fs && WFIELDS.every(function (k) { return tok[k] === w[k]; }); }
-    if (!ok && window.FLIGHTDECK_STRICT_GUARDS) throw new Error('A write its guard didn\'t admit: ' + JSON.stringify(w));
-    return ok;
+  function admitWrite(tok, w, dest, samePeople) {
+    var proof = MINTED && tok && MINTED.get(tok);
+    if (proof) MINTED.delete(tok);
+    var valid = proof && w && !w.unguarded && proof.folder === dest && WFIELDS.every(function (k) { return tok[k] === w[k]; });
+    if (!valid) {
+      if (window.FLIGHTDECK_STRICT_GUARDS) throw new Error('A write its guard didn\'t admit: ' + JSON.stringify(w));
+      return false;
+    }
+    if (!samePeople || dest !== state.fs || proof.gen !== gen || proof.me !== state.me) {
+      var e = new Error('The folder, person or people list changed before the write. Nothing was written.'); e.dropped = true; throw e;
+    }
+    return true;
   }
   PF.repo.gateWrites(admitWrite);
   /* Round 20 (YC): a new run's guard, captured when its start begins (the folder, the person): a token only after the
@@ -4286,7 +4293,7 @@
       return !late;
     }, late: function () { return late; } });
     /* PA: proposals/ read last before people.json: no different or unreadable copy of this plan beside it. */
-    repo.savePlan(cx.fs, F.plan, { fresh: function (fx) { return depsAgain(fx).then(function () { return repo.planFinal(fx, F.plan, { create: true }); }).then(function () { return pg.fresh(fx); }); }, still: pg.still }).then(function (res) {
+    repo.savePlan(cx.fs, F.plan, { fresh: function (fx) { return depsAgain(fx).then(function () { return repo.planFinal(fx, F.plan, { create: true }); }).then(function () { return pg.fresh(fx); }); }, confirm: pg.confirm, still: pg.still }).then(function (res) {
       endBusy(); if (sg !== gen) return;
       if (res && res.dropped && late) { say('Nothing was written: ' + late + ' Run this checklist again once that\'s fixed.', 'warn'); render(); return; }
       if (res && res.dropped) { say('Nothing was written: the folder, the person or the run changed before its plan was. Run this checklist again if it still needs doing.', 'warn'); render(); return; }
@@ -4370,15 +4377,15 @@
   /* o.at: the folder, generation and person taken at the click ({ me, fs, gen }), for a guard made later, in a queue. */
   function writeGuard(o) {
     o = o || {};
-    var at = o.at || { me: state.me, fs: state.fs, gen: gen }, me = at.me, dfs = at.fs, gg = at.gen, ppl = null, read = false, late = '';
+    var at = o.at || { me: state.me, fs: state.fs, gen: gen }, me = at.me, dfs = at.fs, gg = at.gen, ppl = null, peopleHash = null, read = false, late = '';
     return {
       fresh: function (f) {
-        ppl = null; read = false; late = '';
+        ppl = null; peopleHash = null; read = false; late = '';
         var fx = f || dfs, ok = true;
         /* The path's own reads first, people.json last: nothing read after it before the write. */
         return Promise.resolve(o.fresh ? o.fresh(fx) : true).then(function (v) { ok = v !== false; return fx.read(PF.people.FILE); }).then(function (x) {
           var o; try { o = x ? JSON.parse(x.text) : null; } catch (e) { return; }
-          if (PF.people.verdict(o).ok) ppl = PF.people.clean(o);
+          if (PF.people.verdict(o).ok && x && typeof x.text === 'string') { ppl = PF.people.clean(o); peopleHash = repo.fileHash(x.text); }
         }, function () { ppl = null; }).then(function () { read = true; return ok; });
       },
       still: function () {
@@ -4395,6 +4402,7 @@
         return !late;
       },
       why: function () { return late || 'the folder or the person changed before it was written.'; },
+      confirm: function (fx) { return repo.samePeople(fx, peopleHash); },
       people: function () { return ppl; }
     };
   }
@@ -9922,7 +9930,7 @@
       var rfs = state.fs, rkey = fsKey(), who = state.me, still = planStill(g, rfs, rkey, who);
       queued(function () {
         if (!still()) return { dropped: true };
-        return repo.decidePlan(rfs, plan, { action: 'retargeted', sha: plan._sha, lock: LOCKS ? lock : null, still: still, write: function () { return repo.recordPlanStatus(rfs, plan, WRITER, 'retargeted', null, who, { folder: pub.info.folder, version: pub.info.version }, APP_VERSION); } });
+        return repo.decidePlan(rfs, plan, { action: 'retargeted', sha: plan._sha, lock: LOCKS ? lock : null, still: still, write: function () { return repo.recordPlanStatus(rfs, plan, WRITER, 'retargeted', null, who, { folder: pub.info.folder, version: pub.info.version }, APP_VERSION, null, { still: still }); } });
       }).then(function (res) {
         state.planRetargeting = false;
         if (res && res.dropped) { say('The plan wasn\'t switched. ' + nothingWritten(g, rfs, rkey, who) + ' Open the plan again to switch it.', 'warn'); render(); return; }
@@ -9955,7 +9963,7 @@
         /* VA: a reservation this window couldn't confirm, found absent now, is made again with its exact bytes only past the
            plan's own final check and the starter's authority, as the start's was. */
         var reserve = dt && k.unsure ? function () { return detourPinWhy(k.fs, k.pinPlan, k.pub).then(function (w) { if (w) throw new Error(w.charAt(0).toUpperCase() + w.slice(1) + ' Nothing was written.'); return repo.planFinal(k.fs, { id: k.plan }, { action: 'start', sha: k.sha, folder: k.folder }); }).then(function () { return rg.fresh(k.fs); }).then(function () { if (!still() || !rg.still()) { rlate = rg.why(); var e = new Error(rlate); e.dropped = true; throw e; } }); } : null;
-        return repo.resumeStart(k.fs, k.plan, k, { me: k.me, lock: LOCKS ? lock : null, still: still, create: createGuard(k.process + '/' + k.id, [], null, { light: true }), reserve: reserve, reserved: function () { k.unsure = false; }, final: dt ? function () { return detourPinWhy(k.fs, k.pinPlan, k.pub).then(function (w) { if (w) throw new Error(w.charAt(0).toUpperCase() + w.slice(1) + ' Nothing was written.'); return repo.planFinal(k.fs, { id: k.plan }, { action: 'start', sha: k.sha, folder: k.folder, own: { path: k.dec, text: k.decText } }); }).then(function () { return rg.fresh(k.fs); }).then(function () { if (!still() || !rg.still()) { rlate = rg.why(); var e = new Error(rlate); e.dropped = true; throw e; } }); } : null, writing: function () { k.certain = false; if (state.msg && state.msg.pendingStart) state.msg = null; render(); } });
+        return repo.resumeStart(k.fs, k.plan, k, { me: k.me, lock: LOCKS ? lock : null, still: still, create: createGuard(k.process + '/' + k.id, [], null, { light: true }), reserve: reserve, confirmReserve: rg && rg.confirm, reserved: function () { k.unsure = false; }, final: dt ? function () { return detourPinWhy(k.fs, k.pinPlan, k.pub).then(function (w) { if (w) throw new Error(w.charAt(0).toUpperCase() + w.slice(1) + ' Nothing was written.'); return repo.planFinal(k.fs, { id: k.plan }, { action: 'start', sha: k.sha, folder: k.folder, own: { path: k.dec, text: k.decText } }); }).then(function () { return rg.fresh(k.fs); }).then(function () { if (!still() || !rg.still()) { rlate = rg.why(); var e = new Error(rlate); e.dropped = true; throw e; } }); } : null, writing: function () { k.certain = false; if (state.msg && state.msg.pendingStart) state.msg = null; render(); } });
       }).then(function (res) {
         state.resuming = false;
         if (res && res.dropped && rlate) { releaseNav(held); say('The run wasn\'t saved: ' + rlate + ' The plan stays started for this run; Try again once that\'s fixed.', 'warn'); render(); return null; }
@@ -10005,7 +10013,7 @@
       /* SC: a to-do's plan is declined under the write guard: after the plan's final read, people.json is read again and the
          decliner's authority asked right before the decision is written. */
       var dg = dt ? writeGuard({}) : null, late = '';
-      var record = function () { return repo.recordPlanStatus(dfs, p, WRITER, 'declined', null, who, null, APP_VERSION); };
+      var record = function () { return repo.recordPlanStatus(dfs, p, WRITER, 'declined', null, who, null, APP_VERSION, null, { confirm: dg && dg.confirm, still: still }); };
       queued(function () { if (!still()) return { dropped: true }; return repo.decidePlan(dfs, p, { action: 'declined', sha: p._sha, final: dt, lock: LOCKS ? lock : null, still: still, write: function () {
         if (!dt) return record();
         return dg.fresh(dfs).then(function () { if (!still() || !dg.still()) { late = dg.why(); var e = new Error(late); e.dropped = true; throw e; } return record(); });
@@ -11771,13 +11779,14 @@
       if (!still()) return { dropped: true };
       var decide = function () {
         return repo.decidePlan(sfs, plan, { action: 'start', sha: formSha, folder: startFolder, final: detour, lock: LOCKS ? lock : null, still: still, write: function () {
-          var mark = function () { return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut).then(function (path) { dec = path; return save(true); }); };
+          var check = { confirm: sg2 && sg2.confirm, still: still };
+          var mark = function () { return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut, check).then(function (path) { dec = path; return save(true); }); };
           /* UD, VA: a to-do plan's decision write that answered an error may have landed. Read back: found exactly as written,
              the plan is reserved for this run; not found, or a read-back that fails, can't tell, so the reservation is kept as
              unsure (decUnsure). Either way its run is kept, unwritten, for Try again, which confirms the exact reservation
              first (and makes it again only once it is confirmed absent), never stranded. Another text there is refused. */
           if (detour) mark = function () {
-            return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut).then(function (path) { dec = path; return save(true); }, function (e) {
+            return repo.recordPlanStatus(sfs, plan, WRITER, 'accepted', r.id, who, null, APP_VERSION, decOut, check).then(function (path) { dec = path; return save(true); }, function (e) {
               if (!decOut.path) throw e;
               var msg = String(e && e.message || e);
               return sfs.read(decOut.path).then(function (f) { return { f: f }; }, function () { return { failed: true }; }).then(function (b) {
