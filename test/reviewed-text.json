@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "63ec1a9dc91f7b09d9f215240611081dbb871ec523373694382c780c03232d59",
-      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "8d1ca78c69aafc63912b7e5696b60ce39b11eb8716dd08dd31f5162a81f4dd7c",
+      "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "132382ae41bb857f10c3bbe8b6c7a2ce488d630f9936aba90dd9b3055544e792",
-      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "229464362ca5c054bc695f917c92bff5a593c2843cad6dd5012721cf0319621b",
+      "reviewed": "Refresh README screenshots and clarify reserved-run retry with the original unchanged save receipt. Checked for direct writes and unconditional deletes."
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "ce33d37395154f047c067cb6c315cc2b578e3646cce32abd788681c7ded0547c",
-      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
+      "sha256": "af4f56dd89e46459321897a653997cf89a841d1f8a6dad2110f061aae318f379",
+      "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -45,8 +45,8 @@
       "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
     },
     "docs/recovery.md": {
-      "sha256": "20d477d531d9970025779159c26a0f148103d2038ea4eede6bd43bbff45bcb1f",
-      "reviewed": "Preserved the recovery guide order and used the upgrade guide’s named self-links for 4.2. Checked for direct writes and unconditional deletes."
+      "sha256": "1bef6caf618632b54bac725abb3fa9fd2df1fc2a1e619db2cf5a420e54f034f5",
+      "reviewed": "Refresh README screenshots and clarify reserved-run retry with the original unchanged save receipt. Checked for direct writes and unconditional deletes."
     },
     "docs/run-guide.md": {
       "sha256": "95bc12007f043318bc11c435b42596cd9a08a8cdb5455cc88fadff5f8d064472",
@@ -445,20 +445,20 @@
       "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
     },
     "src/releases.json": {
-      "sha256": "dc87cf27be92aaa298b4aee2657558e9e8d73367bebc54a4e3edef240a86c226",
-      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "4a7a6588877357b2ed95d712eb0ecf16a153d556c21529a8884b719ef974bd2c",
+      "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
     },
     "src/storage/repo.js": {
-      "sha256": "e038f1efb07a4b7f99ea1d79b7b9072f0f24c26db453cf0e96fa817a4a8a7e69",
-      "reviewed": "Preserve the storage-only callback sequence while checking the app save at the final write. Checked for direct writes and unconditional deletes."
+      "sha256": "edaaec418f63281150951cfedacb6ae67d8a59e5bca0753a7d6a8f27df9e0116",
+      "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "21fd1283e19e7ababd94ddf9fb32692e0a03fa74f1a54e5a4ac2bc691ce2ac30",
-      "reviewed": "Document the final destination and people checks at the write boundary. Checked for direct writes and unconditional deletes."
+      "sha256": "a26f81e10363d215b3d35dc7e261b739d2c64c5ebac38542d08486713dec050b",
+      "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",

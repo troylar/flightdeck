@@ -35,7 +35,7 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 
 **What you see:** Flightdeck says the people list changed or could not be checked, or that the folder, person or people list changed before a write.
 
-**What it means:** Flightdeck could not confirm the same people list or the same person and folder at its last check. It stopped that write before starting it. A planned run can already have a reservation from an earlier write.
+**What it means:** Flightdeck could not confirm the same people list or the same person and folder at its last check. It stopped that write before starting it. A later save will leave out a gate pass rejected by this check. A planned run can already have a reservation from an earlier write.
 
 **What to do:**
 
@@ -89,17 +89,17 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 
 ## A started plan's run isn't in the folder
 
-**What you see:** on a planned run, or in **Folder health**, "Started (run …); its run isn't in the folder." In the window that started it, "The plan is marked started, but its run didn't save", with **Try again**.
+**What you see:** a planned run or **Folder health** says **Started (run …); its run isn't in the folder**. In the window that started it, Flightdeck may say the plan was marked started but its run didn't save, or that it couldn't confirm the save. Look for **Try again**.
 
-**What it means:** starting a plan marks it started first, naming its run, and then saves the run. Here the plan is marked started, but its `run.json` isn't in `runs/<process>/<run>/`. Either it's still syncing from another computer, or the run's save failed and the window that started it was closed before it tried again. The plan stays started either way, so it's never started a second time.
+**What it means:** when you start a plan, Flightdeck first records which run belongs to it. If the run file is missing, the save may have stopped or the file may still be syncing. The plan stays marked started for that same run.
 
 **What to do:**
 
-1. In the window that started it, choose **Try again**. It saves exactly the run that was started, on the same version. Only the person who started it can, in that folder: choosing another person in the window, or opening another folder, forgets it, even while Try again is waiting its turn, and nothing is written. It does nothing if the run's folder already holds other files: then the run was started and worked on, and its `run.json` went missing later; restore it from a backup (see [Restoring from a backup](#restoring-from-a-backup)).
-2. Anywhere else, wait and choose **Refresh**: the run may still be syncing.
-3. If it never arrives, make a new plan (or **Start a run**) to run it again.
+1. Keep the original window open, with the same person selected and the same folder connected. Choose **Try again** when it's offered. Flightdeck tries to save the reserved run on the same checklist version. Switching people or folders clears this retry.
+2. Flightdeck can retry if the run folder is empty or contains only the unchanged save receipt from that attempt. If it finds other files or the receipt has changed, it tells you to restore the run file from a backup. See [Restoring from a backup](#restoring-from-a-backup).
+3. From another window, wait for OneDrive to sync and choose **Refresh**. If the run never arrives, check with the recorder before starting fresh.
 
-**What not to do:** don't delete the plan's decision (`proposals/<plan>.status-…-d.json`) to make the plan startable again: if the run does arrive later, it would be started twice.
+**What not to do:** don't delete the plan's decision file to start it again. The original run could still arrive later.
 
 ## A plan file with another name can't be read
 

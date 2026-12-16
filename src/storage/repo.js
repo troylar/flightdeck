@@ -2410,7 +2410,8 @@ PF.repo = (function () {
     if (typeof id !== 'string' || !id) return Promise.reject(new Error('No such plan.'));
     var go = function () { stillOk(o); return (o.final ? planFinal(fs, plan, o) : planGate(fs, plan, o)).then(function () { stillOk(o); return o.write(); }); };
     return (typeof o.lock === 'function' ? o.lock('preflight:plan:' + id, go) : Promise.resolve().then(go)).then(null, function (e) {
-      if (e && e.dropped) return { dropped: true };
+      /* A reserved run's failed save carries the recovery data even when its write was dropped. */
+      if (e && e.dropped && !e.pending) return { dropped: true };
       throw e;
     });
   }
