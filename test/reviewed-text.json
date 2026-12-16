@@ -9,8 +9,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "132382ae41bb857f10c3bbe8b6c7a2ce488d630f9936aba90dd9b3055544e792",
-      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "229464362ca5c054bc695f917c92bff5a593c2843cad6dd5012721cf0319621b",
+      "reviewed": "Refresh README screenshots and clarify reserved-run retry with the original unchanged save receipt. Checked for direct writes and unconditional deletes."
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -45,8 +45,8 @@
       "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
     },
     "docs/recovery.md": {
-      "sha256": "b67a3e0cb069a400d416370e99336bbc4cc49e6261e7f2def86ad67403cbe3be",
-      "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
+      "sha256": "1bef6caf618632b54bac725abb3fa9fd2df1fc2a1e619db2cf5a420e54f034f5",
+      "reviewed": "Refresh README screenshots and clarify reserved-run retry with the original unchanged save receipt. Checked for direct writes and unconditional deletes."
     },
     "docs/run-guide.md": {
       "sha256": "95bc12007f043318bc11c435b42596cd9a08a8cdb5455cc88fadff5f8d064472",
