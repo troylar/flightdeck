@@ -19,7 +19,7 @@ Practice a checklist, join active runs and review before starting.
 
 ### Fixed
 
-- **Stop a save if who can write changes while it waits** (Saving). If you switch people or folders while a save waits, or the people list changes or cannot be checked, Flightdeck stops the write. Open the work again and check who can continue. *Where:* Linked plans, kept changes, and run saves
+- **Recheck who can save before writing** (Saving). Right before a guarded write starts, Flightdeck checks the selected person, folder, and people list again. If any changes or the list can't be checked, it stops the write. Open the same work with the authorized person. If a plan already reserved a run, Try again keeps that run. *Where:* Linked plans, kept changes, and guarded run saves
 
 ## 4.1.1 · Nov 22, 2026
 

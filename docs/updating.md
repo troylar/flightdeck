@@ -2,11 +2,11 @@
 
 > **For:** the person who keeps a team's Flightdeck up to date, usually the team lead.
 >
-> **You'll get:** seven steps from "is there a new release?" to "the team is on it," what to know for each release from 2.0 to 2.6.1, what to do when computers run different versions, and how to roll back.
+> **You'll get:** seven steps from "is there a new release?" to "the team is on it," what to know when moving to 4.2 or upgrading an older team folder, what to do when computers run different versions, and how to roll back.
 
 One person does this for each team folder, so two updates never cross.
 
-**On this page:** [1. Learn about new releases](updating.md#1-learn-about-new-releases) · [2. Read What's new](updating.md#2-read-whats-new) · [3. Pick a time](updating.md#3-pick-a-time) · [4. Back up](updating.md#4-back-up) · [5. Install](updating.md#5-install) · [6. Verify](updating.md#6-verify) · [7. Tell the team](updating.md#7-tell-the-team) · [When computers run different versions](updating.md#when-computers-run-different-versions) · [Moving to 2.0](updating.md#moving-a-team-to-flightdeck-20) · [2.1](updating.md#what-to-know-when-moving-to-21) · [2.2](updating.md#what-to-know-when-moving-to-22) · [2.3](updating.md#what-to-know-when-moving-to-23) · [2.4](updating.md#what-to-know-when-moving-to-24) · [2.5](updating.md#what-to-know-when-moving-to-25) · [2.6](updating.md#what-to-know-when-moving-to-26) · [2.6.1](updating.md#what-to-know-when-moving-to-261) · [3.0](updating.md#moving-a-team-to-flightdeck-30) · [Rolling back](updating.md#rolling-back)
+**On this page:** [1. Learn about new releases](updating.md#1-learn-about-new-releases) · [2. Read What's new](updating.md#2-read-whats-new) · [3. Pick a time](updating.md#3-pick-a-time) · [4. Back up](updating.md#4-back-up) · [5. Install](updating.md#5-install) · [6. Verify](updating.md#6-verify) · [7. Tell the team](updating.md#7-tell-the-team) · [When computers run different versions](updating.md#when-computers-run-different-versions) · [Moving to 2.0](updating.md#moving-a-team-to-flightdeck-20) · [2.1](updating.md#what-to-know-when-moving-to-21) · [2.2](updating.md#what-to-know-when-moving-to-22) · [2.3](updating.md#what-to-know-when-moving-to-23) · [2.4](updating.md#what-to-know-when-moving-to-24) · [2.5](updating.md#what-to-know-when-moving-to-25) · [2.6](updating.md#what-to-know-when-moving-to-26) · [2.6.1](updating.md#what-to-know-when-moving-to-261) · [3.0](updating.md#moving-a-team-to-flightdeck-30) · [4.0](updating.md#moving-a-team-to-flightdeck-40) · [4.2](updating.md#moving-a-team-to-flightdeck-42) · [Rolling back](updating.md#rolling-back)
 
 An update has two parts. `flightdeck.html` is the app everyone opens. `AGENTS.md` and the skills in `.flightdeck/skills/` are the contract your team's AI assistants follow. `flightdeck install` updates both, and never replaces a file your team changed without asking.
 
@@ -33,6 +33,7 @@ Read the release's notes (`CHANGELOG.md`, or What's new in the app once installe
 | 2.2 to 2.6.1 | Nothing new to read: no checklist feature and no file format changed. | No. Computers can update one at a time. |
 | 3.0 (major) | Copies before 3.0 show a version that uses results or loops (`result:`, `accepts:`, `sets: <detail>=decision` or `=result`, `{for.each}`) by name, with its runs, and never change them; they never offer a loop's records in `proposals/` as plans. A checklist that uses neither publishes as on 2.16. | Yes, before anyone publishes a version that uses results or loops ([Moving a team to Flightdeck 3.0](updating.md#moving-a-team-to-flightdeck-30)). |
 | 4.0 (major) | Copies before 4.0 show a run that has taken on to-dos, and the to-do records in `proposals/`, by name and never change them. A run without to-dos reads and saves as before. | Yes, before anyone adds a to-do to a run ([Moving a team to Flightdeck 4.0](updating.md#moving-a-team-to-flightdeck-40)). |
+| 4.2 (minor) | It uses the same checklist and run formats as 4.1.1. | Computers on 4.1.1 can update one at a time. The final people check runs in windows on 4.2. |
 
 ## 3. Pick a time
 
@@ -257,17 +258,23 @@ What an older copy does with them:
 
 **Rolling back.** Until someone adds a to-do to a run, nothing in the folder needs 4.0, and rolling back follows the steps below. After that, never below 4.0: on an older copy those runs and their records turn read-only, by name only. They aren't lost; they work again once you update.
 
+### Moving a team to Flightdeck 4.2
+
+Back up the folder, install 4.2.0, and have everyone reopen Flightdeck from the shared folder. The [run guide](run-guide.md) walks through finding an active run, reviewing a plan, and previewing what a change will send back for review.
+
+The final people check runs in each updated window. If it stops a save, [confirm who can continue](recovery.md#a-save-stops-after-the-people-list-changes). The earlier [4.0 format requirements](updating.md#moving-a-team-to-flightdeck-40) still apply to folders that use to-dos.
+
 ## Rolling back
 
-If an update goes wrong, install the older version over it. For example, from 2.6.1 back to 2.6.0:
+If an update goes wrong, reinstall the earlier app file. For example, to go from 4.2.0 back to 4.1.1:
 
 ```bash
-npx @troylar/flightdeck@2.6.0 install "~/OneDrive/Team/Flightdeck" --force
+npx @troylar/flightdeck@4.1.1 install "~/OneDrive/Team/Flightdeck" --app-only --force
 ```
 
-`--force` is needed because the folder's `flightdeck.html` is newer than the one you're installing. It also puts back 2.6.0's `AGENTS.md` (between its markers; Team notes stay) and skills, including ones your team changed, after saving a copy of each file it replaces. To roll back only the app, add `--app-only`.
+`--app-only` restores just `flightdeck.html`. `--force` allows the downgrade. Use both flags when the team folder has a newer assistant install record. The older command refuses a full install against that record, even with `--force`.
 
-Files the newer version already wrote with features the older one doesn't know (runs, publications) stay read-only to the older copy, as in the table above; 2.6.1 writes nothing 2.6.0 can't read. They aren't lost; they work again once you update. Versions before 1.15 install only `flightdeck.html`; from 1.15 on, `--force` also puts back that version's `AGENTS.md` and skills.
+4.2.0 uses the same checklist and run formats as 4.1.1. Use [the full install steps](updating.md#5-install) with the newer version when the team is ready to upgrade again. Files that use features from another version still need a copy that supports those features.
 
 Don't roll back past what the folder already uses:
 
