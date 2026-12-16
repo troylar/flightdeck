@@ -19,7 +19,7 @@ Practice a checklist, join active runs and review before starting.
 
 ### Fixed
 
-- **Recheck who can save before writing** (Saving). Right before a guarded write starts, Flightdeck checks the selected person, folder, and people list again. If any changes or the list can't be checked, it stops the write. Open the same work with the authorized person. If a plan already reserved a run, Try again keeps that run. *Where:* Linked plans, kept changes, and guarded run saves
+- **Recheck who can save before writing** (Saving). Right before a guarded write starts, Flightdeck checks the selected person, folder, and people list again. If any changes or the list can't be checked, it stops the write. A later save leaves out a rejected gate pass. Open the same work with the authorized person. If a plan already reserved a run, Try again saves that same run. *Where:* Linked plans, kept changes, and guarded run saves
 
 ## 4.1.1 · Nov 22, 2026
 

@@ -18,6 +18,52 @@ async function recordingRelease() {
   return app;
 }
 
+/* Hold the people read after a guarded write's destination is read, so earlier checks see the unchanged file. */
+function holdAdmissionPeople(app, targetPhase) {
+  const repo = app.PF.repo, save = repo.saveRun, read = app.fs.read;
+  const hold = gate();
+  let dest = null, next = false, hit = false;
+  repo.saveRun = function (fs, run, session, opts) {
+    const field = run._fileHash ? 'recheck' : 'create', check = opts[field];
+    return save.call(this, fs, run, session, Object.assign({}, opts, {
+      [field]: async function (folder, phase, write) {
+        const token = await check(folder, phase, write);
+        if (token && phase === targetPhase && !hit) dest = write.path;
+        return token;
+      }
+    }));
+  };
+  app.fs.read = function (p) {
+    if (dest && p === dest) { next = true; dest = null; }
+    if (next && p === 'people.json') {
+      next = false; hit = true;
+      return read.call(this, p).then(file => hold.p.then(() => Object.assign({}, file, { text: file.text + ' ' })));
+    }
+    return read.call(this, p);
+  };
+  return { hit: () => hit, release: () => { repo.saveRun = save; app.fs.read = read; hold.open(); } };
+}
+
+rule('Final people check: a refused gate pass is rolled back before a queued pause saves', async () => {
+  for (const phase of ['first', 'final']) {
+    const app = await recordingRelease();
+    app.click('reopen', '0'); await app.tick(60);
+    const before = app.run().json.gates.ready;
+    assert.notStrictEqual(before?.s, 'passed', phase + ': the phase reopened');
+    const hold = holdAdmissionPeople(app, phase);
+    app.click('pick', 'ready', { kind: 'pass' }); await app.tick();
+    app.click('pass', '0'); await app.tick(80);
+    assert.ok(hold.hit(), phase + ': reached the last people read after the destination');
+    app.click('pick', 'run', { kind: 'pause' }); await app.tick();
+    app.set('pick-input', 'Waiting for the change board'); app.click('pause', 'run');
+    hold.release(); await app.tick(150);
+    const after = app.run().json;
+    assert.strictEqual(after.paused?.reason, 'Waiting for the change board', phase + ': the newer edit saved');
+    assert.deepStrictEqual(after.gates.ready, before, phase + ': the refused pass never made it into the run');
+    app.close();
+  }
+});
+
 rule('App: pausing a run records why, freezes its steps, and Resume adds the pause to the run', async () => {
   const app = await recordingRelease();
   app.click('pick', 'run', { kind: 'pause' }); await app.tick();
@@ -2687,6 +2733,28 @@ async function addPlanB(app) {
   await app.fs.write('proposals/' + PLAN_B + '.json', JSON.stringify(Object.assign(o, { id: PLAN_B, title: 'Release 2026.10.31' }), null, 2));
   app.click('refresh'); await app.tick(80);
 }
+
+rule('Final people check: a reserved plan can retry the same run after admission refuses its save', async () => {
+  for (const phase of ['first', 'final']) {
+    const app = boot(); await app.tick(60);
+    app.choose('person-casey'); await app.tick();
+    app.click('review-plan', PLAN); await app.tick();
+    const hold = holdAdmissionPeople(app, phase);
+    app.chooseApprovers().submitForm('start-form'); await app.tick(80);
+    assert.ok(hold.hit(), phase + ': reached the last people read after the destination');
+    hold.release(); await app.tick(100);
+    const [decision] = decisionsOn(app);
+    assert.strictEqual(decision.status, 'accepted');
+    const path = 'runs/release/' + decision.run + '/run.json';
+    assert.ok(!app.fs.files[path], phase + ': no run was written');
+    app.click('refresh'); await app.tick(80);
+    assert.match(app.html(), /data-act="plan-resume"/, phase + ': the reservation is recoverable');
+    app.click('plan-resume', PLAN); await app.tick(160);
+    assert.ok(app.fs.files[path], phase + ': Try again wrote the reserved run');
+    assert.deepStrictEqual(decisionsOn(app), [decision], phase + ': no second decision');
+    app.close();
+  }
+});
 
 rule('Plans (2.1.1): a start whose run doesn\'t save leaves one decision naming its run and no run, and the form never starts a second run', async () => {
   const app = boot(); await app.tick(60);

@@ -35,7 +35,7 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 
 **What you see:** Flightdeck says the people list changed or could not be checked, or that the folder, person or people list changed before a write.
 
-**What it means:** Flightdeck could not confirm the same people list or the same person and folder at its last check. It stopped that write before starting it. A planned run can already have a reservation from an earlier write.
+**What it means:** Flightdeck could not confirm the same people list or the same person and folder at its last check. It stopped that write before starting it. A later save will leave out a gate pass rejected by this check. A planned run can already have a reservation from an earlier write.
 
 **What to do:**
 

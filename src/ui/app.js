@@ -2881,7 +2881,17 @@
         });
       };
     }
-    return queued(function () { return repo.saveRun(fs, r, SESSION, Object.assign({}, opts, own, { writer: WRITER, lock: LOCKS ? lock : null }, lgx ? { still: function () { return guardOk(lgx); } } : {})); }).then(function (wrote) {
+    return queued(function () {
+      return repo.saveRun(fs, r, SESSION, Object.assign({}, opts, own, { writer: WRITER, lock: LOCKS ? lock : null }, lgx ? { still: function () { return guardOk(lgx); } } : {})).catch(function (e) {
+        /* The final admission can refuse before the guard's rollback runs. Undo within this queue entry so a waiting save
+           can't pick up a refused edit. The tracker keeps any independent changes made while this one waited. */
+        if (e && e.staleAdmission && opts) {
+          if (opts.putBack) opts.putBack();
+          else if (opts.undoEdit) opts.undoEdit();
+        }
+        throw e;
+      });
+    }).then(function (wrote) {
       settled();
       if (g !== gen) return true;
       var key = r.process + '/' + r.id, done = edits(r.id) === rev;
@@ -3516,7 +3526,8 @@
       return false;
     }
     if (!samePeople || dest !== state.fs || proof.gen !== gen || proof.me !== state.me) {
-      var e = new Error('The folder, person or people list changed before the write. Nothing was written.'); e.dropped = true; throw e;
+      var e = new Error('The folder, person or people list changed before the write. Nothing was written.');
+      e.dropped = true; e.staleAdmission = true; throw e;
     }
     return true;
   }
