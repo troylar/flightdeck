@@ -10,7 +10,7 @@
 [![offline](https://img.shields.io/badge/runs-offline-16202a)](#safe-by-design)
 [![node](https://img.shields.io/badge/node-%E2%89%A518-5a55a8)](#quick-start)
 
-**[Quick start](#quick-start)** · **[Run guide](docs/run-guide.md)** · **[How it works](#how-it-works)** · **[Checklist format](#the-checklist-format)** · **[Process to skill](#process-to-skill)** · **[Command line](#command-line)** · **[FAQ](#faq)**
+**[Quick start](#quick-start)** · **[Run guide](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md)** · **[How it works](#how-it-works)** · **[Checklist format](#the-checklist-format)** · **[Process to skill](#process-to-skill)** · **[Command line](#command-line)** · **[FAQ](#faq)**
 
 </div>
 
@@ -26,7 +26,7 @@ Choose one way to open Flightdeck in Edge or Chrome.
 
 - **From this checkout**, open `dist/flightdeck.html` on your computer.
 - **With Node 18 or later**, run `npx @troylar/flightdeck open` for the latest published version.
-- **Without Node**, right-click the [4.2.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.2.0/dist/flightdeck.html), choose **Save link as…** and open the saved file. The download becomes available when 4.2.0 is published.
+- **Without Node**, right-click the [4.2.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.2.0/dist/flightdeck.html), choose **Save link as…** and open the saved file.
 
 | What do you need to do? | Start here |
 |---|---|
@@ -162,7 +162,7 @@ A checklist's page shows its steps (as **Checklist**, **Flight plan** or **Markd
 
 ### 4. Run it
 
-**Already under way?** Open **Search** and type the run name or category. Matching active runs come first. Or open the checklist and choose the run under **Active runs**. **Waiting for** means a teammate still needs to pick up recording.
+**Already under way?** Open **Search** and type the run name or category. Matching active runs come first. Or open the checklist and choose the run under **Active run** or **Active runs**. **Waiting for** means a teammate still needs to pick up recording.
 
 **Starting new work?** Use **Start a run** or, if another run is active, **Start a separate run**. Check the version and details. Choose **On my own** or **With others**, then **Start the run**. A checklist with many roles lists 20 at a time, with **Find a role**.
 
@@ -456,7 +456,9 @@ When the app shows a warning, **Settings → When something goes wrong** explain
 - [Preview re-checks](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#change-a-detail) before saving a detail.
 - [Return from a receipt](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#finish-and-use-the-receipt), [reopen a moved follow-up](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#find-a-follow-up) or [practice a correction](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#fix-the-checklist).
 
-For earlier versions, open **What's new** in the app or read the [changelog](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md).
+- If Flightdeck stops a save because the selected person, folder, or people list changed, [check who can continue](https://github.com/troylar/flightdeck/blob/main/docs/recovery.md#a-save-stops-after-the-people-list-changes) before retrying.
+
+See the [full release notes](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md#420--dec-14-2026) and [upgrade guidance for 4.2](https://github.com/troylar/flightdeck/blob/main/docs/updating.md#moving-a-team-to-flightdeck-42).
 
 </details>
 

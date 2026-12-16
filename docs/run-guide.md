@@ -178,6 +178,7 @@ For example, Morgan can try the revised **New pods stay up** check on **Producti
 | What you see | Next step |
 |---|---|
 | **Your last change isn't saved** | Keep the tab open. Check folder access and choose **Try again**. **Discard my change** gives up the local change. |
+| Flightdeck stops a save after the people list changes | [Confirm who can continue](recovery.md#a-save-stops-after-the-people-list-changes), then return to the same work. |
 | The plan says started but you see no run | Use **Try again** in the original window if offered. [Locate the original run](recovery.md#a-started-plans-run-isnt-in-the-folder) before starting anything else. |
 | Another copy of the run | Choose **Compare** and review the differences with the recorder. [Resolve the copies](recovery.md#a-run-has-conflict-copies) in Flightdeck. |
 | Someone sees older details | Confirm the same run and version. Check OneDrive on both computers, then **Refresh**. [Check folder sync](recovery.md#onedrive-isnt-syncing). |

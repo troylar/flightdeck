@@ -63,9 +63,9 @@
       {
         "kind": "fixed",
         "area": "Saving",
-        "title": "Stop a save if who can write changes while it waits",
-        "now": "If you switch people or folders while a save waits, or the people list changes or cannot be checked, Flightdeck stops the write. Open the work again and check who can continue.",
-        "where": "Linked plans, kept changes, and run saves"
+        "title": "Recheck who can save before writing",
+        "now": "Right before a guarded write starts, Flightdeck checks the selected person, folder, and people list again. If any changes or the list can't be checked, it stops the write. Open the same work with the authorized person. If a plan already reserved a run, Try again keeps that run.",
+        "where": "Linked plans, kept changes, and guarded run saves"
       }
     ]
   },

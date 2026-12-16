@@ -8,7 +8,7 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 
 **On this page:**
 
-- **Runs:** [A run has conflict copies](#a-run-has-conflict-copies) · [A run's file is gone](#a-runs-file-is-gone) · [A replaced file with no steps](#a-replaced-file-with-no-steps) · [A step says "Continued in run"](#a-step-says-continued-in-run)
+- **Runs:** [A run has conflict copies](#a-run-has-conflict-copies) · [A save stops after the people list changes](#a-save-stops-after-the-people-list-changes) · [A run's file is gone](#a-runs-file-is-gone) · [A replaced file with no steps](#a-replaced-file-with-no-steps) · [A step says "Continued in run"](#a-step-says-continued-in-run)
 - **Plans and requests:** [A planned run arrived twice](#a-planned-run-arrived-twice) · [A started plan's run isn't in the folder](#a-started-plans-run-isnt-in-the-folder) · [A plan file with another name can't be read](#a-plan-file-with-another-name-cant-be-read) · [A request file is incomplete](#a-request-file-is-incomplete) · [A plan or a linked run won't start on its version](#a-plan-or-a-linked-run-wont-start-on-its-version)
 - **The folder and OneDrive:** [Flightdeck lost access to the folder](#flightdeck-lost-access-to-the-folder) · [OneDrive isn't syncing](#onedrive-isnt-syncing) · [OneDrive made a copy of a draft, people.json or a step type](#onedrive-made-a-copy-of-a-draft-peoplejson-or-a-step-type) · [A file can't be read](#a-file-cant-be-read) · [Leftover files](#leftover-files) · [The folder is getting big](#the-folder-is-getting-big) · [Two windows used the same name](#two-windows-used-the-same-name) · [Restoring from a backup](#restoring-from-a-backup)
 - **Drafts and proposals:** [A draft says it's being edited, but nobody is](#a-draft-says-its-being-edited-but-nobody-is) · [A proposal was decided twice](#a-proposal-was-decided-twice) · [A proposal can't be read](#a-proposal-cant-be-read)
@@ -30,6 +30,18 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 **If there's no `run.json`:** Folder health lists copies of a run that didn't load when the run's own `run.json` is missing or can't be read. Wait a few minutes for OneDrive; if it doesn't arrive, restore `run.json` from a backup or OneDrive's version history (see [A file can't be read](#a-file-cant-be-read)), then compare the copies in the run as above.
 
 **What not to do:** don't delete or rename copies in the folder by hand, and don't edit `run.json`. Nothing is merged for you: if both copies have answers you need, keep one and redo the other's answers in the app.
+
+## A save stops after the people list changes
+
+**What you see:** Flightdeck says the people list changed or could not be checked, or that the folder, person or people list changed before a write.
+
+**What it means:** Flightdeck could not confirm the same people list or the same person and folder at its last check. It stopped that write before starting it. A planned run can already have a reservation from an earlier write.
+
+**What to do:**
+
+1. Keep the window open if it holds unsaved work. Confirm the team folder and the name under **You are**. Ask the folder owner who can continue if someone's access changed.
+2. Check that OneDrive has synced the latest people list. Reopen the same run, plan or kept change with the authorized person. Check whether the intended change is already there before retrying.
+3. If the plan is marked started and the original window offers **Try again**, use it to [recover the reserved run](#a-started-plans-run-isnt-in-the-folder).
 
 ## A run's file is gone
 

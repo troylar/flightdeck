@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "dae5a6de7242b78448058067b8535adbd82c592d47d96e3a4d5e809061922d27",
-      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "63ec1a9dc91f7b09d9f215240611081dbb871ec523373694382c780c03232d59",
+      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "facc53989c14741d0c27df0a21d4df9ccd94c79f284687d7a19b82bf501ae9da",
-      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
+      "sha256": "132382ae41bb857f10c3bbe8b6c7a2ce488d630f9936aba90dd9b3055544e792",
+      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -41,24 +41,24 @@
       "reviewed": "Merge of 3.0.1 (origin/main, PR #103) into 4.0: its checker, skills, map-format, command guide, AGENTS.md and release entry combined with 4.0's to-do additions; checked for direct writes and unconditional deletes (none)"
     },
     "docs/onedrive.md": {
-      "sha256": "76ebfa0f2d69aafa85a1aa07741fc86d11e1a4917036c4b890f3f84f2f468f82",
-      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
+      "sha256": "e22f96c8cef600abcf6fc027fd781a12a21921bbf90f6e278ff2a3fce71d57ae",
+      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
     },
     "docs/recovery.md": {
-      "sha256": "d55aea27f2a07c0e370704e225a49c07a0a679536dc5dd99fe4c0801ea0cac0b",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "20d477d531d9970025779159c26a0f148103d2038ea4eede6bd43bbff45bcb1f",
+      "reviewed": "Preserved the recovery guide order and used the upgrade guide’s named self-links for 4.2. Checked for direct writes and unconditional deletes."
     },
     "docs/run-guide.md": {
-      "sha256": "5f0ca9cd9528192d2d57ce73c4230973f9e67cfed1a5fa3f370523beb1107e2e",
-      "reviewed": "Integrated the illustrated 4.2.0 run guide, README and shared-folder guidance. Checked the docs-only diff for direct writes and unconditional deletes."
+      "sha256": "95bc12007f043318bc11c435b42596cd9a08a8cdb5455cc88fadff5f8d064472",
+      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
     },
     "docs/skills.md": {
       "sha256": "07e4403840c68862faf5a8975e094e0aa9fa32fa43eb71229271d32492d442d8",
       "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
     },
     "docs/updating.md": {
-      "sha256": "4f9ea2085a9bb4f290f413e5fa20572ca631873c5e3f99bc99c56c1bf57ded31",
-      "reviewed": "4.1.1 release entry and changelog wording, update and recovery guidance for 4.0, skills count (documentation text only; no writes or deletes; reviewed)"
+      "sha256": "2acff6113b3489c5b3155bdf97961232becbbe1cb93775a332d9ef2a16cfa458",
+      "reviewed": "Preserved the recovery guide order and used the upgrade guide’s named self-links for 4.2. Checked for direct writes and unconditional deletes."
     },
     "example-folder/.flightdeck/skills/_flightdeck/check_folder.py": {
       "sha256": "0201f9fb9e66b0d1682334fbf5c1589cd1f61d4103ae325a1c194fa8c9f2b4c6",
@@ -445,8 +445,8 @@
       "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
     },
     "src/releases.json": {
-      "sha256": "fab7a4d3d3e7dde69454c56239722b44e57ae0a2c1e2f3b9f1be8ed3af0904e4",
-      "reviewed": "Keep the final destination check and confirm the people list before writing. Document the refusal and recovery behavior. Checked for direct writes and unconditional deletes."
+      "sha256": "dc87cf27be92aaa298b4aee2657558e9e8d73367bebc54a4e3edef240a86c226",
+      "reviewed": "Aligned the 4.2.0 README, upgrade and recovery guides, and release notes with the guarded write and reserved plan behavior. Checked for direct writes and unconditional deletes."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
