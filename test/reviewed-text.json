@@ -545,8 +545,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. A maintainer tool, not shipped. Not read line by line."
     },
     "tools/design-example.html": {
-      "sha256": "3cd911d3322e6db40ab240416c1feb0e0e97e1ca5b6faf215ff9e293572494d9",
-      "reviewed": "a sample screen in the shared look, which draws made-up text in its own page, and its entry in the design check's list; checked for direct writes and unconditional deletes"
+      "sha256": "2117bbe4987445619ed4faf4bfb9b2b866caa636691a40e94394b1da0c054e0c",
+      "reviewed": "a sample screen in the shared look, which draws made-up text in its own page as elements, never HTML strings; checked for direct writes and unconditional deletes"
     },
     "tools/design.json": {
       "sha256": "6a8a34ed61148ba772ca196d71ad7a7c0fd07d52f50a88a03cc03df3688b1fb5",
