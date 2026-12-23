@@ -2502,6 +2502,9 @@ html.work-on .top { display: none; }
   .top-in { max-width: none; gap: 8px 22px; padding-block: 12px; min-height: 68px; }
   main { max-width: none; }
   .brand { font-size: 24px; gap: 12px; }
+  /* A real folder adds its name, the time and Refresh: under 1600px the bar drops the shortcut and the version to stay one row. */
+  @media (max-width: 1600px) { .top-in { gap: 8px 14px; } .mainnav { gap: 0 18px; } .top :is(.sx-btn kbd, .wn .ver) { display: none; } .me { margin-left: auto; } .folder { gap: 6px; }
+    .top:has(.tools) .sx-lbl { display: none; } .top:has(.tools) .me { font-size: 0; gap: 0; } .top:has(.tools) .me :is(select, input) { font-size: 14px; max-width: 130px; } }
   .mainnav { gap: 0 22px; }
   .mainnav button { padding: 9px 0 6px; border-radius: 0; color: var(--ink); font-size: 16px; font-weight: 500; border-bottom: 3px solid transparent; min-height: 44px; }
   .mainnav button[aria-current="page"] { box-shadow: none; border-color: transparent transparent var(--ink); background: none; font-weight: 700; }

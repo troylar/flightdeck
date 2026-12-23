@@ -437,8 +437,8 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "5b7b4342636bf480a9ac5af58ace428a907136973ed1df2006233feb555aab9a",
-      "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
+      "sha256": "1904572282f840ff04f222130de10615ffe4d0efcf22d8e96741fb2477916ae8",
+      "reviewed": "4.3.0 look: top bar fits one row with a team folder open; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
       "sha256": "69037ffa9b12452c2b38af934a0cc00a84a85ec9d428d3ddb5ca0e85b15e149f",
