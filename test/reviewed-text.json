@@ -437,8 +437,8 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "083ccfaab9eac0aa3d003f5b317f23ac84b83ec5f4350e5d7cf1bd40a1942d3b",
-      "reviewed": "Simpler run page (4.4.0): screens, words and guide; no new direct writes, no new deletes"
+      "sha256": "eb244a2b3fc175aa59d3b73fca1dac2b662c34304abf359a3fd4b18f958e9e1c",
+      "reviewed": "Practice on a phone: header count, label and button row; styles only"
     },
     "src/releases.json": {
       "sha256": "99df27297f19485e7c3a9e00237ad4c08449764052339f54b580fa44a5867225",

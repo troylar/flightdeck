@@ -2477,6 +2477,7 @@ html.work-on .top { display: none; }
   /* The run (4.4, docs/design.md section 47): the step to do now, then the checklist, one line each. */
   .fpe-panes.rw-panes { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 clamp(20px, 3vw, 44px); padding: 0 clamp(18px, 4vw, 48px); }
   .hd.rw-head { padding-inline: max(clamp(18px, 4vw, 48px), env(safe-area-inset-left, 0px)); z-index: 6; }
+  .hd .tag.pr { background: transparent; color: inherit; border: 1px solid currentColor; }
   .rw-head .hd-id h1 { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; }
   .rw-head .hd-l { display: flex; gap: 14px; } .rw-head .hd-l > .backc { flex: none; min-height: 44px; }
   .rw-head .hd-id { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; flex: 1; min-width: 0; }
@@ -2606,7 +2607,7 @@ html.work-on .top { display: none; }
     .rw-act .mini, .rw-ins .mini, .rw-list .mini, .rw-strip .mini, .rw-strip .btn { min-height: 44px; }
     .rw-ins > .rw-card { padding: 12px 16px 6px; }
     .rw-act { margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
-    .rw-act > .row { flex-wrap: nowrap; } .rw-act > .row > .btn.go { min-width: 0; flex: 1; } .rw-act > .row > .rw-else { flex: 1; } .rw-else > summary { width: 100%; justify-content: center; padding-inline: 10px; font-size: 15px; white-space: nowrap; }
+    .rw-act > .row { flex-wrap: nowrap; } .rw-act > .row > .btn.go { min-width: 0; flex: 1; } .rw-act > .row:has(> :nth-child(3)) { flex-wrap: wrap; } .rw-act > .row:has(> :nth-child(3)) > :is(.btn, .rw-else) { flex: 1 1 40%; min-width: 0; justify-content: center; padding-inline: 10px; white-space: nowrap; } .rw-act > .row:has(> :nth-child(3)) > .rw-else { padding: 0; } .rw-act > .row:has(> :nth-child(3)) > .btn.go { flex: 1 1 100%; } .rw-act > .row > .rw-else { flex: 1; } .rw-else > summary { width: 100%; justify-content: center; padding-inline: 10px; font-size: 15px; white-space: nowrap; }
     .rw .rw-else > summary::after { margin-left: 6px; }
     .rw-ins .gate > .row { flex-wrap: nowrap; } .rw-ins .gate > .row:has(input) { flex-wrap: wrap; }
     .rw .step .s-meta { display: none; }
@@ -2615,6 +2616,7 @@ html.work-on .top { display: none; }
     .fpe.rw > header.hd.rw-head { padding-block: 10px; } .rw-head .hd-l { align-items: flex-start; }
     .rw-head .hd-id h1 { padding-right: 74px; min-height: 44px; align-items: center; }
     .rw-head .hd-r { position: absolute; inset: 10px clamp(18px, 4vw, 48px) 10px auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; pointer-events: none; } .rw-head .hd-r > * { pointer-events: auto; }
+    .pr-head .hd-prog { display: none !important; }
     .rw-head .hd-prog { order: 2; min-height: 32px; display: flex; align-items: center; } .rw-head .hd-un { padding-right: 60px; min-width: 0; }
     .rw-head:has(.hd-r .btn) .hd-id h1 { padding-right: 0; } .rw-head .hd-r:has(.btn) { position: static; flex: 1 1 100%; flex-direction: row; align-items: center; } .rw-head .hd-r:has(.btn) .hd-prog { order: 0; }
   }
