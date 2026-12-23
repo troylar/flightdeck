@@ -2,7 +2,8 @@
   "screens": [
     "src/*.html",
     "src/ui/**/*.js",
-    "src/core/**/*.js"
+    "src/core/**/*.js",
+    "tools/design-example.html"
   ],
   "known": {
     "src/core/evidence.js": {
