@@ -716,7 +716,7 @@ budget('A 300-step draft: the practice run screen draws and answers well under b
   const t0 = process.hrtime.bigint();
   for (let k = 5; k < 15; k++) { app.click('toggle', 's0-' + k); await app.tick(0); }
   const ms = Number(process.hrtime.bigint() - t0) / 1e7;
-  /* The answered steps in front fold to one line, "15 done" (4.4). */
+  /* The answered steps in front fold to one line, "15 done" (4.3). */
   app.click('unfold', 'done:ph0'); await app.tick();
   assert.equal(row(app, 's0-14'), 'done');
   assert.ok(ms < 60, 'a practice action, drawn, took ' + ms.toFixed(1) + ' ms');

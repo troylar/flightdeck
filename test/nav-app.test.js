@@ -2108,7 +2108,7 @@ rule('R10b: Help on the run, Back closes it on the run\'s own entry, the next Ba
   await onePop(app, a => a.back());
   atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });
-rule('R10b: choosing a step on a phone adds no entry (it is part of the page, 4.4): the next Back is Runs', async () => {
+rule('R10b: choosing a step on a phone adds no entry (it is part of the page, 4.3): the next Back is Runs', async () => {
   const app = await runFromRuns({ narrow: true, domFocus: true }); const n = app.entries().length;
   app.click('pickup'); await app.settle(); app.click('select', app.nextStep()); await app.settle();
   assert.strictEqual(app.entries().length, n, 'nothing pushed'); assert.ok(!app.topInert(), 'nothing modal');

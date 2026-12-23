@@ -7877,7 +7877,7 @@ rule('Back and Forward: on a phone, choosing a step adds nothing to Back; a type
   app.click('open-run', app.run().key); await app.tick(); app.click('pickup'); await app.tick(40);
   const step = app.nextStep(), at = app.index();
   app.click('select', step); await app.tick();
-  assert.strictEqual(app.index(), at, 'the step is part of the page (4.4), not a sheet with an entry of its own');
+  assert.strictEqual(app.index(), at, 'the step is part of the page (4.3), not a sheet with an entry of its own');
   assert.ok(!/aria-modal="true"/.test(app.html()) && !app.topInert(), 'nothing is modal');
   app.click('pick', step, { kind: 'block' }); await app.tick();
   assert.ok(/id="pick-input"/.test(app.html()), 'set-up: the Block reason box');

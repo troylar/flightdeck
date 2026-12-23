@@ -120,7 +120,7 @@ async function fulfilled(app, keys) {
 /* The loop's scope records, oldest first (the app's loop-add requests). */
 const scopes = (app) => app.files('proposals/').filter(p => { try { const j = JSON.parse(app.fs.files[p].t); return j.loop && Array.isArray(j.changes); } catch (e) { return false; } })
   .sort((x, y) => JSON.parse(app.fs.files[x].t).seen.length - JSON.parse(app.fs.files[y].t).seen.length);
-/* Where the gate stands, as its line in the checklist says it (4.4). */
+/* Where the gate stands, as its line in the checklist says it (4.3). */
 const gateText = (app) => (app.html().match(/class="rw-gl [^>]*title="Confirm Stories"[\s\S]*?<span class="e">([^<]*)/) || ['', ''])[1];
 /* A spread fulfilled on every story, ABC-104 brought in by a later scope record among them, and the loop approved: the gate is Ready. */
 async function ready() {
