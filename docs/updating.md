@@ -6,7 +6,7 @@
 
 One person does this for each team folder, so two updates never cross.
 
-**On this page:** [1. Learn about new releases](updating.md#1-learn-about-new-releases) · [2. Read What's new](updating.md#2-read-whats-new) · [3. Pick a time](updating.md#3-pick-a-time) · [4. Back up](updating.md#4-back-up) · [5. Install](updating.md#5-install) · [6. Verify](updating.md#6-verify) · [7. Tell the team](updating.md#7-tell-the-team) · [When computers run different versions](updating.md#when-computers-run-different-versions) · [Moving to 2.0](updating.md#moving-a-team-to-flightdeck-20) · [2.1](updating.md#what-to-know-when-moving-to-21) · [2.2](updating.md#what-to-know-when-moving-to-22) · [2.3](updating.md#what-to-know-when-moving-to-23) · [2.4](updating.md#what-to-know-when-moving-to-24) · [2.5](updating.md#what-to-know-when-moving-to-25) · [2.6](updating.md#what-to-know-when-moving-to-26) · [2.6.1](updating.md#what-to-know-when-moving-to-261) · [3.0](updating.md#moving-a-team-to-flightdeck-30) · [4.0](updating.md#moving-a-team-to-flightdeck-40) · [4.2](updating.md#moving-a-team-to-flightdeck-42) · [4.3](updating.md#what-to-know-when-moving-to-43) · [Rolling back](updating.md#rolling-back)
+**On this page:** [1. Learn about new releases](updating.md#1-learn-about-new-releases) · [2. Read What's new](updating.md#2-read-whats-new) · [3. Pick a time](updating.md#3-pick-a-time) · [4. Back up](updating.md#4-back-up) · [5. Install](updating.md#5-install) · [6. Verify](updating.md#6-verify) · [7. Tell the team](updating.md#7-tell-the-team) · [When computers run different versions](updating.md#when-computers-run-different-versions) · [Moving to 2.0](updating.md#moving-a-team-to-flightdeck-20) · [2.1](updating.md#what-to-know-when-moving-to-21) · [2.2](updating.md#what-to-know-when-moving-to-22) · [2.3](updating.md#what-to-know-when-moving-to-23) · [2.4](updating.md#what-to-know-when-moving-to-24) · [2.5](updating.md#what-to-know-when-moving-to-25) · [2.6](updating.md#what-to-know-when-moving-to-26) · [2.6.1](updating.md#what-to-know-when-moving-to-261) · [3.0](updating.md#moving-a-team-to-flightdeck-30) · [4.0](updating.md#moving-a-team-to-flightdeck-40) · [4.2](updating.md#moving-a-team-to-flightdeck-42) · [4.3](updating.md#what-to-know-when-moving-to-43) · [4.4](updating.md#what-to-know-when-moving-to-44) · [Rolling back](updating.md#rolling-back)
 
 An update has two parts. `flightdeck.html` is the app everyone opens. `AGENTS.md` and the skills in `.flightdeck/skills/` are the contract your team's AI assistants follow. `flightdeck install` updates both, and never replaces a file your team changed without asking.
 
@@ -268,6 +268,11 @@ The final people check runs in each updated window. If it stops a save, [confirm
 
 - **Nothing in the team folder changes.** 4.3 is a new look: a gold header, new type (Fraunces and Rethink Sans, inside `flightdeck.html`) and the same colors in light and dark that Sightline and Dailies use. 4.2 and 4.3 read and write the same files, so computers can move one at a time, and rolling back needs no other step.
 - **Every page has a bar at the bottom, "Ask your assistant."** It copies text and sends nothing.
+
+### What to know when moving to 4.4
+
+- **Nothing in the team folder changes.** 4.4 lays a run out again: the step to do now comes first, and the checklist beside it is one line for each step. 4.2, 4.3 and 4.4 read and write the same files.
+- **Some buttons on a run moved.** Done differently, Blocked and N/A are under **Something else**. Fill in, corrections and notes are under **More for this step**. Pause and Hand off open from **Recording as**. Details, the timeline, follow-ups and End this run are in **More**.
 
 ## Rolling back
 

@@ -26,7 +26,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | Search, insights and evidence | [22](#22-search-117), [23](#23-insights-how-runs-go-117), [24](#24-evidence-export-117) |
 | Other apps and AI assistants | [12](#12-ai-assistant-contract-agentsmd-part-of-v1), [26](#26-other-apps-read-118-request-120-and-report-20), [27](#27-editing-a-draft-with-your-ai-assistant-proposals-the-soft-lock-and-live-apply-119-slices-1-and-2), [41](#41-team-values-29), [42](#42-ai-assistant-files-in-the-app-212) |
 | File formats and older copies | [28](#28-file-formats-and-compatibility-the-cross-version-harness-20-slice-1a-and-the-121-bridge-slice-1b), [38](#38-typed-values-20) |
-| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43) |
+| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-44) |
 | The team and the project | [2](#2-team-decisions-2026-10-17), [14](#14-team-ownership), [15](#15-v1-boundary-and-acceptance-test), [16](#16-later-only-when-a-real-run-asks-for-it), [17](#17-still-open) |
 | Corrections and follow-ups | [19](#19-versions-and-staging-staging-built-in-21) (*Corrections*), [7](#7-runs-v1) (*Follow-ups after the run*) |
 
@@ -90,6 +90,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 44 | [Loops: one run per item, approved from the list (3.0 slice 3)](#44-loops-one-run-per-item-approved-from-the-list-30-slice-3) | Current |
 | 45 | [Living runs: to-dos that change a run while it runs (4.0 slice 1)](#45-living-runs-to-dos-that-change-a-run-while-it-runs-40-slice-1) | Current |
 | 46 | [The 70s look: one look for three tools (4.3)](#46-the-70s-look-one-look-for-three-tools-43) | Current |
+| 47 | [A run shows one step at a time (4.4)](#47-a-run-shows-one-step-at-a-time-44) | Current |
 
 ### Releases and sections
 
@@ -127,6 +128,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 4.0 | [45](#45-living-runs-to-dos-that-change-a-run-while-it-runs-40-slice-1) |
 | 4.2 | [Publishing](#6-publishing-and-versioning), [runs and receipts](#7-runs-v1), [plans and corrections](#19-versions-and-staging-staging-built-in-21), [search](#22-search-117), [practice](#34-practice-the-draft-22-on-the-run-screen-since-23) |
 | 4.3 | [46](#46-the-70s-look-one-look-for-three-tools-43) |
+| 4.4 | [47](#47-a-run-shows-one-step-at-a-time-44) |
 
 ### Planned, built differently and not built
 
@@ -1486,3 +1488,19 @@ Status: **Current.** Flightdeck shares its look with Sightline and Dailies. Each
 - **At ten times the content.** Lists keep the limits they had (20 at a time with Find, sections 22 and 25). The look adds no per-row cost: rows have no shadows or images.
 - **Words.** Status words are unchanged. "Needs you" was already the shared one.
 - **Tests.** `test/ui-states.test.js` (the tokens' contrast on gold, on the page and on the solid block, in both themes) and `test/look.test.js` (the block on every page, the bar's text, the addresses it refuses).
+
+## 47. A run shows one step at a time (4.4)
+
+Status: **Current.** It replaces the run screen's three panes (the phases, the checklist, the selected step), the Next up bar pinned over the list and the phone's step sheet (sections 11 and 34). No file format changes.
+
+- **What to do now comes first.** `inspector()` draws one bordered part (`#rw-ins`, `.rw-card`): where the step is, its text as the page's largest heading, who and when, what to do, what to record, and one Done. It is first in the page at every width. The mark **Now** (`.rw-nowmark`, `.s-next`) is on the step the run needs, in both places.
+- **Two folds under Done.** *Something else* (`elseMenu`) has the other answers: Done differently, Blocked, N/A. *More for this step* (`.rw-more`, one fold per step) has the facts, Start, Set deadline, Fill in, corrections, notes and earlier answers. It opens by itself for a kept draft and for a note or correction someone was sent to. A form that is open stays in the main part.
+- **Looking elsewhere never moves the run.** With another step or gate on show, `nextBar()` sits above it with the step the run needs and *Back to it*. It only goes there; it never answers.
+- **A gate has the same place.** With every step in a phase answered and nothing selected, its gate is what to do now (`gateAt`). Choosing a gate in the list shows it there too: what it approves, why it can't pass yet, Pass the gate, and *Waive it* and *It failed* under Something else.
+- **The checklist is one line each.** A row has its check (a 44px target), its text, who, and a mark only when there's something to say. A long name ends in an ellipsis and its title says it whole. Target fields (a job, an environment) stay on a row only where two steps in the phase read the same. Must do is in the name of the check and on the step.
+- **At ten times the content.** A finished or locked phase is one line. More than three finished phases in front are one line together, and so are more than four to come. In the current phase, more than three finished steps fold, and so do the steps past the next eight when more than ten remain. A phase that holds the selected step stays open. With 300 steps in 15 phases the list draws 8 rows and fits a 900px window.
+- **The header holds the run, not its record.** *Recording as* opens Pause and Hand off. The strip under the header is drawn only when it says something: someone else records, the run is waiting, paused or ended, a save failed, or there are copies to compare. Details has every run detail and role and the two times (saved, folder checked). A detail that isn't valid is said above the run, with the way to Details. *End this run* is in More until every gate has passed; then Finish the run is the header's one filled button. This replaces row A4 of section 34's amendment A.
+- **A slip is one click back.** The step just checked is named above the next one with Undo (`state.justDone`), until the next answer or the run is left. Undo is the same as Uncheck.
+- **Stacked** (1024px wide or less, or 700px high or less), the checklist is under the step and the page scrolls as one. Done stays at the bottom of the window while its step is on screen. After Done, the next step is brought into view.
+- **Recent checklists** (`recent()` in `home.js`). With six checklists or more, the four last run come first on Checklists, each with *Open the run* while one is going, or *Start a run*. It is hidden while finding or filtering.
+- **Practice** draws the same screen with its own header and answers.

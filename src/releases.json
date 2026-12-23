@@ -1,5 +1,56 @@
 [
   {
+    "version": "4.4.0",
+    "date": "2026-12-23",
+    "headline": "A run shows the one step to do now, with the rest of the checklist beside it",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "One step at a time",
+        "now": "The step to do now is large and comes first: what to do, what to record and one Done button. Previous and Next look around without losing your place.",
+        "before": "The phases, the whole checklist and the selected step shared the page in three columns.",
+        "where": "Any run"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "The checklist is one line for each step",
+        "now": "Finished and later phases are one line that opens when you choose it. In a long checklist, finished steps and steps far ahead fold too, so 300 steps still fit on a page.",
+        "where": "Beside the step in a run"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "What you need now and then has a place",
+        "now": "Something else holds Done differently, Blocked and N/A. More for this step holds Fill in, Start, corrections and notes. Recording as opens Pause and Hand off. More holds Details, the day timeline, follow-ups and End this run.",
+        "where": "On the step, and at the top of a run"
+      },
+      {
+        "kind": "new",
+        "area": "Runs",
+        "title": "Undo a check",
+        "now": "The step you just checked stays named above the next one, with Undo beside it.",
+        "where": "Above the step in a run"
+      },
+      {
+        "kind": "new",
+        "area": "Checklists",
+        "title": "Recent checklists come first",
+        "now": "With six checklists or more, the last four your team ran are at the top. Open the run that's going, or start a new one.",
+        "where": "Checklists"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "No panel to open and close on a phone",
+        "now": "The step comes first, Done stays at the bottom of the screen, and the checklist is under it.",
+        "before": "A step opened over the list and had to be closed again.",
+        "where": "A run on a small screen"
+      }
+    ]
+  },
+  {
     "version": "4.3.0",
     "date": "2026-12-23",
     "headline": "A warmer look on every page, and one bar to ask your AI assistant",
