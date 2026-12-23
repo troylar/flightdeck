@@ -160,6 +160,7 @@ test/docs.test.js -
 test/guide-editor.test.js 0/2
 test/ui-states.test.js -
 test/look.test.js -
+test/design.test.js -
 test/find-r20.test.js -
 test/evidence.test.js -
 test/find-r21.test.js -

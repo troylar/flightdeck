@@ -544,6 +544,18 @@
       "sha256": "8119fb55537ea2c9ad73e7b0f475284056d53467a01156c032a3d244a2d670cf",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. A maintainer tool, not shipped. Not read line by line."
     },
+    "tools/design-example.html": {
+      "sha256": "2117bbe4987445619ed4faf4bfb9b2b866caa636691a40e94394b1da0c054e0c",
+      "reviewed": "a sample screen in the shared look, which draws made-up text in its own page as elements, never HTML strings; checked for direct writes and unconditional deletes"
+    },
+    "tools/design.json": {
+      "sha256": "6a8a34ed61148ba772ca196d71ad7a7c0fd07d52f50a88a03cc03df3688b1fb5",
+      "reviewed": "a sample screen in the shared look, which draws made-up text in its own page, and its entry in the design check's list; checked for direct writes and unconditional deletes"
+    },
+    "tools/design.py": {
+      "sha256": "3a2f0dbb260fe0c6d08156b59d5a9a9b1dd3387f5f6af9fc683ae4dd7162f454",
+      "reviewed": "New: checks the colors and fonts in src/ against DESIGN.md. A maintainer tool, not shipped; with --lower it writes only tools/design.json; checked for direct writes and unconditional deletes: none in the team folder"
+    },
     "tools/old-bundles.js": {
       "sha256": "bea5256b20012c46324473c3da3cede94ea99cf0b84af592dcb125ff99bd2cfd",
       "reviewed": "old-bundles.js records run_verdict.py beside a release's checker when the tag ships one; test tooling only, reads git and writes the local cache and record; checked for direct writes and unconditional deletes: none in the team folder"
