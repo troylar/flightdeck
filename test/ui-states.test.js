@@ -221,6 +221,8 @@ rule('The 70s look: text reads on gold, on the page and on the solid block in bo
   [['light', b.bare], ['dark', b.sys], ['dark (chosen)', b.pick]].forEach(([name, body]) => {
     const t = n => token(body, n) || token(b.bare, n), ok = (fg, bg, min, what) => assert.ok(contrast(fg, bg) >= min, name + ', ' + what + ': ' + contrast(fg, bg).toFixed(2));
     ['--ink', '--muted'].forEach(k => ok(token(gold, k), t('--tool'), 4.5, k + ' on gold'));
+    /* A badge on the block has a soft background of its own: both of its colors come from the block, not one from the page. */
+    [['--ink', '--amber-soft'], ['--plan', '--plan-soft'], ['--go', '--go-soft'], ['--stop', '--stop-soft']].forEach(([fg, bg]) => { assert.ok(token(gold, bg), bg + ' is set on the block'); ok(token(gold, fg), token(gold, bg), 4.5, fg + ' on ' + bg + ', on gold'); });
     ['--paper', '--card', '--chip', '--amber-soft', '--go-soft', '--stop-soft', '--plan-soft'].forEach(bg => ['--ink', '--muted'].forEach(k => ok(t(k), t(bg), 4.5, k + ' on ' + bg)));
     ['--inv-ink', '--inv-muted'].forEach(k => ok(t(k), t('--inv'), 4.5, k + ' on the solid block'));
     ok(t('--field'), t('--card'), 3, 'a field\'s edge'); ok(t('--on-tool'), t('--tool'), 4.5, 'a gold button');

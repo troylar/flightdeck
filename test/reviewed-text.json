@@ -437,8 +437,8 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "02bd7e6ea62bab5691cc7e0ab2f06e9a91af2464ff6ceadb80a72e3062bcb170",
-      "reviewed": "Both screens changes are one release, 4.3.0; version words only"
+      "sha256": "316053f0cd41cab7e76fa9ae68452a7453af4c11c19c4d4efd4e62f5866d3323",
+      "reviewed": "Settings says why a tool's address was refused under its own field; the Ask bar's message stays in the bar; badges on the gold block keep readable colors; Practice comes back to the gate it left for Edit"
     },
     "src/releases.json": {
       "sha256": "f745cfaa4dfe5f1f0d595e83eab5274a763cbc2d4ec3a6b204a4e3cb694cd20e",
@@ -453,8 +453,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "116a33a1f435dc8410aad9ee95f439e3f2efff41248bcb33352f8bcdc155da58",
-      "reviewed": "Both screens changes are one release, 4.3.0; version words only"
+      "sha256": "8ec2cdc7b6a6de561332bb634b3524d399d7f46ae8d3b9312da2ce52103c55dc",
+      "reviewed": "Settings says why a tool's address was refused under its own field; the Ask bar's message stays in the bar; badges on the gold block keep readable colors; Practice comes back to the gate it left for Edit"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
@@ -505,8 +505,8 @@
       "reviewed": "2.16.2: one held, evenly spaced separator everywhere; checklist wording on screens and messages; the inspector place line wraps beside Previous and Next"
     },
     "src/ui/views/manage.js": {
-      "sha256": "846222c3887e82d6d859d0f635739ba205558380a2b9caea59a4b7661d252982",
-      "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
+      "sha256": "9c92124ff07d9f1b59be0c06a837a11d1dd69e0f2c9a5380dc8913d2b435f5f6",
+      "reviewed": "Settings says why a tool's address was refused under its own field; the Ask bar's message stays in the bar; badges on the gold block keep readable colors; Practice comes back to the gate it left for Edit"
     },
     "src/ui/views/overlays.js": {
       "sha256": "c51b244a83b864a5fc5b2508ef9eae95315d7fe8f529c9fe86d389bed01672ba",
