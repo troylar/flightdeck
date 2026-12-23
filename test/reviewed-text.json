@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "b17ddc5d18cbc16327bcc588a85042f11457e360a1da69c49250a9b5b6cea97f",
-      "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
+      "sha256": "377cd621a753fcab4d8e93ed7f728f0b4574e0accf05a22d6e91352741ff1ba4",
+      "reviewed": "4.3.0: a step's needed box scrolls into view, and an empty Ask box copies its example; checked for direct writes and unconditional deletes"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "52c8f632fd8d12814731a3c5798e1e285b972fe9da9722d7b21fb1cfc0f2184e",
-      "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
+      "sha256": "5eb543933eb2e3976f52c7f12036b8fb105c21fcbbaebe7166cfeee01cf9b366",
+      "reviewed": "4.3.0: a step's needed box scrolls into view, and an empty Ask box copies its example; checked for direct writes and unconditional deletes"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -437,12 +437,12 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "1904572282f840ff04f222130de10615ffe4d0efcf22d8e96741fb2477916ae8",
-      "reviewed": "4.3.0 look: top bar fits one row with a team folder open; checked for direct writes and unconditional deletes"
+      "sha256": "8b1358b2c2234513d4c7a7d826ac9006b2966edc781f95afe02d2aec9a74cda1",
+      "reviewed": "4.3.0: a step's needed box scrolls into view, and an empty Ask box copies its example; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "69037ffa9b12452c2b38af934a0cc00a84a85ec9d428d3ddb5ca0e85b15e149f",
-      "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
+      "sha256": "8e71b03eefb55a463f43d5fc6bbc73b69e085e08206d9e55d928928dc03634a8",
+      "reviewed": "4.3.0: a step's needed box scrolls into view, and an empty Ask box copies its example; checked for direct writes and unconditional deletes"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -453,8 +453,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "7b689296101d9ee627234a87b87756aaf2f19b925ee8a6bacc120dda697e53f5",
-      "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
+      "sha256": "f11e21a8659fce4f5b8a135e87a6460e2876ab87394822aad807c7633190d897",
+      "reviewed": "4.3.0: a step's needed box scrolls into view, and an empty Ask box copies its example; checked for direct writes and unconditional deletes"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",

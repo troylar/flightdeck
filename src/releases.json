@@ -39,6 +39,14 @@
         "title": "More room on a phone",
         "now": "The top bar takes three rows instead of four and scrolls away with the page, and small text is at least 14 pixels in most places.",
         "where": "Every page on a small screen"
+      },
+      {
+        "kind": "fixed",
+        "area": "Run details",
+        "title": "The box a step needs is no longer behind the buttons",
+        "now": "Checking a step that needs a value, such as a build number, brings its box into view above Done.",
+        "before": "The box could open behind Done, Done differently and Blocked, so it looked as if nothing happened.",
+        "where": "The step panel in a run"
       }
     ]
   },

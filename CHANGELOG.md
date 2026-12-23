@@ -17,6 +17,10 @@ A warmer look on every page, and one bar to ask your AI assistant.
 - **See how much needs you first** (Home). The headline says how many things need you, and they come first in the one solid block on the page. *Where:* Home
 - **More room on a phone** (Appearance). The top bar takes three rows instead of four and scrolls away with the page, and small text is at least 14 pixels in most places. *Where:* Every page on a small screen
 
+### Fixed
+
+- **The box a step needs is no longer behind the buttons** (Run details). Checking a step that needs a value, such as a build number, brings its box into view above Done. *Where:* The step panel in a run
+
 ## 4.2.0 · Dec 14, 2026
 
 Practice a checklist, join active runs and review before starting.

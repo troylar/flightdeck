@@ -2314,6 +2314,8 @@
     /* The caret goes back where it was: from the carried-over value, or for a bound control from the node it had before. */
     var caret = keep[target && target.id] || (ae && target && ae.id && ae.id === target.id && ae.selectionStart != null ? { s: ae.selectionStart, e: ae.selectionEnd } : null);
     if (target && document.activeElement !== target) { target.focus({ preventScroll: true }); if (caret && target.setSelectionRange && caret.s != null) try { target.setSelectionRange(caret.s, caret.e); } catch (e) { /* not a text field */ } }
+    /* A box a step needs filled in is shown above the row of answers, never behind it (4.3). */
+    if (target && asked && target.scrollIntoView && target.closest && target.closest('.rw-ins') && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName || '')) target.scrollIntoView({ block: 'nearest' });
     /* A part just added has its name selected, ready to type over. */
     if (target && state.focusSelect && target.select) target.select();
     state.focusSelect = false;
@@ -11697,9 +11699,9 @@
     if (e.target.id !== 'ask') return;
     e.preventDefault();
     var q = e.target.elements['ask-q'], said = document.getElementById('asked');
-    if (!q.value.trim()) { said.textContent = 'Type a question first.'; q.focus(); return; }
+    var text = q.value.trim() || q.placeholder; /* An empty box copies the example it shows. */
     var refused = function () { said.textContent = 'Couldn\'t copy. Ask your assistant the same question in the team folder.'; };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(V.askText(ctx, q.value)).then(function () { said.textContent = 'Copied. Paste it into your assistant.'; }, refused);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(V.askText(ctx, text)).then(function () { said.textContent = 'Copied. Paste it into your assistant.'; }, refused);
     else refused();
   });
   document.addEventListener('submit', function (e) {
