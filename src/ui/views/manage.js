@@ -243,7 +243,7 @@
     var people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; });
     var title = typed.title != null ? typed.title : f.title || '', ownId = typed.id != null ? typed.id : f.id || '', file = String(ownId).trim().toLowerCase() || fileIdOf(title);
     /* ‹ Checklists top left, and Cancel goes there too (2.16). */
-    var h = notices(ctx) + V.backRow(V.backc('go-back', '#/processes', 'Checklists')) + '<div class="runhead"><div><div class="eyebrow">New checklist</div><h1 id="page-h" tabindex="-1">Write down how something is done</h1></div></div>' +
+    var h = V.slab(V.backRow(V.backc('go-back', '#/processes', 'Checklists')) + '<div class="runhead"><div><div class="eyebrow">New checklist</div><h1 id="page-h" tabindex="-1">Write down how something is done</h1></div></div>') + notices(ctx) +
       '<form class="panel stack" id="new-process-form" data-scope="new-process">' +
       '<div class="np-tpls" role="group" aria-label="Start from">' + PF.setup.TEMPLATES.slice().sort(function (a, b) { return (a.id === 'blank' ? 0 : 1) - (b.id === 'blank' ? 0 : 1); }).map(function (t) { return '<button type="button" class="chipbtn" data-act="np-tpl" data-id="' + t.id + '" aria-pressed="' + (tpl === t.id) + '">' + esc(t.id === 'assistant' ? 'Ask your AI assistant' : t.title) + '</button>'; }).join('') + '</div>';
     if (tpl === 'assistant') {
@@ -292,7 +292,7 @@
     var uses = function (id) { return ctx.processes().filter(function (p) { return p.latest && M.usedTypes(p.latest.map).indexOf(id) >= 0; }); };
     if (st.typeForm && st.typeForm.fsKey === ctx.fsKey) return typeForm(ctx);
     var tog = ctx.libOrigin ? ctx.libOrigin('types') : { hash: '#/processes', place: 'Checklists', view: '' };
-    var h = notices(ctx) + V.backRow(tog.ws ? V.backc('type-ws-back', null, tog.place, tog.view) : V.backc('go-back', tog.hash, tog.place)) + '<div class="runhead"><div><div class="eyebrow">Library</div><h1 id="page-h" tabindex="-1">Step types</h1><div class="small">A step\'s type decides what it asks for. Add your own for tools the built-ins don\'t cover.</div></div><div class="row"><button class="btn go" data-act="new-type">' + I('edit') + 'New step type</button></div></div>';
+    var h = V.slab(V.backRow(tog.ws ? V.backc('type-ws-back', null, tog.place, tog.view) : V.backc('go-back', tog.hash, tog.place)) + '<div class="runhead"><div><div class="eyebrow">Library</div><h1 id="page-h" tabindex="-1">Step types</h1><div class="small">A step\'s type decides what it asks for. Add your own for tools the built-ins don\'t cover.</div></div><div class="row"><button class="btn go" data-act="new-type">' + I('edit') + 'New step type</button></div></div>') + notices(ctx);
     if (errs.length) h += '<div class="notice warn"><span>' + errs.map(function (e) { return 'step-types/' + esc(e.file) + ': ' + esc(K.capJoin(e.errors, null, '; ', 'type-errs')); }).join('<br>') + '</span></div>';
     var skipped = (ctx.data.stepTypes || {}).skipped || 0;
     if (skipped) h += '<div class="notice warn" role="status"><span><b>' + skipped + ' more step-type file' + (skipped === 1 ? ' wasn\'t' : 's weren\'t') + ' read.</b> Flightdeck reads the first 100 in <code>step-types/</code>, by name. Remove types nobody uses.</span><button class="mini" data-act="health">Folder health</button></div>';
@@ -542,7 +542,7 @@
     /* Its checklist is linked once, in About this skill (2.16); the way back names whichever screen opened it, but that
        checklist: from there it's Skills. */
     var og = ctx.libOrigin ? ctx.libOrigin('skill', proc ? proc.id : null) : { hash: '#/skills', place: 'Skills', view: '' };
-    var h = notices(ctx) + V.backRow(V.backc('go-back', og.hash, og.place, og.view)) + '<div class="runhead"><div><div class="eyebrow">Skill' + (s.version ? ' · version ' + esc(s.version) : '') + '</div><h1 id="page-h" tabindex="-1">' + I('spark') + ' ' + esc(s.name) + '</h1>' + (s.description ? '<div class="small">' + esc(s.description) + '</div>' : '') + K.tagChips(s.tags) + '</div></div>';
+    var h = V.slab(V.backRow(V.backc('go-back', og.hash, og.place, og.view)) + '<div class="runhead"><div><div class="eyebrow">Skill' + (s.version ? ' · version ' + esc(s.version) : '') + '</div><h1 id="page-h" tabindex="-1">' + I('spark') + ' ' + esc(s.name) + '</h1>' + (s.description ? '<div class="small">' + esc(s.description) + '</div>' : '') + K.tagChips(s.tags) + '</div></div>') + notices(ctx);
     h += '<section class="panel status-card" data-s="' + esc(hit.status.s) + '" aria-labelledby="ss-h"><h2 id="ss-h"><span class="pill ' + sw[0] + '">' + sw[1] + '</span></h2><p>' + esc(hit.status.text) + (sw[2] ? ' ' + esc(sw[2]) : '') + '</p>';
     /* What changed, 50 at a time in its own order (2.11); the update brief is built from all of it when copied. */
     if (hit.status.s === 'update' && hit.status.changes) h += K.list(st, 'sk-changes', K.uniqKeys(hit.status.changes, function (c) { return c.change + '\n' + c.id; }).map(function (k, i) { return { c: hit.status.changes[i], k: 'skc-' + K.domKey(k) }; }), { draw: function (shown) { return '<ul class="changes">' + shown.map(function (r) {
@@ -571,7 +571,7 @@
   /* ---------- Settings: the team folder, people, integrations, keyboard and version ---------- */
   function settings(ctx) {
     var st = ctx.state, fs = st.fs, d = ctx.data, rel = ctx.releases;
-    var h = notices(ctx) + V.pageHead('Settings', 'Settings', '');
+    var h = V.slab(V.pageHead('Settings', 'Settings', '')) + notices(ctx);
     h += '<section class="panel stack" aria-labelledby="set-folder"><h2 id="set-folder">' + I('doc') + 'Team folder</h2>';
     if (fs && fs.kind === 'folder') h += '<p>Using <b>' + esc(fs.name) + '</b>' + (st.folderErr ? ', which can\'t be read right now: ' + esc(st.folderErr) : ', read ' + esc(U.hm(st.runReadAt || new Date().toISOString())) + '.') + '</p>';
     else if (st.needsReconnect) h += '<p>The team folder needs your OK again.</p><div class="row"><button class="btn go" data-act="reconnect">Reconnect</button></div>';
@@ -591,10 +591,14 @@
     if (jbad) h += V.teamSetup(ctx);
     var th = V.THEMES[st.theme] ? st.theme : 'system';
     h += '<section class="panel" aria-labelledby="set-look"><h2 id="set-look">Appearance</h2><div class="seg" role="group" aria-labelledby="set-look">' + ['system', 'light', 'dark'].map(function (k) { return '<button type="button" data-act="theme" data-id="' + k + '" aria-pressed="' + (th === k) + '">' + I(V.THEMES[k].icon) + V.THEMES[k].label + '</button>'; }).join('') + '</div></section>';
+    /* The other two tools, for this browser only: once one is linked, the switcher shows in the top bar. */
+    var lk = st.links || {}, box = function (t, n, eg) { return '<label class="field" for="link-' + t + '">' + n + '<input id="link-' + t + '" maxlength="500" placeholder="' + eg + '" value="' + esc(lk[t] || '') + '"></label>'; };
+    h += '<section class="panel stack" aria-labelledby="set-links"><h2 id="set-links">Your other tools</h2><p class="small">Link Sightline or Dailies to switch between them from the top corner. Saved in this browser only.</p><form id="links-form" class="stack"><div class="grid2">' +
+      box('sightline', 'Sightline', 'Web address, or where the file is') + box('dailies', 'Dailies', 'http://127.0.0.1:8765/now') + '</div>' + (st.fieldErr && st.fieldErr.id === 'links' ? '<p class="ferr" role="alert">' + esc(st.fieldErr.msg) + '</p>' : '') + '<div class="row"><button class="btn">Save links</button></div></form></section>';
     h += '<details class="panel fold" data-disc="set-more"' + ((st.disc || {})['set-more'] ? ' open' : '') + '><summary><h2>More settings</h2></summary>' + (jbad ? '' : V.teamSetup(ctx)) +
       '<section aria-labelledby="set-keys"><h2 id="set-keys">Keyboard</h2><div class="row"><button class="btn" data-act="toggle-keys" aria-pressed="' + (st.keys !== false) + '">' + (st.keys !== false ? 'Single-key shortcuts are on' : 'Single-key shortcuts are off') + '</button><span class="small">Press ? anywhere to see them.</span></div></section></details>';
     h += '<section class="panel" aria-labelledby="set-about"><h2 id="set-about">About</h2><p>Flightdeck <b>' + esc(rel.version) + '</b>' + (rel.newer ? ' · <b>' + esc(rel.newer) + '</b> is in the team folder' : '') + '</p><div class="row">' + (rel.version === 'dev' ? '' : '<button class="btn" data-act="whats-new">What\'s new</button>') + '</div>' +
-      '<p class="small">Install or update from a terminal: <code>npm install -g @troylar/flightdeck</code>, then <code>flightdeck install &lt;team folder&gt;</code>.</p></section>';
+      '<p class="small">Install or update from a terminal: <code>npm install -g @troylar/flightdeck</code>, then <code>flightdeck install &lt;team folder&gt;</code>.</p><p class="small">Made by Calvinware</p></section>';
     return h;
   }
 

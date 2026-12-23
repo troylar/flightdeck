@@ -171,7 +171,7 @@ rule('Home, a teammate who just joined: only her own drafts and the plan for eve
     'draft: Weekly Jira cleanup: the draft has unpublished changes',
     'plan: AI assistant planned "Release 2026.10.24"'
   ]);
-  assert.ok(/3 things need you\./.test(app.html()));
+  assert.ok(/>3 things need you</.test(app.html()));
   app.click('nav', 'processes'); await app.tick();
   assert.ok(/data-act="open-process" data-id="release"[\s\S]*?draft changes/.test(app.html()), 'the team\'s drafts are on Processes');
 });

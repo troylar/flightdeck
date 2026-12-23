@@ -28,7 +28,7 @@
     var choice = function (id, icon, title, text, cta, off) {
       return '<button type="button" class="su-choice" data-act="setup-mode" data-id="' + id + '"' + (off ? ' disabled aria-describedby="su-nofolder"' : '') + '><span class="su-ic" aria-hidden="true">' + I(icon) + '</span><b>' + title + '</b><span class="su-txt">' + text + '</span><span class="su-cta">' + cta + arrow() + '</span></button>';
     };
-    var h = notices(ctx) + '<section class="su-hero"><div class="eyebrow">Flightdeck</div><h1 id="page-h" tabindex="-1">Checklists your team runs together</h1><p>Write down how your team does things, run it the same way every time, and see who did what. Everything lives in one shared OneDrive folder. No server, and nothing to sign in to.</p></section>';
+    var h = '<section class="su-hero"><div class="eyebrow">Flightdeck</div><h1 id="page-h" tabindex="-1">Checklists your team runs together</h1><p>Write down how your team does things, run it the same way every time, and see who did what. Everything lives in one shared OneDrive folder. No server, and nothing to sign in to.</p></section>'; h += notices(ctx);
     h += '<div class="su-choices">' +
       choice('start', 'plus', 'Start your team', 'You\'re the first one here. Pick an empty shared folder, add your people, publish a first checklist. About ten minutes.', 'Start your team', !can) +
       choice('join', 'people', 'Join your team\'s folder', 'Someone already set it up. Open the folder and choose who you are.', 'Join', !can) +

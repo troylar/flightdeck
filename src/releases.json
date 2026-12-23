@@ -1,5 +1,48 @@
 [
   {
+    "version": "4.3.0",
+    "date": "2026-12-23",
+    "headline": "A warmer look on every page, and one bar to ask your AI assistant",
+    "changes": [
+      {
+        "kind": "new",
+        "area": "Ask your assistant",
+        "title": "Ask your AI assistant from any page",
+        "now": "Type a question in the bar at the bottom and choose Copy. Paste it into your assistant. The copied text says which team folder to use and which run or checklist you have open. Nothing leaves this computer.",
+        "where": "The bottom of every page"
+      },
+      {
+        "kind": "new",
+        "area": "Settings",
+        "title": "Move between Flightdeck, Sightline and Dailies",
+        "now": "Add the address of Sightline or Dailies and a small tile for each appears at the top of every page. Addresses stay in this browser. Until you add one, nothing changes.",
+        "where": "Settings, Your other tools"
+      },
+      {
+        "kind": "improved",
+        "area": "Appearance",
+        "title": "A new look in light and dark",
+        "now": "Every page has a gold header that ends in four stripes, larger type and more room around the work. A shape and a word say what state something is in, so color is never the only sign. Your team folder and how it saves are the same.",
+        "before": "Barlow Condensed and Instrument Sans on white, with green, red and amber for status.",
+        "where": "Every page"
+      },
+      {
+        "kind": "improved",
+        "area": "Home",
+        "title": "See how much needs you first",
+        "now": "The headline says how many things need you, and they come first in the one solid block on the page.",
+        "where": "Home"
+      },
+      {
+        "kind": "improved",
+        "area": "Appearance",
+        "title": "More room on a phone",
+        "now": "The top bar takes three rows instead of four and scrolls away with the page, and small text is at least 14 pixels in most places.",
+        "where": "Every page on a small screen"
+      }
+    ]
+  },
+  {
     "version": "4.2.0",
     "date": "2026-12-14",
     "headline": "Practice a checklist, join active runs and review before starting",

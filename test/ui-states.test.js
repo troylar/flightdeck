@@ -190,7 +190,7 @@ rule('Fresh coat: the welcome eyebrow reads on its banner in both themes (4.5:1)
   const b = rootBlocks();
   [['light', b.bare], ['dark', b.sys], ['dark (chosen)', b.pick]].forEach(([name, body]) => {
     const t = n => token(body, n) || token(b.bare, n);
-    assert.ok(contrast(t('--hero-eyebrow'), t('--ink')) >= 4.5, name + ' eyebrow: ' + contrast(t('--hero-eyebrow'), t('--ink')).toFixed(2));
+    assert.ok(contrast(t('--hero-eyebrow'), t('--tool')) >= 4.5, name + ' eyebrow: ' + contrast(t('--hero-eyebrow'), t('--tool')).toFixed(2));
     assert.ok(contrast(t('--field'), t('--card')) >= 3, name + ' field edge: ' + contrast(t('--field'), t('--card')).toFixed(2));
   });
   assert.ok(RULES.some(r => r.sel.indexOf('.su-hero .eyebrow') >= 0 && /var\(--hero-eyebrow\)/.test(r.body)));
@@ -204,15 +204,29 @@ rule('Fresh coat: fields keep their resting 3:1 edge, and the edge follows hover
 
 /* ---------- 8. the body face ---------- */
 
-rule('Fresh coat: Instrument Sans is embedded (400–700) with its license, and the body uses it first', () => {
-  const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map(m => m[1]);
-  const inst = faces.filter(f => /font-family:'Instrument Sans'/.test(f));
-  assert.strictEqual(inst.length, 1, 'one Instrument Sans face');
-  assert.ok(/font-weight:400 700/.test(inst[0]), 'weight range 400–700');
-  assert.ok(faces.some(f => /Barlow Condensed/.test(f)), 'headings still Barlow Condensed');
-  assert.ok(/Copyright 2022 The Instrument Sans Project Authors/.test(css), 'license comment names Instrument Sans');
-  assert.ok(/Instrument Sans Project Authors/.test(fs.readFileSync(path.join(__dirname, '..', 'dist', 'FONT-LICENSE.txt'), 'utf8')), 'FONT-LICENSE.txt too');
-  assert.ok(/--body:\s*'Instrument Sans'/.test(css));
+rule('The 70s look: Fraunces and Rethink Sans are embedded with their licenses, and headlines and text use them first', () => {
+  const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map(m => m[1]), licenses = fs.readFileSync(path.join(__dirname, '..', 'dist', 'FONT-LICENSE.txt'), 'utf8');
+  [['Fraunces Headline', '700', /The Fraunces Project Authors/], ['Rethink Sans', '400 800', /The Rethink Sans Project Authors/]].forEach(([name, weight, who]) => {
+    const own = faces.filter(f => f.indexOf("font-family:'" + name + "'") >= 0);
+    assert.strictEqual(own.length, 1, 'one ' + name + ' face');
+    assert.ok(new RegExp('font-weight:' + weight + ';').test(own[0]) && /src:url\(data:font\/woff2;base64,[A-Za-z0-9+/=]{1000,}/.test(own[0]), name + ': its weight, and in the file');
+    assert.ok(who.test(css) && who.test(licenses), name + ': its license in the page and in FONT-LICENSE.txt');
+  });
+  assert.strictEqual(faces.length, 2, 'no other face');
+  assert.ok(/--headline:\s*'Fraunces Headline'/.test(css) && /--body:\s*'Rethink Sans'/.test(css));
+});
+rule('The 70s look: text reads on gold, on the page and on the solid block in both themes (4.5:1), and an edge that shows a control keeps 3:1', () => {
+  const b = rootBlocks(), gold = RULES.filter(r => r.sel.indexOf('.slab') >= 0 && decl(r.body, '--card') === 'var(--tool)').map(r => r.body).join(';');
+  assert.ok(gold, 'the block sets the page\'s tokens again');
+  [['light', b.bare], ['dark', b.sys], ['dark (chosen)', b.pick]].forEach(([name, body]) => {
+    const t = n => token(body, n) || token(b.bare, n), ok = (fg, bg, min, what) => assert.ok(contrast(fg, bg) >= min, name + ', ' + what + ': ' + contrast(fg, bg).toFixed(2));
+    ['--ink', '--muted'].forEach(k => ok(token(gold, k), t('--tool'), 4.5, k + ' on gold'));
+    ['--paper', '--card', '--chip', '--amber-soft', '--go-soft', '--stop-soft', '--plan-soft'].forEach(bg => ['--ink', '--muted'].forEach(k => ok(t(k), t(bg), 4.5, k + ' on ' + bg)));
+    ['--inv-ink', '--inv-muted'].forEach(k => ok(t(k), t('--inv'), 4.5, k + ' on the solid block'));
+    ok(t('--field'), t('--card'), 3, 'a field\'s edge'); ok(t('--on-tool'), t('--tool'), 4.5, 'a gold button');
+    ok(t('--bar-hint'), t('--bar-field'), 4.5, 'the hint in the Ask bar');
+  });
+  ['.ins-fill', '.ins-dot'].forEach(x => assert.ok(RULES.some(r => r.sel.indexOf(x) >= 0 && /stroke:\s*var\(--ink\)/.test(r.body)), x + ': a gold mark keeps an ink outline'));
 });
 
 /* ---------- 9. the landing moment and the progress fill ---------- */

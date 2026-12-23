@@ -449,7 +449,18 @@ When the app shows a warning, **Settings → When something goes wrong** explain
 ## FAQ
 
 <details>
-<summary><b>What's new in 4.2.0?</b></summary>
+<summary><b>What's new in 4.3.0?</b></summary>
+
+- A new look on every page, in light and dark: a gold header with four stripes, larger type, and status you can read without color.
+- **Ask your assistant**, a bar at the bottom of every page. It copies your question with the team folder and the run or checklist you have open.
+- **Settings → Your other tools** adds tiles to Sightline and Dailies at the top of the page.
+
+Your team folder doesn't change. See the [full release notes](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md#430--dec-23-2026).
+
+</details>
+
+<details>
+<summary><b>What came in 4.2.0?</b></summary>
 
 - [Practice a draft](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#your-first-run) from the first step, then open the start form from the publication confirmation.
 - [Join an active run](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#join-a-run) or [review a planned one](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#review-a-plan) without losing the saved assignments.
@@ -514,7 +525,7 @@ Flightdeck was called Preflight before 1.9.0. Team folders, runs and published v
 
 ## License
 
-[MIT](https://unpkg.com/@troylar/flightdeck/LICENSE). The embedded Barlow Condensed and Instrument Sans fonts are licensed under the SIL Open Font License 1.1; see [`dist/FONT-LICENSE.txt`](https://unpkg.com/@troylar/flightdeck/dist/FONT-LICENSE.txt).
+[MIT](https://unpkg.com/@troylar/flightdeck/LICENSE). The embedded Fraunces and Rethink Sans fonts are licensed under the SIL Open Font License 1.1; see [`dist/FONT-LICENSE.txt`](https://unpkg.com/@troylar/flightdeck/dist/FONT-LICENSE.txt).
 
 <div align="center">
 <br>

@@ -198,7 +198,7 @@ rule('While a folder\'s first read is under way, Home and Runs say so with count
   state.reading = { done: 640, total: 2000 };
   const home = V.home(ctx), runs = V.runs(ctx);
   assert.ok(/<b>Still reading runs \(640 of 2,000\)\.<\/b> Runs you(&#39;|')re recording may not be listed yet\./.test(home), 'Home');
-  assert.ok(!/Nothing needs you right now/.test(home) && /Still reading the team folder\./.test(home));
+  assert.ok(!/Nothing needs you/.test(home) && />Still reading the team folder</.test(home));
   assert.ok(/<span class="big">…<\/span><span>checklists<\/span>/.test(home), 'counts not known yet aren\'t shown as 0');
   assert.ok(/Still reading runs \(640 of 2,000\)/.test(runs) && !/Nothing is running|No finished runs yet/.test(runs), 'Runs');
   state.reading = { done: 0, total: null };
@@ -1383,7 +1383,7 @@ rule('Home: "Your correction to … is published in vN" and "… declined your c
   assert.ok(/<b id="ack-_[A-Za-z0-9_]+-t" tabindex="-1">Your correction to &quot;Change request approved for tonight&#39;s window&quot; is published in v2\.<\/b>/.test(panel), panel);
   assert.ok(/<b id="ack-_[A-Za-z0-9_]+-t" tabindex="-1">Casey Nguyen declined your correction: We watch &lt;u&gt;dashboards&lt;\/u&gt;<\/b>/.test(panel) && !/<u>dashboards/.test(panel));
   assert.ok(/data-act="ack-view" data-id="l\.release\.v2-view0102" data-process="release" data-group="[^"]+">View change<\/button><button class="mini" data-act="ack-dismiss" data-id="l\.release\.v2-view0102"/.test(panel));
-  assert.ok(!/things? need/.test(html.slice(0, html.indexOf('aria-labelledby="ack-h"'))) || /Nothing needs you right now\./.test(html), 'acknowledgments never count as needing you');
+  assert.ok(!/things? need/.test(html.slice(0, html.indexOf('aria-labelledby="ack-h"'))) || />Nothing needs you</.test(html), 'acknowledgments never count as needing you');
   ctx.acks = () => [];
   assert.ok(!/ack-h/.test(V.home(ctx)), 'dismissed: gone');
   delete ctx.acks; state.me = 'person-avery';

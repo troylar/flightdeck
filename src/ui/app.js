@@ -78,6 +78,8 @@
   function lsGet(k, d) { try { var v = localStorage.getItem(LS + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function applyTheme() { var root = document.documentElement; if (!root || !root.setAttribute) return; if (state.theme === 'light' || state.theme === 'dark') root.setAttribute('data-theme', state.theme); else root.removeAttribute('data-theme'); }
   function lsSet(k, v) { try { localStorage.setItem(LS + ':' + k, JSON.stringify(v)); } catch (e) { /* per-viewer convenience only */ } }
+  /* Sightline's and Dailies' addresses, typed in Settings: per browser, and checked again each time they're drawn. */
+  function linksKept() { var v = lsGet('links', {}), out = {}; ['sightline', 'dailies'].forEach(function (t) { var s = v && typeof v[t] === 'string' ? v[t] : ''; if (PF.views.linkOf(s)) out[t] = s; }); return out; }
   /* Editor sidebar widths this viewer chose (V.PANES): kept in this browser only, never in the team folder. */
   function panesKept() { var v = lsGet('panes', {}), out = {}; if (v && typeof v === 'object') Object.keys(PF.views.PANES).forEach(function (k) { if (typeof v[k] === 'number' && isFinite(v[k])) out[k] = Math.round(v[k]); }); return out; }
   /* Which flight plan phases show their steps, per process (views/flight.js): kept in this browser only. Read, never
@@ -147,7 +149,7 @@
     sel: null, refOpen: true, pick: null, edit: null, unfold: Object.create(null), diffOf: null, msg: null, justPassed: null,
     pendingFiles: [], pendingStarts: Object.create(null), urls: {}, full: {}, needsReconnect: null, overlay: null, busy: false,
     rel: { q: '', kind: '', area: '', sel: 0, detail: false }, newer: null,
-    folderErr: null, deviceName: lsGet('device-name', ''), keys: lsGet('keys', true), theme: lsGet('theme', 'system'), builder: lsGet('builder', true), insTabSaved: lsGet('insTab', ''), partsRail: lsGet('partsRail', false), renamed: lsGet('renamed-checklists', false), panes: panesKept(), fpSteps: fpStepsKept(), paneFit: {}, fieldErr: null, startMode: Object.create(null), startModeAt: Object.create(null), obMore: lsGet('obMore', false), obGroups: null, showRoles: false, lookAround: lsGet('look-around', !!lsGet('me', '')), copyView: null, archive: {}, stepDrafts: {}, partial: {}, answering: null
+    folderErr: null, deviceName: lsGet('device-name', ''), keys: lsGet('keys', true), theme: lsGet('theme', 'system'), links: linksKept(), builder: lsGet('builder', true), insTabSaved: lsGet('insTab', ''), partsRail: lsGet('partsRail', false), renamed: lsGet('renamed-checklists', false), panes: panesKept(), fpSteps: fpStepsKept(), paneFit: {}, fieldErr: null, startMode: Object.create(null), startModeAt: Object.create(null), obMore: lsGet('obMore', false), obGroups: null, showRoles: false, lookAround: lsGet('look-around', !!lsGet('me', '')), copyView: null, archive: {}, stepDrafts: {}, partial: {}, answering: null
   };
   /* Keyed by run or checklist IDs from the folder, which can be names every plain object has (constructor): these never have a
      prototype, whatever a folder switch sets them to. */
@@ -2014,8 +2016,21 @@
     if (badgeEl && h !== badgeHtml) { badgeEl.innerHTML = V.dots(h); badgeHtml = h; }
     if (root && root.classList) { if (h) root.classList.add('tab-only'); else root.classList.remove('tab-only'); }
   }
+  /* The Ask bar is in the page shell, so a redraw never touches a question being typed. It ends every screen but the welcome. */
+  var askEl = document.getElementById('ask'), askShown = null;
+  function renderAsk() {
+    var q = askEl && askEl.elements && askEl.elements['ask-q'], on = !!q && !ctx.welcome() && state.view !== 'setup', root = document.documentElement;
+    if (!q) return;
+    askEl.hidden = !on;
+    if (root && root.classList) { if (on) root.classList.add('asks'); else root.classList.remove('asks'); }
+    q.placeholder = V.askHint(ctx);
+    /* What was said about a copy belongs to the screen it was copied on. */
+    var key = [state.view, state.runKey, state.processId].join('|');
+    if (askShown !== null && askShown !== key) document.getElementById('asked').textContent = '';
+    askShown = key;
+  }
   function renderTop() {
-    renderBadge();
+    renderBadge(); renderAsk();
     var meVal = document.activeElement && document.activeElement.id === 'me' ? null : true;
     if (meVal) patch(topEl, V.top(ctx));
     pinOffsets();
@@ -11678,6 +11693,24 @@
     }).catch(function (err) { if (g !== gen) return; say('Couldn\'t ' + (publish ? 'publish' : 'create') + ' the draft: ' + err.message, 'bad'); render(); }).then(done, done);
   }
   var npBusy = { gen: -1, token: -1 };
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'ask') return;
+    e.preventDefault();
+    var q = e.target.elements['ask-q'], said = document.getElementById('asked');
+    if (!q.value.trim()) { said.textContent = 'Type a question first.'; q.focus(); return; }
+    var refused = function () { said.textContent = 'Couldn\'t copy. Ask your assistant the same question in the team folder.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(V.askText(ctx, q.value)).then(function () { said.textContent = 'Copied. Paste it into your assistant.'; }, refused);
+    else refused();
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'links-form') return;
+    e.preventDefault();
+    var next = {}, bad = null;
+    ['sightline', 'dailies'].forEach(function (t) { var s = val('link-' + t).trim(); if (s && !V.linkOf(s)) bad = bad || t; else if (s) next[t] = s; });
+    if (bad) { state.fieldErr = { id: 'links', field: 'link-' + bad, msg: 'Use a web address that starts with http:// or https://, or the full path to the file.' }; state.focus = 'link-' + bad; render(); return; }
+    state.fieldErr = null; state.links = next; lsSet('links', next);
+    say(Object.keys(next).length ? 'Saved. Your linked tools are in the top corner.' : 'Saved. No tools are linked.', 'good'); render();
+  });
   document.addEventListener('submit', function (e) {
     if (e.target.id === 'type-form') { e.preventDefault(); readTypeForm(); saveType(); return; }
     if (e.target.id !== 'new-process-form') return;

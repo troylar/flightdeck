@@ -159,8 +159,9 @@ def main():
     app = app.replace("/*@EXAMPLES@*/{}", blob).replace("/*@RELEASES@*/[]", releases_js(releases)).replace("/*@RECOVERY@*/''", releases_js(recovery))
     # Each embedded face: its family, weight (a range for a variable face), file and license (SIL OFL 1.1 requires the notice
     # and license with every copy, so each travels in the page and in dist/FONT-LICENSE.txt).
-    FACES = [("Barlow Condensed", "600", "barlow-condensed-600.woff2", "OFL.txt"), ("Barlow Condensed", "700", "barlow-condensed-700.woff2", "OFL.txt"),
-             ("Instrument Sans", "400 700", "instrument-sans-latin-wght.woff2", "OFL-instrument-sans.txt")]
+    # Fraunces is cut at weight 800, its softest; it's declared as 700 so headings, which are bold, use it as it is.
+    FACES = [("Fraunces Headline", "700", "fraunces-headline.woff2", "OFL-fraunces.txt"),
+             ("Rethink Sans", "400 800", "rethink-sans.woff2", "OFL-rethink-sans.txt")]
     fonts = "".join(
         "@font-face{font-family:'%s';font-style:normal;font-weight:%s;font-display:swap;"
         "src:url(data:font/woff2;base64,%s) format('woff2');}" % (fam, w, base64.b64encode((root / "src" / "fonts" / f).read_bytes()).decode("ascii"))
@@ -176,7 +177,7 @@ def main():
         if entry not in licenses:
             licenses.append(entry)
     ofl = "\n\n".join(licenses)
-    fonts = "/* Barlow Condensed and Instrument Sans, embedded below.\n" + ofl + "\n*/" + fonts
+    fonts = "/* Fraunces and Rethink Sans, embedded below.\n" + ofl + "\n*/" + fonts
     (root / "dist").mkdir(exist_ok=True)
     (root / "dist" / "FONT-LICENSE.txt").write_text(ofl, encoding="utf-8")
     page = page.replace("/*@FONTS@*/", fonts)
