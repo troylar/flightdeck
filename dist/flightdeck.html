@@ -32440,7 +32440,7 @@ PF.vk = (function () {
 
     /* The actions: Done is the one primary action, kept in reach while long instructions scroll. */
     var acts = '', pick = '', other = '';
-    var moreFor = function (html, n, force) { var k = 'rw-more:' + st.id; return '<details class="rw-more" data-disc="' + esc(k) + '"' + (force || (s.disc || {})[k] ? ' open' : '') + '><summary>More for this step' + (n ? '<span class="small"> · ' + n + '</span>' : '') + '</summary><div class="rw-more-in">' + html + '</div></details>'; };
+    var moreFor = function (html, n, force) { var k = 'rw-more:' + st.id; return '<details class="rw-more" data-disc="' + esc(k) + '"' + (force || (s.disc || {})['rw-more:' + st.id] ? ' open' : '') + '><summary>More for this step' + (n ? '<span class="small"> · ' + n + '</span>' : '') + '</summary><div class="rw-more-in">' + html + '</div></details>'; };
     if (P) {
       /* Practice: Done (or Done without it, when evidence is asked for), Not needed, Uncheck; and Run from here. */
       var pfill = s.pick && s.pick.id === st.id && s.pick.kind === 'fields', live = work && !P.paused && pm.status !== 'assumed';
@@ -32842,7 +32842,7 @@ PF.vk = (function () {
     if (box) {
       var gt = PF.todos.gateTitle(map, p.gate.id);
       var dk = 'td-add:' + p.id, typed = tdDraftOf(ctx, ak);
-      h += '<details class="td-fold" data-disc="' + esc(dk) + '"' + (typed || (ctx.state.disc || {})[dk] ? ' open' : '') + '><summary>Add something to do</summary><div class="td-add row"><label class="sr" for="td-add">Add something to do</label><input id="td-add" class="rw-in" placeholder="Add something to do…" maxlength="200" data-enter="td-add" data-id="' + esc(p.id) + '" data-draft="' + esc(ak) + '" autocomplete="off">' +
+      h += '<details class="td-fold" data-disc="' + esc(dk) + '"' + (typed || (ctx.state.disc || {})['td-add:' + p.id] ? ' open' : '') + '><summary>Add something to do</summary><div class="td-add row"><label class="sr" for="td-add">Add something to do</label><input id="td-add" class="rw-in" placeholder="Add something to do…" maxlength="200" data-enter="td-add" data-id="' + esc(p.id) + '" data-draft="' + esc(ak) + '" autocomplete="off">' +
         '<button type="button" class="mini" data-act="td-add" data-id="' + esc(p.id) + '">Add</button><span class="small">Before ' + esc(gt) + '</span></div></details>';
     }
     return h + '</div>';
