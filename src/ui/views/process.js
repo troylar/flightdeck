@@ -490,7 +490,7 @@
     }
     /* Editing a draft takes the whole page (manage.js). */
     if (V.tabOf(ctx) === 'edit') return V.editTab(ctx, p);
-    var pub = p.latest, h = notices(ctx), shown = V.shownOf(p, st);
+    var pub = p.latest, h = '', shown = V.shownOf(p, st);
     /* The place frame's row 1 (2.16, docs/design.md section 34): ‹ Current version (an older version only) and the title with
        its status in LEFT, the view strip in CENTER, then Plan a run and Start a run (the one primary, green) on the right. */
     var older = V.tabOf(ctx) === 'overview' && shown && !shown.current;
@@ -505,7 +505,7 @@
     h += V.workHead({ hid: 'page-h', h1attrs: ' tabindex="-1"', cls: 'phd', h1: esc(p.title), back: older ? V.backc('back-current', null, 'Current version') : '',
       status: [{ kind: 'd', html: (pub ? 'v' + pub.info.version + ' · published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) : 'Not published yet') }, { kind: 'd', html: esc(p.category) + (pub ? ' · owner ' + esc(nameOf(ctx, pub.map.meta.owner)) : '') }],
       views: viewStrip(ctx, p),
-      acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '"' + canStart + '>Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '"' + canStart + '>' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' });
+      acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '"' + canStart + '>Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '"' + canStart + '>' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
     var shownActive = active.slice(0, 3), recentSlots = 3 - shownActive.length;
     var allRuns = runs.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' checklist runs</button>' : '';
     if (active.length) h += '<section class="panel" aria-labelledby="active-run-h"><h2 id="active-run-h">' + (active.length === 1 ? 'Active run' : 'Active runs') + '</h2><ul class="plist">' +
@@ -792,7 +792,7 @@
     var title = p.latest && p.latest.map ? p.latest.map.meta.title : p.title, to = plan._retarget ? plan._retarget.to : plan.pin;
     /* The way back to the checklist is the header's ‹ when it goes there; only otherwise is it offered here too (rule 1). */
     var o = ctx.formOrigin ? ctx.formOrigin(p.id) : null, page = PF.nav.format({ view: 'process', process: p.id });
-    var h = formBack(ctx, p.id).row + '<div class="runhead"><div><div class="eyebrow">' + esc(title) + ' · ' + esc(V.plannedBy(ctx, plan)) + '</div><h1 id="page-h" tabindex="-1">Review the plan</h1></div></div>';
+    var h = V.slab(formBack(ctx, p.id).row + '<div class="runhead"><div><div class="eyebrow">' + esc(title) + ' · ' + esc(V.plannedBy(ctx, plan)) + '</div><h1 id="page-h" tabindex="-1">Review the plan</h1></div></div>') + notices(ctx);
     h += '<div class="notice bad" role="alert"><span>This plan starts on ' + esc(title) + ' v' + esc(to.version) + ' (' + esc(to.folder) + '), which can\'t be used here: ' + esc(pick.ask) + '. It won\'t start on another version by itself.</span>' +
       '<span class="row">' + (p.latest ? '<button class="btn" type="button" data-act="plan-retarget" data-id="' + esc(plan.id) + '" data-folder="' + esc(p.latest.info.folder) + '">Start on v' + esc(p.latest.info.version) + ' instead</button>' : '') +
       declinePlan(plan) + (o && o.hash === page ? '' : '<button class="mini" type="button" data-act="go-back" data-id="' + esc(page) + '">Back to the checklist</button>') + '</span></div>';
@@ -870,13 +870,13 @@
     /* A plan starts on the version it was planned on, or the exact one the person switched to; see PF.plans.pick. A plan/2
        whose pinned version can't be used asks, and never starts on another version by itself. */
     /* A plan decided on an earlier version (2.1.1) is never offered to start, decline or switch: it says what was decided. */
-    if (plan && plan._decidedEarlier && !plan._conflicting) return notices(ctx) + fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(p.title) + ' · ' + esc(V.plannedBy(ctx, plan)) + '</div><h1 id="page-h" tabindex="-1">' + esc(plan.title || 'Planned run') + '</h1></div></div>' +
+    if (plan && plan._decidedEarlier && !plan._conflicting) return V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(p.title) + ' · ' + esc(V.plannedBy(ctx, plan)) + '</div><h1 id="page-h" tabindex="-1">' + esc(plan.title || 'Planned run') + '</h1></div></div>') + notices(ctx) +
       '<div class="notice warn" role="status"><span>' + esc(planHeldWhy(plan, ctx.data)) + '</span></div>';
     var chosen = plan ? planChoice(ctx, plan) : null, pick = plan ? PF.plans.pick(p, plan, chosen) : { pub: p.latest };
-    if (plan && pick.exact && !pick.pub) return notices(ctx) + exactAsk(ctx, p, plan, pick);
+    if (plan && pick.exact && !pick.pub) return exactAsk(ctx, p, plan, pick);
     var pub = pick.pub, latest = p.latest, meta = pub.map.meta, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; }), pre = planning || plan || {};
     var defTitle = plan ? plan.title : planning ? planning.title || meta.title : meta.title + ' · ' + U.day(new Date().toISOString());
-    var h = notices(ctx) + fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · v' + pub.info.version + (plan ? ' · ' + esc(V.plannedBy(ctx, plan)) : '') + '</div><h1 id="page-h" tabindex="-1">' + (planning ? 'Plan a run' : plan ? 'Review the plan' : 'Start a run') + '</h1>' + (plan && plan.note ? '<div class="small">' + esc(plan.note) + '</div>' : '') + '</div></div>';
+    var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · v' + pub.info.version + (plan ? ' · ' + esc(V.plannedBy(ctx, plan)) : '') + '</div><h1 id="page-h" tabindex="-1">' + (planning ? 'Plan a run' : plan ? 'Review the plan' : 'Start a run') + '</h1>' + (plan && plan.note ? '<div class="small">' + esc(plan.note) + '</div>' : '') + '</div></div>') + notices(ctx);
     if (plan) {
       var saved = meta.roles.filter(function (role) { return Object.prototype.hasOwnProperty.call(plan.roles || {}, role) && plan.roles[role]; });
       h += '<section class="panel" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
@@ -997,7 +997,7 @@
     var st = ctx.state, ts = testStage(ctx, p), fb = formBack(ctx, p.id);
     if (!ts.stage) return formGone(ctx, p, esc(ts.why));
     var pub = ts.stage, meta = pub.map.meta, n = pub.info.stage.proposed, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; });
-    var h = notices(ctx) + fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · staged v' + esc(n) + '</div><h1 id="page-h" tabindex="-1">Start a test run</h1><div class="small">' + esc(pub.info.changes || '') + '</div></div></div>';
+    var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · staged v' + esc(n) + '</div><h1 id="page-h" tabindex="-1">Start a test run</h1><div class="small">' + esc(pub.info.changes || '') + '</div></div></div>') + notices(ctx);
     h += '<form class="panel stack" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Run name<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
     var setBy = M.setBy(pub.map);
     meta.context.filter(function (f) { return !Object.prototype.hasOwnProperty.call(setBy, f); }).forEach(function (f) {

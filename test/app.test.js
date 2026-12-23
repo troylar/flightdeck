@@ -7626,7 +7626,9 @@ const inPlace = (app, list) => { const was = JSON.parse(list), now = app.entries
 const numbered = app => app.entries().forEach((e, i) => assert.ok(e.state && e.state.fd === 1 && e.state.n === i && /^b?,?f,fd,n$/.test(Object.keys(e.state).sort().join()) && (!e.state.b || app.PF.nav.entry(e.state).b), 'entry ' + i + ' ' + JSON.stringify(e)));
 const onRun = app => /id="run-h"/.test(app.html());
 const onReceipt = app => /<pre id="receipt-text" hidden>/.test(app.html());
-const onHome = app => /<div class="eyebrow">Home<\/div>/.test(app.html());
+/* A page that is its own place has no line above its title (4.3): the title says where you are. */
+const onPage = (app, name) => new RegExp('<h1 [^>]*>' + name + '</h1>').test(app.html());
+const onHome = app => /<div class="eyebrow">(?:Home|Hi, [^<]*)<\/div>/.test(app.html());
 const onProcess = (app, title) => /<h1 id="page-h" tabindex="-1">/.test(app.html()) && app.html().indexOf('data-act="ptab"') >= 0 && (!title || app.html().indexOf('>' + title + '</span></h1>') >= 0);
 const back = async app => { app.back(); await app.settle(); };
 const fwd = async app => { app.forward(); await app.settle(); };
@@ -7707,7 +7709,7 @@ rule('Back and Forward: a browser that refuses the History API still works as be
   assert.ok(onRun(app), 'still navigates');
   assert.deepStrictEqual(app.entries(), [{ hash: '', state: null }]);
   app.click('nav', 'runs'); await app.tick();
-  assert.ok(/<div class="eyebrow">Runs<\/div>/.test(app.html()));
+  assert.ok(onPage(app, 'Runs'));
 });
 
 rule('Back and Forward: every screen and tab has a route', async () => {
@@ -7892,7 +7894,7 @@ rule('Back and Forward: a link to a run that isn\'t in the folder opens its proc
   assert.ok(/That run isn.t in this folder anymore\./.test(app.live()));
   assert.deepStrictEqual(hashes(app), ['#/process/release']); numbered(app);
   const two = await navBoot({ hash: '#/run/gone-process/abc' });
-  assert.ok(/<div class="eyebrow">Runs<\/div>/.test(two.html())); assert.deepStrictEqual(hashes(two), ['#/runs']);
+  assert.ok(onPage(two, 'Runs')); assert.deepStrictEqual(hashes(two), ['#/runs']);
 });
 
 rule('Back and Forward: a link to a run whose read failed isn\'t called gone, and opens once Refresh reads it', async () => {
@@ -7951,10 +7953,10 @@ async function teamCopy() { const src = boot(); await src.tick(80); const files 
 rule('Back and Forward: an entry from another folder is refused, nothing of it opens, and the next Back reaches the one before', async () => {
   const fp = await examplesFp();
   const app = await navBoot({ entries: [{ hash: '#/', state: { fd: 1, n: 0, f: fp } }, { hash: '#/runs', state: { fd: 1, n: 1, f: 'deadbeef' } }, { hash: '#/processes', state: { fd: 1, n: 2, f: fp } }] });
-  assert.ok(/<div class="eyebrow">Checklists<\/div>/.test(app.html()), 'the reload lands on its own entry');
+  assert.ok(onPage(app, 'Checklists'), 'the reload lands on its own entry');
   await back(app);
   assert.ok(/That page was in another team folder, so it wasn.t opened\./.test(app.live()));
-  assert.ok(/<div class="eyebrow">Checklists<\/div>/.test(app.html()), 'nothing of it opened');
+  assert.ok(onPage(app, 'Checklists'), 'nothing of it opened');
   assert.deepStrictEqual(app.entries()[1], { hash: '#/processes', state: { fd: 1, n: 1, f: fp } }, 'replaced with where you are');
   await back(app);
   assert.ok(onHome(app)); assert.strictEqual(app.index(), 0); assert.strictEqual(app.reloads(), 0);
@@ -8341,7 +8343,7 @@ rule('Back and Forward: Add a person typed in one folder is empty in the next, b
   assert.ok(!/Folder A Person|a@example\.com/.test(app.html()), 'by click: empty');
   app.click('nav', 'runs'); await app.tick();
   await back(app);
-  assert.ok(/<div class="eyebrow">Settings<\/div>/.test(app.html()) && !/Folder A Person|a@example\.com/.test(app.html()), 'by Back: empty');
+  assert.ok(onPage(app, 'Settings') && !/Folder A Person|a@example\.com/.test(app.html()), 'by Back: empty');
   app.submit('people-add-form'); await app.tick(200);
   assert.ok(!/Folder A Person/.test(b['people.json']), 'nothing of A\'s submitted to B');
 });
@@ -8377,7 +8379,7 @@ rule('Back and Forward: the browser\'s place and the drawn entry stay right thro
   const entries = app.entries(); entries[1] = { hash: '#/process/release', state: { fd: 1, n: 1, f: t.fp } };
   const b = await navBoot({ localStore: {}, indexedDB: await rememberedFolder(t.files), picker: folderHandle('Other', {}), entries, index: 4 });
   b.go(-3); await b.settle();
-  assert.strictEqual(b.index(), 1); assert.ok(/<div class="eyebrow">Settings<\/div>/.test(b.html()) || onHome(b), 'held: the screen stays');
+  assert.strictEqual(b.index(), 1); assert.ok(onPage(b, 'Settings') || onHome(b), 'held: the screen stays');
   b.typeHash('#/process/release/edit'); await b.settle();
   assert.deepStrictEqual(hashes(b).length, 3); assert.strictEqual(b.index(), 2); numbered(b);
   b.click('reconnect'); await b.tick(200);

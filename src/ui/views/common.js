@@ -534,11 +534,39 @@ PF.vk = (function () {
   var NAV = [['home', 'Home'], ['runs', 'Runs'], ['processes', 'Checklists'], ['settings', 'Settings']];
   var SECTION = { setup: 'home', health: 'settings', connection: 'settings', recovery: 'settings', home: 'home', runs: 'runs', followups: 'runs', run: 'runs', receipt: 'runs', mission: 'runs', finish: 'runs', processes: 'processes', process: 'processes', start: 'processes', 'new-process': 'processes', skills: 'processes', skill: 'processes', types: 'processes', settings: 'settings' };
   function sectionOf(view) { return SECTION[view] || 'home'; }
+  /* The same marks, in the same order, in all three tools. */
+  var MARKS = { sightline: ['Sightline', '<path d="M4 15a8 8 0 0 1 16 0z"/><path d="M2 17.5h20v3H2z"/>'], flightdeck: ['Flightdeck', '<path d="M3 16h18v4H3zM9 10h12v4H9zM15 4h6v4h-6z"/>'], dailies: ['Dailies', '<path d="M3 9h4v11H3zM10 3h4v17h-4zM17 12h4v8h-4z"/>'] };
+  function mark(tool) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + MARKS[tool][1] + '</svg>'; }
+  var MARK = '<span class="brand-mark" aria-hidden="true">' + mark('flightdeck') + '</span>';
+  /* The switcher: the other tools this viewer linked in Settings, with this one outlined between them. Nothing linked, no switcher. */
+  function linkOf(s) {
+    s = String(s == null ? '' : s).trim();
+    if (/^(\/|[A-Za-z]:[\\/])/.test(s)) s = 'file://' + (s.charAt(0) === '/' ? '' : '/') + encodeURI(s.replace(/\\/g, '/')).replace(/[?#]/g, encodeURIComponent);
+    return s.length <= 500 && /^(https?|file):\/\/[^\s"'<>]+$/i.test(s) ? s : '';
+  }
+  function switcher(ctx) {
+    var links = ctx.state.links || {}, to = function (t) { return linkOf(links[t]); };
+    if (!to('sightline') && !to('dailies')) return '';
+    return '<nav class="tools" aria-label="Your tools">' + ['sightline', 'flightdeck', 'dailies'].map(function (t) {
+      var n = MARKS[t][0];
+      if (t === 'flightdeck') return '<span class="tool" data-tool="' + t + '" role="img" aria-label="You\'re in ' + n + '" title="You\'re in ' + n + '">' + mark(t) + '</span>';
+      return to(t) ? '<a class="tool" data-tool="' + t + '" href="' + esc(to(t)) + '" target="_blank" rel="noopener noreferrer" aria-label="Open ' + n + '" title="Open ' + n + '">' + mark(t) + '</a>' : '';
+    }).join('') + '</nav>';
+  }
+  /* What the Ask bar copies: the question, then where to look. Flightdeck has no assistant inside it, so it says what this
+     window shows and leaves the reading to the team's own assistant and its Flightdeck skills. */
+  function askText(ctx, q) {
+    var st = ctx.state, fs = st.fs, r = /^(run|mission|finish|receipt)$/.test(st.view) && ctx.run ? ctx.run() : null;
+    var p = !r && /^(process|start|practice)$/.test(st.view) && st.processId ? ctx.procOf(st.processId) : null;
+    return String(q).trim() + '\n\n' + (fs && fs.kind === 'folder' ? 'Use the Flightdeck skills in our team folder "' + fs.name + '", and read its AGENTS.md first.' : 'Use the Flightdeck skills in our team folder, and read its AGENTS.md first.') +
+      (r ? '\nI\'m looking at the run "' + r.title + '" (' + runKey(r) + ').' : p ? '\nI\'m looking at the checklist "' + p.title + '" (' + p.id + ').' : '');
+  }
+  function askHint(ctx) { return /^(run|mission|finish|receipt)$/.test(ctx.state.view) ? 'What\'s left on this run?' : ctx.state.view === 'process' ? 'What should we change in this checklist?' : 'What\'s left before we can release?'; }
   function top(ctx) {
     var st = ctx.state, fs = st.fs, cur = sectionOf(st.view), rel = ctx.releases;
     /* The first-run welcome has its own three choices: only the name and What's new above them. */
-    if (ctx.welcome && ctx.welcome()) return '<span class="brand"><span class="brand-mark" aria-hidden="true"></span>Flightdeck</span>' + whatsNew(rel);
-    var h = '<button class="brand" data-act="nav" data-id="home" aria-label="Flightdeck home"><span class="brand-mark" aria-hidden="true"></span>Flightdeck</button>';
+    if (ctx.welcome && ctx.welcome()) return '<span class="brand">' + MARK + 'Flightdeck</span>' + whatsNew(rel);
+    var h = '<button class="brand" data-act="nav" data-id="home" aria-label="Flightdeck home">' + MARK + 'Flightdeck</button>';
     h += '<nav class="mainnav" aria-label="Sections">' + NAV.map(function (n) { return '<button data-act="nav" data-id="' + n[0] + '"' + (cur === n[0] ? ' aria-current="page"' : '') + '>' + n[1] + '</button>'; }).join('') + '</nav>';
     /* Search is one button and one shortcut everywhere: Ctrl+K (Cmd+K on a Mac). */
     if (fs) h += '<button class="mini sx-btn" data-act="search" aria-keyshortcuts="' + (ctx.mac ? 'Meta+K' : 'Control+K') + '" aria-label="Search the team folder (' + (ctx.mac ? 'Cmd+K' : 'Ctrl+K') + ')">' + I('search') + '<span class="sx-lbl">Search</span><kbd>' + (ctx.mac ? '⌘K' : 'Ctrl K') + '</kbd></button>';
@@ -557,7 +585,7 @@ PF.vk = (function () {
     var nmMe = PF.people.labeler(ctx.data.people);
     if (people.length) h += '<select id="me"><option value="">Choose…</option>' + people.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === st.me ? ' selected' : '') + '>' + esc(nmMe(p)) + '</option>'; }).join('') + '</select>';
     else h += '<input id="me" value="' + esc(st.me) + '" placeholder="Your name" maxlength="40">';
-    h += '</label>';
+    h += '</label>' + switcher(ctx);
     /* On a run, which run it is stays in view while scrolling: its name, process and version, where it is and how far. */
     var r = (st.view === 'run' || st.view === 'mission') && ctx.run && ctx.run();
     if (r) {
@@ -734,7 +762,10 @@ PF.vk = (function () {
   V.dots = dots; V.workHead = workHead; V.toolRow = toolRow; V.progress = progress; V.moreMenu = moreMenu; V.moreGroup = moreGroup; V.appGroup = appGroup; V.meDialog = meDialog;
   /* On a page under the top bar, the way back has its own row above the page's header. */
   function backRow(html) { return html ? '<div class="backrow">' + html + '</div>' : ''; }
-  V.backc = backc; V.backRow = backRow;
+  /* The top block (4.3, docs/design.md section 46): the way back and the headline on the tool's color, ending in the stripes.
+     The arcs are drawn by the styles. Notices come under it, so the block meets the top bar. */
+  function slab(html, cls) { return '<div class="slab' + (cls ? ' ' + cls : '') + '">' + html + '</div>'; }
+  V.backc = backc; V.backRow = backRow; V.slab = slab; V.linkOf = linkOf; V.askText = askText; V.askHint = askHint;
   V.undoBar = undoBar;
   V.tabOnly = PF.vk.tabOnly; V.PANES = PANES; V.MAIN_MIN = MAIN_MIN; V.GUT = GUT; V.fitPanes = fitPanes; V.paneW = paneW; V.paneStyle = paneStyle; V.paneAttr = paneAttr; V.splitter = splitter;
   /* What the editor's Checks, its Publish and a proposal's checks are checked against: the folder as this window holds

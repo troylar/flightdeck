@@ -92,7 +92,7 @@
     var out = [
       { id: 'phase', kind: 'phase', group: 'Structure', label: 'Phase', hint: 'A stage of the work, with its own way of working', glyph: ['ph', '##'], title: 'New phase', noun: 'a phase', keys: 'stage section' },
       { id: 'lanes', kind: 'lanes', group: 'Structure', label: 'Parallel lanes', hint: 'Work that happens at the same time, a lane per role', glyph: ['ln', '||'], title: 'New lane', text: 'First step in this lane', noun: 'a lane', keys: 'track parallel lane role' },
-      { id: 'gate', kind: 'gate', group: 'Structure', label: 'Approval', hint: 'Someone approves before the next stage', glyph: ['gt', ''], title: 'Ready to go on', noun: 'an approval', keys: 'gate approve approval sign off owner' },
+      { id: 'gate', kind: 'gate', group: 'Structure', label: 'Approval', hint: 'Someone approves before the next stage', glyph: ['gt', '✓'], title: 'Ready to go on', noun: 'an approval', keys: 'gate approve approval sign off owner' },
       { id: 'step', kind: 'step', group: 'Steps', label: 'Step', hint: 'Someone does it and checks it off', glyph: ['st', '[ ]'], type: 'confirm', mark: ' ', text: 'New step', noun: 'a step', keys: 'confirm check' },
       { id: 'must', kind: 'step', group: 'Steps', label: 'Must-do', hint: 'A step that can\'t be marked N/A or waived', glyph: ['md', '[!]'], type: 'confirm', mark: '!', text: 'New must-do step', noun: 'a must-do step', keys: 'confirm required must do' },
       { id: 'process', kind: 'step', group: 'Steps', label: 'Run another checklist', hint: 'Starts a linked run; done when that run completes', icon: 'nest', type: 'run.process', mark: ' ', text: 'Run another checklist', noun: 'a step that runs another checklist', keys: 'run.process child nested linked' }

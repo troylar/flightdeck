@@ -591,7 +591,7 @@ rule('Home: Needs you shows 10 and Show more adds 10, focusing the first one add
   app.click('nav', 'home'); await app.tick(10);
   let h = app.html();
   assert.strictEqual(todos(h).length, 10);
-  const n = +(/(\d+) things need you\./.exec(h) || [])[1];
+  const n = +(/>(\d+) things need you</.exec(h) || [])[1];
   assert.ok(n > 20, 'the count is every one: ' + n);
   app.PF.perf.n['home.todo'] = 0; let r0 = app.PF.perf.n.render || 0;
   app.click('dismiss'); await app.tick(5);
