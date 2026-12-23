@@ -255,6 +255,8 @@ const LOOKUPS_OK = {
   'app.js|keep|id': [7, 'a form box\'s own id: a fixed name or a fixed prefix and a dash (ob-, rec-, fld-, find-...), never a bare name from a file'],
   'app.js|keep|target && target.id': [1, 'a form box\'s own id: a fixed name or a fixed prefix and a dash (ob-, rec-, fld-, find-...), never a bare name from a file'],
   'app.js|fit|k': [3, 'a pane name from PANES'],
+  'app.js|out|t': [1, 'one of the two linked tools, sightline and dailies, both fixed here'],
+  'app.js|next|t': [1, 'one of the two linked tools, sightline and dailies, both fixed here'],
   'app.js|mineAt|r.id': [1, 'a run id, written as its own just above, and read as that (RUN_ID can\'t be __proto__)'],
   'app.js|c|k': [1, 'a key starting with _ is skipped beside it, so never __proto__; any other is written as its own and only stringified'],
   'app.js|inputs|k': [3, 'a run detail or role of a published checklist: M.check refuses a name Object.prototype has (a run with one by hand is read-only), and this only writes it, as its own'],

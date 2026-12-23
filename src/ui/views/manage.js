@@ -592,9 +592,13 @@
     var th = V.THEMES[st.theme] ? st.theme : 'system';
     h += '<section class="panel" aria-labelledby="set-look"><h2 id="set-look">Appearance</h2><div class="seg" role="group" aria-labelledby="set-look">' + ['system', 'light', 'dark'].map(function (k) { return '<button type="button" data-act="theme" data-id="' + k + '" aria-pressed="' + (th === k) + '">' + I(V.THEMES[k].icon) + V.THEMES[k].label + '</button>'; }).join('') + '</div></section>';
     /* The other two tools, for this browser only: once one is linked, the switcher shows in the top bar. */
-    var lk = st.links || {}, box = function (t, n, eg) { return '<label class="field" for="link-' + t + '">' + n + '<input id="link-' + t + '" maxlength="500" placeholder="' + eg + '" value="' + esc(lk[t] || '') + '"></label>'; };
+    var lk = st.links || {}, lErr = st.fieldErr && st.fieldErr.id === 'links' ? st.fieldErr : null;
+    var box = function (t, n, eg) {
+      var id = 'link-' + t, bad = lErr && lErr.field === id;
+      return '<div class="stack"><label class="field" for="' + id + '">' + n + '<input id="' + id + '" maxlength="500" placeholder="' + eg + '" value="' + esc(lk[t] || '') + '"' + (bad ? ' aria-invalid="true" aria-describedby="ferr-' + id + '"' : '') + '></label>' + (bad ? '<p class="ferr" id="ferr-' + id + '" role="alert">' + esc(lErr.msg) + '</p>' : '') + '</div>';
+    };
     h += '<section class="panel stack" aria-labelledby="set-links"><h2 id="set-links">Your other tools</h2><p class="small">Link Sightline or Dailies to switch between them from the top corner. Saved in this browser only.</p><form id="links-form" class="stack"><div class="grid2">' +
-      box('sightline', 'Sightline', 'Web address, or where the file is') + box('dailies', 'Dailies', 'http://127.0.0.1:8765/now') + '</div>' + (st.fieldErr && st.fieldErr.id === 'links' ? '<p class="ferr" role="alert">' + esc(st.fieldErr.msg) + '</p>' : '') + '<div class="row"><button class="btn">Save links</button></div></form></section>';
+      box('sightline', 'Sightline', 'Web address, or where the file is') + box('dailies', 'Dailies', 'http://127.0.0.1:8765/now') + '</div><div class="row"><button class="btn">Save links</button></div></form></section>';
     h += '<details class="panel fold" data-disc="set-more"' + ((st.disc || {})['set-more'] ? ' open' : '') + '><summary><h2>More settings</h2></summary>' + (jbad ? '' : V.teamSetup(ctx)) +
       '<section aria-labelledby="set-keys"><h2 id="set-keys">Keyboard</h2><div class="row"><button class="btn" data-act="toggle-keys" aria-pressed="' + (st.keys !== false) + '">' + (st.keys !== false ? 'Single-key shortcuts are on' : 'Single-key shortcuts are off') + '</button><span class="small">Press ? anywhere to see them.</span></div></section></details>';
     h += '<section class="panel" aria-labelledby="set-about"><h2 id="set-about">About</h2><p>Flightdeck <b>' + esc(rel.version) + '</b>' + (rel.newer ? ' · <b>' + esc(rel.newer) + '</b> is in the team folder' : '') + '</p><div class="row">' + (rel.version === 'dev' ? '' : '<button class="btn" data-act="whats-new">What\'s new</button>') + '</div>' +

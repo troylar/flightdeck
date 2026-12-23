@@ -49,4 +49,22 @@ rule('The switcher: only web and file addresses are drawn, escaped, and there is
   assert.ok(!/javascript:|data-tool="dailies"/.test(app.top()), 'an address kept some other way is checked again');
 });
 
+rule('An address that\'s refused says why under its own field, tied to it for a screen reader, and the other field stays clear', async () => {
+  const app = boot(); await app.tick(60);
+  app.click('nav', 'settings'); await app.tick();
+  const field = t => (new RegExp('<input id="link-' + t + '"[^>]*>').exec(app.html()) || [''])[0];
+  assert.ok(field('sightline') && !/aria-invalid/.test(field('sightline') + field('dailies')), 'nothing is wrong yet');
+  app.input('link-sightline', 'https://example.com'); app.input('link-dailies', 'example.com'); app.submit('links-form'); await app.tick();
+  assert.ok(/aria-invalid="true" aria-describedby="ferr-link-dailies"/.test(field('dailies')), field('dailies'));
+  assert.ok(!/aria-invalid/.test(field('sightline')), field('sightline'));
+  assert.ok(/<p class="ferr" id="ferr-link-dailies" role="alert">Use a web address/.test(app.html()), 'the reason is there to read');
+  app.input('link-dailies', 'https://example.com/now'); app.submit('links-form'); await app.tick();
+  assert.ok(!/aria-invalid|ferr-link/.test(field('sightline') + field('dailies')), 'and gone once it saves');
+});
+
+rule('What the Ask bar says after Copy sits beside the button on a wide screen, inside the height the panes keep free', () => {
+  assert.ok(/@media \(min-width: 801px\) \{ #asked \{ flex: 0 1 \d+px;/.test(page), 'it never takes a row of its own there');
+  assert.ok(/html\.asks \{ --ask-h: 65px;/.test(page), 'the height kept free');
+});
+
 run();

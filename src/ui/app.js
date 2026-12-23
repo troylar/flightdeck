@@ -11700,7 +11700,7 @@
     e.preventDefault();
     var q = e.target.elements['ask-q'], said = document.getElementById('asked');
     var text = q.value.trim() || q.placeholder; /* An empty box copies the example it shows. */
-    var refused = function () { said.textContent = 'Couldn\'t copy. Ask your assistant the same question in the team folder.'; };
+    var refused = function () { said.textContent = 'Couldn\'t copy. Ask your assistant in the team folder instead.'; };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(V.askText(ctx, text)).then(function () { said.textContent = 'Copied. Paste it into your assistant.'; }, refused);
     else refused();
   });
