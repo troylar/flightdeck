@@ -498,7 +498,8 @@ rule('Practice: Edit step and Edit gate; notices say Edit and Fix it in Edit; th
   const h = app.html();
   assert.ok(/data-act="pr-edit"[^>]*>(<[^>]+>)*Edit step</.test(h), 'Edit step');
   assert.ok(!/>Edit this step<|>Edit the gate</.test(h));
-  assert.ok(/data-act="pr-edit"[^>]*>(<[^>]+>)*Edit gate</.test(h), 'Edit gate');
+  const g = /data-act="goto" data-id="(gate-[^"]+)"/.exec(h); app.click('goto', g[1]); await app.tick();
+  assert.ok(/data-act="pr-edit"[^>]*>(<[^>]+>)*Edit gate</.test(app.html()), 'Edit gate, on the gate');
   assert.ok(!/id="pr-note"|data-act="pr-stage"/.test(h), 'no note box, no Stage');
 });
 
@@ -541,23 +542,21 @@ rule('Run screen: with no screen before it (a reload, a typed link) the way back
 
 rule('Run screen: the checklist title in the subtitle links to its page, unless the way back already goes there', async () => {
   const app = await start(); await fromRuns(app);
-  assert.match(rhead(app), /<p class="hd-st"><span class="act"><button class="linkish" data-act="open-process" data-id="release">Production release<\/button><\/span><span class="d rw-sub">/);
+  assert.match(rhead(app), /<p class="hd-st"><span class="act"><button class="linkish" data-act="open-process" data-id="release">Production release<\/button><\/span><\/p>/);
   const app2 = await page(); app2.click('open-run', runKey(app2)); await app2.tick(60);
   assert.strictEqual(back1(app2).text, 'Production release');
-  assert.match(rhead(app2), /<p class="hd-st"><span class="d">Production release<\/span><span class="d rw-sub">/, 'plain text: the way back is that link');
+  assert.match(rhead(app2), /<p class="hd-st"><span class="d">Production release<\/span><\/p>/, 'plain text: the way back is that link');
 });
 
-rule('Run screen: Finish the run is in the header for the recorder, muted until complete; End run… is gone and More is exactly its list', async () => {
+rule('Run screen: Finish the run waits until the run is complete; until then the recorder ends it from More, which is exactly its list', async () => {
   const app = await start(); await fromRuns(app);
   app.click('pickup'); await app.tick(40);
   const f = buttons(rhead(app)).filter(b => b.act === 'finish');
-  assert.deepStrictEqual(f.map(b => b.text), ['Finish the run'], 'one Finish the run');
-  assert.ok(!/\bgo\b/.test((/class="([^"]*)"/.exec(f[0].attrs) || [])[1]), 'muted while the run is not complete');
-  assert.ok(!/End run…/.test(app.html()), 'no End run…');
+  assert.deepStrictEqual(f.map(b => b.text), ['End this run…'], 'one way to end it, in More');
   const items = menu(app).filter(t => t !== 'Plan another like this');
-  assert.deepStrictEqual(items.filter(t => !/^(Search|Appearance) /.test(t)), ['Details', 'Screen share', 'Receipt', 'Delegate to-dos…', 'Copy run key', 'Export evidence…', 'Folder health', 'Check the folder now', 'Keyboard shortcuts'], 'the static items, exactly (4.0: the recorder may delegate to-dos on any run, before a tool first asks)');
+  assert.deepStrictEqual(items.filter(t => !/^(Search|Appearance) /.test(t)), ['Screen share M', 'Details v1', 'Day timeline 1', 'Follow-ups 0', 'Receipt', 'Delegate to-dos…', 'Copy run key', 'Export evidence…', 'Folder health', 'End this run…', 'Check the folder now', 'Keyboard shortcuts'], 'the static items, exactly (4.0: the recorder may delegate to-dos on any run, before a tool first asks)');
   assert.deepStrictEqual(items.filter(t => /^(Search|Appearance) /.test(t)), ['Search Ctrl+K', 'Appearance Match this computer'], 'Search and Appearance with their current values');
-  assert.strictEqual(items.length, 11, 'and nothing else: ' + JSON.stringify(items));
+  assert.strictEqual(items.length, 14, 'and nothing else: ' + JSON.stringify(items));
   assert.match(rhead(app), /<div class="ro">You: <b>/, 'who you are is text in More, not a control');
   app.click('finish'); await app.tick();
   assert.match(app.html(), /Finish /, 'it opens the Finish page');
@@ -579,10 +578,9 @@ rule('Run screen: an ended run has its Receipt once, as the header\'s primary', 
   assert.deepStrictEqual(buttons((/<div class="hd-acts" data-slot="primary">[\s\S]*?<\/div>/.exec(rhead(app)) || [''])[0]).map(b => [b.act, b.text]), [['receipt', 'Receipt']], 'the header\'s primary, not the strip');
 });
 
-rule('Run screen: the rail says This run\'s follow-ups · N, and the skip link says Back to the step list', async () => {
+rule('Run screen: More says Follow-ups with how many, and the skip link says Back to the step list', async () => {
   const app = await start(); await fromRuns(app);
-  assert.match(app.html(), /This run&#39;s follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>\d+|This run's follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>\d+/);
-  assert.ok(!/>(<[^>]+>)*Follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>/.test(app.html()), 'no bare Follow-ups · N');
+  assert.match(app.html(), /data-act="run-fu" aria-expanded="false">(<[^>]+>)*Follow-ups <span class="val">\d+</);
   app.click('select', 'approve'); await app.tick();
   assert.match(app.html(), /class="linkish rw-skip" data-act="to-row" data-id="approve">Back to the step list</);
 });
