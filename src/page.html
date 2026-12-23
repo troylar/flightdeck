@@ -221,11 +221,11 @@ button.tag.on { background: var(--plan-soft); color: var(--plan); border-color: 
 
 .deck { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; }
 .phase { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; overflow: clip; }
-.phase[data-s="locked"] { opacity: .55; }
+.phase[data-s="locked"] { color: var(--muted); }
 .placard { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--card-py) var(--card-px) var(--card-py) var(--stripe-pad); background: var(--amber); color: var(--on-amber); position: relative; }
 /* While a run scrolls, each open phase's placard stays pinned under the top bar until its phase has scrolled past. */
 .phase[data-s="open"] .placard { position: sticky; top: var(--top-h, 64px); z-index: 3; box-shadow: 0 2px 6px rgba(22,32,42,.12); }
-.p-count { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; opacity: .8; }
+.p-count { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
 .step, .gate, .phase { scroll-margin-top: calc(var(--top-h, 64px) + var(--placard-h, 48px) + 8px); }
 .placard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: var(--stripe); }
 .phase[data-s="done"] .placard { background: var(--go-soft); color: var(--ink); }
@@ -235,7 +235,7 @@ button.tag.on { background: var(--plan-soft); color: var(--plan); border-color: 
 .p-label { font-family: var(--body); font-weight: 700; font-size: 14px; }
 .p-title { font-family: var(--headline); font-weight: 700; font-size: 24px; line-height: 1.1; margin: 0; }
 .mode { margin-left: auto; font-family: var(--label); font-weight: 600; font-size: 14px; letter-spacing: .06em; padding: 3px 8px; border-radius: 4px; border: 1.5px solid currentColor; }
-.mode-hint { width: 100%; font-size: 14px; opacity: .85; }
+.mode-hint { width: 100%; font-size: 14px; }
 .folded { padding: var(--sp-3) var(--row-px); font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 
 .steps { list-style: none; margin: 0; padding: 0; }
@@ -1468,7 +1468,7 @@ html.rw-on #app { padding: 0; max-width: none; }
 .rw .phase[data-s="open"]:not([data-cur]) .placard { background: var(--chip); color: var(--ink); }
 .rw .phase[data-s="open"]:not([data-cur]) .placard::before { background: var(--field); }
 .rw .track-head { position: static; }
-.rw .phase[data-s="locked"] { opacity: .7; }
+.rw .phase[data-s="locked"] .t { color: var(--muted); }
 .tracks-note { grid-column: 1 / -1; margin: 0; }
 .rw .folded { flex-wrap: wrap; }
 /* Rows: compact; the check and the row are separate controls. Amber marks where the run stands; the outline, what you're looking at. */
@@ -2407,8 +2407,11 @@ html.work-on .top { display: none; }
   #ask button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: var(--tool); color: var(--on-tool); font-weight: 700; font-size: 16px; }
   #asked { flex-basis: 100%; margin: 0; }
   #asked:empty { display: none; }
+  ::placeholder { color: var(--muted); opacity: 1; }
   html.asks { --ask-h: 65px; scroll-padding-bottom: calc(var(--ask-h) + 8px); }
   @media (min-width: 801px) { html.asks .fpe { bottom: var(--ask-h); } html.asks .cx-foot { bottom: var(--ask-h); } html.asks:is(.rw-on, .fpe-on, .tfe-on) #ask { position: fixed; left: 0; right: 0; } }
+  /* A short window gives the work the height: there the bar waits on the other pages. */
+  @media (max-height: 700px) { html.asks:is(.rw-on, .fpe-on, .tfe-on) { --ask-h: 0px; } html.asks:is(.rw-on, .fpe-on, .tfe-on) #ask { display: none; } }
   @media (max-width: 800px) {
     /* On a phone the bar ends the page, so it never covers the work. */
     html.asks { --ask-h: 0px; }

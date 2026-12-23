@@ -26,7 +26,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | Search, insights and evidence | [22](#22-search-117), [23](#23-insights-how-runs-go-117), [24](#24-evidence-export-117) |
 | Other apps and AI assistants | [12](#12-ai-assistant-contract-agentsmd-part-of-v1), [26](#26-other-apps-read-118-request-120-and-report-20), [27](#27-editing-a-draft-with-your-ai-assistant-proposals-the-soft-lock-and-live-apply-119-slices-1-and-2), [41](#41-team-values-29), [42](#42-ai-assistant-files-in-the-app-212) |
 | File formats and older copies | [28](#28-file-formats-and-compatibility-the-cross-version-harness-20-slice-1a-and-the-121-bridge-slice-1b), [38](#38-typed-values-20) |
-| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24) |
+| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43) |
 | The team and the project | [2](#2-team-decisions-2026-10-17), [14](#14-team-ownership), [15](#15-v1-boundary-and-acceptance-test), [16](#16-later-only-when-a-real-run-asks-for-it), [17](#17-still-open) |
 | Corrections and follow-ups | [19](#19-versions-and-staging-staging-built-in-21) (*Corrections*), [7](#7-runs-v1) (*Follow-ups after the run*) |
 
@@ -89,6 +89,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 43 | [Module results: done is not ready (3.0 slice 2)](#43-module-results-done-is-not-ready-30-slice-2) | Current |
 | 44 | [Loops: one run per item, approved from the list (3.0 slice 3)](#44-loops-one-run-per-item-approved-from-the-list-30-slice-3) | Current |
 | 45 | [Living runs: to-dos that change a run while it runs (4.0 slice 1)](#45-living-runs-to-dos-that-change-a-run-while-it-runs-40-slice-1) | Current |
+| 46 | [The 70s look: one look for three tools (4.3)](#46-the-70s-look-one-look-for-three-tools-43) | Current |
 
 ### Releases and sections
 
