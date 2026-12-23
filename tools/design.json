@@ -1,0 +1,54 @@
+{
+  "screens": [
+    "src/*.html",
+    "src/ui/**/*.js",
+    "src/core/**/*.js"
+  ],
+  "known": {
+    "src/core/evidence.js": {
+      "#14181c": 1,
+      "#1b2127": 1,
+      "#1d2328": 1,
+      "#1f6f3f": 1,
+      "#2f3840": 1,
+      "#33270f": 1,
+      "#3a1416": 1,
+      "#5b6670": 1,
+      "#7a4a00": 1,
+      "#7ad69c": 1,
+      "#9aa6b1": 1,
+      "#a4161a": 1,
+      "#d9dde1": 1,
+      "#e8ecef": 1,
+      "#fbfaf7": 1,
+      "#fdecec": 1,
+      "#ff8a8a": 1,
+      "#ffd28a": 1,
+      "#fff4dc": 1,
+      "#ffffff": 1,
+      "font -apple-system": 1,
+      "font sfmono-regular": 1
+    },
+    "src/page.html": {
+      "#000000": 21,
+      "#080c10": 3,
+      "#081008": 2,
+      "#16202a": 5,
+      "#2e462d": 4,
+      "#3d4a24": 1,
+      "#5a6e55": 2,
+      "#6b6e58": 1,
+      "#74775f": 3,
+      "#8a9a80": 6,
+      "#eef2f4": 2,
+      "#ffffff": 7,
+      "black": 1,
+      "font -apple-system": 1,
+      "font arial": 1,
+      "font helvetica neue": 1
+    },
+    "src/ui/views/overlays.js": {
+      "#cfd6db": 1
+    }
+  }
+}
