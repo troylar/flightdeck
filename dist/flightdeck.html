@@ -31548,7 +31548,7 @@ PF.vk = (function () {
     var aState = stateOf(r, s), sel = selOf(ctx) === s.id, isNext = !!(nx && nx.step && nx.step.id === s.id), P = prOf(ctx), pm = P ? P.steps[s.id] || {} : null;
     var who = K.capJoin(s.roles, function (ro) { return r.roles[ro] ? nameOf(ctx, r.roles[ro]) : '@' + ro; }, ', ', 'rw-step-roles');
     var meta = '';
-    /* Target details (an environment, a job) stay on the row only where two steps in the phase read the same. */
+    /* Target details, such as an environment or a job, stay on the row only where two steps in the phase read the same. */
     var twin = x.phase.steps.some(function (y) { return y !== s && y.text === s.text; }), eff = R.fieldsOf(r, s), shown = 0;
     if (twin) Object.keys(eff).forEach(function (f) {
       var def = T.fieldDef(t, f), v = def && eff[f] ? R.fill(eff[f], r.details, map.meta.context) : ''; if (!v || shown >= 2 || v.length > 32 || (def.kind !== 'text' && def.kind !== 'choice') || /^(expect|deadline|require|at|due|after|evidence|sets|carry)$/.test(f)) return;
