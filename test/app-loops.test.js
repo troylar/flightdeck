@@ -1068,6 +1068,7 @@ rule('Compat (4.0.0 change): a 3.0 loop\'s approval stays put and its gate waits
     const r0 = parentRun(app), gid = app.PF.run.mapOf(app.PF.run.sanitize(r0)).phases[0].gate.id;
     assert.strictEqual(r0.steps.each.s, 'done', what + ': set-up: approved');
     assert.ok(!r0.living && !(r0.features || []).includes('living-runs'), what + ': set-up: a plain 3.0 loop');
+    app.click('goto', 'gate-' + gid); await app.tick();
     const gateOf = () => (parentRun(app).gates || {})[gid] || null, canPass = () => /data-act="pass"/.test(app.html());
     assert.ok(canPass(), what + ': set-up: the gate is Ready');
     const undo = WAYS[what](app);
@@ -1112,6 +1113,7 @@ rule('AB: Pass or Waive held at its write while a story\'s run or its version st
     app.click('refresh'); await app.tick(200);
     app.click('loop-approve', 'each'); await app.tick(250);
     const p = parentPath(app), gid = app.PF.run.mapOf(app.PF.run.sanitize(parentRun(app))).phases[0].gate.id;
+    app.click('goto', 'gate-' + gid); await app.tick();
     if (parentRun(app).steps.each.s !== 'done' || !/data-act="pass"/.test(app.html())) { off.push(tag + ': set-up: not approved and Ready'); continue; }
     const before = JSON.stringify(app.files('runs/release-readiness/').map(f => [f, app.fs.files[f].t]));
     const h = firstHeld(app.fs, PARENT_RE);

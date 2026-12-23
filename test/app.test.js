@@ -919,8 +919,8 @@ rule('App: with storage blocked, the Tab only badge is on every screen, editor, 
   app.click('open-run', app.run().key); await app.tick(); on('run workspace');
   app.setNarrow(true); await app.tick(); on('phone layout');
   app.click('select', 'approve'); await app.tick();
-  assert.ok(/class="[^"]*rw-ins[^"]*"[^>]*data-open="true"/.test(app.html()), 'set-up: the phone step sheet is open');
-  on('phone step sheet at 375 px');
+  assert.ok(/id="rw-ins" data-scope="ref:approve"/.test(app.html()), 'set-up: a step chosen on a phone');
+  on('a step at 375 px');
 });
 
 rule('Page: the Tab only badge is fixed above every layer, safe-area aware, and every sheet, dialog and editor starts below it', () => {
@@ -932,7 +932,7 @@ rule('Page: the Tab only badge is fixed above every layer, safe-area aware, and 
   const others = (html.match(/z-index:\s*\d+/g) || []).map(x => +x.replace(/\D/g, '')).filter(n => n !== z);
   assert.ok(others.length > 5 && others.every(n => n < z), 'every sheet, overlay, dialog and menu sits below it: ' + Math.max(...others) + ' < ' + z);
   assert.ok(!/\btabindex=|<button|<a\s/.test(html.slice(html.indexOf('<div id="tab-badge"'), html.indexOf('</div>', html.indexOf('<div id="tab-badge"')))), 'the shell holds nothing focusable');
-  for (const sel of ['.overlay', '.rw-ins[data-open="true"]', '.fpe', '.top', 'html.work-on .hd', 'body']) {
+  for (const sel of ['.overlay', '.fpe', '.top', 'html.work-on .hd', 'body']) {
     assert.ok(rules.some(r => r.sel.split(',').map(s => s.trim()).includes(sel) && /var\(--keep-h/.test(r.body)), sel + ' starts below the badge');
   }
 });
@@ -981,6 +981,7 @@ rule('App: the run strip and both editors say Saved in this tab only while stora
     const type = (/class="fpe-state[^"]*"[^>]*>(?:<span class="ic"[\s\S]*?<\/span>)?([^<]*)</.exec(app.html()) || [])[1];
     app.click('type-done'); await app.tick();
     app.click('open-run', app.run().key); await app.tick(); app.click('pickup'); await app.tick(40);
+    app.click('run-details'); await app.tick();
     const strip = (/id="fresh" data-k="strip"><span class="small">([^<·]*?) \d+:\d\d/.exec(app.html()) || [])[1];
     app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'edit'); await app.tick();
     app.click('ed-mode', 'markdown'); await app.tick();
@@ -3449,7 +3450,7 @@ rule('App: Done differently needs what happened, takes the step\'s evidence like
   app.click('select', 'jenkins'); await app.tick();
   assert.ok(/<span class="badge b-diff">Done differently<\/span><span class="dot">&nbsp;·&nbsp;<\/span>Casey Nguyen/.test(app.html()) && /<span class="pill waived">One-off<\/span>/.test(app.html()));
   app.click('select', 'flags'); await app.tick();
-  assert.ok(!/data-mode="differently"/.test(app.html().slice(app.html().indexOf('<aside'))), 'not on a step in a passed phase');
+  assert.ok(!/data-mode="differently"/.test(app.html().slice(app.html().indexOf('id="rw-ins"'))), 'not on a step in a passed phase');
 });
 
 rule('App: Done differently with Fix the checklist too writes the correction first, then answers; if the run can\'t be saved, the correction stands', async () => {
@@ -5779,13 +5780,13 @@ rule('go(): a dialog with nothing typed in it is closed first; one with typing i
   assert.ok(/Finish or cancel this first\./.test(b.live() + b.html()));
 });
 
-rule('go(): on a phone, an open step sheet is closed before going; keys typed while an input method is composing do nothing', async () => {
+rule('go(): on a phone, a step gone to takes the place of the one on show; keys typed while an input method is composing do nothing', async () => {
   const app = boot({ narrow: true }); await app.tick(60); app.choose('person-casey'); await app.tick();
   const key = app.run().key;
   app.click('open-run', key); await app.tick(); app.click('select', 'approve'); await app.tick();
-  assert.ok(/id="rw-ins"[^>]*data-open="true"/.test(app.html()), 'set-up: the step sheet is open');
+  assert.ok(/id="rw-ins" data-scope="ref:approve"/.test(app.html()), 'set-up: a step on show');
   app.click('go', '', { view: 'run', run: key, step: 'pods' }); await app.tick();
-  assert.ok(/id="rw-ins"[^>]*data-open="false"/.test(app.html()), 'closed, so the step is shown in the list');
+  assert.ok(/id="rw-ins" data-scope="ref:pods"/.test(app.html()), 'the one gone to is on show');
   assert.strictEqual(app.selected(), 'pods');
   const wide = boot(); await wide.tick(60); wide.choose('person-casey'); await wide.tick();
   wide.click('open-run', wide.run().key); await wide.tick();
@@ -6870,7 +6871,7 @@ rule('Search: opening a result never loses typing: an unsent note comes back, un
   c.click('help'); await c.tick();
 });
 
-rule('Search: a read-only dialog gives way to it, and on a phone a jump from it closes the step sheet', async () => {
+rule('Search: a read-only dialog gives way to it, and on a phone a jump from it shows the step it found', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.click('help'); await app.tick();
   app.keyOn('k', { ctrlKey: true }); await app.tick(40);
@@ -6878,15 +6879,15 @@ rule('Search: a read-only dialog gives way to it, and on a phone a jump from it 
   const ph = boot({ narrow: true }); await ph.tick(60); ph.choose('person-casey'); await ph.tick();
   const key = ph.run().key;
   ph.click('open-run', key); await ph.tick(); ph.click('select', 'approve'); await ph.tick();
-  assert.ok(/id="rw-ins"[^>]*data-open="true"/.test(ph.html()), 'set-up: the step sheet is open');
+  assert.ok(/id="rw-ins" data-scope="ref:approve"/.test(ph.html()), 'set-up: a step on show');
   ph.keyOn('k', { ctrlKey: true }); await ph.tick(40);
   await sxType(ph, 'pods');
-  /* A step or a run (a correction note opens the sheet on its Corrections row instead, 2.11). */
+  /* A step or a run (a correction note opens the step on its Corrections row instead, 2.11). */
   const hit = sxIds(ph).find(x => /^step:|^run:/.test(x));
   assert.ok(hit, 'set-up: a result: ' + sxIds(ph).join(', '));
   ph.click('sx-open', hit); await ph.tick(40);
   assert.strictEqual(ph.overlay(), '');
-  assert.ok(!/id="rw-ins"[^>]*data-open="true"/.test(ph.html()), 'the sheet closed');
+  assert.ok(!/id="rw-ins" data-scope="ref:approve"/.test(ph.html()), 'the step before it is no longer on show');
 });
 
 rule('Search: switching folders while the index is being built leaves nothing from the old folder', async () => {
@@ -7199,6 +7200,7 @@ rule('App (2.0): anyone viewing a run can suggest a change to a phase\'s note or
   app.chooseApprovers().submitForm('start-form'); await app.tick(120);
   const made = releaseRuns(app).filter(p => before.indexOf(p) < 0)[0], run = JSON.parse(app.fs.files[made].t), key = 'release/' + run.id;
   app.click('open-run', key); await app.tick(20);
+  app.click('goto', 'gate-ready'); await app.tick();
   assert.ok(/<div class="note g-note">[\s\S]*?Check the change board first\.[\s\S]*?data-act="nc-open" data-kind="gate" data-id="ready"/.test(app.html()), 'the note, with a way to suggest a change');
   app.click('nc-open', 'ready', { kind: 'gate' }); await app.tick();
   assert.ok(/<textarea id="nc-to-gate-ready"[^>]*>Check the change board first\.<\/textarea>/.test(app.html()) && app.focused() === 'nc-to-gate-ready', 'filled in with the note, with focus');
@@ -7226,7 +7228,7 @@ rule('App (2.0): while a note correction saves, its boxes are read-only, so noth
   app.chooseApprovers().submitForm('start-form'); await app.tick(120);
   const run = JSON.parse(app.fs.files[releaseRuns(app).filter(p => before.indexOf(p) < 0)[0]].t), key = 'release/' + run.id;
   app.click('open-run', key); await app.tick(20);
-  app.click('nc-open', 'ready', { kind: 'gate' }); await app.tick();
+  app.click('goto', 'gate-ready'); await app.tick(); app.click('nc-open', 'ready', { kind: 'gate' }); await app.tick();
   const orig = app.PF.repo.addNote, g = gate();
   app.PF.repo.addNote = function () { const args = arguments; return g.p.then(() => orig.apply(this, args)); };
   app.input('nc-to-gate-ready', 'Submitted note.'); app.click('nc-save', 'ready', { kind: 'gate' }); await app.tick();
@@ -7273,16 +7275,20 @@ rule('App (2.0): what is typed in a note correction is kept per run and per phas
   app.chooseApprovers().submitForm('start-form'); await app.tick(120);
   const run = JSON.parse(app.fs.files[releaseRuns(app).filter(p => before.indexOf(p) < 0)[0]].t), key = 'release/' + run.id;
   app.click('open-run', key); await app.tick(20);
-  app.click('nc-open', 'ready', { kind: 'gate' }); await app.tick();
+  app.click('goto', 'gate-ready'); await app.tick(); app.click('nc-open', 'ready', { kind: 'gate' }); await app.tick();
   app.input('nc-to-gate-ready', 'Check the change board and the freeze calendar.'); app.input('nc-why-gate-ready', 'Freezes block deploys'); await app.tick();
-  app.click('nc-open', 'deployed', { kind: 'gate' }); await app.tick();
+  app.click('goto', 'gate-deployed'); await app.tick(); app.click('nc-open', 'deployed', { kind: 'gate' }); await app.tick();
+  assert.ok(/<textarea id="nc-to-gate-deployed"[^>]*>Watch the error rate\.<\/textarea>/.test(app.html()), 'Deployed\'s own composer');
+  app.click('goto', 'gate-ready'); await app.tick();
   const h = app.html();
-  assert.ok(/<textarea id="nc-to-gate-deployed"[^>]*>Watch the error rate\.<\/textarea>/.test(h), 'Deployed\'s own composer');
   assert.ok(/<textarea id="nc-to-gate-ready"[^>]*>Check the change board and the freeze calendar\.<\/textarea>/.test(h) && /<textarea id="nc-why-gate-ready"[^>]*>Freezes block deploys<\/textarea>/.test(h), 'Ready\'s typing is still there');
   app.click('home'); await app.tick(); app.click('open-run', key); await app.tick(20);
+  app.click('goto', 'gate-ready'); await app.tick();
   assert.ok(/<textarea id="nc-to-gate-ready"[^>]*>Check the change board and the freeze calendar\.<\/textarea>/.test(app.html()), 'and after leaving the run and coming back');
   app.click('nc-cancel', 'ready', { kind: 'gate' }); await app.tick();
-  assert.ok(!/id="nc-to-gate-ready"/.test(app.html()) && /id="nc-to-gate-deployed"/.test(app.html()), 'Cancel closes only its own');
+  assert.ok(!/id="nc-to-gate-ready"/.test(app.html()), 'Cancel closes its own');
+  app.click('goto', 'gate-deployed'); await app.tick();
+  assert.ok(/id="nc-to-gate-deployed"/.test(app.html()), 'and only its own');
   app.click('nc-save', 'deployed', { kind: 'gate' }); await app.tick(40);
   assert.ok(/No wording changed\./.test(app.html()), 'an unchanged note is refused');
 });
@@ -7301,7 +7307,7 @@ rule('App (2.0): a note correction whose note changed in the draft since the run
   app.chooseApprovers().submitForm('start-form'); await app.tick(120);
   const run = JSON.parse(app.fs.files[releaseRuns(app).filter(p => before.indexOf(p) < 0)[0]].t), key = 'release/' + run.id;
   app.click('open-run', key); await app.tick(20);
-  app.click('nc-open', 'ready', { kind: 'gate' }); await app.tick();
+  app.click('goto', 'gate-ready'); await app.tick(); app.click('nc-open', 'ready', { kind: 'gate' }); await app.tick();
   app.input('nc-to-gate-ready', 'Check the freeze calendar first.'); app.input('nc-why-gate-ready', 'Freezes block deploys'); app.click('nc-save', 'ready', { kind: 'gate' }); await app.tick(60);
   // Meanwhile the draft's note gains an instruction the run's version never had.
   const draft = app.fs.files[path].t, newer = 'Check the change board first, and preserve the database.';
@@ -7866,25 +7872,19 @@ rule('Back and Forward: Back closes an open dialog and stays, focus back on its 
   assert.strictEqual(b.hash(), '#/process/release'); assert.strictEqual(b.index(), 1); assert.strictEqual(b.reloads(), 0);
 });
 
-rule('Back and Forward: on a phone, Back closes the step sheet first and stays on the run; one holding a typed reason stays open', async () => {
+rule('Back and Forward: on a phone, choosing a step adds nothing to Back; a typed reason keeps the run open', async () => {
   const app = await navBoot({ narrow: true, domFocus: true });
   app.click('open-run', app.run().key); await app.tick(); app.click('pickup'); await app.tick(40);
-  const step = app.nextStep();
+  const step = app.nextStep(), at = app.index();
   app.click('select', step); await app.tick();
-  const sheet = app.node('.rw-ins[data-open="true"]');
-  assert.ok(sheet && sheet.getAttribute('role') === 'dialog' && sheet.getAttribute('aria-modal') === 'true' && app.topInert(), 'set-up: the sheet is open and modal');
-  await back(app);
-  assert.ok(!app.node('.rw-ins[data-open="true"]'), 'closed'); assert.ok(onRun(app));
-  assert.strictEqual(app.hash(), '#/run/' + app.run().key); assert.strictEqual(app.index(), 1, 'on the run\'s own entry');
-  await fwd(app); assert.ok(onRun(app) && !app.node('.rw-ins[data-open="true"]'), 'Forward onto the sheet\'s old entry: the run, no sheet'); assert.strictEqual(app.index(), 2);
-  app.click('select', step); await app.tick();
+  assert.strictEqual(app.index(), at, 'the step is part of the page (4.3), not a sheet with an entry of its own');
+  assert.ok(!/aria-modal="true"/.test(app.html()) && !app.topInert(), 'nothing is modal');
   app.click('pick', step, { kind: 'block' }); await app.tick();
   assert.ok(/id="pick-input"/.test(app.html()), 'set-up: the Block reason box');
   app.set('pick-input', 'Waiting on the board'); await app.tick();
-  await back(app); await back(app);
-  assert.ok(app.node('.rw-ins[data-open="true"]'), 'the sheet stays open');
+  await back(app); assert.ok(onRun(app), 'still on the run');
   assert.ok(/Finish or cancel this first\./.test(app.live()));
-  assert.strictEqual(app.activeId(), 'pick-input'); assert.strictEqual(app.draft('pick-input'), 'Waiting on the board');
+  assert.strictEqual(app.draft('pick-input'), 'Waiting on the board');
   assert.strictEqual(app.hash(), '#/run/' + app.run().key); assert.strictEqual(app.reloads(), 0);
 });
 
@@ -9061,7 +9061,7 @@ rule('2.8: a pass: step with a detail to ask opens the child\'s start dialog; th
 rule('2.16.2: the run screen\'s What to do shows a built-in type\'s hint in the screens\' words (T.hintOf), not the frozen definition\'s', async () => {
   const app = await passStart('environment=^env, region=us-east-1, notify=?');
   const h = app.html();
-  assert.ok(h.indexOf('<p class="small">Start a linked run of another checklist; this step is done when it completes.</p>') >= 0, 'the linked step\'s hint says checklist');
+  assert.ok(h.indexOf('Start a linked run of another checklist; this step is done when it completes.') >= 0, 'the linked step\'s hint says checklist');
   assert.ok(h.indexOf('Start a linked run of another process') < 0, 'and never the frozen wording');
 });
 

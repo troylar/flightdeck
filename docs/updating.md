@@ -268,6 +268,8 @@ The final people check runs in each updated window. If it stops a save, [confirm
 
 - **Nothing in the team folder changes.** 4.3 is a new look: a gold header, new type (Fraunces and Rethink Sans, inside `flightdeck.html`) and the same colors in light and dark that Sightline and Dailies use. 4.2 and 4.3 read and write the same files, so computers can move one at a time, and rolling back needs no other step.
 - **Every page has a bar at the bottom, "Ask your assistant."** It copies text and sends nothing.
+- **A run is laid out again.** The step to do now comes first, and the checklist beside it is one line for each step.
+- **Some buttons on a run moved.** Done differently, Blocked and N/A are under **Something else**. Fill in, corrections and notes are under **More for this step**. Pause and Hand off open from **Recording as**. Details, the timeline, follow-ups and End this run are in **More**.
 
 ## Rolling back
 

@@ -36,7 +36,7 @@ Choose one way to open Flightdeck in Edge or Chrome.
 | Pick up where a teammate stopped | [Hand off recording](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#hand-off-recording) and confirm the last answer together. |
 | Resolve a warning | [Find the message](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#when-something-looks-wrong) before retrying a save or starting another run. |
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-light.png" alt="Casey records a production release. The Next up bar points to Avery’s deploy job. The previous gate names the commit and environment Casey approved." width="1000"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-light.png" alt="Casey records a production release. Avery’s deploy job is the step to do now, large, with one Done button. The checklist is beside it, one line for each step." width="1000"></picture></p>
 
 **[Open the illustrated run guide](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md)** · [Review a plan](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#review-a-plan) · [Change a detail](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#change-a-detail) · [Check a gate](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#check-a-gate) · [Use a receipt](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#finish-and-use-the-receipt)
 
@@ -175,12 +175,12 @@ Use the run screen to check where you are and what needs attention.
 | Part | What it shows |
 |---|---|
 | **Header** | The run name, checklist version, progress and the action available to you. **More** includes **Copy run key** and **Export evidence…**. A test run says **Test run** beside its name. |
-| **Recording strip** | The recorder, run details and separate times for saving here and checking the folder. Use **Pause** to stop the clock or **Hand off** to change recorders. On a narrow screen, open **More → Details**. |
-| **Phases** | Each phase and its gate's state by name ("Confirm deploy · Passed"), the day timeline and follow-ups. |
-| **Checklist** | Every step, with **Next up** pinned at the top. Step text shows the run's details: `Start the production deploy job v2026.10.16`, or `‹tag›` until the tag is set. A phase behind its gate offers **Preview steps**; a finished one folds to a tally with **Show steps**. Steps this run doesn't need fold into one line at the end of their phase ("1 step not needed"), each with its reason. |
-| **Selected step** | What to do (only when there's something to say), the values to copy, the evidence to record (**Fill in** only when there's something to fill in), then **Done**, **Done differently**, **Blocked** and **N/A**, and its corrections and notes (the newest 20, with **Show 20 earlier**; a note you open from search is shown wherever it sorts). |
+| **Recording as** | Who records. Open it for **Pause**, which stops the clock, or **Hand off**, which changes recorders. A line under the header appears when a save fails, someone else records or the run has ended. |
+| **The step to do now** | What to do, the values to copy, the evidence to record, then **Done**. **Something else** has **Done differently**, **Blocked** and **N/A**. **More for this step** has **Fill in**, **Start**, corrections and notes (the newest 20, with **Show 20 earlier**; a note you open from search is shown wherever it sorts). When every step in a phase is answered, its gate takes this place. |
+| **Checklist** | Every step on one line, with **Now** on the step the run needs. Step text shows the run's details: `Start the production deploy job v2026.10.16`, or `‹tag›` until the tag is set. A finished phase, or one behind its gate, is one line that opens. Steps this run doesn't need fold into one line at the end of their phase ("1 step not needed"), each with its reason. |
+| **More** | **Details** (every run detail and role, and when the run was saved), **Screen share**, the day timeline, follow-ups, the receipt and **End this run**. |
 
-Check the step Next up points at and the next one is selected, ready for **Space**. Typed evidence and unsent notes stay with their step while you move around. Notes and corrections take files (drop, paste or **Attach**): images, PDF, text and logs, CSV, JSON, YAML and .zip, up to 10 MB each. On a phone the checklist scrolls and a step opens as a full-screen sheet.
+Choose **Done** and the next step takes its place, ready for **Space**. The step you just checked stays named above it, with **Undo**. Typed evidence and unsent notes stay with their step while you move around. Notes and corrections take files (drop, paste or **Attach**): images, PDF, text and logs, CSV, JSON, YAML and .zip, up to 10 MB each. On a phone the step comes first and the checklist is under it.
 
 **Changing a commit?** Choose **Set commit** on a step or edit it in **Details**. The [re-check preview](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#change-a-detail) names affected steps and gates before you save. Earlier answers stay in history. Pass each affected gate again after checking the work.
 
@@ -451,6 +451,9 @@ When the app shows a warning, **Settings → When something goes wrong** explain
 <details>
 <summary><b>What's new in 4.3.0?</b></summary>
 
+- A run shows the one step to do now, large, with one **Done** button. The rest of the checklist is beside it, one line for each step.
+- **Something else** holds Done differently, Blocked and N/A. **More for this step** holds Fill in, corrections and notes.
+- The checklists your team ran last are at the top of **Checklists**.
 - A new look on every page, in light and dark: a gold header with four stripes, larger type, and status you can read without color.
 - **Ask your assistant**, a bar at the bottom of every page. It copies your question with the team folder and the run or checklist you have open.
 - **Settings → Your other tools** adds tiles to Sightline and Dailies at the top of the page.

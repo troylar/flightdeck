@@ -227,19 +227,19 @@ rule('WA: a story\'s run that couldn\'t be read on the last check holds the loop
   assert.ok(/Security sign-off · on 2 stories · 2 done/.test(txt(app.html())), 'set-up: fulfilled: ' + (txt(app.html()).match(/Security sign-off[^\n]{0,80}/) || [])[0]);
   app.click('loop-approve', 'each'); await app.tick(200);
   assert.strictEqual(parentRun(app).steps.each.s, 'done', 'set-up: the loop is approved');
-  const gateText = () => (txt(app.html()).replace(/\s+/g, ' ').match(/Confirm Stories · [A-Za-z ]{0,20}/) || [''])[0];
-  assert.ok(/· Ready/.test(gateText()), 'set-up: the gate is ready: ' + gateText());
+  const gateText = () => (app.html().match(/class="rw-gl [^>]*title="Confirm Stories"[\s\S]*?<span class="e">([^<]*)/) || ['', ''])[1];
+  assert.ok(/^Ready/.test(gateText()), 'set-up: the gate is ready: ' + gateText());
   const p102 = kidOf(app, 'ABC-102'), read = app.fs.read.bind(app.fs);
   app.fs.read = (p, o) => p === p102 ? Promise.reject(new Error('EIO')) : read(p, o);
   await refresh(app, 300); backToParent(app); await app.tick(80);
-  assert.ok(!/· Ready/.test(gateText()), 'the copy kept on screen isn\'t counted: ' + gateText());
+  assert.ok(!/^Ready/.test(gateText()), 'the copy kept on screen isn\'t counted: ' + gateText());
   app.click('pass', '0'); await app.tick(150);
   const g = parentRun(app).gates || {};
   assert.ok(!Object.keys(g).some(k => g[k] && g[k].s === 'passed'), 'Pass saved nothing: ' + JSON.stringify(g));
   app.fs.read = read;
   for (let i = 0; i < 3; i++) await refresh(app, 300);
   backToParent(app); await app.tick(80);
-  assert.ok(/· Ready/.test(gateText()), 'a fresh good read counts it again: ' + gateText());
+  assert.ok(/^Ready/.test(gateText()), 'a fresh good read counts it again: ' + gateText());
 });
 /* Review round 7 (YA): the app files a living run's scope change as a 4.0 scope request naming the parent's to-do head. */
 rule('YA: the app files a living run\'s scope change as a 4.0 scope request naming the parent head it saw', async () => {
@@ -259,6 +259,8 @@ rule('AB: Pass on a fulfilled spread\'s loop, held at its write while a story\'s
   backToParent(app); await app.tick(80);
   app.click('loop-approve', 'each'); await app.tick(200);
   assert.strictEqual(parentRun(app).steps.each.s, 'done', 'set-up: the loop is approved');
+  const gateId = app.PF.run.mapOf(app.PF.run.sanitize(parentRun(app))).phases[0].gate.id, toGate = async () => { app.click('goto', 'gate-' + gateId); await app.tick(); };
+  await toGate();
   assert.ok(/data-act="pass"/.test(app.html()), 'set-up: the gate is Ready');
   const before = JSON.stringify(app.files('runs/release-readiness/').map(f => [f, app.fs.files[f].t]));
   const read0 = app.fs.read.bind(app.fs), p = parentPath(app), p102 = kidOf(app, 'ABC-102');
@@ -274,6 +276,7 @@ rule('AB: Pass on a fulfilled spread\'s loop, held at its write while a story\'s
   app.fs.read = read0;
   for (let i = 0; i < 3; i++) await refresh(app, 300);
   backToParent(app); await app.tick(80);
+  await toGate();
   assert.ok(/data-act="pass"/.test(app.html()), 'read again: Ready, the tentative pass put back');
 });
 /* Review round 10 (BB): the same on a fulfilled spread's loop. */

@@ -22,7 +22,7 @@ You'll make a two-step checklist called **Review the support queue**. You'll try
 
 ### 2. Practice both steps
 
-Choose **Practice**. In a fresh practice, Flightdeck selects **Read the queue**. Choose **Done** once. Look for **1/2 answered** and **Assign urgent requests** under **Next up**.
+Choose **Practice**. In a fresh practice, Flightdeck selects **Read the queue**. Choose **Done** once. Look for **1/2 answered** and **Assign urgent requests** in its place.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/practice-dark.png"><img src="images/practice-light.png" alt="Practice after the first answer. Read the queue is checked, Assign urgent requests is selected and the phase still needs one answer." width="1000"></picture>
 
@@ -90,27 +90,28 @@ To make a plan, open a published checklist, choose **Plan a run**, fill in what 
 
 Open the example **Release 2026.10.16** as Casey and choose **Pick up recording**. Read the screen in this order.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/run-dark.png"><img src="images/run-light.png" alt="Casey is recording Production release v1. Next up is the production deploy job for tag v2026.10.16. The preceding gate records commit d9d8514 and production." width="1000"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/run-dark.png"><img src="images/run-light.png" alt="Casey is recording Production release v1. The step to do now is the production deploy job for tag v2026.10.16, with one Done button. The checklist beside it shows the finished phase on one line." width="1000"></picture>
 
-1. **Who is recording?** Check the name and version at the top. Confirm the ticket, commit, tag and environment with the team.
-2. **What needs attention?** Read **Next up**. Selecting another row lets you inspect it. **Back to it** takes you back to the step the run needs.
-3. **What happened?** Read the selected step and its required evidence. In the example, Avery owns the Jenkins job and Casey records the outcome. Flightdeck never launches Jenkins. Leave the example job alone.
+1. **Who is recording?** Check the name at the top. Open **More → Details** and confirm the version, ticket, commit, tag and environment with the team.
+2. **What needs attention?** The step marked **Now** is the one the run needs. Selecting another row lets you inspect it. **Back to it** takes you back.
+3. **What happened?** Read the step and its required evidence. In the example, Avery owns the Jenkins job and Casey records the outcome. Flightdeck never launches Jenkins. Leave the example job alone.
 
 | Situation | Recorder's action |
 |---|---|
 | You verified the result | Enter any required evidence and choose **Done**. If **Fill in** is open, save or cancel it first. |
-| The work happened another way | Choose **Done differently** and describe what happened. Use **Fix the checklist too** if future runs need the change. |
-| A check failed or the result is uncertain | Choose **Blocked** and give the reason. Once resolved, choose **Unblock** and check the result. |
-| An optional step doesn't apply | Choose **N/A**. Must-do steps don't offer it. |
-| Everyone is waiting | Choose **Pause** and give a reason. Steps, gates and timers stop until **Resume**. |
+| The work happened another way | Choose **Something else → Done differently** and describe what happened. Use **Fix the checklist too** if future runs need the change. |
+| A check failed or the result is uncertain | Choose **Something else → Blocked** and give the reason. Once resolved, choose **Unblock** and check the result. |
+| An optional step doesn't apply | Choose **Something else → N/A**. Must-do steps don't offer it. |
+| You checked the wrong step | Choose **Undo** above the next step, or select the step and choose **Uncheck**. |
+| Everyone is waiting | Open **Recording as** at the top, choose **Pause** and give a reason. Steps, gates and timers stop until **Resume**. |
 
-**On a narrow screen**, tap the step to open its panel. Close it to see the list. Find **Details** under **More**. If the browser can't open a team folder, use Edge or Chrome on a computer for shared work.
+**On a narrow screen**, the step comes first and **Done** stays at the bottom. Scroll down for the checklist. If the browser can't open a team folder, use Edge or Chrome on a computer for shared work.
 
 ## Change a detail
 
 A detail is a value used across the run, such as a commit. The checklist writes it as `^commit`. A step shows `‹commit›` until the run has a value.
 
-**Try this in the examples.** Open **Checklists → Check in code → Start a run**. Enter `example-branch` for the branch and leave the commit blank. Choose **On my own → Start the run**. Treat the results as fictional and leave the commands alone. On the first two checks, choose **Check without commit**. Open **Details → Set commit** and enter `abcd1234`. Pause before saving.
+**Try this in the examples.** Open **Checklists → Check in code → Start a run**. Enter `example-branch` for the branch and leave the commit blank. Choose **On my own → Start the run**. Treat the results as fictional and leave the commands alone. On the first two checks, choose **Check without commit**. Open **More → Details → Set commit** and enter `abcd1234`. Pause before saving.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/impact-dark.png"><img src="images/impact-light.png" alt="The unsaved commit abcd1234 would send two checks back for review, the rebase and the full test gate after the rebase." width="1000"></picture>
 
@@ -122,6 +123,8 @@ A detail is a value used across the run, such as a commit. The checklist writes 
 
 > **A gate records a decision at a point in time.** In the release above, Casey approved commit `d9d8514` for `production`. Before an irreversible action, have a person verify the actual commit and target in the system where the action will happen. Another computer may still be catching up.
 
+Choose a gate in the checklist to read it. When every step in its phase is answered, it takes the place of the step to do now.
+
 - **Waiting on steps** — Find unanswered or blocked work in the phase. A blocked step prevents a pass or waiver.
 - **Ready** — Read what the gate approves. Confirm with the named approver. Choose **Pass the gate**, check the question and choose **Yes, pass it**. A solo phase with a default closing gate offers **Confirm and continue**.
 - **Needs review** — Something the gate relied on changed. Check the affected work, then **Review and pass again**. Rechecking a step alone leaves the gate under review.
@@ -129,7 +132,7 @@ A detail is a value used across the run, such as a commit. The checklist writes 
 
 ## Hand off recording
 
-1. **Outgoing recorder** — Confirm the run name, last completed step and any blockers together. Choose **Hand off** (**Hand to someone** in a solo run), select the next person and choose **Hand off**. Your window stops recording.
+1. **Outgoing recorder** — Confirm the run name, last completed step and any blockers together. Open **Recording as** and choose **Hand off** (**Hand to someone** in a solo run), select the next person and choose **Hand off**. Your window stops recording.
 2. **Incoming recorder** — Open the same run. If the last change hasn't arrived, wait for OneDrive. Choose **Pick up recording** when available. Check your name and read the next step back to the team.
 3. **Both people** — Compare the last answer and the current details. If they differ, pause the work and [check sync](onedrive.md#what-it-cant-promise).
 
@@ -137,7 +140,7 @@ A detail is a value used across the run, such as a commit. The checklist writes 
 
 ## Finish and use the receipt
 
-The recorder chooses **Finish the run**. Review corrections, add any follow-ups and check their owners before choosing an outcome. **End as Completed** requires the applicable gates to have passed or been waived. If work ended early or was canceled, choose the outcome that describes what happened. The receipt opens next.
+The recorder chooses **Finish the run**, which appears when every gate has passed. To stop sooner, choose **More → End this run**. Review corrections, add any follow-ups and check their owners before choosing an outcome. **End as Completed** requires the applicable gates to have passed or been waived. If work ended early or was canceled, choose the outcome that describes what happened. The receipt opens next.
 
 | From the receipt | What happens |
 |---|---|

@@ -498,7 +498,8 @@ rule('Practice: Edit step and Edit gate; notices say Edit and Fix it in Edit; th
   const h = app.html();
   assert.ok(/data-act="pr-edit"[^>]*>(<[^>]+>)*Edit step</.test(h), 'Edit step');
   assert.ok(!/>Edit this step<|>Edit the gate</.test(h));
-  assert.ok(/data-act="pr-edit"[^>]*>(<[^>]+>)*Edit gate</.test(h), 'Edit gate');
+  const g = /data-act="goto" data-id="(gate-[^"]+)"/.exec(h); app.click('goto', g[1]); await app.tick();
+  assert.ok(/data-act="pr-edit"[^>]*>(<[^>]+>)*Edit gate</.test(app.html()), 'Edit gate, on the gate');
   assert.ok(!/id="pr-note"|data-act="pr-stage"/.test(h), 'no note box, no Stage');
 });
 
@@ -541,23 +542,21 @@ rule('Run screen: with no screen before it (a reload, a typed link) the way back
 
 rule('Run screen: the checklist title in the subtitle links to its page, unless the way back already goes there', async () => {
   const app = await start(); await fromRuns(app);
-  assert.match(rhead(app), /<p class="hd-st"><span class="act"><button class="linkish" data-act="open-process" data-id="release">Production release<\/button><\/span><span class="d rw-sub">/);
+  assert.match(rhead(app), /<p class="hd-st"><span class="act"><button class="linkish" data-act="open-process" data-id="release">Production release<\/button><\/span><\/p>/);
   const app2 = await page(); app2.click('open-run', runKey(app2)); await app2.tick(60);
   assert.strictEqual(back1(app2).text, 'Production release');
-  assert.match(rhead(app2), /<p class="hd-st"><span class="d">Production release<\/span><span class="d rw-sub">/, 'plain text: the way back is that link');
+  assert.match(rhead(app2), /<p class="hd-st"><span class="d">Production release<\/span><\/p>/, 'plain text: the way back is that link');
 });
 
-rule('Run screen: Finish the run is in the header for the recorder, muted until complete; End run… is gone and More is exactly its list', async () => {
+rule('Run screen: Finish the run waits until the run is complete; until then the recorder ends it from More, which is exactly its list', async () => {
   const app = await start(); await fromRuns(app);
   app.click('pickup'); await app.tick(40);
   const f = buttons(rhead(app)).filter(b => b.act === 'finish');
-  assert.deepStrictEqual(f.map(b => b.text), ['Finish the run'], 'one Finish the run');
-  assert.ok(!/\bgo\b/.test((/class="([^"]*)"/.exec(f[0].attrs) || [])[1]), 'muted while the run is not complete');
-  assert.ok(!/End run…/.test(app.html()), 'no End run…');
+  assert.deepStrictEqual(f.map(b => b.text), ['End this run…'], 'one way to end it, in More');
   const items = menu(app).filter(t => t !== 'Plan another like this');
-  assert.deepStrictEqual(items.filter(t => !/^(Search|Appearance) /.test(t)), ['Details', 'Screen share', 'Receipt', 'Delegate to-dos…', 'Copy run key', 'Export evidence…', 'Folder health', 'Check the folder now', 'Keyboard shortcuts'], 'the static items, exactly (4.0: the recorder may delegate to-dos on any run, before a tool first asks)');
+  assert.deepStrictEqual(items.filter(t => !/^(Search|Appearance) /.test(t)), ['Screen share M', 'Details v1', 'Day timeline 1', 'Follow-ups 0', 'Receipt', 'Delegate to-dos…', 'Copy run key', 'Export evidence…', 'Folder health', 'End this run…', 'Check the folder now', 'Keyboard shortcuts'], 'the static items, exactly (4.0: the recorder may delegate to-dos on any run, before a tool first asks)');
   assert.deepStrictEqual(items.filter(t => /^(Search|Appearance) /.test(t)), ['Search Ctrl+K', 'Appearance Match this computer'], 'Search and Appearance with their current values');
-  assert.strictEqual(items.length, 11, 'and nothing else: ' + JSON.stringify(items));
+  assert.strictEqual(items.length, 14, 'and nothing else: ' + JSON.stringify(items));
   assert.match(rhead(app), /<div class="ro">You: <b>/, 'who you are is text in More, not a control');
   app.click('finish'); await app.tick();
   assert.match(app.html(), /Finish /, 'it opens the Finish page');
@@ -579,10 +578,9 @@ rule('Run screen: an ended run has its Receipt once, as the header\'s primary', 
   assert.deepStrictEqual(buttons((/<div class="hd-acts" data-slot="primary">[\s\S]*?<\/div>/.exec(rhead(app)) || [''])[0]).map(b => [b.act, b.text]), [['receipt', 'Receipt']], 'the header\'s primary, not the strip');
 });
 
-rule('Run screen: the rail says This run\'s follow-ups · N, and the skip link says Back to the step list', async () => {
+rule('Run screen: More says Follow-ups with how many, and the skip link says Back to the step list', async () => {
   const app = await start(); await fromRuns(app);
-  assert.match(app.html(), /This run&#39;s follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>\d+|This run's follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>\d+/);
-  assert.ok(!/>(<[^>]+>)*Follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>/.test(app.html()), 'no bare Follow-ups · N');
+  assert.match(app.html(), /data-act="run-fu" aria-expanded="false">(<[^>]+>)*Follow-ups <span class="val">\d+</);
   app.click('select', 'approve'); await app.tick();
   assert.match(app.html(), /class="linkish rw-skip" data-act="to-row" data-id="approve">Back to the step list</);
 });
@@ -2091,7 +2089,6 @@ rule('R10 C: More open, widened past 480 px: it stays open (More is on every scr
 });
 
 /* ---------- Build round 10b: a layer has its own history entry ---------- */
-const sheetUp = app => !!app.node('.rw-ins[data-open="true"]');
 const layerMark = e => !!(e && e.state && e.state.b && e.state.b.l === 1);
 async function runFromRuns(o) {
   const app = await start(o); app.click('nav', 'runs'); await app.settle();
@@ -2111,16 +2108,12 @@ rule('R10b: Help on the run, Back closes it on the run\'s own entry, the next Ba
   await onePop(app, a => a.back());
   atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });
-rule('R10b: the phone step sheet: Back closes it, the next Back is Runs', async () => {
+rule('R10b: choosing a step on a phone adds no entry (it is part of the page, 4.3): the next Back is Runs', async () => {
   const app = await runFromRuns({ narrow: true, domFocus: true }); const n = app.entries().length;
   app.click('pickup'); await app.settle(); app.click('select', app.nextStep()); await app.settle();
-  assert.ok(sheetUp(app), 'set-up: the sheet');
-  assert.strictEqual(app.entries().length, n + 1, 'the sheet pushed its entry');
+  assert.strictEqual(app.entries().length, n, 'nothing pushed'); assert.ok(!app.topInert(), 'nothing modal');
   await onePop(app, a => a.back());
-  assert.ok(!sheetUp(app), 'closed');
-  atRest(app, 'Back closed the sheet', Object.assign(runAt(app), { n: n + 1 }));
-  await onePop(app, a => a.back());
-  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
+  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n, b: '#/' });
 });
 rule('R10b: Help closed by its own control: the next Back is a silent no-op on the same screen, the one after is Runs', async () => {
   const app = await runFromRuns({ domFocus: true }); const n = app.entries().length;
@@ -2164,19 +2157,15 @@ rule('R10b: a locked Publish dialog: Back is still refused in place', async () =
   release(); await app.tick(300); await app.settle();
   assert.ok(inEditor(app) && !app.overlay(), 'Publish landed'); assert.ok(!layerMark(app.entries()[app.index()]), 'its mark dropped');
 });
-rule('R10b: a layer in a layer has one entry: Help over the phone step sheet, Back, Back, Back', async () => {
+rule('R10b: Help over a chosen step on a phone has one entry: Back closes it onto the same step, the next Back is Runs', async () => {
   const app = await runFromRuns({ narrow: true, domFocus: true }); const n = app.entries().length;
-  app.click('pickup'); await app.settle(); app.click('select', app.nextStep()); await app.settle();
+  app.click('pickup'); await app.settle(); const step = app.nextStep(); app.click('select', step); await app.settle();
   app.key('?'); await app.settle();
-  assert.ok(app.overlay(), 'set-up: Help over the sheet');
+  assert.ok(app.overlay(), 'set-up: Help over the run');
   assert.strictEqual(app.entries().length, n + 1, 'one layer entry');
   await onePop(app, a => a.back());
-  assert.ok(!app.overlay() && sheetUp(app), 'Help closed, the sheet stays');
-  atRest(app, 'Help closed, the sheet has its entry again', { hash: '#/run/' + runKey(app), drawn: sheetUp, n: n + 1, b: '#/run/' + runKey(app) });
-  assert.ok(layerMark(app.entries()[app.index()]), 'the sheet\'s entry');
-  await onePop(app, a => a.back());
-  assert.ok(!sheetUp(app), 'the sheet closed');
-  atRest(app, 'the sheet closed', Object.assign(runAt(app), { n: n + 1 }));
+  assert.ok(!app.overlay() && app.selected() === step, 'Help closed, the step still on show');
+  atRest(app, 'Help closed', Object.assign(runAt(app), { n: n + 1 }));
   await onePop(app, a => a.back());
   atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });

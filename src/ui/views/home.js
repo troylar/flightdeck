@@ -249,6 +249,21 @@
   /* The tag filter, as a Find box's count says it applies too. */
   function tagWords(chosen) { return !chosen.length ? '' : chosen.length === 1 ? 'with the tag you chose' : 'with the tags you chose'; }
   /* ---------- Processes: the templates, in the team's hierarchy ---------- */
+  /* The checklists run last, on top (4.3), when there are enough of them to look for: the newest 4, each with its last run. One still
+     going is opened, never started again beside itself by a press here. */
+  function recent(ctx, procs) {
+    if (procs.length < 6) return '';
+    var top = procs.filter(function (p) { return p.lastRun && p.latest; }).sort(function (a, b) { return a.lastRun < b.lastRun ? 1 : a.lastRun > b.lastRun ? -1 : 0; }).slice(0, 4), last = Object.create(null);
+    if (!top.length) return '';
+    top.forEach(function (p) { last[p.id] = null; });
+    ctx.data.runs.forEach(function (r) { if (r.process in last && !PF.run.isTest(r) && (!last[r.process] || r.created > last[r.process].created)) last[r.process] = r; });
+    return '<section class="recent" aria-labelledby="procs-recent"><h2 id="procs-recent">Recent</h2><ul>' + top.map(function (p) {
+      var r = last[p.id], who = r && r.recorder && r.recorder.person, going = r && !r.ended;
+      return '<li class="card"><b class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</b><span class="small">' + esc((going ? 'Running, started ' : 'Last run ') + (U.day(p.lastRun) === U.day(new Date(ctx.now()).toISOString()) ? 'today' : U.day(p.lastRun))) + (who ? ' by ' + (who === ctx.state.me ? 'you' : esc(K.nameOf(ctx, who))) : '') + '</span><span class="row">' +
+        (going ? '<button class="btn" data-act="open-run" data-id="' + esc(r.process + '/' + r.id) + '" aria-label="Open the run of ' + esc(p.title) + '">Open the run</button>' : '<button class="btn" data-act="start" data-id="' + esc(p.id) + '" aria-label="Start a run of ' + esc(p.title) + '">Start a run</button>') +
+        '<button class="linkish" data-act="open-process" data-id="' + esc(p.id) + '" aria-label="See the steps of ' + esc(p.title) + '">See the steps</button></span></li>';
+    }).join('') + '</ul></section>';
+  }
   function processesPage(ctx) {
     var st = ctx.state, procs = ctx.processes(), has = hasTags(ctx);
     var h = V.slab(pageHead('Checklists', 'Checklists', 'Open one to start it or edit it.', '<button class="mini" data-act="nav" data-id="skills">' + I('spark') + 'Skills</button><button class="mini" data-act="nav" data-id="types">Step types</button><button class="btn go" data-act="new-process">' + I('edit') + 'New checklist</button>')) + notices(ctx) + (st.renamed ? '' : '<p class="notice renamed" role="note"><span>Checklists were called Processes before 2.10.</span><button type="button" class="mini" data-act="renamed-ok">Got it</button></p>');
@@ -261,6 +276,7 @@
       '</details></span></div>';
     var chosen = st.tags || [], tagged = procs.filter(function (p) { return has(p.tags); }), q = K.findQ(st, 'processes'), hit = K.finds(q);
     var found = q ? tagged.filter(function (p) { return hit([p.title, p.draftTitle || '', p.id, (p.group || []).join(' / '), p.category, (p.tags || []).join(' ')]); }) : tagged;
+    if (!q && !chosen.length) h += recent(ctx, procs);
     h += '<section class="panel" id="procs-all">' + (K.findOn(st, 'processes', procs.length > 0) ? K.findBox(st, 'processes', 'Find a checklist', found.length, tagged.length, 'checklist', { by: tagWords(chosen) }) : '') + K.tagBar(allTags(ctx, chosen), chosen, st.disc, st) + (procs.length ? K.treeList(st, 'processes', found, function (p) { return p.group && p.group.length ? p.group : [p.category]; }, function (p) {
       PF.perf.add('procs.rows');
       var pub = p.latest, info = pub ? 'v' + pub.info.version : p.proposedOnly ? 'Proposed, not drafted yet' : 'not published yet';

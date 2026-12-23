@@ -28,7 +28,7 @@ function setup(details, mutateRun) {
   return { r, ctx, state, b, map: R.mapOf(r) };
 }
 const nextOf = html => { const a = html.indexOf('<div class="rw-next"'); return html.slice(a, html.indexOf('<div class="rw-picker"', a)); };
-const insOf = html => html.slice(html.indexOf('<aside class="fpe-pane rw-ins"'));
+const insOf = html => html.slice(html.indexOf('<section class="fpe-pane rw-ins"'), html.indexOf('<section class="fpe-pane rw-list"'));
 const rowOf = (html, id) => { const a = html.indexOf(' id="step-' + id + '"'); return html.slice(html.lastIndexOf('<li', a), html.indexOf('</li>', a)); };
 const gateOf = (html, id) => { const a = html.indexOf('id="gate-' + id + '"'); return a < 0 ? '' : html.slice(html.lastIndexOf('<div', a), html.indexOf('</div></div>', a)); };
 function playPhase(r, pi) { const map = R.mapOf(r), dn = sampleDone(PF); map.phases[pi].steps.forEach(st => dn(r, map, st.id, 'person-casey', NOW)); R.pass(r, map, pi, 'person-casey', NOW); }
@@ -101,9 +101,11 @@ rule('Blocked headline: the command line keeps the step text; screens fill in it
 
 /* ---------- 2. gate names ---------- */
 
-rule('Gates: the run screen and the rail use the gate\'s own title', () => {
+rule('Gates: the run screen and the checklist use the gate\'s own title', () => {
   const { r, ctx, state } = setup();
-  assert.ok(/<span>Gate: Ready to deploy<\/span>/.test(gateOf(V.run(ctx), 'ready')), 'its title');
+  assert.ok(/<span class="n">Gate: Ready to deploy<\/span>/.test(V.run(ctx)), 'its title in the checklist');
+  state.gateAt = 'ready';
+  assert.ok(/tabindex="-1">Gate: Ready to deploy<\/h2>/.test(gateOf(V.run(ctx), 'ready')), 'and on the gate itself');
   playPhase(r, 0);
   assert.ok(/<span class="pill passed">Passed<\/span>/.test(gateOf(V.run(ctx), 'ready')), 'the pill, once it has settled');
   state.justPassed = 'ready';
@@ -128,7 +130,7 @@ rule('A step with something to do or fill in still offers it', () => {
   assert.ok(/id="ins-do"/.test(insOf(V.run(ctx))), 'a plain step with a note has What to do');
   state.sel = 'tests';
   const ins = insOf(V.run(ctx));
-  assert.ok(/id="ins-do"/.test(ins) && /<span class="type">/.test(ins), 'a typed step keeps its tag and hint');
+  assert.ok(/id="ins-do"/.test(ins) && /<ul class="rw-facts small"><li>[^<]+: [^<]+<\/li>/.test(ins), 'a typed step keeps its name and hint, under More for this step');
 });
 
 rule('A run detail not set yet reads "Set <name>"', () => {
@@ -388,13 +390,16 @@ rule('In a run, passing a gate through its confirmation closes that confirmation
   app.click('pick', 'g1', { kind: 'pass' }); await app.tick();
   assert.ok(/Yes, pass it/.test(app.html()), 'set-up: the confirmation');
   app.click('pass', '0'); await app.tick(60);
-  assert.ok(!/Yes, pass it/.test(app.html()) && /data-act="reopen" data-id="0"/.test(app.html()), 'closed, and Reopen offered');
+  assert.ok(!/Yes, pass it/.test(app.html()), 'closed');
   assert.strictEqual(app.selected(), 't', 'on to the next phase');
+  app.click('goto', 'gate-g1'); await app.tick();
+  assert.ok(/data-act="reopen" data-id="0"/.test(app.html()), 'Reopen offered on the gate');
+  app.click('goto', 'step-t'); await app.tick();
   app.click('toggle', 't'); await app.tick(60); app.click('toggle', 'b'); await app.tick(60);
   app.click('pick', 'g2', { kind: 'pass' }); await app.tick();
   const n = app.asked().length;
   app.click('pass', '1'); await app.tick(60);
-  assert.ok(!/Yes, pass it/.test(app.html()) && /data-act="reopen" data-id="1"/.test(app.html()), 'the last gate\'s closes too');
+  assert.ok(!/Yes, pass it/.test(app.html()), 'the last gate\'s closes too');
   assert.ok(app.asked().slice(n).includes('[data-act="finish"]'), 'Finish is next');
 });
 

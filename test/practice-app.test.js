@@ -77,7 +77,7 @@ rule('Every control drawn on the practice page is one practice allows; anything 
   await practice(app);
   app.click('select', 'approved'); await app.tick();
   const acts = new Set([...app.html().matchAll(/data-act="([^"]+)"/g)].map(m => m[1]));
-  const allowed = /^(pr-[\w-]+|toggle|record|na|clear|select|goto|to-ins|to-row|close-ref|unfold|fold|pick|unpick|save-fields|pass|waive|reopen|dismiss|help|copy|zoom|zoom-phase|zoom-gate|nav)$/;
+  const allowed = /^(pr-[\w-]+|toggle|record|na|clear|select|goto|to-ins|to-row|unfold|fold|pick|unpick|save-fields|pass|waive|reopen|dismiss|help|copy|zoom|zoom-phase|zoom-gate|nav)$/;
   const odd = [...acts].filter(a => !allowed.test(a));
   assert.deepStrictEqual(odd, [], 'drawn but not allowed: ' + odd.join(', '));
   /* A run's own actions reach nothing: no note, no block, no run started, nothing written. */
@@ -282,7 +282,6 @@ rule('Escape on the practice page goes back to the draft and keeps practicing', 
   const app = await editor();
   await practice(app);
   await check(app, 'rollback');
-  app.click('close-ref'); await app.tick();
   app.keyOn('Escape', {}, btn()); await app.tick();
   assert.ok(inEditor(app), 'back in the editor');
   assert.match(app.html(), PRACTICE_BTN);
@@ -391,6 +390,7 @@ rule('Waive without a reason says so beside the reason box', async () => {
   const app = await editor();
   app.input('draft-editor', ['---', 'process: release', 'title: Production release', 'owner: person-casey', 'roles: release-lead', '---', '', '## Prep · READ-DO {#prep}', '- [ ] {confirm} One thing {#one}', '', '## Gate: Ready · owner @release-lead {#ready}', ''].join('\n')); await app.tick(300);
   app.click('pr-open'); await app.tick(60);
+  app.click('goto', 'gate-ready'); await app.tick();
   assert.match(app.html(), /data-act="pick" data-kind="waive" data-id="ready"/, 'set-up: the gate can be waived');
   app.click('pick', 'ready', { kind: 'waive' }); await app.tick();
   app.set('pick-input', '');
@@ -680,11 +680,11 @@ rule('A waiver reason being typed is kept across Edit and Back to practice', asy
   const app = await editor();
   app.input('draft-editor', SMALL); await app.tick(300);
   await practice(app);
-  app.click('pick', 'ready', { kind: 'waive' }); await app.tick();
+  app.click('goto', 'gate-ready'); await app.tick(); app.click('pick', 'ready', { kind: 'waive' }); await app.tick();
   app.set('pick-input', 'Covered by the release ticket');
   app.click('pr-edit', 'one'); await app.tick();
   app.click('pr-open'); await app.tick(60);
-  if (!/id="pick-input"/.test(app.html())) { app.click('pick', 'ready', { kind: 'waive' }); await app.tick(); }
+  if (!/id="pick-input"/.test(app.html())) { app.click('goto', 'gate-ready'); await app.tick(); app.click('pick', 'ready', { kind: 'waive' }); await app.tick(); }
   assert.match(app.html(), /id="pick-input"[^>]*value="Covered by the release ticket"|id="pick-input"[^>]*>Covered by the release ticket/);
 });
 
@@ -716,6 +716,8 @@ budget('A 300-step draft: the practice run screen draws and answers well under b
   const t0 = process.hrtime.bigint();
   for (let k = 5; k < 15; k++) { app.click('toggle', 's0-' + k); await app.tick(0); }
   const ms = Number(process.hrtime.bigint() - t0) / 1e7;
+  /* The answered steps in front fold to one line, "15 done" (4.3). */
+  app.click('unfold', 'done:ph0'); await app.tick();
   assert.equal(row(app, 's0-14'), 'done');
   assert.ok(ms < 60, 'a practice action, drawn, took ' + ms.toFixed(1) + ' ms');
 });
@@ -963,6 +965,7 @@ rule('Edit the gate in Markdown selects the gate\'s line, and Back to practice l
   ta.selectionStart = ta.selectionEnd = range[0] + 3;
   app.click('pr-open'); await app.tick(60);
   assert.ok(app.asked().slice(-12).some(x => /#gate-ready/.test(x)), 'focus goes to the gate: ' + app.asked().slice(-6));
+  assert.match(app.html(), /<div class="gate" data-scope="gate:ready"/, 'and the gate is drawn, with steps before it still to do');
 });
 
 /* ---------- code review round 4 ---------- */
@@ -993,7 +996,7 @@ rule('Edit shows the step being practiced, and Practice returns to it', async ()
   assert.strictEqual(app.selected(), 'rollback');
 });
 
-rule('On a phone, Escape in Fill in closes Fill in first, then the step sheet', async () => {
+rule('On a phone, Escape in Fill in closes only Fill in', async () => {
   const app = await editor({ narrow: true, domFocus: true });
   await practice(app);
   app.click('select', 'announce'); await app.tick();
@@ -1001,7 +1004,7 @@ rule('On a phone, Escape in Fill in closes Fill in first, then the step sheet', 
   assert.match(app.html(), /id="fld-channel"/);
   app.keyOn('Escape', {}, { tagName: 'INPUT', id: 'fld-channel', dataset: {}, closest: () => null }); await app.tick();
   assert.ok(!/id="fld-channel"/.test(app.html()), 'Fill in closed');
-  assert.match(app.html(), /class="fpe-pane rw-ins" id="rw-ins"[^>]*data-open="true"/, 'the sheet is still open');
+  assert.match(app.html(), /id="rw-ins" data-scope="ref:announce"/, 'the step is still on show');
 });
 
 /* ---------- code review round 5 ---------- */
@@ -1033,6 +1036,7 @@ rule('Edit gate on an approval opens its own form; Practice returns to it (2.10)
   assert.match(app.html(), PRACTICE_BTN);
   app.click('pr-open'); await app.tick(60);
   assert.ok(onPage(app), 'back on the practice page');
+  assert.match(app.html(), /<div class="gate" data-scope="gate:ready"/, 'on the gate');
 });
 
 run();

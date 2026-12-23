@@ -129,11 +129,12 @@ const around = (h, at, open, close) => { if (at < 0) return ''; const s = h.last
 function surfaces(o, id) {
   const before = JSON.stringify(o), r = RV.sanitize(JSON.parse(before)), map = RV.mapOf(r), step = MV.findStep(map, id).step, out = {};
   const text = MV.shownText(step, MV.valuesOf(r)), ctx = viewCtx(r, id);
-  const page = V.run(ctx), rowAt = page.indexOf('data-act="toggle" data-id="' + id + '"');
+  const page = V.run(ctx), rowAt = page.indexOf('data-act="toggle" data-id="' + id + '"', page.indexOf('id="rw-list"'));
   const row = around(page, rowAt, '<li', '</li>');
   out.row = /aria-checked="true"/.test(row);
-  out.timers = !/class="timer[^"]*"/.test(row);
-  const ins = page.slice(page.indexOf('id="rw-ins"'));
+  const ins = page.slice(page.indexOf('id="rw-ins"'), page.indexOf('id="rw-list"'));
+  /* The step on show has its timer in the inspector, not on its row too (4.3). */
+  out.timers = !/class="timer[^"]*"/.test(row + ins);
   out.inspector = /class="badge rw-st s-done">Done</.test(ins);
   const sched = RV.schedule(r, map, Date.parse(SEEN)).filter(x => x.what === 'step' && x.id === id)[0];
   out.timeline = !!sched && /^done/.test(sched.status);
