@@ -1103,7 +1103,7 @@ rule('Run screen: anyone who has said who they are can correct a step; Suggest a
   assert.ok(!/data-act="corr-open"/.test(V.run(ctx)), 'only someone who has said who they are');
   const rec = setup(); rec.state.sel = 'approved';
   ins = insOf(V.run(rec.ctx));
-  assert.ok(/data-act="record" data-id="approved">.*Done<\/button><button class="btn" data-act="corr-open" data-mode="differently" data-id="approved">Done differently<\/button><button class="btn" data-act="pick" data-kind="block"/.test(ins), 'the recorder answers with Done, Done differently or Blocked');
+  assert.ok(/data-act="record" data-id="approved">.*Done<\/button><details class="rw-menu rw-else" data-disc="rw-else"><summary class="btn">Something else<\/summary><div class="rw-menu-list"><button class="mini" data-act="corr-open" data-mode="differently" data-id="approved">Done differently<\/button><button class="mini" data-act="pick" data-kind="block"/.test(ins), 'the recorder answers with Done; Done differently and Blocked are under Something else');
   R.pause(rec.r, 'Lunch', 'person-casey', NOW);
   ins = insOf(V.run(rec.ctx));
   assert.ok(!/data-mode="differently"/.test(ins) && /data-mode="correct"/.test(ins), 'paused: no answers, but a correction can still be written');
@@ -1588,18 +1588,21 @@ rule('Draft editor: empty and nothing-selected states say what to do next', () =
 
 /* ---------- The run workspace (1.13) ---------- */
 const stripOf = html => html.slice(html.indexOf('<div class="tr rw-strip"'), html.indexOf('<div class="fpe-alerts'));
-const nextOf = html => { const a = html.indexOf('<div class="rw-next"'); return html.slice(a, html.indexOf('<div class="rw-picker"', a)); };
-const insOf = html => html.slice(html.indexOf('<aside class="fpe-pane rw-ins"'));
+const nextOf = html => { const a = html.indexOf('<div class="rw-next'); return a < 0 ? '' : html.slice(a, html.indexOf('</div>' + (html.startsWith('<div class="rw-next big', a) ? '</div></div></section>' : '<div class="rw-card">'), a)); };
+const insOf = html => html.slice(html.indexOf('<section class="fpe-pane rw-ins"'), html.indexOf('<section class="fpe-pane rw-list"'));
 const rowOf = (html, id) => { const a = html.indexOf(' id="step-' + id + '"'); return html.slice(html.lastIndexOf('<li', a), html.indexOf('</li>', a)); };
 function playPhase(r, pi) { const map = R.mapOf(r), dn = sampleDone(PF); map.phases[pi].steps.forEach(st => dn(r, map, st.id, 'person-casey', NOW)); R.pass(r, map, pi, 'person-casey', NOW); }
 
 rule('Run workspace: the strip says who records, with the control that goes with it, and what this window saved, in every state', () => {
   const { r, ctx, state } = setup(r => { r.roles.qa = 'person-blake'; });
-  let h = stripOf(V.run(ctx));
-  assert.ok(/data-k="rec"/.test(h) && /<span class="me-id">Recording as <b>Casey Nguyen<\/b><\/span>/.test(h) && !/revision 0/.test(h) && /data-act="pick" data-kind="pause"/.test(h) && /data-act="pick" data-kind="handoff"[^>]*>.*Hand off/.test(h), 'recording here: Pause and Hand off beside it');
-  assert.ok(/<span id="fresh" data-k="strip"><span class="small">Folder checked /.test(h), 'when the folder was checked');
-  r.savedAt = NOW; assert.ok(/Saved here \d+:\d\d [AP]M · Folder checked/.test(stripOf(V.run(ctx))), 'saved here and folder checked are separate facts');
-  state.pendingSaves = { [r.id]: 1 }; assert.ok(/<span class="rw-saving">Saving…<\/span>/.test(stripOf(V.run(ctx))), 'saving');
+  let h = hdOf(V.run(ctx));
+  assert.ok(/<summary>Recording as <b>Casey Nguyen<\/b><\/summary>/.test(h) && !/revision 0/.test(h) && /data-act="pick" data-kind="pause"/.test(h) && /data-act="pick" data-kind="handoff"[^>]*>.*Hand off/.test(h), 'recording here: Pause and Hand off open from it');
+  assert.strictEqual(trOf(V.run(ctx)), '', 'recording and saved: no strip');
+  state.runDetails = true;
+  assert.ok(/<p class="small" id="fresh" data-k="strip"><span class="small">Folder checked /.test(V.run(ctx)), 'Details says when the folder was checked');
+  r.savedAt = NOW; assert.ok(/Saved here \d+:\d\d [AP]M · Folder checked/.test(V.run(ctx)), 'saved here and folder checked are separate facts');
+  state.runDetails = false;
+  state.pendingSaves = { [r.id]: 1 }; assert.ok(/<span class="rw-saving">Saving…<\/span>/.test(hdOf(V.run(ctx))), 'saving');
   state.pendingSaves = {}; state.unsaved[r.id] = r; state.saveErr[r.id] = 'The folder is offline.';
   h = stripOf(V.run(ctx));
   assert.ok(/Your last change isn't saved\./.test(h) && /data-act="retry-save">Try again/.test(h) && /data-act="discard-unsaved">Discard my change/.test(h) && !/Saved here/.test(h), 'a failed save replaces the reassurance');
@@ -1643,18 +1646,19 @@ rule('Run workspace: paused, ended, read-only and no-identity strips', () => {
   assert.ok(/data-k="who"/.test(h) && /<b>Choose who you are<\/b>/.test(h) && /<select id="me-run"><option value="">Choose…<\/option><option value="person-avery">/.test(h), 'choosing who you are, inside the page');
 });
 
-rule('Run workspace: a slim header with progress in words, three named panes, and nothing from the old top-of-page layout', () => {
+rule('Run workspace: a slim header with progress in words, two named panes, and nothing from the old top-of-page layout', () => {
   const { r, ctx, state } = setup();
   playPhase(r, 0);
   const html = V.run(ctx);
   assert.ok(/^<div class="fpe rw" id="rw"><header class="hd rw-head" role="region" aria-labelledby="run-h">/.test(html), 'the run is the page');
-  assert.ok(/class="btn backc" data-act="go-back" data-id="#\/runs" aria-label="Back to Runs">.*Runs<\/span><\/button>/.test(html) && /<h1 id="run-h" tabindex="-1"><span class="hd-t" title="Release">Release<\/span><\/h1><p class="hd-st"><span class="d">Production release<\/span><span class="d rw-sub">v1<span class="dot">&nbsp;·&nbsp;<\/span>started/.test(html));
+  assert.ok(/class="btn backc" data-act="go-back" data-id="#\/runs" aria-label="Back to Runs">.*Runs<\/span><\/button>/.test(html) && /<h1 id="run-h" tabindex="-1"><span class="hd-t" title="Release">Release<\/span><\/h1><p class="hd-st"><span class="d">Production release<\/span><\/p><div class="hd-un"><details class="rw-menu rw-as"/.test(html));
   assert.ok(/role="progressbar" aria-label="Steps answered" aria-valuemin="0" aria-valuemax="15" aria-valuenow="6" aria-valuetext="6 of 15 steps answered"><i style="width:40%"><\/i><\/span><b aria-hidden="true">6\/15<\/b><span class="small w" aria-hidden="true">answered<\/span>/.test(html), '6/14 answered, said in full for screen readers');
   assert.ok(/data-act="run-details" aria-expanded="false"/.test(html) && /data-act="receipt"/.test(html) && /<button type="button" class="mini more-btn ws-more-btn" id="ws-more-btn" data-act="ws-more"[^>]*>More<\/button>/.test(html) && !/End run…/.test(html) && /<div class="ro">You: <b>Casey Nguyen<\/b><\/div>/.test(html));
-  assert.ok(/<nav class="fpe-pane rw-rail" aria-label="Phases">/.test(html) && /<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">/.test(html) && /<aside class="fpe-pane rw-ins" id="rw-ins" data-open="false" aria-label="Selected step">/.test(html), 'named regions');
-  assert.ok(/data-act="goto" data-id="phase-deploy" data-s="current" aria-current="step">/.test(html) && /class="rw-gate g-passed">.*Ready to deploy · Passed/.test(html) && /class="rw-gate g-open">.*Deployed · Waiting on steps/.test(html) && /class="rw-gate g-locked">/.test(html), 'the rail marks the current phase and each gate\'s state');
-  assert.ok(/<select id="rw-phase" data-bound data-kselect data-cur="deploy"><option value="prep">1\. Before production changes · 6\/6 · Ready to deploy: passed<\/option><option value="deploy" selected>/.test(html), 'a compact Phases picker for narrower screens');
-  assert.ok(/data-act="timeline" data-id="rail"/.test(html) && /data-act="timeline" data-id="picker"/.test(html) && /data-act="run-fu" data-id="picker"[^>]*>.*This run's follow-ups · 0/.test(html), 'timeline and follow-ups at every width');
+  assert.ok(/<section class="fpe-pane rw-ins" id="rw-ins"[^>]* aria-label="Current step">/.test(html) && html.indexOf('id="rw-ins"') < html.indexOf('<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">'), 'two named regions, what to do now first');
+  assert.ok(!/rw-rail|rw-picker|id="rw-phase"/.test(html), 'no list of phases beside the checklist, which already is one');
+  assert.ok(/id="phase-prep" data-s="done" data-folded="true"/.test(html) && /id="phase-deploy" data-s="open" data-cur="true"/.test(html) && /id="phase-verify" data-s="locked" data-folded="true"/.test(html), 'the checklist marks the current phase; the others are one line each');
+  assert.ok(/<span class="n">Gate: Deployed<\/span>/.test(html), 'and shows its gate');
+  assert.ok(/data-act="timeline"[^>]*>.*?Day timeline/.test(html) && /data-act="run-fu"[^>]*>.*?Follow-ups <span class="val">0</.test(html), 'timeline and follow-ups are in More');
   assert.ok(!/class="runhead"/.test(html) && !/class="headline"/.test(html), 'the old header and headline are gone');
   state.runDetails = true;
   assert.ok(/<section class="rw-details" id="rw-details"/.test(V.run(ctx)) && /data-act="edit" data-id="detail:commit"/.test(V.run(ctx)), 'Details holds every detail, editable by the recorder');
@@ -1667,11 +1671,11 @@ rule('Run workspace: rows are compact, with the check and the row as separate na
   playPhase(r, 0);
   let html = V.run(ctx), row = rowOf(html, 'merge');
   assert.ok(/^<li class="step next" data-a="open" id="step-merge"><button class="check" role="checkbox" aria-checked="false" aria-label="Merge the release branch to master aaa111, not checked, must do" data-act="toggle" data-id="merge">/.test(row), row);
-  assert.ok(/<button class="s-pick" data-act="select" data-id="merge" aria-pressed="false" aria-controls="rw-ins"><span class="s-next">Next<\/span>/.test(row), 'selecting is its own control');
-  assert.ok(/<span class="s-who">Casey Nguyen<\/span>/.test(row) && /<span class="mustmark" role="img" aria-label="Must do" title="Must do">!<\/span>/.test(row), 'who does it; must-do stays quiet');
+  assert.ok(/<button class="s-pick" data-act="select" data-id="merge" title="Merge the release branch to master aaa111" aria-pressed="false" aria-controls="rw-ins"><span class="s-text">/.test(row) && /<span class="s-next">Now<\/span><\/button>/.test(row), 'selecting is its own control');
+  assert.ok(/<span class="s-who">Casey Nguyen<\/span>/.test(row), 'who does it; must do is in the name of the check, and on the step');
   state.sel = 'pods'; html = V.run(ctx);
   assert.ok(/<li class="step sel" data-a="open" id="step-pods">/.test(html) && /<li class="step next" data-a="open" id="step-merge">/.test(html), 'browsing elsewhere never moves the run\'s marker');
-  assert.ok(/data-act="select" data-id="pods" aria-pressed="true"/.test(html));
+  assert.ok(/data-act="select" data-id="pods" title="[^"]*" aria-pressed="true"/.test(html));
   R.block(r, R.mapOf(r), 'pods', 'Failed', 'person-casey', NOW);
   assert.ok(/<span class="badge b-stop">Blocked · Failed<\/span>/.test(rowOf(V.run(ctx), 'pods')), 'a block and its reason on the row');
 });
@@ -1680,20 +1684,22 @@ rule('Run workspace: Next up only navigates, stays put while you browse, and fol
   const { r, ctx, state } = setup();
   const map = R.mapOf(r);
   playPhase(r, 0);
+  state.sel = 'approved';
   let n = nextOf(V.run(ctx));
-  assert.ok(/Next up · Deploy · 4 to go, then the "Deployed" gate/.test(n) && /<b>Merge the release branch to master aaa111<\/b>/.test(n) && /data-act="goto" data-id="step-merge">Go to step/.test(n), n);
+  assert.ok(/Next up · Deploy</.test(n) && /<b>Merge the release branch to master aaa111<\/b>/.test(n) && /data-act="goto" data-id="step-merge">Back to it/.test(n), 'browsing an earlier step: the next step stays above it, one click back: ' + n);
   assert.ok(!/data-act="(toggle|record|na|pick)"/.test(n), 'never a completion control');
-  state.sel = 'merge'; assert.ok(/Selected<span class="rw-kbd"> · Space checks it<\/span>/.test(nextOf(V.run(ctx))));
-  state.sel = 'approved'; n = nextOf(V.run(ctx));
-  assert.ok(/<b>Merge the release branch to master aaa111<\/b>/.test(n) && /data-act="goto" data-id="step-merge">Back to it/.test(n), 'browsing an earlier step: the same next step, one click back');
+  state.sel = 'merge'; assert.strictEqual(nextOf(V.run(ctx)), '', 'the next step itself needs no pointer to it');
+  state.sel = 'approved';
   R.block(r, map, 'jenkins', 'Waiting on someone', 'person-casey', NOW);
   assert.ok(/data-act="goto" data-id="step-jenkins">Show blocked step/.test(nextOf(V.run(ctx))));
   R.clear(r, map, 'jenkins', 'person-casey', NOW);
   map.phases[1].steps.forEach(st => sampleDone(PF)(r, map, st.id, 'person-casey', NOW));
   n = nextOf(V.run(ctx));
   assert.ok(/data-k="gate ready"/.test(n) && /class="btn go" data-act="goto" data-id="gate-deployed">Review "Deployed"/.test(n), 'a ready gate leads to its own confirmation');
+  state.sel = null;
+  assert.ok(/id="gate-deployed"/.test(insOf(V.run(ctx))) && /data-act="pick" data-id="deployed" data-kind="pass">|data-kind="pass"[^>]*>Pass the gate/.test(insOf(V.run(ctx))), 'with nothing chosen, the gate itself is what to do now');
   R.pause(r, 'Lunch', 'person-casey', NOW);
-  assert.ok(/data-k="paused"/.test(nextOf(V.run(ctx))) && /<b>Lunch<\/b>/.test(nextOf(V.run(ctx))) && /data-act="resume"/.test(nextOf(V.run(ctx))));
+  assert.ok(/data-k="paused"/.test(nextOf(V.run(ctx))) && /<p>Lunch<\/p>/.test(nextOf(V.run(ctx))) && /data-act="resume"/.test(nextOf(V.run(ctx))));
   R.resume(r, 'person-casey', NOW); R.pass(r, map, 1, 'person-casey', NOW); playPhase(r, 2);
   assert.ok(/data-act="finish">Finish the run/.test(nextOf(V.run(ctx))) && /class="btn go" data-act="finish">Finish the run/.test(V.run(ctx)), 'finishing is offered, never implied by the last check');
 });
@@ -1704,13 +1710,13 @@ rule('Run workspace: choosing a step changes the whole inspector, and the select
   r._notes = [{ id: 'n1', at: NOW, by: 'person-avery', step: 'jenkins', text: 'Queue is busy', files: [] }];
   state.sel = 'jenkins'; let ins = insOf(V.run(ctx));
   assert.ok(/data-scope="ref:jenkins"/.test(ins) && /<li>Deploy<\/li><li>Step 2 of 4<\/li>/.test(ins) && /<h2 id="ins-h" class="rw-ins-h" tabindex="-1">Start the production deploy job <span class="ref-empty">‹tag›<\/span><\/h2>/.test(ins));
-  assert.ok(/<b>Job:<\/b> web-app-deploy-prod/.test(ins) && /<code>TICKET=ABC-1 TAG=\(tag not set\)<\/code><button class="mini" data-act="copy"/.test(ins) && /Usually 25m/.test(ins), 'instructions, values with Copy, timing');
+  assert.ok(/<b>Job:<\/b> web-app-deploy-prod/.test(ins) && /<code>TICKET=ABC-1 TAG=\(tag not set\)<\/code><button class="mini" data-act="copy"/.test(ins) && /Usually takes 25m\./.test(ins), 'instructions, values with Copy, timing');
   assert.ok(/<h3 class="rw-h3" id="ins-rec">Record the result<\/h3>/.test(ins) && /id="rec-build"/.test(ins) && /data-act="pick" data-kind="fields" data-id="jenkins">/.test(ins), 'evidence and Fill in');
   assert.ok(/data-act="set-from-step" data-id="tag">Set tag<\/button>/.test(ins));
   assert.ok(/data-act="record" data-id="jenkins" aria-describedby="rw-missing-details">.*Check without tag<\/button>/.test(ins) && !/data-act="toggle" data-id="jenkins">/.test(ins), 'the named action still collects the evidence boxes showing');
   assert.ok(/Notes · 1/.test(ins) && /Queue is busy/.test(ins) && /<textarea id="note-text"/.test(ins), 'notes');
   assert.ok(!/data-act="na"/.test(ins), 'no N/A on a must-do step');
-  assert.ok(/data-act="select" data-id="merge" data-nav="1">.*Previous<\/button><button class="mini" data-act="select" data-id="approve" data-nav="1">Next/.test(ins), 'Previous and Next');
+  assert.ok(/data-act="select" data-id="merge" data-nav="1" aria-label="Previous step"[^>]*>.*<\/button><button class="mini rw-arr fwd" data-act="select" data-id="approve" data-nav="1" aria-label="Next step"/.test(ins), 'Previous and Next');
   state.sel = 'pods'; ins = insOf(V.run(ctx));
   assert.ok(/Step 4 of 4/.test(ins) && /New pods stay up with no restarts/.test(ins) && /kubectl get pods/.test(ins) && !/web-app-deploy-prod/.test(ins) && !/Queue is busy/.test(ins) && !/id="rec-build"/.test(ins), 'nothing of the last step is left');
   state.sel = 'announce'; state.unfold = { prep: true };
@@ -1719,7 +1725,7 @@ rule('Run workspace: choosing a step changes the whole inspector, and the select
   const two = setup(); two.state.sel = 'announce';
   ins = insOf(V.run(two.ctx));
   assert.ok(/class="btn go" data-act="record" data-id="announce">.*Done/.test(ins) && /id="rec-sent"/.test(ins) && /Link to the message you posted \(optional\)/.test(ins), 'optional evidence showing is collected by Done (2.6.0: labeled by its question)');
-  assert.ok(/data-act="pick" data-kind="block" data-id="announce">Blocked/.test(ins) && /data-act="na" data-id="announce">N\/A/.test(ins), 'then Blocked, then N/A on a step that isn\'t a must-do');
+  assert.ok(/data-act="pick" data-kind="block" data-id="announce">Blocked, I can't do it yet/.test(ins) && /data-act="na" data-id="announce">N\/A, not needed this time/.test(ins), 'then Blocked, then N/A on a step that isn\'t a must-do');
   two.state.sel = 'flags';
   assert.ok(/class="btn go" data-act="toggle" data-id="flags">.*Done/.test(insOf(V.run(two.ctx))), 'a plain confirm is one click');
   assert.ok(/<div class="cmd msg"><span>Starting the production release of aaa111 \(ABC-1\)/.test(ins), 'a message to post, with Copy');
@@ -1730,33 +1736,35 @@ rule('Run workspace: choosing a step changes the whole inspector, and the select
 
 rule('Run workspace: a gate says why it can\'t pass yet; a finished phase folds with its approval kept in view; a later one previews', () => {
   const { r, ctx, state } = setup();
+  state.gateAt = 'ready';
   let html = V.run(ctx);
-  assert.ok(/<button class="btn" disabled aria-describedby="gwhy-ready">Pass the gate<\/button><span class="small" id="gwhy-ready">6 unanswered steps<\/span>/.test(html), 'the disabled Pass explains itself');
-  assert.ok(/data-act="unfold" data-id="deploy" aria-expanded="false" aria-controls="phase-deploy">Preview steps/.test(html), 'a later phase stays folded with Preview steps');
+  assert.ok(/<button class="btn[^"]*" disabled aria-describedby="gwhy-ready">Pass the gate<\/button><span class="small" id="gwhy-ready">6 unanswered steps<\/span>/.test(html), 'the disabled Pass explains itself');
+  assert.ok(/data-act="unfold" data-id="deploy" aria-expanded="false" title="Deploy">/.test(html) && !/id="step-merge"/.test(html), 'a later phase stays folded to one line');
+  state.unfold = { deploy: true };
+  assert.ok(/A preview: these open after the gate above\./.test(V.run(ctx)) && /id="step-merge"/.test(V.run(ctx)), 'and opens as a preview');
+  state.unfold = {};
   playPhase(r, 0);
   html = V.run(ctx);
-  assert.ok(/<div class="folded"><span>5 done · 1 N\/A<\/span>|<div class="folded"><span>6 done<\/span>/.test(html), 'a compact summary');
-  assert.ok(/class="small g-rec">Passed by Casey Nguyen at \d+:\d\d [AP]M for commit aaa111 · environment production<\/div>/.test(html), 'the exact approval, kept with the folded phase');
+  assert.ok(/id="phase-prep" data-s="done" data-folded="true"[\s\S]*?<span class="e">(5 done · 1 N\/A|6 done) · passed<\/span>/.test(html), 'a compact summary');
+  assert.ok(/class="small g-rec">Passed by Casey Nguyen at \d+:\d\d [AP]M for commit aaa111 · environment production<\/div>/.test(html), 'the exact approval, on the gate');
   state.unfold = { prep: true };
-  assert.ok(/data-act="fold" data-id="prep" aria-expanded="true" aria-controls="phase-prep">Hide steps/.test(V.run(ctx)));
+  assert.ok(/data-act="fold" data-id="prep" aria-expanded="true"/.test(V.run(ctx)));
   R.setDetail(r, R.mapOf(r), 'commit', 'bbb222', 'person-casey', NOW); state.unfold = {};
   html = V.run(ctx);
   assert.ok(/<section class="phase" id="phase-prep" data-s="open" data-cur="true"/.test(html) && /Needs review \(was passed\) by Casey Nguyen at \d+:\d\d [AP]M for commit aaa111 · environment production: commit changed/.test(html) && /id="gwhy-ready">2 unanswered steps</.test(html), 'a gate back in review comes back into view with its earlier approval');
 });
 
-rule('Run workspace: on a phone the selected step is a sheet with Close, Previous and Next; it stays shut until a step is chosen', () => {
-  const { ctx, state } = setup(null, { sel: 'approved', refOpen: false });
-  assert.ok(/<aside class="fpe-pane rw-ins" id="rw-ins" data-scope="ref:approved" data-open="false"/.test(V.run(ctx)));
-  state.refOpen = true;
+rule('Run workspace: the step comes first at every width, with Previous and Next, and a way back to the list', () => {
+  const { ctx } = setup(null, { sel: 'approved' });
   const ins = insOf(V.run(ctx));
-  assert.ok(/data-open="true"/.test(ins) && /<div class="rw-ins-top"><button class="mini close" data-act="close-ref">Close<\/button>/.test(ins) && /data-act="select" data-id="tests" data-nav="1">Next/.test(ins) && /data-act="to-row" data-id="approved">Back to the step list/.test(ins), 'Close is not Done; Previous / Next; a way back');
+  assert.ok(!/data-open|close-ref/.test(V.run(ctx)) && /data-act="select" data-id="tests" data-nav="1" aria-label="Next step"/.test(ins) && /data-act="to-row" data-id="approved">Back to the step list/.test(ins), 'no sheet to close; Previous / Next; a way back');
   assert.ok(/<div class="rw-act" role="group" aria-label="Answer this step">/.test(ins), 'the answer controls in a group kept in reach');
 });
 
 rule('Run workspace: where the step is (its phase, Step N of M) sits in the inspector\'s top row beside Previous and Next, so the step\'s own sections start higher', () => {
   const { ctx } = setup(null, { sel: 'approved', refOpen: true });
   const ins = insOf(V.run(ctx)), top = ins.slice(ins.indexOf('<div class="rw-ins-top">'), ins.indexOf('<div class="rw-ins-body">'));
-  assert.ok(/<nav class="rw-where" aria-label="Where it is"><ol class="ob-crumbs"><li>[^<]+<\/li>(<li>[^<]+<\/li>)?<li>Step \d+ of \d+<\/li><\/ol><\/nav>(<button class="mini rw-ins-edit"[^>]*>.*?<\/button>)?<nav class="row rw-steps" aria-label="Other steps">/.test(top), top);
+  assert.ok(/<nav class="rw-where" aria-label="Where it is">(?:<b class="rw-nowmark"><span class="rw-dot" aria-hidden="true"><\/span>Now<\/b>)?<ol class="ob-crumbs"><li>[^<]+<\/li>(<li>[^<]+<\/li>)?<li>Step \d+ of \d+<\/li><\/ol><\/nav>(<button class="mini rw-ins-edit"[^>]*>.*?<\/button>)?<nav class="row rw-steps" aria-label="Other steps">/.test(top), top);
   assert.strictEqual((ins.match(/aria-label="Where it is"/g) || []).length, 1, 'once');
 });
 
@@ -1800,9 +1808,8 @@ rule('Run workspace: on a phone the More menu has Receipt too, Details can take 
   const { ctx, state } = setup();
   state.runDetails = true;
   const html = V.run(ctx);
-  assert.ok(/<div class="more-list ws-more-list" id="ws-more-list" hidden>[\s\S]*data-act="receipt"/.test(html) && /class="mini ph-only" data-act="run-details"/.test(html), 'Receipt and a phone copy of Details in More');
+  assert.ok(/<div class="more-list ws-more-list" id="ws-more-list" hidden>[\s\S]*data-act="receipt"/.test(html) && /<button type="button" class="mini" data-act="run-details"/.test(html), 'Receipt and Details in More');
   assert.ok(/<h2 id="rw-det-h" class="rw-h2" tabindex="-1">Details<\/h2>/.test(html));
-  assert.ok(/<div class="rw-dock"><div class="rw-next"/.test(html), 'Next up and the picker share one pinned bar');
 });
 
 /* ---------- Folder health, the connection check, When something goes wrong (1.15) ---------- */
@@ -2488,14 +2495,14 @@ rule('Run screen: a phase\'s note and screenshots show at the top of the phase, 
   assert.ok(/class="ph-note"/.test(V.run(ctx)), 'Show steps shows it again');
 });
 rule('Run screen: a gate\'s note shows above Pass the gate for every version, a 1.x version included, and a 2.0 gate\'s screenshots with it', () => {
-  const { ctx } = notedRun(NOTED);
+  const { ctx } = notedRun(NOTED); ctx.state.gateAt = 'restored';
   let html = V.run(ctx), g = html.slice(html.indexOf('id="gate-restored"'));
   assert.ok(/class="note g-note"/.test(g) && /The restored copy opens\./.test(g));
   assert.ok(g.indexOf('g-note') < g.indexOf('Pass the gate'), 'above Pass the gate');
   assert.ok(/data-act="zoom-gate" data-id="restored" data-i="0"/.test(g), 'the gate\'s screenshot');
   const one = notedRun(NOTED.replace('  > Use the **scratch** server. <script>bad()</script>\n  ![The <b>scratch</b> server](images/b/scratch.png)\n', '').replace('  ![Row counts](images/b/counts.png)\n', ''));
   assert.strictEqual(one.pub.info.format, 'preflight-publication/1'); assert.strictEqual(one.r.format, 'preflight-run/2');
-  g = V.run(one.ctx); g = g.slice(g.indexOf('id="gate-restored"'));
+  one.ctx.state.gateAt = 'restored'; g = V.run(one.ctx); g = g.slice(g.indexOf('id="gate-restored"'));
   assert.ok(/class="note g-note"/.test(g) && /The restored copy opens\./.test(g), 'a /1 version\'s gate note shows too (D15)');
 });
 rule('Flight plan: a phase\'s note and screenshots and a gate\'s note get a marker, in words', () => {
@@ -2778,7 +2785,7 @@ rule('Typed values: the run shows typed details the way people read them, names 
   const back = R.sanitize(f); back._notes = []; back._conflicts = [];
   ctx.run = () => back; ctx.data.runs = [back];
   let html = V.run(ctx);
-  assert.ok(/<span class="k">rows<\/span> <code>12a<\/code> <span class="small">needs filling in<\/span>/.test(html), 'flagged beside the run');
+  assert.ok(/<b>A run detail needs filling in:<\/b> rows<\/span><button type="button" class="mini" data-act="run-details"/.test(html), 'said above the run, with the way to it');
   state.runDetails = true; html = V.run(ctx);
   assert.ok(/Oct 31, 2026 \(2026-10-31\)/.test(html), 'a date as people read it, with what is stored');
   assert.ok(/Not a number: &quot;12a&quot;\. Fill in to correct it\./.test(html), 'an invalid value is named, as written');
@@ -2850,9 +2857,11 @@ rule('Conditions (2.1): a phase not needed shows one line why, steps not needed 
 });
 
 rule('Run screen: a linked step\'s type reads Run another checklist; a plain step shows no type (2.10 words)', () => {
-  const { ctx } = setup();
-  const html = V.run(ctx);
-  assert.ok(/<span class="type">[^<]*(<[^>]+>)*[^<]*Run another checklist<\/span>/.test(html) || /Run another checklist<\/span>/.test(html), 'the linked step');
+  const { r, ctx, state } = setup();
+  state.sel = PF.map.steps(R.mapOf(r)).find(x => x.step.type === 'run.process').step.id;
+  let html = insOf(V.run(ctx));
+  assert.ok(/<ul class="rw-facts small"><li>Run another checklist/.test(html), 'the linked step');
+  state.sel = null; html = V.run(ctx);
   assert.ok(!/Run another process/.test(html) && !/>Basic step</.test(html), 'neither old name, and no badge for a plain step');
 });
 
@@ -3025,13 +3034,14 @@ rule('One header: row 1 is back, title and status, then the view switch, then pr
 });
 rule('One header: the run tool row starts with who you are, on its own, then the state sentence and its controls', () => {
   const { ctx, state, r } = setup();
-  let tr = trOf(V.run(ctx));
-  assert.ok(/class="tr rw-strip"/.test(tr), 'the tool row keeps rw-strip');
-  assert.ok(/<span class="me-id">Recording as <b>Casey Nguyen<\/b><\/span>/.test(tr), 'Recording as the recorder');
-  assert.ok(tr.indexOf('me-id') < tr.indexOf('data-act="pick" data-kind="pause"'), 'identity before Pause');
-  assert.ok(btnsOf(tr).some(b => b.act === 'run-details') && (R.solo(r) || btnsOf(tr).some(b => b.act === 'mission')), 'Details and Screen share are in the tool row');
+  const hd = hdOf(V.run(ctx));
+  assert.strictEqual(trOf(V.run(ctx)), '', 'the recorder has no tool row while everything is saved (4.4)');
+  assert.ok(/<summary>Recording as <b>Casey Nguyen<\/b><\/summary>/.test(hd), 'Recording as the recorder, in the header');
+  assert.ok(hd.indexOf('Recording as') < hd.indexOf('data-act="pick" data-kind="pause"'), 'identity before Pause');
+  assert.ok(btnsOf(hd).some(b => b.act === 'run-details') && (R.solo(r) || btnsOf(hd).some(b => b.act === 'mission')), 'Details and Screen share are in More');
   state.me = 'person-avery';
-  tr = trOf(V.run(ctx));
+  const tr = trOf(V.run(ctx));
+  assert.ok(/class="tr rw-strip"/.test(tr), 'the tool row keeps rw-strip');
   assert.ok(/<span class="me-id">You: <b>Avery Lee<\/b><\/span>/.test(tr), 'You: for a viewer');
   assert.ok(/Casey Nguyen is recording/.test(tr), 'the sentence names the recorder');
 });
@@ -3040,14 +3050,14 @@ rule('One header: the run primary slot follows the ladder, exclusions first, com
   const complete = r => { const map = R.mapOf(r); map.phases.forEach((p, pi) => { p.steps.forEach(st => done(r, map, st.id, 'person-casey', NOW)); R.pass(r, map, pi, 'person-casey', NOW); }); return r; };
   const look = (mut, extra) => { const { ctx, state } = setup(mut); Object.assign(state, extra || {}); const h = V.run(ctx); return { h, hd: hdOf(h), tr: trOf(h), slot: slotOf(h) }; };
   const fills = x => filled(x.hd + x.tr).map(b => b.act);
-  // A4: the recorder, open and not complete: no fill, Finish outlined.
+  // A4: the recorder, open and not complete: nothing here (4.4); End this run is in More.
   let x = look();
   assert.deepStrictEqual(fills(x), [], 'A4 has no filled control');
-  assert.ok(btnsOf(x.slot).some(b => b.act === 'finish' && !/\bgo\b/.test(b.cls)), 'A4 shows Finish the run outlined');
-  // A3: paused, not complete: Resume filled, Finish outlined before it.
+  assert.ok(!/data-act="finish"/.test(x.slot) && /data-act="finish">End this run…/.test(x.hd), 'A4 ends early from More');
+  // A3: paused, not complete: Resume filled, alone.
   x = look(r => { R.pause(r, 'Waiting on QA', 'person-casey', NOW); });
   assert.deepStrictEqual(fills(x), ['resume'], 'A3 fills Resume');
-  assert.ok(x.slot.indexOf('data-act="finish"') >= 0 && x.slot.indexOf('data-act="finish"') < x.slot.indexOf('data-act="resume"'), 'A3 Finish sits left of Resume');
+  assert.ok(!/data-act="finish"/.test(x.slot) && /data-act="finish">End this run…/.test(x.hd), 'A3 ends early from More');
   // A2: complete and paused: Finish filled, Resume outlined, while the headline still reads paused.
   let held;
   x = look(r => { complete(r); R.pause(r, 'Waiting on QA', 'person-casey', NOW); held = r; });

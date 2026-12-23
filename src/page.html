@@ -2301,15 +2301,15 @@ html.work-on .top { display: none; }
   .rw-list { padding: 26px 0 40px; }
   /* The one box on the page: what to do now. */
   .rw-ins > .rw-card { border: 2px solid var(--ink); border-radius: 16px; padding: 20px 26px 12px; }
-  .rw-ins-top { display: flex; align-items: center; gap: 8px 12px; min-height: 44px; }
-  .rw-where { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; font-weight: 700; }
+  .rw-ins-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; }
+  .rw-where { flex: 1 1 7em; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; font-weight: 700; }
   .rw-nowmark { display: inline-flex; align-items: center; gap: 8px; }
   .rw-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--tool); box-shadow: 0 0 0 2px var(--ink); }
-  .rw-steps { gap: 8px; flex-wrap: nowrap; }
+  .rw-steps { gap: 8px; flex: none; flex-wrap: nowrap; }
   .rw-arr { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; justify-content: center; border: 2px solid var(--ink); }
   .rw-arr.fwd .ic { transform: scaleX(-1); }
   .rw-ins-body { display: flex; flex-direction: column; gap: 16px; padding: 8px 0 0; }
-  .rw-ins-h { margin: 0; font-family: var(--headline); font-weight: 800; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+  .rw-ins-h { margin: 0; font-family: var(--headline); font-weight: 700; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
   .rw-ins-h:focus { outline: none; }
   .rw-ins-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: -6px; }
   .rw-ins-meta .small { display: inline-flex; gap: 6px; align-items: center; font-size: 15px; }
@@ -2358,7 +2358,7 @@ html.work-on .top { display: none; }
   .rw-fold .n { font-weight: 500; }
   :is(.rw-line, .rw-gl) .e { color: var(--muted); font-size: 15px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rw-fold .e { text-decoration: underline; text-underline-offset: 3px; }
-  .rw-mark { flex: none; width: 24px; height: 24px; border: 2px solid var(--field); border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+  .rw-mark { flex: none; width: 24px; height: 24px; border: 2px solid var(--field); border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
   .rw-mark.d { background: var(--ink); border-color: var(--ink); color: var(--paper); }
   .rw-gl .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rw-gl[aria-pressed="true"], .rw-gl.next { font-weight: 700; }

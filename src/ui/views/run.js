@@ -908,7 +908,7 @@
       '<button class="linkish rw-skip" data-act="to-row" data-id="' + esc(st.id) + '">Back to the step list</button></div>';
     h += '<div class="rw-ins-body">';
     h += '<h2 id="ins-h" class="rw-ins-h" tabindex="-1">' + K.stepHtml(st, K.refValue(r, map)) + '</h2>';
-    var metaRow = (who ? '<span class="small">' + who + '</span>' : '') + (aState === 'open' && !(P && pm.status === 'assumed') ? '' :
+    var metaRow = (who ? '<span class="small">' + who + '</span>' : '') + (st.must && aState !== 'done' ? '<span class="badge b-must">Must do</span>' : '') + (aState === 'open' && !(P && pm.status === 'assumed') ? '' :
       '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>') +
       (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '');
     /* When it's due, and how long it has run. */
@@ -1457,7 +1457,7 @@
       if (gst === 'skipped') return head('done') + '<div class="rw-line"><span class="rw-mark" aria-hidden="true">–</span><h2 class="n" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="e">Not needed · ' + esc(R.applies(r, map, pi).why.replace(/\^/g, '')) + '</span></div></section>';
       var one = R.solo(r), hint = folded ? '' : p.mode === 'READ-DO' ? (one ? 'Read each step, then do it.' : 'Read each step aloud, then do it.') : p.mode === 'DO-CONFIRM' ? (one ? 'Do the work, then stop and confirm each step.' : 'Do the work, then stop and confirm each step together.') : '';
       var h = head(done ? 'done' : locked ? 'locked' : 'open');
-      if (can) h += '<h2 class="rw-ph-h" id="ph-' + id + '" tabindex="-1"><button type="button" class="rw-line" data-act="' + (folded ? 'unfold' : 'fold') + '" data-id="' + id + '" aria-expanded="' + !folded + '" title="' + esc(p.title) + '"><span class="rw-mark' + (done ? ' d' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span><span class="n">' + esc(p.title) + '</span><span class="e">' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') : tally(r, p, info) + ' · ' + GATE_WORD[gst].toLowerCase()) + '</span></button></h2>' + (locked && !folded ? '<p class="small rw-hint">A preview: these open after the gate above.</p>' : '');
+      if (can) h += '<h2 class="rw-ph-h" id="ph-' + id + '" tabindex="-1"><button type="button" class="rw-line" data-act="' + (folded ? 'unfold' : 'fold') + '" data-id="' + id + '" aria-expanded="' + !folded + '" title="' + esc(p.title) + '"><span class="rw-mark' + (done ? ' d' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span><span class="n">' + esc(p.title) + '</span>' + (folded && locked && schedBy['gate:' + p.gate.id] ? '<span class="badges">' + schedBadge(schedBy['gate:' + p.gate.id]) + '</span>' : '') + '<span class="e">' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') : tally(r, p, info) + ' · ' + GATE_WORD[gst].toLowerCase()) + '</span></button></h2>' + (locked && !folded ? '<p class="small rw-hint">A preview: these open after the gate above.</p>' : '');
       else h += '<div class="placard"><h2 class="p-title" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + ' of ' + info.total + '</span></div>';
       if (hint) h += '<p class="small rw-hint">' + hint + '</p>';
       if (!folded) h += phaseNote(ctx, p) + stepsHtml(ctx, r, p, row(p, pi, R.phaseOpen(r, map, pi)), map, pi, pi === cur);
@@ -1524,7 +1524,7 @@
       r.parent ? { kind: toParent ? 'd' : 'act', html: 'part of ' + (toParent ? esc(ptitle) : '<button class="linkish" data-act="open-run" data-id="' + esc(pkey) + '">' + esc(ptitle) + '</button>') } : null];
     var slot = runPrimary(ctx, r, map), key = esc(r.process + '/' + r.id);
     /* More: this run's views and extras, then You and this app (who you are is text). */
-    var early = rec && !r.ended && !R.allGatesOk(r, map), st = strip(ctx, r);
+    var early = rec && !r.ended && !r._unrunnable && !R.allGatesOk(r, map), st = strip(ctx, r);
     var more = V.moreGroup('This run', (alone ? '' : '<button type="button" class="mini" data-act="mission">' + I('screen') + 'Screen share <span class="val">M</span></button>') +
       '<button type="button" class="mini" data-act="run-details" aria-expanded="' + !!s.runDetails + '">Details <span class="val">' + esc(K.verWord(r)) + '</span></button>' + utilities(ctx, r, items.length, late) +
       (r.ended || slot.primary.indexOf('data-act="receipt"') >= 0 ? '' : '<button type="button" class="mini" data-act="receipt">' + I('receipt') + 'Receipt</button>') + planAgain(ctx, r, 'mini') +
@@ -1567,6 +1567,9 @@
     if (tdg.length) al += '<div class="notice" role="status"><span>' + tdg.length + ' delegation' + (tdg.length === 1 ? ' is' : 's are') + ' active on this run.</span><button class="mini" data-act="td-grants" data-id="' + esc(runKey(r)) + '">Delegations</button></div>';
     al += recovery(ctx, r, ctx.canRecover(r));
     if (K.connBanner) al += K.connBanner(ctx);
+    /* A typed detail that isn't right, or still waiting since the run started, is said here; Details says what to do. */
+    var wait = s.runDetails ? [] : R.openMigrations(r).map(function (m) { return m.path; }), odd = s.runDetails ? [] : map.meta.context.filter(function (f) { return (r._invalid && Object.prototype.hasOwnProperty.call(r._invalid, 'details.' + f)) || wait.indexOf('details.' + f) >= 0; });
+    if (odd.length) al += '<div class="notice warn rw-odd"><span><b>' + (odd.length === 1 ? 'A run detail needs filling in:</b> ' : odd.length + ' run details need filling in:</b> ') + K.capJoin(odd, esc, ', ', 'rw-odd') + '</span><button type="button" class="mini" data-act="run-details" aria-expanded="false">Open Details</button></div>';
     if (s.runDetails) al += details(ctx, r, map, rec, st.fresh);
     h += '<div class="fpe-alerts rw-alerts">' + al + '</div>';
     return h + panes(ctx, r, map, rec, nx, schedBy) + '</div>';

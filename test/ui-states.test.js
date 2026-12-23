@@ -587,8 +587,8 @@ rule('Polish: the header, the tool row and the alerts pad with tokens inside the
   const pad = sel => decl(R(sel)[0].body, 'padding') || '';
   assert.strictEqual(pad('.hd'), 'var(--hd-py) max(var(--hd-px), env(safe-area-inset-right, 0px)) var(--hd-py) max(var(--hd-px), env(safe-area-inset-left, 0px))');
   assert.strictEqual(pad('.tr'), 'var(--tr-py) max(var(--hd-px), env(safe-area-inset-right, 0px)) var(--tr-py) max(var(--hd-px), env(safe-area-inset-left, 0px))');
-  const ins = R('.rw-ins-body', /max-width: 800px/).map(r => decl(r.body, 'padding')).filter(Boolean);
-  assert.ok(ins.some(v => /env\(safe-area-inset-bottom, 0px\)/.test(v)), 'the phone inspector keeps its bottom safe area: ' + ins);
+  const act = R('.rw-act', /max-width: 800px/).map(r => decl(r.body, 'padding')).filter(Boolean);
+  assert.ok(act.some(v => /env\(safe-area-inset-bottom, 0px\)/.test(v)), 'Done, which stays at the bottom of a phone, keeps its safe area: ' + act);
 });
 rule('Polish: the header is a grid from 801px, and row 1 is pinned to the first line, not centered on what wraps', () => {
   assert.ok(R('.hd', /^@media \(min-width: 801px\)$/).some(r => decl(r.body, 'display') === 'grid'), 'grid from 801');
@@ -626,13 +626,11 @@ rule('Polish: Practice\'s real-systems warning wraps: nothing truncates it', () 
     assert.notStrictEqual(decl(r.body, 'white-space'), 'nowrap', r.sel.join(', ')); assert.strictEqual(decl(r.body, 'text-overflow'), null, r.sel.join(', '));
   });
 });
-rule('Polish: the run screen\'s overrides no longer shrink the base spacing, and keep their layout', () => {
-  assert.strictEqual(RULES.filter(r => r.sel.join(', ') === '.rw-list .deck').length, 0, 'no 14px deck override');
-  const step = R('.rw .step')[0].body;
-  assert.strictEqual(decl(step, 'padding'), null); assert.strictEqual(decl(step, 'gap'), null); assert.ok(decl(step, 'grid-template-columns') && decl(step, 'border-top') === '0' && decl(step, 'align-items') === 'center', 'keeps its grid, border and alignment');
-  assert.ok(R('.rw .phase .placard').length && R('.rw .phase .placard').every(r => decl(r.body, 'padding') === null), 'the run placard pads like the base');
-  assert.strictEqual(decl(R('.rw .steps .step + .step')[0].body, 'margin-top'), 'var(--sp-1)');
-  assert.ok(/^248px /.test(decl(R('.fpe-panes.rw-panes')[0].body, 'grid-template-columns')), 'the rail is 248 in its own rule');
+rule('Polish: the run screen gives the step the wider part, one line to each row, and a target of 44px to each check', () => {
+  const run = sel => R(sel, /@media screen/);
+  assert.ok(run('.fpe-panes.rw-panes').some(r => decl(r.body, 'grid-template-columns') === 'minmax(0, 1.3fr) minmax(0, 1fr)'), 'what to do now, then the checklist');
+  assert.ok(run('.rw .step .check').some(r => decl(r.body, 'width') === '44px' && decl(r.body, 'height') === '44px'), 'the check\'s target');
+  assert.ok(RULES.some(r => r.sel.some(x => /^\.rw \.step( \.s-pick)? \.s-text$/.test(x)) && decl(r.body, 'text-overflow') === 'ellipsis' && decl(r.body, 'white-space') === 'nowrap'), 'a long name ends in an ellipsis; its title says it whole');
   assert.strictEqual(decl(R('.s-meta')[0].body, 'line-height'), 'var(--lh-meta)');
 });
 rule('Polish: the builder\'s phase gap, phase body and tool-group divider are on the scale, with the slot that sits in the gap', () => {
@@ -673,7 +671,7 @@ rule('Polish: a status separator never begins or ends a line: each piece leads w
   assert.ok(!RULES.some(r => r.sel.some(x => x === '.ob-crumbs li + li::before')), 'no "/" between two crumbs that a line can start with');
   assert.ok(R('.ob-crumbs li:last-child').some(r => decl(r.body, 'white-space') === 'nowrap'), 'Step 2 of 6 stays whole');
   // Next up's line never leaves one word alone on its last line.
-  assert.ok(R('.rw-next .small').some(r => decl(r.body, 'text-wrap') === 'pretty'), 'no orphan in Next up');
+  assert.ok(R('.rw-next .small', /@media screen/).some(r => decl(r.body, 'text-wrap') === 'pretty'), 'no orphan in Next up');
   // The corrections' Suggested in N runs uses the app's own disclosure marker, at a size that reads as one.
   assert.ok(R('.corr-runs > summary::before', /@media screen/).some(r => /^"▶"/.test(decl(r.body, 'content') || '')) && R('.corr-runs[open] > summary::before', /@media screen/).some(r => /^"▼"/.test(decl(r.body, 'content') || '')), 'the same triangles as every other summary');
   assert.ok(R('.dotk').some(r => decl(r.body, 'white-space') === 'nowrap') && R('.dotk > button').some(r => decl(r.body, 'white-space') === 'normal'), 'a dot and the button beside it stay together');
@@ -695,16 +693,11 @@ rule('Polish: a run detail\'s Rename and Remove stay on its row; only the "used 
   assert.ok(g.some(r => decl(r.body, 'display') === 'grid' && decl(r.body, 'grid-template-columns') === 'minmax(0, max-content) minmax(min-content, 1fr) auto auto'), 'one row: name, note, Rename, Remove');
 });
 
-rule('Polish: the inspector\'s top row wraps, and where the step is takes the room left of Previous and Next', () => {
-  assert.ok(R('.rw-ins-top').some(r => decl(r.body, 'flex-wrap') === 'wrap'));
-  // 2.16.2: laid out from the right, so Previous and Next (then Edit step and Close) are placed first and keep their size, and
-  // where the step is takes what is left, wrapping there in full; under 7em it moves to a line of its own under them. Previous
-  // and Next never leave the top row, at any inspector width.
-  assert.ok(R('.rw-ins-top').some(r => decl(r.body, 'flex-direction') === 'row-reverse'), 'placed from the right');
-  const ord = sel => +(R(sel).map(r => decl(r.body, 'order')).filter(Boolean)[0]);
-  assert.ok(ord('.rw-steps') < ord('.rw-ins-edit') && ord('.rw-ins-edit') < ord('.rw-ins-top .close') && ord('.rw-ins-top .close') < ord('.rw-where') && ord('.rw-where') < ord('.rw-skip'), 'Previous and Next first, where the step is last');
-  assert.ok(R('.rw-steps').some(r => decl(r.body, 'flex') === 'none') && R('.rw-ins-edit').some(r => decl(r.body, 'flex') === 'none'), 'the buttons keep their size');
-  assert.ok(R('.rw-where').some(r => decl(r.body, 'flex') === '1 1 7em' && decl(r.body, 'min-width') === '0'), 'where the step is takes the rest, 7em at least beside them');
+rule('Polish: the step\'s top row wraps, and where the step is takes the room left of Previous and Next', () => {
+  const run = sel => R(sel, /@media screen/);
+  assert.ok(run('.rw-ins-top').some(r => decl(r.body, 'flex-wrap') === 'wrap'));
+  assert.ok(run('.rw-steps').some(r => decl(r.body, 'flex') === 'none' && decl(r.body, 'flex-wrap') === 'nowrap'), 'Previous and Next keep their size');
+  assert.ok(run('.rw-where').some(r => decl(r.body, 'flex') === '1 1 7em' && decl(r.body, 'min-width') === '0' && decl(r.body, 'flex-wrap') === 'wrap'), 'where the step is takes the rest, wrapping inside it');
   assert.ok(!RULES.some(r => r.sel.some(x => /\.rw-where/.test(x)) && (decl(r.body, 'white-space') === 'nowrap' || decl(r.body, 'overflow') === 'hidden')), 'nothing of it is cut');
 });
 

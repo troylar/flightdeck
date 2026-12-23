@@ -256,11 +256,11 @@ async function startRelease(who) {
 }
 const between = (html, a, b) => { const i = html.indexOf(a); return i < 0 ? '' : html.slice(i, b ? html.indexOf(b, i) : undefined); };
 
-rule('Run: the start is announced, not drawn as a notice; the keyboard is mentioned once, and More and ? still have the shortcuts', async () => {
+rule('Run: the start is announced, not drawn as a notice; the keyboard isn\'t mentioned on the run (4.4), and More and ? still have the shortcuts', async () => {
   const app = await startRelease(), html = app.html();
   assert.ok(/Run started/.test(app.live()), 'announced');
   assert.ok(!shown(html, /Run started/), 'no notice on screen');
-  assert.strictEqual((visible(html).match(/Space checks it/g) || []).length, 1, 'one keyboard hint, in Next up');
+  assert.ok(!shown(html, /Space checks it/), 'no keyboard hint on screen');
   assert.ok(!/Space: check · N: note · B: blocked/.test(html), 'not again in the step');
   assert.ok(!shown(html, /data-act="help"/), 'no Keyboard shortcuts button outside More');
   assert.ok(/id="ws-more-list"[\s\S]*?data-act="help">Keyboard shortcuts<\/button>/.test(html), 'More keeps it');
@@ -268,11 +268,12 @@ rule('Run: the start is announced, not drawn as a notice; the keyboard is mentio
   assert.ok(/Space or X/.test(app.overlay()), '? opens them');
 });
 
-rule('Run: the strip keeps who records, Pause, Hand off and what\'s saved; the revision moves to Details', async () => {
-  const app = await startRelease(), strip = between(app.html(), 'class="tr rw-strip"', 'class="fpe-alerts');
-  assert.ok(/Recording as <b>/.test(strip) && /data-kind="pause"/.test(strip) && /data-kind="handoff"/.test(strip) && /id="fresh"/.test(strip), 'the strip as before');
-  assert.ok(!/revision/.test(strip), 'no revision in the strip');
+rule('Run: the header keeps who records, with Pause and Hand off; what\'s saved and the revision are in Details', async () => {
+  const app = await startRelease(), head = between(app.html(), 'class="hd rw-head"', '</header>');
+  assert.ok(/Recording as <b>/.test(head) && /data-kind="pause"/.test(head) && /data-kind="handoff"/.test(head), 'who, with Pause and Hand off');
+  assert.ok(!/revision/.test(head) && !/id="fresh"/.test(app.html()), 'neither is on screen until asked for');
   app.click('run-details'); await app.tick();
+  assert.ok(/id="fresh"/.test(between(app.html(), 'id="rw-details"', '</section>')), 'what\'s saved is in Details');
   assert.ok(/revision \d+/.test(visible(between(app.html(), 'id="rw-details"', '</section>'))), 'in Details');
 });
 
@@ -282,12 +283,10 @@ rule('Run: a phase says how it\'s worked in a sentence, without the DO-CONFIRM p
   assert.ok(shown(html, /Do the work, then stop and confirm each step/), 'the sentence');
 });
 
-rule('Run: must-do rows carry a compact mark named Must do; the selected step keeps the words, and still has no N/A', async () => {
-  const app = await startRelease(), html = app.html(), deck = between(html, 'class="deck"', 'id="rw-ins"');
+rule('Run: must do is in the name of each row\'s check; the selected step says it in words, and still has no N/A', async () => {
+  const app = await startRelease(), html = app.html(), deck = between(html, 'class="deck"');
   assert.ok(!/b-must/.test(deck), 'no Must do pill on rows');
-  const marks = deck.match(/<span class="mustmark" role="img" aria-label="Must do" title="Must do">/g) || [];
-  assert.ok(marks.length >= 4, 'a mark on each must-do row: ' + marks.length);
-  assert.ok(/aria-label="[^"]*, must do"/.test(deck), 'the check says it too');
+  assert.ok((deck.match(/role="checkbox"[^>]*aria-label="[^"]*, must do"/g) || []).length >= 4, 'each must-do row\'s check says it');
   app.click('select', 'approved'); await app.tick();
   const ins = between(app.html(), 'id="rw-ins"');
   assert.ok(/<span class="badge b-must">Must do<\/span>/.test(ins), 'the step keeps the words');
@@ -302,9 +301,11 @@ rule('Run: Correct this step without its explanation, the attach limits for scre
   assert.ok(/data-act="corr-open" data-mode="correct" data-id="approved" title="If the checklist was wrong or unclear here/.test(ins), 'it\'s the button\'s help text');
   assert.ok(!shown(ins, /up to 10 MB each/) && /<span class="sr" id="att-help">Images, PDF, text, logs and \.zip, up to 10 MB each\.<\/span>/.test(ins), 'the limits, for screen readers');
   assert.ok(!shown(ins, /data-act="start-step"/), 'Start isn\'t on show for an untimed step');
-  assert.ok(/<details class="rw-more" data-disc="rw-more"><summary class="small">More for this step<\/summary>[\s\S]*?data-act="start-step" data-id="approved"/.test(ins), 'it\'s under More for this step');
-  app.fire('toggle', { target: { dataset: { disc: 'rw-more' }, open: true } }); app.click('select', 'tests'); await app.tick();
-  assert.ok(shown(between(app.html(), 'id="rw-ins"'), /data-act="start-step" data-id="tests"/), 'opened, and kept open');
+  assert.ok(/<details class="rw-more" data-disc="rw-more:approved"><summary>More for this step<\/summary>[\s\S]*?data-act="start-step" data-id="approved"/.test(ins), 'it\'s under More for this step');
+  app.fire('toggle', { target: { dataset: { disc: 'rw-more:approved' }, open: true } }); app.click('select', 'tests'); await app.tick();
+  assert.ok(!shown(between(app.html(), 'id="rw-ins"'), /data-act="start-step" data-id="tests"/), 'the next step starts with it closed');
+  app.click('select', 'approved'); await app.tick();
+  assert.ok(shown(between(app.html(), 'id="rw-ins"'), /data-act="start-step" data-id="approved"/), 'the one that was opened is still open');
 });
 
 /* ---------- Part 3: plain words on screen; stored values unchanged ---------- */
@@ -505,7 +506,7 @@ rule('Run: a locked gate folded to its name keeps its time badge', async () => {
   await app.fs.write('maps/drafts/timed-x.md', md); app.click('refresh'); await app.tick(120);
   app.click('open-process', 'timed-x'); await app.tick(); app.click('publish', 'timed-x'); await app.tick(200);
   app.click('start', 'timed-x'); await app.tick(); app.chooseApprovers().submitForm('start-form', {}); await app.tick(80);
-  let gate = between(app.html(), 'id="gate-late"', '</section>');
+  let gate = between(app.html(), 'id="phase-second"', '</section>');
   assert.ok(gate && /class="badge b-time[^"]*">Due 11:59 PM/.test(gate), 'the time badge is on show');
   assert.ok(!/Look at the dashboards/.test(gate), 'otherwise brief');
 });
