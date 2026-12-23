@@ -933,6 +933,7 @@ const D10_JOIN_OK = [
   { file: 'setup.js', has: 'su-phases', why: 'a starter template\'s steps, bundled with the app' },
   { file: 'app.js', has: 'ids.join(\'\\n\') : \'\'', why: NOT_TEXT }, { file: 'app.js', has: 'orphanSkills.push(', why: 'one skill file\'s problems, at most one per check of its fields' },
   { file: 'app.js', has: '\'Can\\\'t be matched: \' + x.errors.join', why: 'one skill file\'s problems, at most one per check of its fields' },
+  { file: 'app.js', has: '[state.view, state.runKey, state.processId].join', why: NOT_TEXT }, { file: 'run.js', has: 'a.history.length + \' earlier answer\'', why: FIXED + ': how many notes, corrections and earlier answers' },
   { file: 'app.js', has: 'function shownSig(r)', why: NOT_TEXT }, { file: 'app.js', has: '(d.corrDecisions || [])', why: NOT_TEXT },
   { file: 'app.js', has: 'Object.keys((d.proposed || {}).procs || {})', why: NOT_TEXT }, { file: 'app.js', has: '(d.presence || []).map', why: NOT_TEXT },
   { file: 'app.js', has: 'Object.keys((d.stages || {}).procs || {})', why: NOT_TEXT },
