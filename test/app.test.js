@@ -7634,7 +7634,7 @@ const onRun = app => /id="run-h"/.test(app.html());
 const onReceipt = app => /<pre id="receipt-text" hidden>/.test(app.html());
 /* A page that is its own place has no line above its title (4.3): the title says where you are. */
 const onPage = (app, name) => new RegExp('<h1 [^>]*>' + name + '</h1>').test(app.html());
-const onHome = app => /<h2 [^>]*id="todo-h"|<h1 [^>]*id="todo-h"/.test(app.html());
+const onHome = app => /<div class="eyebrow">(?:Home|Hi, [^<]*)<\/div>/.test(app.html());
 const onProcess = (app, title) => /<h1 id="page-h" tabindex="-1">/.test(app.html()) && app.html().indexOf('data-act="ptab"') >= 0 && (!title || app.html().indexOf('>' + title + '</span></h1>') >= 0);
 const back = async app => { app.back(); await app.settle(); };
 const fwd = async app => { app.forward(); await app.settle(); };
