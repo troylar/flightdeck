@@ -712,7 +712,7 @@ PF.vk = (function () {
   function workHead(o) {
     var st = (o.status || []).filter(function (x) { return x && x.html; }).map(function (x) { return '<span class="' + (x.kind === 'act' ? 'act' : 'd') + (x.cls ? ' ' + x.cls : '') + '"' + (x.attrs || '') + '>' + (x.kind === 'act' ? x.html : dots(x.html)) + '</span>'; }).join('');
     return '<header class="hd' + (o.cls ? ' ' + o.cls : '') + '" role="region" aria-labelledby="' + o.hid + '"' + (o.attrs || '') + '>' +
-      '<div class="hd-l">' + (o.back || '') + '<div class="hd-id"><h1 id="' + o.hid + '"' + (o.h1attrs || '') + '><span class="hd-t" title="' + o.h1 + '">' + o.h1 + '</span>' + (o.h1tail || '') + '</h1>' + (st ? '<p class="hd-st">' + st + '</p>' : '') + '</div></div>' +
+      '<div class="hd-l">' + (o.back || '') + '<div class="hd-id"><h1 id="' + o.hid + '"' + (o.h1attrs || '') + '><span class="hd-t" title="' + o.h1 + '">' + o.h1 + '</span>' + (o.h1tail || '') + '</h1>' + (st ? '<p class="hd-st">' + st + '</p>' : '') + (o.under ? '<div class="hd-un">' + o.under + '</div>' : '') + '</div></div>' +
       '<div class="hd-c">' + (o.views || '') + '</div>' +
       '<div class="hd-r">' + (o.sa ? '<div class="hd-sa">' + o.sa + '</div>' : '') + (o.prog || '') + (o.acts ? '<div class="hd-acts" data-slot="primary">' + o.acts + '</div>' : '') + (o.more || '') + '</div>' + (o.why || '') + '</header>';
   }

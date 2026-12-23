@@ -1574,8 +1574,6 @@ p.pv-when { margin: 0 0 4px; }
 html.rw-on #app { padding: 0; max-width: none; }
 @media (min-width: 801px) { html.rw-on, html.rw-on body { overflow: hidden; } }
 .fpe.rw { grid-template-rows: auto auto auto minmax(0, 1fr); }
-.rw-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rw-sub .linkish { font-size: inherit; }
 .rw-bar { width: 150px; height: 8px; border-radius: 99px; background: var(--chip); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
 .rw-bar i { display: block; height: 100%; background: var(--go); border-radius: 99px; transform-origin: left; }
 .rw-head .btn, .rw-head .mini, .rw-menu summary { min-height: 36px; }
@@ -1598,10 +1596,6 @@ html.rw-on #app { padding: 0; max-width: none; }
 .rw-ctl .mini, .rw-ctl .btn, .rw-save .mini, .rw-save .btn { min-height: 32px; }
 .rw-ask { gap: 6px; }
 .rw-in { border: 1px solid var(--field); border-radius: 6px; padding: 4px 8px; min-width: 200px; background: var(--card); color: var(--ink); }
-.rw-chips { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
-.rw-chip { font-size: 13px; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 1px 9px; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
-.rw-chip .k { color: var(--muted); }
-.rw-chip code { background: none; padding: 0; }
 .rw-save { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .rw-saving { font-weight: 600; font-size: 14px; }
 .rw-unsaved { color: var(--stop); }
@@ -1612,42 +1606,6 @@ html.rw-on #app { padding: 0; max-width: none; }
 .rw-h3 { margin: 0; font-size: 15px; font-family: var(--body); font-weight: 700; }
 .rw-h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
 /* Panes: Phases | the checklist | the selected step. */
-.fpe-panes.rw-panes { grid-template-columns: 248px minmax(0, 1fr) clamp(340px, 30vw, 440px); }
-.rw-rail { border-right: 1px solid var(--line); padding: var(--pane-pt) var(--rail-px) var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-3); }
-.rw-phases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
-.rw-ph { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; width: 100%; text-align: left; border: 1px solid transparent; background: none; border-radius: 8px; padding: var(--sp-3); min-height: 48px; }
-@media screen and (hover: hover) { .rw-ph:hover { background: var(--card); border-color: var(--line); } }
-.rw-ph .num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 12px; border: 1.5px solid var(--field); }
-.rw-ph[data-s="done"] .num { background: var(--go); border-color: var(--go); color: var(--card); }
-.rw-ph[data-s="current"] { background: var(--card); border-color: var(--line); box-shadow: inset 3px 0 0 var(--amber); }
-.rw-ph[data-s="current"] .num { background: var(--amber); border-color: var(--amber); color: var(--on-amber); }
-.rw-ph[data-s="locked"] { color: var(--muted); }
-.rw-ph .name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.rw-ph .count { font-family: var(--mono); font-size: 14px; color: var(--muted); }
-.rw-gate { display: flex; gap: 6px; align-items: flex-start; padding: var(--sp-1) var(--sp-3) var(--sp-3) calc(var(--sp-3) + 26px + var(--sp-2)); font-size: 14px; color: var(--muted); line-height: var(--lh-meta); }
-.rw-gate .ic { width: 14px; height: 14px; margin-top: 1px; }
-.rw-gate.g-passed { color: var(--go); } .rw-gate.g-waived { color: var(--plan); } .rw-gate.g-failed { color: var(--stop); font-weight: 700; }
-.rw-gate.g-review { color: var(--ink); font-weight: 700; } .rw-gate.g-review .ic { color: var(--ink); }
-.rw-gate.g-ready { color: var(--go); font-weight: 700; }
-.rw-utils { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
-.rw-utils .mini { justify-content: flex-start; min-height: 36px; }
-.rw-picker .rw-utils .mini { min-height: 38px; }
-.rw-list { padding: 0 var(--pane-px) var(--pane-pb); scroll-padding-top: calc(var(--rw-dock-h, 72px) + 12px); }
-.rw .step, .rw .gate, .rw .phase { scroll-margin-top: calc(var(--rw-dock-h, 72px) + 12px); }
-.rw-dock { position: sticky; top: 0; z-index: 4; margin: 0 calc(-1 * var(--pane-px)) var(--sp-3); background: var(--card); }
-.rw-skip { position: absolute; left: -9999px; }
-.rw-skip:focus { position: static; display: inline-block; margin: 6px 0; }
-.rw-next { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin: 0; padding: var(--sp-3) var(--pane-px); background: var(--amber-soft); border-bottom: 1px solid var(--amber); box-shadow: 0 2px 6px rgba(22, 32, 42, .06); }
-.rw-next[data-k~="paused"] { background: var(--plan-soft); border-color: var(--plan); }
-.rw-next[data-k~="blocked"], .rw-next[data-k~="failed"] { background: var(--stop-soft); border-color: var(--stop); }
-.rw-next[data-k~="ready"], .rw-next[data-k="complete"], .rw-next[data-k="ended"] { background: var(--go-soft); border-color: var(--go); }
-.rw-next-t { min-width: 0; flex: 1 1 260px; }
-.rw-next-t b { display: block; font-family: var(--body); font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
-.rw-next .small { color: var(--ink); opacity: .8; text-wrap: pretty; }
-.rw-here { font-weight: 600; }
-.rw-picker { display: none; gap: 6px 8px; align-items: center; flex-wrap: wrap; padding: var(--sp-2) var(--pane-px); border-bottom: 1px solid var(--line); background: var(--card); }
-.rw-picker select { min-height: 38px; border: 1px solid var(--field); border-radius: 7px; padding: 4px 8px; background: var(--card); color: var(--ink); max-width: 100%; flex: 1 1 220px; min-width: 0; }
-.rw-picker .rw-utils { flex-direction: row; flex-wrap: wrap; border: 0; padding: 0; }
 .rw-panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
 .rw-panel .fulist { margin: 6px 0 0; }
 .rl-list { list-style: none; margin: 6px 0 0; padding: 0; }
@@ -1655,24 +1613,9 @@ html.rw-on #app { padding: 0; max-width: none; }
 .rl-row:first-child { border-top: 0; }
 .rl-step, .rl-how { min-width: 0; overflow-wrap: anywhere; }
 .rl-how { flex: 1 1 16em; }
-.rw .phase .placard { position: relative; top: auto; box-shadow: none; }
-.rw .p-title { font-size: 21px; }
-.rw .phase[data-s="open"]:not([data-cur]) .placard { background: var(--chip); color: var(--ink); }
-.rw .phase[data-s="open"]:not([data-cur]) .placard::before { background: var(--field); }
 .rw .track-head { position: static; }
-.rw .phase[data-s="locked"] .t { color: var(--muted); }
 .tracks-note { grid-column: 1 / -1; margin: 0; }
-.rw .folded { flex-wrap: wrap; }
 /* Rows: compact; the check and the row are separate controls. Amber marks where the run stands; the outline, what you're looking at. */
-.rw .steps { padding: var(--sp-2); }
-.rw .step { grid-template-columns: 32px minmax(0, 1fr) auto; border-top: 0; border-radius: 8px; align-items: center; }
-.rw .steps .step + .step { margin-top: var(--sp-1); }
-@media screen and (hover: hover) { .rw .step:hover { background: var(--paper); } }
-.rw .step.next { box-shadow: inset 4px 0 0 var(--amber); background: var(--amber-soft); }
-.rw .step.sel { background: var(--card); box-shadow: inset 0 0 0 2px var(--focus); }
-.rw .step.sel.next { box-shadow: inset 4px 0 0 var(--amber), inset 0 0 0 2px var(--focus); }
-.rw .step[data-a="blocked"] { background: var(--stop-soft); }
-.rw .step[data-a="recheck"] { background: var(--amber-soft); }
 .rw .check { position: relative; width: 30px; height: 30px; }
 .rw .check::after { content: ''; position: absolute; inset: -7px; }
 .s-pick { display: flex; flex-direction: column; align-items: flex-start; gap: var(--stack); width: 100%; min-width: 0; min-height: 44px; justify-content: center; text-align: left; border: 0; background: none; padding: var(--sp-1); color: var(--ink); border-radius: 6px; }
@@ -1780,41 +1723,19 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
 .rw .gate .rw-in { min-width: 220px; }
 .g-rec { color: var(--ink); }
 /* The inspector: what to do, recording the result, the answer, then notes. */
-.rw-ins { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--card); }
-.rw-ins-top { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: var(--sp-3) var(--pane-px); background: var(--card); border-bottom: 1px solid var(--line); }
-.rw-ins-top .close { display: none; }
 /* Previous and Next stay on the top row at every inspector width (2.16.2): the row is laid out from the right, so Previous and
    Next, then Edit step and Close, are placed first and keep their size, and where the step is takes the room left of them,
    wrapping there in full. Only when that room is under 7em does it move, whole, to a line of its own under them. It holds no
    control, so the buttons are still focused left to right in the markup's order. */
-.rw-ins-top { flex-direction: row-reverse; }
-.rw-steps { order: 1; flex: none; gap: 4px; }
-.rw-ins-edit { order: 2; flex: none; }
-.rw-ins-top .close { order: 3; }
-.rw-where { order: 4; flex: 1 1 7em; min-width: 0; }
-.rw-skip { order: 5; }
-.rw-steps .mini { min-height: 32px; }
-.rw-ins-body { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--pane-pt) var(--pane-px) var(--sp-6); }
-.rw-ins-h { margin: 0; font-family: var(--body); font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
-.rw-ins-h:focus { outline: none; }
-.rw-ins-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: -6px; }
-.rw-ins-meta .small { display: inline-flex; gap: 4px; align-items: center; }
 .rw-st.s-done { background: var(--go-soft); color: var(--go); } .rw-st.s-open { background: var(--chip); color: var(--muted); }
 .rw-st.s-na { background: var(--chip); color: var(--muted); } .rw-st.s-blocked { background: var(--stop); color: var(--card); } .rw-st.s-recheck { background: var(--amber-soft); color: var(--ink); }
 .rw-why { margin: 0; }
-.rw-keys { margin: -6px 0 0; }
 .rw-box { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .rw-box .note p:last-child { margin-bottom: 0; }
 .rw-box .pick.record { margin-top: 0; }
 .rw-box .pick.record input, .rw-box .pick.record select, .rw-box .pick.record textarea { max-width: none; border-color: var(--field); }
 .rw-timing .badges { margin-top: 0; }
-.rw-act { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; margin: 0 -16px; padding: 10px 16px; background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); box-shadow: 0 -6px 14px rgba(22, 32, 42, .06); }
-.rw-act .btn { min-height: 40px; }
-.rw-act .mini { min-height: 40px; padding: 4px 12px; }
-.rw-act .pick { grid-column: auto; }
 .rw-act .pick .rw-in { flex: 1 1 200px; }
-.rw-nosel { padding: 20px 16px; }
-.rw-nosel p { margin: 0; }
 .shots { gap: 10px; }
 .shot { margin: 0; display: flex; flex-direction: column; gap: 3px; max-width: 160px; }
 .shot .thumb { width: 160px; height: 100px; }
@@ -1867,15 +1788,8 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
 .tp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .tp-bar h2 { margin: 0; font-size: 18px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tp-text { margin: 0; padding: 12px 14px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 14px; line-height: 1.5; min-height: 120px; max-height: calc(100vh - 160px); }
-/* Laptops: the rail becomes a Phases picker at the top of the checklist. */
-@media (max-width: 1100px) {
-  .fpe-panes.rw-panes { grid-template-columns: minmax(0, 1fr) clamp(320px, 38vw, 380px); }
-  .rw-rail { display: none; }
-  .rw-picker { display: flex; }
-  .rw-bar { width: 80px; }
-}
+@media (max-width: 1100px) { .rw-bar { width: 80px; } }
 
-/* Phones: one scrolling checklist; the selected step is a full-screen sheet with Close, Previous and Next. */
 @media (max-width: 800px) {
   .fpe.rw { position: static; display: block; min-height: 100vh; }
   .rw-head .btn, .rw-head .mini, .rw-menu summary { min-height: 44px; }
@@ -1885,38 +1799,12 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
 @media (max-width: 800px) {
   .rw-menu-list { position: fixed; left: 12px; right: 12px; top: auto; min-width: 0; }
   .rw-menu-list .mini { min-height: 44px; }
-  .rw-strip .rw-chips { display: none; }
   .rw-bar { flex: 1; width: auto; }
   .rw-save { margin-left: 0; }
   .rw-in { min-width: 0; width: 100%; }
-  .fpe-panes.rw-panes { display: block; }
-  .rw-list { padding: 0 var(--pane-px) var(--pane-pb); overflow: visible; }
   /* On a phone only Next up stays pinned; the picker scrolls away with the checklist. */
-  .rw-dock { display: contents; }
-  .rw-next { position: sticky; top: var(--hd-h, 0px); z-index: 4; margin: 0 calc(-1 * var(--pane-px)); padding: var(--sp-2) var(--pane-px); }
-  .rw-picker { margin: 0 calc(-1 * var(--pane-px)) var(--sp-3); padding: var(--sp-2) var(--pane-px); }
-  .rw .step, .rw .gate, .rw .phase { scroll-margin-top: calc(var(--hd-h, 0px) + var(--rw-next-h, 72px) + 12px); }
   /* A finished phase takes little room: its title, the tally and a short approval line. */
   /* Compact tier (named exception): a finished phase on a phone stays short, on the same tokens. */
-  .rw .phase[data-s="done"] .placard { padding: var(--sp-2) var(--card-px) var(--sp-2) var(--stripe-pad); }
-  .rw .phase[data-s="done"] .p-title { font-size: 17px; }
-  .rw .phase[data-s="done"] .folded { padding: var(--sp-2) var(--card-px); }
-  .rw .phase[data-s="done"] .gate { padding: var(--sp-2) var(--card-px); gap: var(--sp-2); }
-  .rw .phase[data-s="done"] .gate .q, .rw .phase[data-s="done"] .gate .stack > .small:not(.g-rec) { display: none; }
-  .rw .phase[data-s="done"] .gate .g-rec { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .rw-picker select { min-height: 44px; }
-  .rw-picker .mini { min-height: 44px; }
-  .rw .step { grid-template-columns: 32px minmax(0, 1fr); }
-  .rw .step > .stamp { grid-column: 2; }
-  .rw .step > .s-edit { grid-column: 2; justify-self: start; white-space: nowrap; }
-  .rw-ins[data-open="false"] { display: none; }
-  .rw-ins[data-open="true"] { position: fixed; inset: 0; z-index: 30; overflow: auto; border-left: 0; }
-  .rw-ins-top { padding: var(--sp-2) var(--pane-px); }
-  .rw-ins-top .close { display: inline-flex; min-height: 44px; padding: 6px 14px; }
-  .rw-steps .mini { min-height: 44px; }
-  .rw-ins-body { padding: var(--sp-3) var(--pane-px) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px)); }
-  .rw-act { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .rw-act .btn, .rw-act .mini, .rw-ins .mini, .rw-list .mini, .rw-strip .mini, .rw-strip .btn { min-height: 44px; }
   .rw input, .rw select, .rw textarea { font-size: 16px; }
   .cmd { flex-wrap: wrap; }
   .cmd code { flex-basis: 100%; }
@@ -2586,6 +2474,151 @@ html.work-on .top { display: none; }
   .needs .btn { background: var(--inv-ink); color: var(--inv); border-color: var(--inv-ink); }
 
   .rw-ins :is(input, select, textarea) { scroll-margin: 76px 0 150px; }
+
+  /* The run (4.4, docs/design.md section 47): the step to do now, then the checklist, one line each. */
+  .fpe-panes.rw-panes { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 clamp(20px, 3vw, 44px); padding: 0 clamp(18px, 4vw, 48px); }
+  .hd.rw-head { padding-inline: max(clamp(18px, 4vw, 48px), env(safe-area-inset-left, 0px)); z-index: 6; }
+  .rw-head .hd-id h1 { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15; }
+  .rw-head .hd-l { display: flex; gap: 14px; } .rw-head .hd-l > .backc { flex: none; min-height: 44px; }
+  .rw-head .hd-id { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; flex: 1; min-width: 0; }
+  .rw-head .hd-id h1 { flex: 1 1 100%; } .rw-head .hd-st { flex: 0 1 auto; font-size: 15px; margin-top: 0; min-width: 0; }
+  .hd-un { display: flex; align-items: center; gap: 4px 14px; font-size: 15px; }
+  .rw .rw-as > summary { min-height: 32px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .rw .rw-as > summary::after, .rw .rw-else > summary::after, .rw-more > summary::after, .td-fold > summary::after { content: ""; flex: none; box-sizing: content-box; width: 7px; height: 7px; margin: -4px 4px 0 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .rw :is(.rw-as, .rw-else, .rw-more, .td-fold)[open] > summary::after { content: ""; margin-top: 4px; transform: rotate(-135deg); }
+  .rw-as .rw-menu-list { left: 0; right: auto; }
+  .track-head .avatar { margin-right: 6px; }
+  .fpe.rw .rw-menu-list .mini { border-color: transparent; border-radius: 10px; min-height: 44px; }
+  .rw-ins { padding: 26px 0; background: none; border: 0; display: flex; flex-direction: column; gap: 14px; }
+  .rw-list { padding: 26px 0 40px; }
+  /* The one box on the page: what to do now. */
+  .rw-ins > .rw-card { border: 2px solid var(--ink); border-radius: 16px; padding: 20px 26px 12px; }
+  .rw-ins-top { display: flex; align-items: center; gap: 8px 12px; min-height: 44px; }
+  .rw-where { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; font-weight: 700; }
+  .rw-nowmark { display: inline-flex; align-items: center; gap: 8px; }
+  .rw-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--tool); box-shadow: 0 0 0 2px var(--ink); }
+  .rw-steps { gap: 8px; flex-wrap: nowrap; }
+  .rw-arr { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; justify-content: center; border: 2px solid var(--ink); }
+  .rw-arr.fwd .ic { transform: scaleX(-1); }
+  .rw-ins-body { display: flex; flex-direction: column; gap: 16px; padding: 8px 0 0; }
+  .rw-ins-h { margin: 0; font-family: var(--headline); font-weight: 800; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+  .rw-ins-h:focus { outline: none; }
+  .rw-ins-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: -6px; }
+  .rw-ins-meta .small { display: inline-flex; gap: 6px; align-items: center; font-size: 15px; }
+  .rw-ins .note { font-size: 17px; max-width: 68ch; }
+  .rw-box { border: 0; padding: 0; }
+  .rw-box .pick.record { background: none; border: 0; padding: 0; }
+  .rw-act { position: sticky; bottom: 0; z-index: 2; margin: 0 -24px; padding: 12px 24px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); }
+  .rw-act .row { gap: 12px; }
+  .rw-act > .row > .btn.go { min-width: 148px; min-height: 50px; border-radius: 25px; justify-content: center; font-size: 18px; }
+  .rw-else > summary { min-height: 50px; border-radius: 25px; }
+  .rw-else .rw-menu-list { left: 0; right: auto; min-width: 260px; }
+  .rw-act .rw-else .rw-menu-list { top: auto; bottom: calc(100% + 6px); }
+  .rw-more { border-top: 1px solid var(--line); }
+  .rw-more > summary { display: flex; align-items: center; min-height: 48px; font-weight: 700; list-style: none; cursor: pointer; }
+  .rw-more > summary::-webkit-details-marker, .td-fold > summary::-webkit-details-marker { display: none; }
+  .rw-more > summary .small { font-weight: 500; white-space: pre; }
+  .rw-more-in { display: flex; flex-direction: column; gap: 18px; padding: 2px 0 16px; }
+  .rw-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .rw-said { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; font-weight: 700; }
+  .rw-said > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rw-said .linkish { min-height: 44px; padding: 0 8px; }
+  .rw-next { display: flex; align-items: center; gap: 8px 16px; padding: 10px 16px; border: 2px solid var(--ink); border-radius: 16px; }
+  .rw-next-t { flex: 1; min-width: 0; } .rw-next-t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rw-next .small { text-wrap: pretty; }
+  .rw-next.big { display: block; border: 0; padding: 0; } .rw-next.big p { font-size: 18px; margin: 10px 0; }
+  .rw-skip { position: absolute; left: -9999px; }
+  .rw-skip:focus { left: auto; z-index: 9; background: var(--paper); padding: 10px; }
+  /* A gate in the main part. */
+  .rw-ins .gate { border: 0; background: none; padding: 0; display: block; scroll-margin: 90px; }
+  .rw-ins .gate .stack { gap: 10px; align-items: flex-start; }
+  .rw-ins .gate .q, .rw-ins .gate .small { font-size: 17px; }
+  .rw-ins .gate > .row { margin: 20px 0 14px; gap: 12px; }
+  .rw-ins .gate > .row > .btn { min-height: 50px; border-radius: 25px; }
+
+  /* The checklist. */
+  .rw .deck { display: flex; flex-direction: column; gap: 0; }
+  .rw .phase { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; overflow: visible; color: var(--ink); scroll-margin-top: 14px; }
+  .rw .phase[data-cur] { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); margin: -1px 0; padding-bottom: 8px; }
+  .rw .phase .placard { position: static; background: none; color: var(--ink); padding: 12px 0 4px; box-shadow: none; flex-wrap: nowrap; justify-content: space-between; }
+  .rw .phase .placard::before { display: none; }
+  .rw .p-title { font-size: 23px; min-width: 0; overflow-wrap: anywhere; }
+  .rw .p-count { flex: none; color: var(--muted); font-size: 15px; font-family: var(--body); }
+  .rw-ph-h { margin: 0; font: inherit; letter-spacing: 0; }
+  .rw-line, .rw-gl { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 16px/1.35 var(--body); }
+  .rw-line .n { flex: 1; min-width: 0; margin: 0; font: 700 16px/1.35 var(--body); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rw-fold .n { font-weight: 500; }
+  :is(.rw-line, .rw-gl) .e { color: var(--muted); font-size: 15px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rw-fold .e { text-decoration: underline; text-underline-offset: 3px; }
+  .rw-mark { flex: none; width: 24px; height: 24px; border: 2px solid var(--field); border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+  .rw-mark.d { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .rw-gl .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rw-gl[aria-pressed="true"], .rw-gl.next { font-weight: 700; }
+  .rw-dia { flex: none; width: 17px; height: 17px; margin: 0 4px 0 3px; border: 2px solid var(--ink); border-radius: 4px; transform: rotate(45deg); }
+  .rw-gl:is(.g-passed, .g-waived) .rw-dia { background: var(--ink); } .rw-gl.next .rw-dia { background: var(--tool); }
+  .rw-hint { margin: 0 0 6px 36px; }
+  .rw .steps { padding: 0; margin: 0; }
+  .rw .step { display: flex; align-items: center; gap: 0; padding: 0; margin: 0; min-height: 44px; border: 0; border-radius: 10px; background: none; box-shadow: none; scroll-margin: 60px; }
+  .rw .step .check { flex: none; width: 44px; height: 44px; margin: 0 2px 0 -10px; border: 0; background: none; box-shadow: none; display: grid; place-items: center; place-content: center; border-radius: 50%; }
+  .rw .step .check::after { display: none; }
+  .rw .step .check::before { content: ""; grid-area: 1 / 1; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%; }
+  .rw .step .check .ic { grid-area: 1 / 1; position: relative; z-index: 1; display: grid; }
+  .rw .step .check svg { width: 14px; height: 14px; color: var(--paper); stroke: var(--paper); stroke-width: 3; }
+  .rw .step[data-a="done"] .check::before { background: var(--ink); }
+  .rw .step.next .check:not([aria-checked="true"])::before { background: var(--tool); }
+  .rw .step .check:disabled { opacity: 1; cursor: default; } .rw .step:not([data-a="done"]) .check:disabled::before { border-color: var(--field); border-style: dashed; background: none; }
+  .rw .step .s-pick { flex: 1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 4px 8px 4px 0; min-height: 44px; }
+  .rw .step .s-pick::after { display: none; }
+  .rw .step .s-text { flex: 1 1 40%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+  .rw .step :is(.s-meta, .badges) { flex: 0 1 auto; margin: 0; min-width: 0; display: flex; gap: 8px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; font-size: 15px; }
+  .rw .step .s-meta { flex-shrink: 4; } .rw .step .badges { max-width: 45%; }
+  .rw-next.big > p { font-family: var(--body); font-size: 17px; font-weight: 500; letter-spacing: 0; line-height: 1.5; } .rw-next.big > p b { font: inherit; }
+  .rw .step :is(.s-meta, .badges) > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .rw .step.next .s-text, .rw .step.sel .s-text { font-weight: 700; }
+  .rw .step.sel { background: var(--chip); }
+  .rw .step[data-a="blocked"] .s-text { font-weight: 700; }
+  .rw .step .stamp { flex: none; padding-right: 6px; }
+  .rw .todos { padding: 4px 0 4px 36px; }
+  .td-fold > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 4px; }
+  .rw-list > .rw-counts { margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; list-style: none; }
+  .rw .ph-note { margin: 0 0 8px; padding: 0 0 0 36px; border: 0; background: none; }
+  .rw .track { border: 0; padding: 0; background: none; }
+
+  /* Recent checklists. */
+  .recent { margin-bottom: 26px; } .recent h2 { margin: 0 0 12px; }
+  .recent ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+  .recent .card { display: flex; flex-direction: column; gap: 4px; min-width: 0; border: 2px solid var(--ink); padding: 16px 18px; }
+  .recent .t { font-size: 19px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .recent .small { font-size: 15px; flex: 1; } .recent .row { margin-top: 12px; gap: 8px 16px; }
+
+  /* Stacked: a phone, a small window or a short one. The page scrolls, and Done stays in reach at the bottom. */
+  @media (max-width: 1024px), (max-height: 700px) {
+    html.rw-on, html.rw-on body { overflow: visible; }
+    .fpe.rw { position: static; display: block; min-height: 100vh; }
+    .fpe.rw > header.hd.rw-head { position: relative; top: auto; }
+    .fpe-panes.rw-panes { display: block; }
+    .rw-ins, .rw-list { overflow: visible; }
+    .rw-ins { padding: 16px 0 0; scroll-margin-top: 0; }
+    .rw-list { padding-top: 24px; }
+    html.asks.rw-on { --ask-h: 0px; } html.asks.rw-on #ask { position: static; }
+    .rw-act .rw-else .rw-menu-list { position: absolute; left: auto; right: 0; }
+  }
+  @media (max-width: 800px) {
+    .rw-act .mini, .rw-ins .mini, .rw-list .mini, .rw-strip .mini, .rw-strip .btn { min-height: 44px; }
+    .rw-ins > .rw-card { padding: 12px 16px 6px; }
+    .rw-act { margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+    .rw-act > .row { flex-wrap: nowrap; } .rw-act > .row > .btn.go { min-width: 0; flex: 1; } .rw-act > .row > .rw-else { flex: 1; } .rw-else > summary { width: 100%; justify-content: center; padding-inline: 10px; font-size: 15px; white-space: nowrap; }
+    .rw .rw-else > summary::after { margin-left: 6px; }
+    .rw-ins .gate > .row { flex-wrap: nowrap; } .rw-ins .gate > .row:has(input) { flex-wrap: wrap; }
+    .rw .step .s-meta { display: none; }
+    .rw .hd-prog .rw-bar { display: none; }
+    .rw-head .hd-l { gap: 10px; flex: 1 1 100%; } .rw-head .hd-l > .backc { width: 44px; padding: 0; justify-content: center; border-radius: 50%; } .rw-head .hd-l > .backc :is(.backc-t, .backc-v) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .fpe.rw > header.hd.rw-head { padding-block: 10px; } .rw-head .hd-l { align-items: flex-start; }
+    .rw-head .hd-id h1 { padding-right: 74px; min-height: 44px; align-items: center; }
+    .rw-head .hd-r { position: absolute; inset: 10px clamp(18px, 4vw, 48px) 10px auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; pointer-events: none; } .rw-head .hd-r > * { pointer-events: auto; }
+    .rw-head .hd-prog { order: 2; min-height: 32px; display: flex; align-items: center; } .rw-head .hd-un { padding-right: 60px; min-width: 0; }
+    .rw-head:has(.hd-r .btn) .hd-id h1 { padding-right: 0; } .rw-head .hd-r:has(.btn) { position: static; flex: 1 1 100%; flex-direction: row; align-items: center; } .rw-head .hd-r:has(.btn) .hd-prog { order: 0; }
+  }
 
   /* Your place in a run is a gold mark with an outline, so it holds on cream and on dark green. */
   .s-next { border-radius: 99px; padding: 1px 10px; box-shadow: inset 0 0 0 1px var(--on-amber); }
@@ -29978,7 +30011,7 @@ PF.vk = (function () {
   function workHead(o) {
     var st = (o.status || []).filter(function (x) { return x && x.html; }).map(function (x) { return '<span class="' + (x.kind === 'act' ? 'act' : 'd') + (x.cls ? ' ' + x.cls : '') + '"' + (x.attrs || '') + '>' + (x.kind === 'act' ? x.html : dots(x.html)) + '</span>'; }).join('');
     return '<header class="hd' + (o.cls ? ' ' + o.cls : '') + '" role="region" aria-labelledby="' + o.hid + '"' + (o.attrs || '') + '>' +
-      '<div class="hd-l">' + (o.back || '') + '<div class="hd-id"><h1 id="' + o.hid + '"' + (o.h1attrs || '') + '><span class="hd-t" title="' + o.h1 + '">' + o.h1 + '</span>' + (o.h1tail || '') + '</h1>' + (st ? '<p class="hd-st">' + st + '</p>' : '') + '</div></div>' +
+      '<div class="hd-l">' + (o.back || '') + '<div class="hd-id"><h1 id="' + o.hid + '"' + (o.h1attrs || '') + '><span class="hd-t" title="' + o.h1 + '">' + o.h1 + '</span>' + (o.h1tail || '') + '</h1>' + (st ? '<p class="hd-st">' + st + '</p>' : '') + (o.under ? '<div class="hd-un">' + o.under + '</div>' : '') + '</div></div>' +
       '<div class="hd-c">' + (o.views || '') + '</div>' +
       '<div class="hd-r">' + (o.sa ? '<div class="hd-sa">' + o.sa + '</div>' : '') + (o.prog || '') + (o.acts ? '<div class="hd-acts" data-slot="primary">' + o.acts + '</div>' : '') + (o.more || '') + '</div>' + (o.why || '') + '</header>';
   }
@@ -30291,6 +30324,21 @@ PF.vk = (function () {
   /* The tag filter, as a Find box's count says it applies too. */
   function tagWords(chosen) { return !chosen.length ? '' : chosen.length === 1 ? 'with the tag you chose' : 'with the tags you chose'; }
   /* ---------- Processes: the templates, in the team's hierarchy ---------- */
+  /* The checklists run last, on top (4.4), when there are enough of them to look for: the newest 4, each with its last run. One still
+     going is opened, never started again beside itself by a press here. */
+  function recent(ctx, procs) {
+    if (procs.length < 6) return '';
+    var top = procs.filter(function (p) { return p.lastRun && p.latest; }).sort(function (a, b) { return a.lastRun < b.lastRun ? 1 : a.lastRun > b.lastRun ? -1 : 0; }).slice(0, 4), last = Object.create(null);
+    if (!top.length) return '';
+    top.forEach(function (p) { last[p.id] = null; });
+    ctx.data.runs.forEach(function (r) { if (r.process in last && !PF.run.isTest(r) && (!last[r.process] || r.created > last[r.process].created)) last[r.process] = r; });
+    return '<section class="recent" aria-labelledby="procs-recent"><h2 id="procs-recent">Recent</h2><ul>' + top.map(function (p) {
+      var r = last[p.id], who = r && r.recorder && r.recorder.person, going = r && !r.ended;
+      return '<li class="card"><b class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</b><span class="small">' + esc((going ? 'Running, started ' : 'Last run ') + (U.day(p.lastRun) === U.day(new Date(ctx.now()).toISOString()) ? 'today' : U.day(p.lastRun))) + (who ? ' by ' + (who === ctx.state.me ? 'you' : esc(K.nameOf(ctx, who))) : '') + '</span><span class="row">' +
+        (going ? '<button class="btn" data-act="open-run" data-id="' + esc(r.process + '/' + r.id) + '" aria-label="Open the run of ' + esc(p.title) + '">Open the run</button>' : '<button class="btn" data-act="start" data-id="' + esc(p.id) + '" aria-label="Start a run of ' + esc(p.title) + '">Start a run</button>') +
+        '<button class="linkish" data-act="open-process" data-id="' + esc(p.id) + '" aria-label="See the steps of ' + esc(p.title) + '">See the steps</button></span></li>';
+    }).join('') + '</ul></section>';
+  }
   function processesPage(ctx) {
     var st = ctx.state, procs = ctx.processes(), has = hasTags(ctx);
     var h = V.slab(pageHead('Checklists', 'Checklists', 'Open one to start it or edit it.', '<button class="mini" data-act="nav" data-id="skills">' + I('spark') + 'Skills</button><button class="mini" data-act="nav" data-id="types">Step types</button><button class="btn go" data-act="new-process">' + I('edit') + 'New checklist</button>')) + notices(ctx) + (st.renamed ? '' : '<p class="notice renamed" role="note"><span>Checklists were called Processes before 2.10.</span><button type="button" class="mini" data-act="renamed-ok">Got it</button></p>');
@@ -30303,6 +30351,7 @@ PF.vk = (function () {
       '</details></span></div>';
     var chosen = st.tags || [], tagged = procs.filter(function (p) { return has(p.tags); }), q = K.findQ(st, 'processes'), hit = K.finds(q);
     var found = q ? tagged.filter(function (p) { return hit([p.title, p.draftTitle || '', p.id, (p.group || []).join(' / '), p.category, (p.tags || []).join(' ')]); }) : tagged;
+    if (!q && !chosen.length) h += recent(ctx, procs);
     h += '<section class="panel" id="procs-all">' + (K.findOn(st, 'processes', procs.length > 0) ? K.findBox(st, 'processes', 'Find a checklist', found.length, tagged.length, 'checklist', { by: tagWords(chosen) }) : '') + K.tagBar(allTags(ctx, chosen), chosen, st.disc, st) + (procs.length ? K.treeList(st, 'processes', found, function (p) { return p.group && p.group.length ? p.group : [p.category]; }, function (p) {
       PF.perf.add('procs.rows');
       var pub = p.latest, info = pub ? 'v' + pub.info.version : p.proposedOnly ? 'Proposed, not drafted yet' : 'not published yet';
@@ -31400,9 +31449,10 @@ PF.vk = (function () {
   V.process = process; V.libraryOf = libraryOf; V.designTips = designTips; V.libraryPanel = libraryPanel; V.readyPanel = readyPanel; V.start = start; V.teamSetup = teamSetup; V.checkList = checkList; V.mapPreview = mapPreview; V.fixesOf = fixesOf; V.corrBase = corrBase; V.corrApply = corrApply; V.briefBox = briefBox; V.diffHtml = diffHtml; V.planChoice = planChoice; V.planHeldWhy = planHeldWhy; V.earlierWords = earlierWords; V.proposalsPanel = proposalsPanel; V.proposalReview = proposalReview; V.editingNote = editingNote; V.mainNote = mainNote; V.propWords = propWords;
 })();
 
-/* The run screen, a page of its own: a slim header, the status strip (who records, what's saved), messages and conflicts
-   under it, then three panes that each scroll on their own: Phases, the checklist (with Next up pinned at its top) and the
-   selected step. On a phone the checklist scrolls with the page and the selected step opens as a full-screen sheet. */
+/* The run screen, a page of its own (4.4, docs/design.md section 47): a slim header, then two parts. First the step to do now,
+   large, with Done under it (or the gate, when a gate is next); beside it the checklist, one line each, with finished and
+   later phases folded. What's needed now and then is one press away: Something else and More for this step on the step,
+   the menu on Recording as, and More in the header. On a phone or in a short window they stack and the page scrolls. */
 (function () {
   'use strict';
   var K = PF.vk, V = PF.views, U = PF.util, R = PF.run, M = PF.map, T = PF.types, A = PF.attach, I = PF.icons.icon, esc = U.esc;
@@ -31449,6 +31499,18 @@ PF.vk = (function () {
   function V0(def) { return PF.values.kindOf(def) === 'choice' && (def.options || []).length <= 5; }
   function stateOf(r, s) { var a = r.steps[s.id]; return a && a.s !== 'open' ? a.s : 'open'; }
   /* The step the inspector shows: the selected one, or the one a form is open on. */
+  /* The gate the main part shows (its phase's index), or -1: the one the person went to, else the one that's next, and only
+     while no step is selected. */
+  function gateAt(ctx, r, map, nx) {
+    var id = selOf(ctx), want = ctx.state.gateAt, at = -1;
+    if (id && M.findStep(map, id)) return -1;
+    if (want) map.phases.forEach(function (p, pi) { if (p.gate.id === want && R.gateStatus(r, map, pi) !== 'skipped') at = pi; });
+    return at >= 0 ? at : nx.kind === 'gate' ? nx.phaseIndex : -1;
+  }
+  /* Something else: the answers besides Done, in a menu beside it. */
+  function elseMenu(ctx, items) {
+    return items ? '<details class="rw-menu rw-else" data-disc="rw-else"' + ((ctx.state.disc || {})['rw-else'] ? ' open' : '') + '><summary class="btn">Something else</summary><div class="rw-menu-list">' + items + '</div></details>' : '';
+  }
   function selOf(ctx) { var s = ctx.state; return s.sel || (s.pick && /^(record|fields|block|deadline|differently)$/.test(s.pick.kind) ? s.pick.id : null); }
   /* R14-8: in a completed run, a search reopened when read is answered again with Done, by whoever recorded or ended the run. */
   function rereader(ctx, r) { var me = ctx.state && ctx.state.me; return !!me && !!r.ended && !r._unrunnable && (r.recorder.person === me || r.ended.by === me); }
@@ -31484,19 +31546,20 @@ PF.vk = (function () {
     var s = x.step, a = r.steps[s.id] || null, t = T.get(s.type, r.types) || { label: s.type, icon: 'check', fields: {} }, st = ctx.state, now = ctx.now();
     var aState = stateOf(r, s), sel = selOf(ctx) === s.id, isNext = !!(nx && nx.step && nx.step.id === s.id), P = prOf(ctx), pm = P ? P.steps[s.id] || {} : null;
     var who = K.capJoin(s.roles, function (ro) { return r.roles[ro] ? nameOf(ctx, r.roles[ro]) : '@' + ro; }, ', ', 'rw-step-roles');
-    var meta = (t.id === 'confirm' ? '' : '<span class="type">' + I(t.icon) + esc(T.nameOf(t)) + '</span>') + (who ? '<span class="s-who">' + esc(who) + '</span>' : '');
-    /* Target details that tell two similar steps apart (an environment, a job) stay on the row. */
-    var eff = R.fieldsOf(r, s), shown = 0;
-    Object.keys(eff).forEach(function (f) {
+    var meta = '';
+    /* Target details (an environment, a job) stay on the row only where two steps in the phase read the same. */
+    var twin = x.phase.steps.some(function (y) { return y !== s && y.text === s.text; }), eff = R.fieldsOf(r, s), shown = 0;
+    if (twin) Object.keys(eff).forEach(function (f) {
       var def = T.fieldDef(t, f), v = def && eff[f] ? R.fill(eff[f], r.details, map.meta.context) : ''; if (!v || shown >= 2 || v.length > 32 || (def.kind !== 'text' && def.kind !== 'choice') || /^(expect|deadline|require|at|due|after|evidence|sets|carry)$/.test(f)) return;
       shown++; meta += '<span class="s-field">' + esc(T.fieldName(t, f)) + ' ' + esc(v) + '</span>';
     });
-    var badges = (s.must ? K.mustMark() : '') + (s.planned ? '<span class="badge b-plan">Automation planned</span>' : '') +
+    if (who && aState === 'open' && !sel) meta += '<span class="s-who">' + esc(who) + '</span>';
+    var badges = (s.planned ? '<span class="badge b-plan">Automation planned</span>' : '') +
       (aState === 'recheck' ? (P ? '<span class="badge b-warn">Try it again</span>' : '<span class="badge b-warn">Re-check: ' + esc(a.reason) + '</span>') : '') +
       (aState === 'blocked' ? '<span class="badge b-stop">Blocked · ' + esc(a.reason) + '</span>' : '') +
       (aState === 'na' ? '<span class="badge b-ref">N/A</span>' : '') +
       (a && a.differently ? '<span class="badge b-diff" title="' + esc(a.differently.note) + '">Done differently</span>' : '') +
-      (x.sched ? schedBadge(x.sched) : '') + timerOf(ctx, r, s, a, now);
+      (sel ? '' : (x.sched ? schedBadge(x.sched) : '') + timerOf(ctx, r, s, a, now)); // the step on show has its clock beside it
     /* Conditions (2.1): a step whose condition waits for a detail says why, as a bound step does. */
     var heldWhy = s.when || x.phase.when ? R.held(r, map, s) : '';
     if (heldWhy) badges += '<span class="badge b-warn">Waiting · ' + esc(heldWhy) + '</span>';
@@ -31516,7 +31579,7 @@ PF.vk = (function () {
     var canCheck = ((rec && open) || (!P && R.rereadable(r, s.id) && rereader(ctx, r))) && (t.id !== 'run.process' && t.id !== 'for.each' || !!P) && !heldWhy && !(P && (P.paused || pm.status === 'assumed'));
     return '<li class="step' + (sel ? ' sel' : '') + (isNext ? ' next' : '') + (flash ? ' flash' : '') + '" data-a="' + esc(aState) + '" id="step-' + esc(s.id) + '">' +
       '<button class="check" role="checkbox" aria-checked="' + (aState === 'done') + '" aria-label="' + esc(K.stepPlain(s, K.refValue(r, map))) + ', ' + esc(P && aState === 'recheck' ? 'try it again' : P && pm.status === 'assumed' ? 'assumed for practice' : STATE_WORD[aState] || aState) + (s.must ? ', must do' : '') + '" data-act="toggle" data-id="' + esc(s.id) + '"' + (canCheck ? '' : ' disabled') + (t.id === 'run.process' && !P ? ' title="Checked when its linked run completes"' : '') + '>' + I('check') + '</button>' +
-      '<button class="s-pick" data-act="select" data-id="' + esc(s.id) + '" aria-pressed="' + sel + '" aria-controls="rw-ins">' + (isNext ? '<span class="s-next">Next</span>' : '') + '<span class="s-text">' + K.stepHtml(s, K.refValue(r, map), false) + '</span><span class="s-meta">' + meta + '</span>' + (badges ? '<span class="badges">' + badges + '</span>' : '') + '</button>' +
+      '<button class="s-pick" data-act="select" data-id="' + esc(s.id) + '" title="' + esc(K.stepPlain(s, K.refValue(r, map))) + '" aria-pressed="' + sel + '" aria-controls="rw-ins">' + '<span class="s-text">' + K.stepHtml(s, K.refValue(r, map), false) + '</span>' + (meta ? '<span class="s-meta">' + meta + '</span>' : '') + (badges ? '<span class="badges">' + badges + '</span>' : '') + (isNext ? '<span class="s-next">Now</span>' : '') + '</button>' +
       stamp + '</li>';
   }
 
@@ -31725,14 +31788,11 @@ PF.vk = (function () {
     return esc(GATE_WORD[st] || st) + (st === 'review' ? ' (was ' + esc((rec2.s === 'review' ? rec2.was : rec2.s) || 'passed') + ')' : '') + ' by ' + esc(nameOf(ctx, rec2.by)) + ' at ' + U.hm(rec2.at) +
       (rec2.approved && Object.keys(rec2.approved).length ? ' for ' + esc(K.capJoin(Object.keys(rec2.approved), function (k) { return k + ' ' + (rec2.approved[k] || '(not set)'); }, ' · ', 'gate-approved')) : '') + (rec2.reason ? ': ' + esc(rec2.reason) : '');
   }
-  /* brief: the gate of a phase that can't start yet and is folded, so only its name and status show until it's reached
-     (never while a suggestion to its note is being written). */
-  function gateBlock(ctx, r, map, pi, rec, sched, brief) {
+  function gateBlock(ctx, r, map, pi, rec, sched) {
     var g = map.phases[pi].gate, st = R.gateStatus(r, map, pi), rec2 = r.gates[g.id], s = ctx.state, P = prOf(ctx), owner = !P && g.owner && r.roles[g.owner], info = R.phaseInfo(r, map, pi);
     var approves = g.approves ? R.fill(g.approves, r.details, map.meta.context) : '';
-    var h = '<div class="gate" data-scope="gate:' + esc(g.id) + '" data-s="' + st + '" id="gate-' + esc(g.id) + '"><div class="stack" style="gap:4px"><div class="gate-title">' + I('gate') + '<span>' + (g.implicit ? esc(g.title) + (R.solo(r) ? '' : ' together') : 'Gate: ' + esc(g.title)) + '</span>' + (st === 'passed' && s.justPassed === g.id ? '' : '<span class="pill ' + st + '">' + GATE_WORD[st] + '</span>') +
-      (st === 'passed' && s.justPassed === g.id ? '<span class="called-stamp">Passed</span>' : '') + '</div>';
-    if (brief) return h + (sched ? '<div class="badges">' + schedBadge(sched) + '</div>' : '') + '</div><div class="row"></div></div>';
+    var h = '<div class="gate" data-scope="gate:' + esc(g.id) + '" data-s="' + st + '" id="gate-' + esc(g.id) + '"><div class="stack"><h2 class="rw-ins-h gate-title" id="ins-h" tabindex="-1">' + (g.implicit ? esc(g.title) + (R.solo(r) ? '' : ' together') : 'Gate: ' + esc(g.title)) + '</h2>' +
+      (st === 'passed' && s.justPassed === g.id ? '<span class="called-stamp">Passed</span>' : '<span class="pill ' + st + '">' + GATE_WORD[st] + '</span>');
     if (approves) h += '<div class="q">Approves ' + U.mdInline(approves) + '</div>';
     if (owner) h += '<div class="small">Owner: ' + esc(nameOf(ctx, owner)) + '</div>';
     if (sched) h += '<div class="badges">' + schedBadge(sched) + '</div>';
@@ -31757,12 +31817,20 @@ PF.vk = (function () {
           if (held) why += (why ? '; ' : '') + held[0] + (held.length > 1 ? ' (and ' + (held.length - 1) + ' more)' : '');
           h += '<button class="btn" disabled aria-describedby="gwhy-' + esc(g.id) + '">' + (g.implicit ? 'Confirm' : 'Pass the gate') + '</button><span class="small" id="gwhy-' + esc(g.id) + '">' + esc(why) + '</span>';
         }
-        if (R.canWaive(r, map, pi) && st !== 'ready') h += '<button class="mini" data-act="pick" data-kind="waive" data-id="' + esc(g.id) + '">Waive</button>';
-        if (!P && st !== 'locked' && st !== 'failed' && st !== 'passed' && st !== 'waived' && st !== 'skipped') h += '<button class="mini" data-act="pick" data-kind="fail" data-id="' + esc(g.id) + '">Fail</button>';
+        var other = '';
+        if (R.canWaive(r, map, pi) && st !== 'ready') other += '<button class="mini" data-act="pick" data-kind="waive" data-id="' + esc(g.id) + '">Waive it, with a reason</button>';
+        if (!P && st !== 'locked' && st !== 'failed' && st !== 'passed' && st !== 'waived' && st !== 'skipped') other += '<button class="mini" data-act="pick" data-kind="fail" data-id="' + esc(g.id) + '">It failed</button>';
+        h += elseMenu(ctx, other);
         if (st === 'passed' || st === 'waived' || st === 'failed' || st === 'review') h += '<button class="mini" data-act="reopen" data-id="' + pi + '">' + (P ? 'Reopen this phase' : 'Reopen') + '</button>';
       }
     }
     return h + '</div></div>';
+  }
+  /* A gate in the checklist: one line that says how it stands and opens it in the main part. */
+  function gateLine(ctx, r, map, pi, sched, here, next) {
+    var g = map.phases[pi].gate, st = R.gateStatus(r, map, pi), rec2 = r.gates[g.id], owner = !prOf(ctx) && g.owner && r.roles[g.owner];
+    var side = st === 'open' && owner ? nameOf(ctx, owner) + ' decides' : rec2 && rec2.by && !prOf(ctx) && /^(passed|waived|failed)$/.test(st) ? GATE_WORD[st] + ' by ' + nameOf(ctx, rec2.by) + ' at ' + U.hm(rec2.at) : GATE_WORD[st];
+    return '<button type="button" class="rw-gl g-' + st + (next ? ' next' : '') + '" id="gl-' + esc(g.id) + '" data-act="goto" data-id="gate-' + esc(g.id) + '" aria-pressed="' + !!here + '" title="' + esc(g.title) + '"><span class="rw-dia" aria-hidden="true"></span><span class="n">' + (g.implicit ? '' : 'Gate: ') + esc(g.title) + '</span>' + (sched ? '<span class="badges">' + schedBadge(sched) + '</span>' : '') + '<span class="e">' + esc(side) + '</span></button>';
   }
 
   /* ---------- who records, what's saved ---------- */
@@ -31777,12 +31845,12 @@ PF.vk = (function () {
     var ask = s.pick && s.pick.kind === 'takeover' ? '<span class="row rw-ask"><b>Take over from ' + esc(nameOf(ctx, rp)) + '? Only if they can\'t continue. ' + risk + '</b><button class="btn stop" data-act="takeover">Take over</button><button class="mini" data-act="unpick">Cancel</button></span>' : (me ? '<button class="mini" data-act="pick" data-kind="takeover" data-id="recorder">Take over recording</button>' : '');
     return { text: avatar(ctx, rp) + ' <b>' + esc(nameOf(ctx, rp)) + ' is recording.</b>' + (me ? ' You can add notes.' : ''), ctl: ask };
   }
-  /* The tool row (2.16, docs/design.md section 34): who you are first, on its own, whenever someone is chosen; then the state
-     sentence that names the other people by role, and its controls; then Details and Screen share; then, pushed right, what
-     this window saved and when it last checked the folder (separate facts; neither proves another computer has the change).
-     A filled control here would be a second primary: Receipt, Pick up recording, Record here and Resume are runPrimary's. */
+  /* Who records (4.4): while this window records and all is well, only Recording as and its menu (Pause, Hand off), under the
+     run's name. Otherwise a row under the header says what's going on: nobody chosen, paused, someone else records, a save
+     that failed, other versions. A filled control here would be a second primary: Receipt, Pick up recording, Record here and
+     Resume are runPrimary's. Returns { menu, row }. */
   function strip(ctx, r) {
-    var s = ctx.state, rec = ctx.recording(r), solo = R.solo(r), kind = 'follow', text = '', ctl = '';
+    var s = ctx.state, rec = ctx.recording(r), solo = R.solo(r), kind = 'follow', text = '', ctl = '', menu = '';
     if (r._unrunnable) { kind = 'ro'; text = '<b>Read-only in this copy.</b> ' + esc(r._unrunnable) + ' This copy shows the parts it understands, and can\'t record it or save over it.' + (r.ended ? ' <b>Ended: ' + esc(K.outcomeWord(r.ended.outcome)) + '</b>' + (r.ended.byName || r.ended.by ? ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + '.' : ''); }
     else if (r.ended) { kind = 'ended'; text = '<b>Ended: ' + esc(R.outcomeText(r, K.outcomeWord)) + '</b>' + (r.ended.byName || r.ended.by ? ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + (r.ended.at ? ' at ' + U.hm(r.ended.at) : '') + '.';
       /* Module results (3.0): an ended run is never settled again; it says when a run one of its steps counted changed since. */
@@ -31807,7 +31875,8 @@ PF.vk = (function () {
       var nmTo = PF.people.labeler(people2);
       var hand = s.pick && s.pick.kind === 'handoff' ? '<span class="row rw-ask"><label class="sr" for="handoff-to">Hand recording to</label><select id="handoff-to">' + people2.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nmTo(p)) + '</option>'; }).join('') + '</select><button class="mini" data-act="handoff">Hand off</button><button class="mini" data-act="unpick">Cancel</button></span>'
         : '<button class="mini" data-act="pick" data-kind="handoff" data-id="recorder">' + I('swap') + (solo ? 'Hand to someone' : 'Hand off') + '</button>';
-      ctl = pause + hand;
+      if (/^(pause|handoff)$/.test((s.pick || {}).kind)) ctl = s.pick.kind === 'pause' ? pause : hand;
+      else menu = '<details class="rw-menu rw-as" data-disc="rw-as"' + ((s.disc || {})['rw-as'] ? ' open' : '') + '><summary>Recording as <b>' + esc(nameOf(ctx, s.me)) + '</b></summary><div class="rw-menu-list">' + pause + hand + '</div></details>';
     } else { var w = ownership(ctx, r); text = w.text; ctl = w.ctl; kind = /data-act="pickup"/.test(w.ctl) ? 'ready' : 'follow'; }
     /* The filled ownership controls (Pick up recording, Record here) are the primary slot's, not the tool row's. */
     if (/class="btn go"/.test(ctl)) ctl = '';
@@ -31819,25 +31888,25 @@ PF.vk = (function () {
     var copies = (r._conflicts || []).length + (ctx.localCopy(r) ? 1 : 0);
     if (copies) save += '<button class="mini rw-copies" data-act="goto" data-id="rec-t">' + copies + ' other version' + (copies === 1 ? '' : 's') + ' · Compare copies</button>';
     var who = me + (text ? '<span class="rw-say">' + text + '</span>' : '') + (ctl ? '<span class="row rw-ctl">' + ctl + '</span>' : '');
-    var panels = '<button type="button" class="mini wd-only" data-act="run-details" aria-expanded="' + !!s.runDetails + '" aria-controls="rw-details">Details</button>' +
-      (solo ? '' : '<button type="button" class="mini wd-only" data-act="mission">' + I('screen') + 'Screen share</button>');
-    return V.toolRow(['<div class="rw-who">' + who + '</div>', panels], chipsLine(ctx, r) + '<div class="rw-save">' + save + '</div>', { cls: 'rw-strip', k: kind, label: 'Recording and saving' });
+    /* Recording and saved: nothing to say but who. */
+    if (kind === 'rec' && !ctl && !s.unsaved[r.id] && !copies) return { menu: menu + ((s.pendingSaves || {})[r.id] ? '<span class="rw-saving">Saving…</span>' : ''), row: '', fresh: false };
+    return { menu: '', row: V.toolRow(['<div class="rw-who">' + who + '</div>'], '<div class="rw-save">' + save + '</div>', { cls: 'rw-strip', k: kind, label: 'Recording and saving' }), fresh: !s.unsaved[r.id] };
   }
   /* The run's primary slot (2.16, docs/design.md section 34, amendment A). Exclusions first (E1 read-only in this copy, ended
      or not; E2 nobody chosen on an open run), then the first row that applies: A1 ended, Receipt; A2 the recorder and the run
-     complete, paused or not, Finish the run (Resume beside it when paused); A3 the recorder, paused and not complete, Resume
-     with Finish beside it; A4 the recorder otherwise, Finish outlined; A5 Pick up recording or Record here as ownership()
+     complete, paused or not, Finish the run (Resume beside it when paused); A3 the recorder, paused and not complete, Resume;
+     A4 the recorder otherwise, nothing (End this run is in More, 4.4); A5 Pick up recording or Record here as ownership()
      offers them; A6 nothing. Complete is R.allGatesOk, never the headline, which says paused first. { primary, also }. */
   function runPrimary(ctx, r, map) {
     var s = ctx.state, rec = ctx.recording(r), none = { primary: '', also: '' };
-    var fin = function (go) { return '<button type="button" class="btn rw-finish' + (go ? ' go' : '') + '" data-act="finish">Finish the run</button>'; };
+    var fin = function () { return '<button type="button" class="btn rw-finish go" data-act="finish">Finish the run</button>'; };
     var resume = function (go) { return '<button type="button" class="btn' + (go ? ' go' : '') + '" data-act="resume">Resume</button>'; };
     if (r._unrunnable) return none;
     if (r.ended) return { primary: '<button type="button" class="btn go" data-act="receipt">' + I('receipt') + 'Receipt</button>', also: '' };
     if (!s.me) return none;
-    if (rec && R.allGatesOk(r, map)) return { primary: fin(true), also: r.paused ? resume(false) : '' };
-    if (rec && r.paused) return { primary: resume(true), also: fin(false) };
-    if (rec) return { primary: '', also: fin(false) };
+    if (rec && R.allGatesOk(r, map)) return { primary: fin(), also: r.paused ? resume(false) : '' };
+    if (rec && r.paused) return { primary: resume(true), also: '' };
+    if (rec) return none;
     var o = ownership(ctx, r), m = /<button class="btn go" data-act="(pickup|takeover)">[^<]*<\/button>/.exec(o.ctl);
     return m ? { primary: m[0], also: '' } : none;
   }
@@ -31855,15 +31924,6 @@ PF.vk = (function () {
     return 0;
   }
   V.clearEdge = clearEdge;
-  /* The run's details, read-only, beside the strip; they're edited in Details. */
-  function chipsLine(ctx, r) {
-    var map = mapOf(ctx, r), waiting = R.openMigrations(r).map(function (m) { return m.path; }), flag = function (f) { return (r._invalid && Object.prototype.hasOwnProperty.call(r._invalid, 'details.' + f)) || waiting.indexOf('details.' + f) >= 0; };
-    var keys = map.meta.context.filter(function (f) { return r.details[f] || flag(f); });
-    if (!keys.length) return '';
-    /* A typed value that isn't right, or still waiting since the run started, says so here; Details says what to do. */
-    return '<div class="rw-chips">' + keys.map(function (f) { return '<span class="rw-chip"><span class="k">' + esc(f) + '</span> <code>' + esc(K.valueText(detailDef(r, map, f), r.details[f])) + '</code>' + (flag(f) ? ' <span class="small">needs filling in</span>' : '') + '</span>'; }).join('') + '</div>';
-  }
-
   /* Conflict copies and copies kept in this browser, side by side with what's current, with a way to keep or delete each. */
   function recovery(ctx, r, rec) {
     var s = ctx.state, copies = r._conflicts || [], local = ctx.localCopy(r);
@@ -31914,7 +31974,7 @@ PF.vk = (function () {
       words(gates.length, 'gate will need review', 'gates will need review', gates) ||
       '<p>No checked steps or gates will need another check.</p>';
   };
-  function details(ctx, r, map, rec) {
+  function details(ctx, r, map, rec, fresh) {
     var s = ctx.state, waiting = R.openMigrations(r);
     var det = map.meta.context.map(function (f) {
       var def = detailDef(r, map, f), bad = r._invalid && Object.prototype.hasOwnProperty.call(r._invalid, 'details.' + f) ? r._invalid['details.' + f].why : '';
@@ -31942,8 +32002,8 @@ PF.vk = (function () {
     /* Solo runs keep collaboration out of the way: roles appear only if someone asks for them, or while Find a role has text or
        focus, so a newer read leaving the run to one person never takes the box away (K.findOn, code review round 20). */
     var alone = R.solo(r), roleRow = map.meta.roles.length ? (alone && !s.showRoles && !K.findOn(s, 'det-roles', false) ? (rec ? '<button class="mini" data-act="show-roles">' + I('people') + 'Add people</button>' : '') : roles) : '';
-    var h = '<section class="rw-details" id="rw-details" aria-labelledby="rw-det-h"><h2 id="rw-det-h" class="rw-h2" tabindex="-1">Details</h2>' +
-      '<p class="small">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) + ' · recorded by ' + esc(nameOf(ctx, r.recorder.person)) + ' · revision ' + (r.rev || 0) + '</p>' +
+    var h = '<section class="rw-details" id="rw-details" aria-labelledby="rw-det-h"><div class="row between"><h2 id="rw-det-h" class="rw-h2" tabindex="-1">Details</h2><button type="button" class="mini" data-act="run-details">Hide</button></div>' +
+      '<p class="small">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) + ' · recorded by ' + esc(nameOf(ctx, r.recorder.person)) + ' · revision ' + (r.rev || 0) + '</p>' + (fresh ? '' : '<p class="small" id="fresh" data-k="strip">' + freshness(ctx, r, true) + '</p>') +
       (det ? '<div class="chips" role="group" aria-label="Run details">' + det + '</div>' : '') + (roleRow ? (roleRow === roles ? rolePaged.box : '') + '<div class="chips" role="group" aria-label="Roles">' + roleRow + '</div>' : '') +
       (rec ? '<p class="small">Changing a detail sends steps that used it back for a re-check, and gates that approved it need review.</p>' : '') + migrationsList(ctx, r, map);
     if (r.parent) { var pk = r.parent.process + '/' + r.parent.id, pr = ctx.findRun(pk); h += '<p class="small">' + I('nest') + ' Part of <b>' + esc(pr ? pr.title : r.parent.process) + '</b>. When this run ends, that run\'s step is checked (or blocked, if this one stops). ' + (pr ? '<button class="linkish" data-act="open-run" data-id="' + esc(pk) + '"' + (r.parent.item ? ' data-parent-loop="' + esc(r.parent.step) + '" data-item="' + esc(r.parent.item.key) + '"' : '') + '>Open it</button>' : '') + '</p>'; }
@@ -31961,7 +32021,9 @@ PF.vk = (function () {
   /* ---------- Next up: where the run stands, never where this window is looking ---------- */
   /* Next up's line: a step (its text with run details in place) or words. */
   function mainHtml(r, map, main) { return main && typeof main === 'object' ? K.stepHtml(main, K.refValue(r, map), false) : inlineText(main || ''); }
-  function nextBar(ctx, r, map, nx, rec) {
+  /* What's next, in the main part: in place of a step when none is selected and no gate is next (big), or one line above the
+     step someone is looking at that isn't the next one. */
+  function nextBar(ctx, r, map, nx, rec, big) {
     var s = ctx.state, hl = nx.hl, hint = '', main = '', btn = '';
     if (nx.kind === 'ended') { hint = 'This run has ended'; main = K.hlText(r, hl); }
     else if (nx.kind === 'paused') { hint = 'Paused'; main = r.paused.reason; btn = rec ? '<button class="btn go" data-act="resume">Resume</button>' : ''; }
@@ -31973,19 +32035,20 @@ PF.vk = (function () {
       btn = '<button class="btn' + (nx.status === 'ready' ? ' go' : '') + '" data-act="goto" data-id="gate-' + esc(g.id) + '">Review "' + esc(name) + '"</button>';
     } else if (nx.kind === 'complete') { hint = 'Every gate passed'; main = ctx.practice ? 'You got through it' : 'Finish the run'; btn = rec && !ctx.practice ? '<button class="btn go" data-act="finish">Finish the run</button>' : ''; }
     else if (nx.step) {
-      var p = map.phases[nx.phaseIndex], g2 = p.gate, here = selOf(ctx) === nx.step.id;
-      hint = esc(p.title) + ' · ' + nx.left + ' to go, then ' + (g2.implicit ? (R.solo(r) ? 'confirm the phase' : 'confirm together') : 'the "' + esc(g2.title) + '" gate');
+      hint = esc(map.phases[nx.phaseIndex].title);
       if (nx.track) {
         var who = K.capJoin(nx.track.roles.filter(function (ro) { return r.roles[ro]; }), function (ro) { return nameOf(ctx, r.roles[ro]); }, ', ', 'rw-next-roles');
         hint += ' · ' + esc(nx.track.title) + (who ? ' (' + esc(who) + ')' : '');
       }
       main = nx.step;
-      btn = here ? '<span class="small rw-here">Selected' + (rec && s.keys ? '<span class="rw-kbd"> · Space checks it</span>' : '') + '</span>' : '<button class="btn" data-act="goto" data-id="step-' + esc(nx.step.id) + '">' + (selOf(ctx) ? 'Back to it' : 'Go to step') + '</button>';
+      btn = '<button class="btn" data-act="goto" data-id="step-' + esc(nx.step.id) + '">' + (selOf(ctx) ? 'Back to it' : 'Go to step') + '</button>';
       if (ctx.practice && ctx.practice.canEdit(nx.step.id)) btn += '<button class="mini" data-act="pr-edit" data-id="' + esc(nx.step.id) + '">' + I('edit') + 'Edit step</button>';
       var others = (nx.tracks || []).filter(function (t) { return t.step && (!nx.track || t.track.id !== nx.track.id); });
       var tail = K.capJoin(others, function (t) { return esc(t.track.title) + ': ' + t.left + ' left'; }, ' · ', 'rw-next-lanes');
       return '<div class="rw-next" data-k="step" role="region" aria-label="Next up"><div class="rw-next-t"><div class="small">Next up · ' + hint + '</div><b>' + mainHtml(r, map, main) + '</b>' + (tail ? '<div class="small">Also open: ' + tail + '</div>' : '') + '</div>' + btn + '</div>';
     }
+    if (big && !main) { hint = 'What\'s next'; main = hl.text; }
+    if (big) return '<div class="rw-next big" data-k="' + esc(nx.kind) + '"><h2 class="rw-ins-h" id="ins-h" tabindex="-1">' + esc(hint) + '</h2><p>' + mainHtml(r, map, main) + '</p>' + (nx.kind === 'ended' ? '<p class="small">Choose a step in the checklist to see what was recorded.</p>' : '') + (btn ? '<div class="row">' + btn + '</div>' : '') + '</div>';
     return '<div class="rw-next" data-k="' + esc(nx.kind) + (nx.status ? ' ' + esc(nx.status) : '') + '" role="region" aria-label="Next up"><div class="rw-next-t"><div class="small">' + esc(hint) + '</div><b>' + mainHtml(r, map, main) + '</b></div>' + btn + '</div>';
   }
 
@@ -32267,28 +32330,43 @@ PF.vk = (function () {
   }
   V.attachments = attachments;
 
-  function inspector(ctx, r, map, rec) {
-    var s = ctx.state, id = selOf(ctx), x = id && M.findStep(map, id), open = s.refOpen && !!x;
-    if (!x) return '<aside class="fpe-pane rw-ins" id="rw-ins" data-open="false" aria-label="Selected step"><div class="rw-nosel"><p><b>No step selected.</b> Choose a step in the checklist to see how to do it, record it and read its notes.</p></div></aside>';
+  var NOW = '<b class="rw-nowmark"><span class="rw-dot" aria-hidden="true"></span>Now</b>';
+  function inspector(ctx, r, map, rec, nx, gpi, schedBy) {
+    var s = ctx.state, id = selOf(ctx), x = id && M.findStep(map, id);
+    /* The step just checked, with the way back from a slip. */
+    var jd = s.justDone && s.justDone.key === runKey(r) ? M.findStep(map, s.justDone.id) : null, ja = jd && r.steps[jd.step.id];
+    var said = jd && ja && ja.s === 'done' && jd.step.id !== id && rec && !r.paused && R.phaseOpen(r, map, jd.phaseIndex) && jd.step.type !== 'run.process' && jd.step.type !== 'for.each' ? '<p class="rw-said"><span>Checked: ' + K.stepHtml(jd.step, K.refValue(r, map), false) + '</span><button type="button" class="linkish" data-act="toggle" data-id="' + esc(jd.step.id) + '" data-undo="1">Undo</button></p>' : '';
+    if (gpi >= 0) {
+      var gp = map.phases[gpi], gnext = nx.kind === 'gate' && nx.phaseIndex === gpi;
+      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card"><div class="rw-ins-top"><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + '</div></div></section>';
+    }
+    if (!x) return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step"><div class="rw-card"><div class="rw-ins-body">' + nextBar(ctx, r, map, nx, rec, true) + '</div></div></section>';
     var st = x.step, t = T.get(st.type, r.types) || { id: st.type, label: st.type, icon: 'check', hint: '', fields: {} }, a = r.steps[st.id] || null, aState = stateOf(r, st), now = ctx.now(), P = prOf(ctx), pm = P ? P.steps[st.id] || {} : null;
     var work = canWork(ctx, r, map, x), all = M.steps(map), i = all.map(function (y) { return y.step.id; }).indexOf(st.id), prev = all[i - 1], next = all[i + 1];
     var ph = map.phases[x.phaseIndex], inPhase = ph.steps.map(function (y) { return y.id; }).indexOf(st.id) + 1, track = st.track ? (ph.tracks || []).filter(function (tr) { return tr.id === st.track; })[0] : null;
     var sched = P ? null : (R.schedule(r, map, now).filter(function (it) { return it.what === 'step' && it.id === st.id; }) || [])[0];
     var who = K.capJoin(st.roles, function (ro) { return !P && r.roles[ro] ? avatar(ctx, r.roles[ro]) + esc(nameOf(ctx, r.roles[ro])) : '@' + esc(ro); }, ', ', 'rw-ins-roles');
     var cf = s.corrForm && s.corrForm.key === runKey(r) && s.corrForm.step === st.id ? s.corrForm : null, corrOpen = !!cf;
-    var h = '<aside class="fpe-pane rw-ins" id="rw-ins" data-scope="ref:' + esc(st.id) + '" data-open="' + open + '" aria-label="Selected step">';
+    var h = '<section class="fpe-pane rw-ins" id="rw-ins" data-scope="ref:' + esc(st.id) + '" aria-label="Current step">', isNow = !!(nx.step && nx.step.id === st.id);
+    h += said;
+    if (!isNow && nx.kind !== 'ended' && nx.kind !== 'paused' && nx.kind !== 'complete' && (nx.step || nx.kind === 'gate')) h += nextBar(ctx, r, map, nx, rec);
     /* Where the step is shares the top row with Previous and Next, so the step's own sections start higher (2.16.1). */
-    h += '<div class="rw-ins-top"><button class="mini close" data-act="close-ref">Close</button>' +
-      '<nav class="rw-where" aria-label="Where it is"><ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' +
+    h += '<div class="rw-card"><div class="rw-ins-top">' +
+      '<nav class="rw-where" aria-label="Where it is">' + (isNow ? NOW : '') + '<ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' +
       (P && P.canEdit(st.id) ? '<button class="mini rw-ins-edit" data-act="pr-edit" data-id="' + esc(st.id) + '">' + I('edit') + 'Edit step</button>' : '') +
       '<nav class="row rw-steps" aria-label="Other steps">' +
-      (prev ? '<button class="mini" data-act="select" data-id="' + esc(prev.step.id) + '" data-nav="1">' + I('back') + 'Previous</button>' : '') + (next ? '<button class="mini" data-act="select" data-id="' + esc(next.step.id) + '" data-nav="1">Next</button>' : '') + '</nav>' +
+      (prev ? '<button class="mini rw-arr" data-act="select" data-id="' + esc(prev.step.id) + '" data-nav="1" aria-label="Previous step" title="Previous step">' + I('back') + '</button>' : '') + (next ? '<button class="mini rw-arr fwd" data-act="select" data-id="' + esc(next.step.id) + '" data-nav="1" aria-label="Next step" title="Next step">' + I('back') + '</button>' : '') + '</nav>' +
       '<button class="linkish rw-skip" data-act="to-row" data-id="' + esc(st.id) + '">Back to the step list</button></div>';
     h += '<div class="rw-ins-body">';
     h += '<h2 id="ins-h" class="rw-ins-h" tabindex="-1">' + K.stepHtml(st, K.refValue(r, map)) + '</h2>';
-    h += '<div class="rw-ins-meta">' + (t.id === 'confirm' ? '' : '<span class="type">' + I(t.icon) + esc(T.nameOf(t)) + '</span>') + (who ? '<span class="small">' + who + '</span>' : '') + (st.must ? '<span class="badge b-must">Must do</span>' : '') +
-      '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>' +
-      (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '') + '</div>';
+    var metaRow = (who ? '<span class="small">' + who + '</span>' : '') + (aState === 'open' && !(P && pm.status === 'assumed') ? '' :
+      '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>') +
+      (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '');
+    /* When it's due, and how long it has run. */
+    var timing = P ? '' : timerOf(ctx, r, st, a, now) + (sched ? schedBadge(sched) : '') +
+      (a && a.started && aState !== 'done' && aState !== 'na' ? '<span class="small">' + esc(nameOf(ctx, a.started.by)) + ' started ' + U.hm(a.started.at) + '</span>' : '') +
+      (a && a.deadline && aState !== 'done' && aState !== 'na' ? '<span class="small">deadline ' + U.hm(a.deadline.at) + ', copied from the tool</span>' : '');
+    if (metaRow || timing) h += '<div class="rw-ins-meta">' + metaRow + timing + '</div>';
     var chg = changedHere(ctx, r)[st.id];
     if (chg) h += '<div class="rw-prov">' + provList(ctx, r, map, st, chg) + '</div>';
     if (P) h += V.prStepNote(P, st.id);
@@ -32301,7 +32379,7 @@ PF.vk = (function () {
 
     /* What to do */
     /* The plain type's generic hint says nothing the step doesn't; What to do shows only when it has something (2.3.1). */
-    var how = (T.hintOf(t) && t.id !== 'confirm' ? '<p class="small">' + esc(T.hintOf(t)) + '</p>' : '') + (st.note ? '<div class="note">' + U.mdBlock(st.note) + '</div>' : '');
+    var how = (st.note ? '<div class="note">' + U.mdBlock(st.note) + '</div>' : '');
     var shots = st.shots.map(function (sh, k) { return '<figure class="shot"><button class="thumb" data-act="zoom" data-id="' + esc(st.id) + '" data-i="' + k + '" aria-label="Expand: ' + esc(sh.caption) + '" title="' + esc(sh.caption) + '">' + ctx.img(sh.src, sh.caption) + '</button><figcaption class="small">' + esc(sh.caption) + '</figcaption>' +
       (s.me && !corrOpen && !P ? '<button class="linkish" data-act="corr-open" data-mode="correct" data-op="screenshot" data-id="' + esc(st.id) + '" data-shot="' + esc(sh.src) + '">' + (st.shots.length === 1 ? 'Replace this screenshot' : 'Replace screenshot ' + (k + 1)) + '</button>' : '') + '</figure>'; }).join('');
     how += fieldsBlock(ctx, r, map, st, t, sched) + (shots ? '<div class="thumbs shots">' + shots + '</div>' : '');
@@ -32309,21 +32387,17 @@ PF.vk = (function () {
     else if (t.id === 'run.process') how += childBox(ctx, r, st, a, rec && work && !(a && (a.s === 'done' || a.s === 'na')));
     else if (t.id === 'run.skill') how += skillBox(ctx, r, st, a);
     else if (t.id === 'for.each' && !P) how += loopBox(ctx, r, st, a, rec && work);
-    /* Timing: elapsed, expected, a deadline copied from the tool, the schedule; Start and Set deadline while it's open. */
-    var timing = P ? '' : timerOf(ctx, r, st, a, now) + (sched ? schedBadge(sched) : '') + (st.fields.expect ? '<span class="small">Usually ' + esc(st.fields.expect) + '</span>' : '') +
-      (a && a.started && aState !== 'done' && aState !== 'na' ? '<span class="small">' + esc(nameOf(ctx, a.started.by)) + ' started ' + U.hm(a.started.at) + '</span>' : '') +
-      (a && a.deadline && aState !== 'done' && aState !== 'na' ? '<span class="small">deadline ' + U.hm(a.deadline.at) + ', copied from the tool</span>' : '');
     var timeActs = '';
     if (rec && work && !P && (!a || a.s === 'open' || a.s === 'recheck')) {
       if (!(a && a.started)) timeActs += '<button class="mini" data-act="start-step" data-id="' + esc(st.id) + '">' + I('clock') + 'Start</button>';
       if (st.fields.deadline && !(a && a.deadline)) timeActs += '<button class="mini" data-act="pick" data-kind="deadline" data-id="' + esc(st.id) + '">Set deadline</button>';
     }
     if (s.pick && s.pick.id === st.id && s.pick.kind === 'deadline') timeActs = '<div class="pick" data-scope="deadline:' + esc(st.id) + '"><label for="pick-input">Deadline from the tool (for example 21:30):</label> <input id="pick-input" class="rw-in" placeholder="21:30" maxlength="8" data-enter="deadline" data-id="' + esc(st.id) + '" style="min-width:90px"><button class="mini" data-act="deadline" data-id="' + esc(st.id) + '">Set</button><button class="mini" data-act="unpick">Cancel</button></div>';
-    /* Timing is on show when the checklist times the step, or it's started; otherwise Start waits under More for this step. */
-    var timed = !P && !!(timing || st.fields.expect || st.fields.deadline || (s.pick && s.pick.id === st.id && s.pick.kind === 'deadline'));
-    if (timed && (timing || timeActs)) how += '<div class="rw-timing"><h4 class="rw-h4">Timing</h4><div class="badges">' + timing + '</div>' + (timeActs ? '<div class="row">' + timeActs + '</div>' : '') + '</div>';
-    if (how) h += '<section class="rw-box" aria-labelledby="ins-do"><h3 class="rw-h3" id="ins-do">What to do</h3>' + how + '</section>';
-    if (!timed && timeActs) h += '<details class="rw-more" data-disc="rw-more"' + ((s.disc || {})['rw-more'] ? ' open' : '') + '><summary class="small">More for this step</summary><div class="row">' + timeActs + '</div></details>';
+    if (s.pick && s.pick.id === st.id && s.pick.kind === 'deadline') { how += timeActs; timeActs = ''; }
+    if (how) h += '<section class="rw-box" aria-labelledby="ins-do"><h3 class="sr" id="ins-do">What to do</h3>' + how + '</section>';
+    /* More for this step: what's needed now and then. The facts and the timing here; history, corrections and notes below. */
+    var facts = [t.id === 'confirm' ? '' : esc(T.nameOf(t)) + (T.hintOf(t) ? ': ' + esc(T.hintOf(t)) : ''), st.fields.expect ? 'Usually takes ' + esc(st.fields.expect) + '.' : '', st.must ? 'This step must be done. It can\'t be marked N/A.' : ''].filter(Boolean);
+    var more = (facts.length ? '<ul class="rw-facts small">' + facts.map(function (y) { return '<li>' + y + '</li>'; }).join('') + '</ul>' : '');
 
     /* Record the result: evidence to type before Done, what was recorded, and Fill in for values known later. */
     var recFields = R.evidenceFor(r, st, R.fieldsOf(r, st), map).list, editable = T.editable(t), showRec = recordShown(ctx, r, map, st.id);
@@ -32358,11 +32432,14 @@ PF.vk = (function () {
     var fillIn = rec && r.state === 'running' && !r.paused && !(P && (P.paused || pm.status === 'assumed')) && R.fillOffered(r, map, st, t, !!P) && !(s.pick && s.pick.id === st.id && s.pick.kind === 'fields') ? (finishing
       ? '<span class="row"><button class="mini" data-act="pick" data-kind="fields" data-id="' + esc(st.id) + '" disabled aria-describedby="fillwhy-' + esc(st.id) + '">' + I('edit') + 'Fill in</button><span class="small" id="fillwhy-' + esc(st.id) + '">Finishing the answer…</span></span>'
       : '<button class="mini" data-act="pick" data-kind="fields" data-id="' + esc(st.id) + '">' + I('edit') + 'Fill in</button>') : '';
-    if (recBody || fillIn) h += '<section class="rw-box" aria-labelledby="ins-rec"><div class="row between"><h3 class="rw-h3" id="ins-rec">Record the result</h3>' + fillIn + '</div>' + recBody + '</section>';
+    if (recBody) h += '<section class="rw-box" aria-labelledby="ins-rec"><h3 class="rw-h3" id="ins-rec">Record the result</h3>' + recBody + '</section>';
+    timeActs += fillIn;
+    if (timeActs) more += '<div class="row">' + timeActs + '</div>';
     if (V.reportSection && !P) h += V.reportSection(ctx, r, map, st.id);
 
     /* The actions: Done is the one primary action, kept in reach while long instructions scroll. */
-    var acts = '', pick = '';
+    var acts = '', pick = '', other = '';
+    var moreFor = function (html, n, force) { var k = 'rw-more:' + st.id; return '<details class="rw-more" data-disc="' + esc(k) + '"' + (force || (s.disc || {})[k] ? ' open' : '') + '><summary>More for this step' + (n ? '<span class="small"> · ' + n + '</span>' : '') + '</summary><div class="rw-more-in">' + html + '</div></details>'; };
     if (P) {
       /* Practice: Done (or Done without it, when evidence is asked for), Not needed, Uncheck; and Run from here. */
       var pfill = s.pick && s.pick.id === st.id && s.pick.kind === 'fields', live = work && !P.paused && pm.status !== 'assumed';
@@ -32371,13 +32448,15 @@ PF.vk = (function () {
         else acts += '<button class="btn go" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '">' + I('check') + (pm.simulated === 'linked' ? 'Mark done for practice' : 'Done') + '</button>';
         /* Whenever the step asks for something (required evidence, or a Jira transition the workflow refuses). */
         if (!pfill && pm.ask) acts += '<button class="btn" data-act="pr-ev-skip" data-id="' + esc(st.id) + '">Done without it</button>';
-        if (!st.must) acts += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">Not needed</button>';
+        if (!st.must) other += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">Not needed</button>';
       } else if (live && a.s === 'na') acts += '<button class="btn" data-act="clear" data-id="' + esc(st.id) + '">Undo Not needed</button>';
       else if (live && a.s === 'done') acts += '<button class="mini" data-act="toggle" data-id="' + esc(st.id) + '">Uncheck</button>';
       var from = P.from && P.from.id === st.id;
-      if (!from && pm.status !== 'hidden' && !P.paused) acts += '<button class="mini" data-act="pr-from" data-id="' + esc(st.id) + '">Run from here</button>';
+      if (!from && pm.status !== 'hidden' && !P.paused) other += '<button class="mini" data-act="pr-from" data-id="' + esc(st.id) + '">Run from here</button>';
+      acts += elseMenu(ctx, other);
       if (acts) h += '<div class="rw-act" role="group" aria-label="Answer this step for practice"><div class="row">' + acts + '</div></div>';
-      return h + '</div></aside>';
+      if (more) h += moreFor(more, '', false);
+      return h + '</div></div></section>';
     }
     var reread = !rec && work && R.rereadable(r, st.id);
     if ((rec || reread) && work) {
@@ -32389,9 +32468,10 @@ PF.vk = (function () {
           acts += '<button class="btn go" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '"' +
             (missing.length ? ' aria-describedby="rw-missing-details"' : '') + '>' + I('check') + esc(check) + '</button>';
         }
-        if (t.id !== 'run.process' && t.id !== 'for.each' && !filling && !reread) acts += '<button class="btn" data-act="corr-open" data-mode="differently" data-id="' + esc(st.id) + '"' + (cf && cf.mode === 'differently' ? ' aria-expanded="true"' : '') + '>Done differently</button>';
-        if (!reread) acts += '<button class="btn" data-act="pick" data-kind="block" data-id="' + esc(st.id) + '">Blocked</button>';
-        if (!st.must && !reread) acts += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">N/A</button>';
+        if (t.id !== 'run.process' && t.id !== 'for.each' && !filling && !reread) other += '<button class="mini" data-act="corr-open" data-mode="differently" data-id="' + esc(st.id) + '"' + (cf && cf.mode === 'differently' ? ' aria-expanded="true"' : '') + '>Done differently</button>';
+        if (!reread) other += '<button class="mini" data-act="pick" data-kind="block" data-id="' + esc(st.id) + '">Blocked, I can\'t do it yet</button>';
+        if (!st.must && !reread) other += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">N/A, not needed this time</button>';
+        acts += elseMenu(ctx, other);
       } else if (a.s === 'blocked') acts += '<button class="btn" data-act="clear" data-id="' + esc(st.id) + '">Unblock</button>';
       else if (a.s === 'na') acts += '<button class="btn" data-act="clear" data-id="' + esc(st.id) + '">Undo N/A</button>';
       else if (a.s === 'done' && t.id !== 'run.process' && t.id !== 'for.each') acts += '<button class="mini" data-act="toggle" data-id="' + esc(st.id) + '">Uncheck</button>';
@@ -32411,16 +32491,16 @@ PF.vk = (function () {
     /* Earlier answers: who, when, values and reasons; older ones from the run's history files on request. */
     /* Each 20 at a time (2.11), in its own order: Earlier answers newest first, Archived answers oldest first. */
     var rk = runKey(r) + ':' + st.id;
-    if (a && a.history && a.history.length) h += '<details data-disc="ans:' + esc(st.id) + '"' + ((s.disc || {})['ans:' + st.id] ? ' open' : '') + '><summary class="small" style="cursor:pointer">Earlier answers (' + a.history.length + ')</summary>' + K.list(s, 'ans:' + rk, answerRows(a.history.slice().reverse()), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('ans-' + st.id + '-' + K.domKey(k)); },
+    if (a && a.history && a.history.length) more += '<details data-disc="ans:' + esc(st.id) + '"' + ((s.disc || {})['ans:' + st.id] ? ' open' : '') + '><summary class="small" style="cursor:pointer">Earlier answers (' + a.history.length + ')</summary>' + K.list(s, 'ans:' + rk, answerRows(a.history.slice().reverse()), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('ans-' + st.id + '-' + K.domKey(k)); },
       draw: function (shown) { return '<ul class="tnotes" style="margin-top:8px">' + shown.map(function (x) { var y = x.y;
       return '<li id="' + esc('ans-' + st.id + '-' + K.domKey(x.k)) + '" tabindex="-1">' + avatar(ctx, y.by) + '<div><div class="meta">' + esc(nameOf(ctx, y.by)) + ' · ' + esc(U.when(y.at)) + '</div><div>' + esc({ done: 'Done', na: 'N/A', blocked: 'Blocked', recheck: 'Needed a re-check' }[y.s] || y.s) + (y.reason ? ': ' + esc(y.reason) : '') + (y.values ? ' · ' + esc(Object.keys(y.values).map(function (k) { return k + ' ' + y.values[k]; }).join(', ')) : '') + (y.differently ? ' · done differently: ' + esc(y.differently.note) : '') + '</div></div></li>';
     }).join('') + '</ul>'; } }) + '</details>';
     var arch = s.archive[runKey(r)];
-    if (arch) { var mine = arch.filter(function (y) { return y.kind === 'answer' && y.step === st.id; }); if (mine.length) h += '<details open><summary class="small">Archived answers (' + mine.length + ')</summary>' + K.list(s, 'arch:' + rk, answerRows(mine), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('arch-' + st.id + '-' + K.domKey(k)); },
+    if (arch) { var mine = arch.filter(function (y) { return y.kind === 'answer' && y.step === st.id; }); if (mine.length) more += '<details open><summary class="small">Archived answers (' + mine.length + ')</summary>' + K.list(s, 'arch:' + rk, answerRows(mine), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('arch-' + st.id + '-' + K.domKey(k)); },
         draw: function (shown) { return '<ul class="tnotes">' + shown.map(function (x) { var y = x.y; return '<li id="' + esc('arch-' + st.id + '-' + K.domKey(x.k)) + '" tabindex="-1">' + avatar(ctx, y.by) + '<div><div class="meta">' + esc(nameOf(ctx, y.by)) + ' · ' + esc(U.when(y.at)) + '</div><div>' + esc(y.s) + (y.reason ? ': ' + esc(y.reason) : '') + '</div></div></li>'; }).join('') + '</ul>'; } }) + '</details>';
       /* Archived records this copy refused (a newer Flightdeck's) are counted, never hidden. */
-      var nr = (arch.refused || []).length; if (nr) h += '<p class="small">' + nr + ' archived record' + (nr === 1 ? ' needs' : 's need') + ' a newer Flightdeck. This copy leaves ' + (nr === 1 ? 'it' : 'them') + ' alone.</p>'; }
-    else if (a && a.history && a.history.length >= 10) h += '<button class="mini" style="align-self:flex-start" data-act="load-history">Show older answers</button>';
+      var nr = (arch.refused || []).length; if (nr) more += '<p class="small">' + nr + ' archived record' + (nr === 1 ? ' needs' : 's need') + ' a newer Flightdeck. This copy leaves ' + (nr === 1 ? 'it' : 'them') + ' alone.</p>'; }
+    else if (a && a.history && a.history.length >= 10) more += '<button class="mini" style="align-self:flex-start" data-act="load-history">Show older answers</button>';
 
     /* The note a search or a save showed you (2.11), found again by its whole content after a newer read: an ordinary note
        is kept in the thread below, a correction, fix or map note in Corrections. */
@@ -32432,7 +32512,7 @@ PF.vk = (function () {
     var ci = rows.length ? corrItems(rows) : [];
     /* Notes, with attachments; anyone who has said who they are can add one. */
     /* Corrections to this step from this run, then Correct this step (anyone who has said who they are, whatever the run's state). */
-    h += '<section class="rw-box rw-corr" aria-labelledby="ins-corr"><div class="row between"><h3 class="rw-h3" id="ins-corr">Corrections' + (rows.length ? ' · ' + rows.length : '') + '</h3>' +
+    more += '<section class="rw-box rw-corr" aria-labelledby="ins-corr"><div class="row between"><h3 class="rw-h3" id="ins-corr">Corrections' + (rows.length ? ' · ' + rows.length : '') + '</h3>' +
       (s.me && !(cf && cf.mode === 'correct') ? '<button class="mini" data-act="corr-open" data-mode="correct" data-id="' + esc(st.id) + '" title="If the checklist was wrong or unclear here, correct it. The team reviews corrections on the checklist&#39;s page.">' + I('edit') + 'Correct this step</button>' : '') + '</div>' +
       (rows.length ? K.list(s, 'rcorr:' + rk, ci, { page: 20, hold: false, keep: [nsCorr ? nsCorr.key : null, nhCorr ? nhAny.key : null, oneOffHeld(s, r, ci)].filter(isKey), keptLabel: nsCorr ? 'Shown because you opened it' : 'You\'re on this one', keyOf: function (x) { return x.k; }, focusOf: corrFocus,
         draw: function (shown) { return '<ul class="corrlist">' + shown.map(function (x) { return corrRow(ctx, x.c, corrOf(idx, r, x.c), { withdraw: true, domId: x.dom, run: r }); }).join('') + '</ul>'; } }) : '') +
@@ -32450,56 +32530,45 @@ PF.vk = (function () {
         attachments(ctx, n.id, n.files, n.fileInfo, 'note', r, n) +
         (rec && r.state === 'running' && n.text ? (made ? '<span class="small">Follow-up added</span>' : '<button class="linkish" data-act="add-followup" data-text="' + esc(n.text.slice(0, 300)) + '" data-step="' + esc(st.id) + '" data-from="' + esc(n.id) + '">Make it a follow-up</button>') : '') + '</div></li>';
     };
-    h += '<section class="rw-box rw-notes" aria-labelledby="ins-notes"><h3 class="rw-h3" id="ins-notes">' + (R.solo(r) ? 'Notes' : 'Team notes') + (notes.length ? ' · ' + notes.length : '') + '</h3>' +
+    more += '<section class="rw-box rw-notes" aria-labelledby="ins-notes"><h3 class="rw-h3" id="ins-notes">' + (R.solo(r) ? 'Notes' : 'Team notes') + (notes.length ? ' · ' + notes.length : '') + '</h3>' +
       (ns && !nsAny && ns.anchor != null ? '<p class="small tn-gone" role="status">That note isn\'t in this run anymore.</p>' : '') +
       (notes.length ? K.list(s, 'notes:' + rk, notes, { page: 20, tail: true, hold: false, keyOf: function (x) { return x.key; }, focusOf: function (k) { return K.byId(tn(k)); }, keep: [nsHit ? nsHit.key : null, nh && nh.n.step === st.id ? nh.key : null].filter(isKey), keptLabel: 'From earlier',
         gap: function (n) { return n.toLocaleString('en-US') + (n === 1 ? ' note' : ' notes') + ' between'; },
         draw: function (shown) { return '<ul class="tnotes">' + shown.map(noteLi).join('') + '</ul>'; } }) : '');
     if (s.me) {
       var pend = ctx.attachments(runKey(r), st.id), ack = s.noteAck && s.noteAck.key === runKey(r) && s.noteAck.step === st.id;
-      h += '<div class="compose" data-drop="note" data-id="' + esc(st.id) + '">' + ferr(s, 'note:' + st.id) + '<label class="small" for="note-text">Add a note</label><textarea id="note-text" data-draft-kept maxlength="2000" rows="3"' + (s.fieldErr && s.fieldErr.id === 'note:' + st.id ? ' aria-invalid="true" aria-describedby="ferr-note:' + esc(st.id) + '"' : '') + ' placeholder="' + (R.solo(r) ? 'What you noticed' : 'What the team should know') + '. Drop, paste or attach files.">' + esc(dr.note || '') + '</textarea>' +
+      more += '<div class="compose" data-drop="note" data-id="' + esc(st.id) + '">' + ferr(s, 'note:' + st.id) + '<label class="small" for="note-text">Add a note</label><textarea id="note-text" data-draft-kept maxlength="2000" rows="3"' + (s.fieldErr && s.fieldErr.id === 'note:' + st.id ? ' aria-invalid="true" aria-describedby="ferr-note:' + esc(st.id) + '"' : '') + ' placeholder="' + (R.solo(r) ? 'What you noticed' : 'What the team should know') + '. Drop, paste or attach files.">' + esc(dr.note || '') + '</textarea>' +
         pendingList(ctx, pend, 'note:' + st.id) +
         '<div class="row"><button class="btn primary" data-act="add-note" data-id="' + esc(st.id) + '">Add note' + (pend.length ? ' with ' + pend.length + ' file' + (pend.length === 1 ? '' : 's') : '') + '</button><label class="btn" for="note-file">' + I('clip') + 'Attach</label><input type="file" id="note-file" accept="' + esc(A.ACCEPT) + '" multiple class="sr" aria-describedby="att-help">' +
         (ack ? '<span class="small rw-ack" role="status">' + I('check') + 'Note added to this step.</span>' : '') + '</div>' +
         (pend.length ? '<p class="small" id="att-help">' + ATT_HELP + '</p>' : '<span class="sr" id="att-help">' + ATT_HELP + '</span>') + '</div>';
     }
-    h += '</section>';
-    return h + '</div></aside>';
+    more += '</section>';
+    /* It opens by itself on what someone was brought to, or left unfinished, in it. */
+    var kept = (cf && cf.mode === 'correct') || !!ns || !!nhAny || (flashKey && notes.some(function (y) { return y.key === flashKey; })) || !!String(dr.note || '').trim() || (s.fieldErr && s.fieldErr.id === 'note:' + st.id) || (s.me && ctx.attachments(runKey(r), st.id).length) || (s.noteAck && s.noteAck.key === runKey(r) && s.noteAck.step === st.id);
+    var have = [notes.length ? notes.length + ' note' + (notes.length === 1 ? '' : 's') : '', rows.length ? rows.length + ' correction' + (rows.length === 1 ? '' : 's') : '', a && a.history && a.history.length ? a.history.length + ' earlier answer' + (a.history.length === 1 ? '' : 's') : ''].filter(Boolean).join(' · ');
+    return h + moreFor(more, have, kept) + '</div></div></section>';
   }
 
-  /* ---------- Phases rail and the checklist ---------- */
-  function railHtml(ctx, r, map, nx, schedN, lateN) {
-    var s = ctx.state, cur = -1, h = '';
-    map.phases.forEach(function (p, pi) { if (cur < 0 && !R.gateOk(R.gateStatus(r, map, pi))) cur = pi; });
-    /* Where Add something to do sits: the current phase, else (every gate passed) the last phase that is needed. */
-    var at = cur;
-    if (at < 0) map.phases.forEach(function (p, pi) { if (R.gateStatus(r, map, pi) !== 'skipped') at = pi; });
-    h += '<ol class="rw-phases">' + map.phases.map(function (p, pi) {
-      var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), ps = done ? 'done' : gst === 'locked' ? 'locked' : pi === cur ? 'current' : 'open';
-      return '<li><button class="rw-ph" data-act="goto" data-id="phase-' + esc(p.id) + '" data-s="' + ps + '"' + (pi === cur ? ' aria-current="step"' : '') + '><span class="num" aria-hidden="true">' + (done ? '✓' : pi + 1) + '</span><span class="name">' + esc(p.title) + '</span><span class="count" aria-label="' + info.done + ' of ' + info.total + ' answered">' + info.done + '/' + info.total + '</span></button>' +
-        '<span class="rw-gate g-' + gst + '">' + I('gate') + '<span>' + esc(p.gate.title) + ' · ' + GATE_WORD[gst] + '</span></span></li>';
-    }).join('') + '</ol>';
-    return h + (ctx.practice ? '' : utilities(ctx, r, schedN, lateN, 'rail'));
-  }
-  /* Day timeline and follow-ups, reachable at every width. */
-  function utilities(ctx, r, schedN, lateN, where) {
-    var s = ctx.state, fus = (r.followUps || []).length, h = '<div class="rw-utils">';
-    if (schedN) h += '<button class="mini" data-act="timeline" data-id="' + where + '" aria-expanded="' + !!s.timeline + '" aria-controls="rw-timeline">' + I('timeline') + 'Day timeline · ' + schedN + (lateN ? ' · ' + lateN + ' late' : '') + '</button>';
-    h += '<button class="mini" data-act="run-fu" data-id="' + where + '" aria-expanded="' + !!s.fuOpen + '" aria-controls="rw-fu">' + I('flag') + 'This run\'s follow-ups · ' + fus + '</button>';
-    if (V.reportButton) h += V.reportButton(ctx, r, where);
-    return h + '</div>';
+  /* ---------- the checklist ---------- */
+  /* Day timeline, follow-ups and reports, in the header's More. */
+  function utilities(ctx, r, schedN, lateN) {
+    var s = ctx.state, fus = (r.followUps || []).length, h = '';
+    if (schedN) h += '<button type="button" class="mini" data-act="timeline" aria-expanded="' + !!s.timeline + '">' + I('timeline') + 'Day timeline <span class="val">' + schedN + (lateN ? ', ' + lateN + ' late' : '') + '</span></button>';
+    h += '<button type="button" class="mini" data-act="run-fu" aria-expanded="' + !!s.fuOpen + '">' + I('flag') + 'Follow-ups <span class="val">' + fus + '</span></button>';
+    return h;
   }
   /* The day at a glance: every step and gate with a clock time or an "after start" due time, in order. */
   function timeline(ctx, r, map, items) {
     if (!ctx.state.timeline || !items.length) return '';
-    return '<section class="rw-panel" id="rw-timeline" aria-label="Day timeline"><ol class="timeline">' + items.map(function (it) {
+    return '<section class="rw-panel" id="rw-timeline" aria-label="Day timeline" tabindex="-1"><div class="row between"><h2 class="rw-h2">Day timeline</h2><button type="button" class="mini" data-act="timeline">Hide</button></div><ol class="timeline">' + items.map(function (it) {
       return '<li data-s="' + esc(it.status.replace(/\W+/g, '-')) + '"><span class="tl-time">' + U.hm(new Date(it.ms).toISOString()) + '</span><button class="link" data-act="goto" data-id="' + (it.what === 'gate' ? 'gate-' : 'step-') + esc(it.id) + '">' + esc(it.title) + '</button><span class="small">' + esc(it.phase) + ' · ' + esc((it.kind === 'at' ? 'starts' : 'due') + (SCHED_WORD[it.status] ? ' · ' + SCHED_WORD[it.status] : '')) + '</span></li>';
     }).join('') + '</ol></section>';
   }
   function followUps(ctx, r, rec) {
     if (!ctx.state.fuOpen) return '';
     var xs = PF.followups.forRun(fuList(ctx), r);
-    return '<section class="rw-panel" id="rw-fu" aria-label="Follow-ups"><h2 class="rw-h2">Follow-ups</h2>' + (xs.length ? '<ul class="fulist">' + xs.map(function (x) { return fuRow(ctx, x, { remove: rec }); }).join('') + '</ul>' : '<p class="small">None yet. ' + (rec ? 'Make one from a note on a step, or when you finish the run.' : 'The recorder adds them.') + '</p>') + '</section>';
+    return '<section class="rw-panel" id="rw-fu" aria-label="Follow-ups" tabindex="-1"><div class="row between"><h2 class="rw-h2">Follow-ups</h2><button type="button" class="mini" data-act="run-fu">Hide</button></div>' + (xs.length ? '<ul class="fulist">' + xs.map(function (x) { return fuRow(ctx, x, { remove: rec }); }).join('') + '</ul>' : '<p class="small">None yet. ' + (rec ? 'Make one from a note on a step, or when you finish the run.' : 'The recorder adds them.') + '</p>') + '</section>';
   }
   /* ---------- What became of follow-ups (PF.followups) ---------- */
   var FU_PILL = { open: 'open', done: 'passed', ticket: 'waived', moved: 'waived', wont: 'locked' };
@@ -32622,16 +32691,32 @@ PF.vk = (function () {
     return h + '<p class="small kept-h">You\'re editing this one</p><ul class="fulist">' + (x ? row(x) : fuRow(ctx, pick.snap, { run: true, removed: true })) + '</ul>';
   }
   /* Steps outside any track first, then the phase's tracks side by side: parallel work, all finished before the gate. */
-  function stepsHtml(ctx, r, p, row, map, pi) {
+  /* A line that stands for several: how many, and Show. key: what it opens in state.unfold. */
+  function foldLine(key, mark, words) {
+    return '<button type="button" class="rw-line rw-fold" data-act="unfold" data-id="' + esc(key) + '" aria-expanded="false"><span class="rw-mark ' + mark + '" aria-hidden="true">' + (mark === 'd' ? '✓' : '') + '</span><span class="n">' + esc(words) + '</span><span class="e">Show</span></button>';
+  }
+  /* The rows of a long list (4.4): in the current phase the answered steps at its start fold to one line past 3, and what
+     comes after the next 8 folds too. A fold never hides the selected step, or one that needs something. */
+  function rowsHtml(ctx, r, list, row, fold, key) {
+    var s = ctx.state, sel = selOf(ctx), a = 0, z = list.length, flash = (s.flash && s.flash.ids) || [];
+    var quiet = function (st) { return st.id !== sel && flash.indexOf(st.id) < 0; };
+    if (fold) {
+      while (a < list.length && quiet(list[a]) && /^(done|na)$/.test(stateOf(r, list[a]))) a++;
+      if (a <= 3 || s.unfold['done:' + key]) a = 0;
+      if (z - a > 10 && !s.unfold['rest:' + key]) { while (z > a + 8 && quiet(list[z - 1]) && stateOf(r, list[z - 1]) === 'open') z--; if (list.length - z < 3) z = list.length; }
+    }
+    return (a ? foldLine('done:' + key, 'd', a + ' done') : '') + '<ul class="steps">' + list.slice(a, z).map(row).join('') + '</ul>' + (z < list.length ? foldLine('rest:' + key, '', (list.length - z) + ' more steps') : '');
+  }
+  function stepsHtml(ctx, r, p, row, map, pi, fold) {
     /* Conditions (2.1): steps that aren't needed in this run fold to one quiet line at the end of the phase. */
     var nn = map ? (R.phaseInfo(r, map, pi).notNeeded || []) : [], needed = function (st) { return nn.indexOf(st) < 0; };
-    var loose = p.steps.filter(function (st) { return !st.track && needed(st); }), h = loose.length ? '<ul class="steps">' + loose.map(row).join('') + '</ul>' : '';
+    var loose = p.steps.filter(function (st) { return !st.track && needed(st); }), h = loose.length ? rowsHtml(ctx, r, loose, row, fold, p.id) : '';
     var folded = nn.length ? '<details class="folded not-needed"><summary class="small">' + nn.length + ' step' + (nn.length === 1 ? '' : 's') + ' not needed</summary><ul class="small">' + nn.map(function (st) { return '<li>' + K.stepHtml(st, K.refValue(r, map), false) + ' · ' + esc(R.applies(r, map, pi, st).why.replace(/\^/g, '')) + '</li>'; }).join('') + '</ul></details>' : '';
     if (!p.tracks || !p.tracks.length) return h + folded;
     return h + '<div class="tracks">' + p.tracks.map(function (t) {
       var steps = p.steps.filter(function (st) { return st.track === t.id && needed(st); }), done = steps.filter(function (st) { return R.answered(r, st); }).length;
       var who = K.capJoin(t.roles, function (ro) { return r.roles[ro] ? avatar(ctx, r.roles[ro]) + esc(nameOf(ctx, r.roles[ro])) : esc(ro); }, ', ', 'rw-lane-roles');
-      return '<section class="track" aria-labelledby="tr-' + esc(t.id) + '"><div class="track-head"><h3 id="tr-' + esc(t.id) + '">' + esc(t.title) + '</h3><span class="small">' + (who ? who + ' · ' : '') + done + '/' + steps.length + '</span></div><ul class="steps">' + steps.map(row).join('') + '</ul></section>';
+      return '<section class="track" aria-labelledby="tr-' + esc(t.id) + '"><div class="track-head"><h3 id="tr-' + esc(t.id) + '">' + esc(t.title) + '</h3><span class="small">' + (who ? who + ' · ' : '') + done + '/' + steps.length + '</span></div>' + rowsHtml(ctx, r, steps, row, fold, p.id + ':' + t.id) + '</section>';
     }).join('') + '<p class="small tracks-note">Finish every track before the gate.</p></div>' + folded;
   }
   /* "5 done · 1 N/A" for a folded phase. */
@@ -32736,7 +32821,7 @@ PF.vk = (function () {
     return h + '</li>';
   }
   /* A phase's to-dos, its pending additions, and (under the current phase) the box that adds one before its gate. */
-  function todoBlock(ctx, r, map, pi, cur) {
+  function todoBlock(ctx, r, map, pi, cur, folded) {
     var TV = tdView(ctx, r), p = map.phases[pi], can = tdCan(ctx, r);
     var mine = TV ? TV.todos.filter(function (x) { return tdPhaseOf(map, x.target) === p.id; }) : [];
     var pend = TV ? tdPending(TV) : Object.create(null), adds = [];
@@ -32745,6 +32830,8 @@ PF.vk = (function () {
     /* Add text typed and not added, its box hidden now (paused, the phase passed): shown under its phase until discarded. */
     var keptAdd = !box && tdDraftOf(ctx, ak);
     if (!mine.length && !adds.length && !box && !keptAdd) return '';
+    /* A folded phase shows its to-dos only while one still needs something. */
+    if (folded && !adds.length && !box && !keptAdd && !mine.some(function (x) { return x.state === 'open' || (pend[x.id] || []).length; })) return '';
     var h = '<div class="todos" data-scope="todos:' + esc(p.id) + '" aria-label="To-dos in ' + esc(p.title) + '">';
     if (mine.length || adds.length) {
       h += '<ul class="td-list">' + mine.map(function (x) { return tdRow(ctx, r, map, x, pend, can); }).join('');
@@ -32753,8 +32840,9 @@ PF.vk = (function () {
     if (keptAdd) h += '<div class="small td-kept" role="note">Not added yet: <q>' + esc(keptAdd.text) + '</q> <button type="button" class="mini" id="tdk-' + K.domKey(ak) + '" data-act="td-kept-drop" data-key="' + esc(ak) + '">Discard</button></div>';
     if (box) {
       var gt = PF.todos.gateTitle(map, p.gate.id);
-      h += '<div class="td-add row"><label class="sr" for="td-add">Add something to do</label><input id="td-add" class="rw-in" placeholder="Add something to do…" maxlength="200" data-enter="td-add" data-id="' + esc(p.id) + '" data-draft="' + esc(ak) + '" autocomplete="off">' +
-        '<button type="button" class="mini" data-act="td-add" data-id="' + esc(p.id) + '">Add</button><span class="small">Before ' + esc(gt) + '</span></div>';
+      var dk = 'td-add:' + p.id, typed = tdDraftOf(ctx, ak);
+      h += '<details class="td-fold" data-disc="' + esc(dk) + '"' + (typed || (ctx.state.disc || {})[dk] ? ' open' : '') + '><summary>Add something to do</summary><div class="td-add row"><label class="sr" for="td-add">Add something to do</label><input id="td-add" class="rw-in" placeholder="Add something to do…" maxlength="200" data-enter="td-add" data-id="' + esc(p.id) + '" data-draft="' + esc(ak) + '" autocomplete="off">' +
+        '<button type="button" class="mini" data-act="td-add" data-id="' + esc(p.id) + '">Add</button><span class="small">Before ' + esc(gt) + '</span></div></details>';
     }
     return h + '</div>';
   }
@@ -32783,6 +32871,8 @@ PF.vk = (function () {
       if (pv.now && pv.now.lines) out = pv.now.lines.concat(pv.now.unread && pv.now.unread.length ? ['The loop ' + pv.now.unread[0] + ' can\'t be read here, so its items aren\'t counted'] : []);
       now = '<p class="small rw-now">' + esc('Counted now, after the end: ' + out.join(' · ')) + '</p>'; out = pv.lines;
     }
+    /* The header already says this checklist's own count. */
+    if (out.length === 1 && !now && !r.living) return '';
     return '<ul class="rw-counts small" aria-label="Progress">' + out.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul>' + now + (prOf(ctx) ? '' : planVsNow(ctx, r));
   }
   /* Plan versus now (4.0 slice 6): for a living run, what was asked and what landed, each with its own denominator (chips:
@@ -32801,46 +32891,45 @@ PF.vk = (function () {
   }
   V.planVsNow = planVsNow;
 
-  /* The phases rail, the checklist with Next up docked at its top, and the selected step: the same for a run and Practice. */
-  function panes(ctx, r, map, rec, nx, items, schedBy, late) {
-    var s = ctx.state, P = prOf(ctx);
-    /* The checklist. */
+  /* The step to do now, then the checklist: the same for a run and Practice. */
+  function panes(ctx, r, map, rec, nx, schedBy) {
+    var s = ctx.state, P = prOf(ctx), gpi = gateAt(ctx, r, map, nx), sel = selOf(ctx);
     var row = function (p, pi, open) { return function (st) { return stepRow(ctx, r, map, { phase: p, phaseIndex: pi, step: st, sched: schedBy['step:' + st.id] }, rec, open, nx); }; };
-    var cur = -1, deck = '';
+    var cur = -1;
     map.phases.forEach(function (p, pi) { if (cur < 0 && !R.gateOk(R.gateStatus(r, map, pi))) cur = pi; });
     /* Where Add something to do sits: the current phase, else (every gate passed) the last phase that is needed. */
     var at = cur;
     if (at < 0) map.phases.forEach(function (p, pi) { if (R.gateStatus(r, map, pi) !== 'skipped') at = pi; });
-    map.phases.forEach(function (p, pi) {
-      var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), locked = gst === 'locked';
-      /* Finished phases and phases that can't start yet fold to one line, so the current phase gets the attention. */
-      var open = R.phaseOpen(r, map, pi), folded = (done || locked) && !s.unfold[p.id];
-      var one = R.solo(r), hint = p.mode === 'READ-DO' ? (one ? 'Read each step, then do it.' : 'Read each step aloud, then do it.') : p.mode === 'DO-CONFIRM' ? (one ? 'Do the work, then stop and confirm each step.' : 'Do the work, then stop and confirm each step together.') : '';
-      /* Conditions (2.1): a phase that isn't needed is its heading and one line saying why; no steps, no gate. */
-      if (gst === 'skipped') { deck += '<section class="phase" id="phase-' + esc(p.id) + '" data-s="done" aria-labelledby="ph-' + esc(p.id) + '"><div class="placard"><span class="p-label">Phase ' + (pi + 1) + '</span><h2 class="p-title" id="ph-' + esc(p.id) + '" tabindex="-1">' + esc(p.title) + '</h2></div><div class="folded"><span>Not needed · ' + esc(R.applies(r, map, pi).why.replace(/\^/g, '')) + '</span></div></section>'; return; }
-      deck += '<section class="phase" id="phase-' + esc(p.id) + '" data-s="' + (done ? 'done' : locked ? 'locked' : 'open') + '"' + (pi === cur ? ' data-cur="true"' : '') + ' aria-labelledby="ph-' + esc(p.id) + '"><div class="placard"><span class="p-label">Phase ' + (pi + 1) + '</span><h2 class="p-title" id="ph-' + esc(p.id) + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + '/' + info.total + '</span>' +
-        (hint && !folded ? '<span class="mode-hint">' + hint + '</span>' : '') + '</div>';
-      if (folded) deck += '<div class="folded"><span>' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') + ', after the gate above' : tally(r, p, info)) + '</span><button class="mini" data-act="unfold" data-id="' + esc(p.id) + '" aria-expanded="false" aria-controls="phase-' + esc(p.id) + '">' + (locked ? 'Preview steps' : 'Show steps') + '</button></div>';
-      else {
-        deck += phaseNote(ctx, p);
-        if ((done || locked) && s.unfold[p.id]) deck += '<div class="folded"><span>' + (locked ? 'A preview: these open after the gate above.' : tally(r, p, info)) + '</span><button class="mini" data-act="fold" data-id="' + esc(p.id) + '" aria-expanded="true" aria-controls="phase-' + esc(p.id) + '">Hide steps</button></div>';
-        deck += stepsHtml(ctx, r, p, row(p, pi, open), map, pi);
-      }
-      if (!P) deck += todoBlock(ctx, r, map, pi, at);
-      deck += gateBlock(ctx, r, map, pi, rec, schedBy['gate:' + p.gate.id], folded && locked && !(!P && (s.noteCorrs || {})[ctx.fsKey + '\n' + runKey(r) + '|nc:gate:' + p.gate.id])) + '</section>';
-    });
-    /* A compact Phases picker, timeline and follow-ups for screens too narrow for the rail. */
-    /* Every phase in order, the 50 around the current one first, with Find past 50 (K.select); how far each is is worked out
-       only for the phases drawn. */
-    var phIdx = Object.create(null); map.phases.forEach(function (p, pi) { phIdx[p.id] = pi; });
-    var ph = K.select(s, 'rw-phase', map.phases.map(function (p, pi) { return { v: p.id, t: (pi + 1) + '. ' + p.title }; }), cur >= 0 ? map.phases[cur].id : '', { attrs: ' data-bound', around: cur, noun: 'phase', draw: function (it) {
-      var pi = phIdx[it.v], p = map.phases[pi], gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi);
-      return { more: ' · ' + info.done + '/' + info.total + ' · ' + (p.gate.implicit ? 'confirm' : p.gate.title) + ': ' + GATE_WORD[gst].toLowerCase() };
-    } });
-    var picker = '<div class="rw-picker">' + ph.box + '<label class="small" for="rw-phase">Phase</label>' + ph.select + ph.more + (P ? '' : utilities(ctx, r, items.length, late, 'picker')) + '</div>';
-    return '<div class="fpe-panes rw-panes"><nav class="fpe-pane rw-rail" aria-label="Phases"><h2 class="rw-h2">Phases</h2>' + railHtml(ctx, r, map, nx, items.length, late) + '</nav>' +
-      '<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">' + (selOf(ctx) ? '<button class="linkish rw-skip" data-act="to-ins">Skip to the selected step</button>' : '') + '<div class="rw-dock">' + nextBar(ctx, r, map, nx, rec) + (P ? '' : counts(ctx, r, map)) + picker + '</div>' + (P ? '' : linkedPanel(ctx, r, map) + timeline(ctx, r, map, items) + followUps(ctx, r, rec) + (V.reportPanel ? V.reportPanel(ctx, r, map) : '')) + '<div class="deck">' + deck + '</div></section>' +
-      inspector(ctx, r, map, rec) + '</div>';
+    /* One phase. Finished phases, and phases that can't start yet, are one line that opens, so the current one gets the room. */
+    var phase = function (p, pi) {
+      var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), locked = gst === 'locked', id = esc(p.id), can = done || locked, folded = can && !s.unfold[p.id];
+      var head = function (state) { return '<section class="phase" id="phase-' + id + '" data-s="' + state + '"' + (pi === cur ? ' data-cur="true"' : '') + (folded ? ' data-folded="true"' : '') + ' aria-labelledby="ph-' + id + '">'; };
+      /* Conditions (2.1): a phase that isn't needed is its name and why; no steps, no gate. */
+      if (gst === 'skipped') return head('done') + '<div class="rw-line"><span class="rw-mark" aria-hidden="true">–</span><h2 class="n" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="e">Not needed · ' + esc(R.applies(r, map, pi).why.replace(/\^/g, '')) + '</span></div></section>';
+      var one = R.solo(r), hint = folded ? '' : p.mode === 'READ-DO' ? (one ? 'Read each step, then do it.' : 'Read each step aloud, then do it.') : p.mode === 'DO-CONFIRM' ? (one ? 'Do the work, then stop and confirm each step.' : 'Do the work, then stop and confirm each step together.') : '';
+      var h = head(done ? 'done' : locked ? 'locked' : 'open');
+      if (can) h += '<h2 class="rw-ph-h" id="ph-' + id + '" tabindex="-1"><button type="button" class="rw-line" data-act="' + (folded ? 'unfold' : 'fold') + '" data-id="' + id + '" aria-expanded="' + !folded + '" title="' + esc(p.title) + '"><span class="rw-mark' + (done ? ' d' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span><span class="n">' + esc(p.title) + '</span><span class="e">' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') : tally(r, p, info) + ' · ' + GATE_WORD[gst].toLowerCase()) + '</span></button></h2>' + (locked && !folded ? '<p class="small rw-hint">A preview: these open after the gate above.</p>' : '');
+      else h += '<div class="placard"><h2 class="p-title" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + ' of ' + info.total + '</span></div>';
+      if (hint) h += '<p class="small rw-hint">' + hint + '</p>';
+      if (!folded) h += phaseNote(ctx, p) + stepsHtml(ctx, r, p, row(p, pi, R.phaseOpen(r, map, pi)), map, pi, pi === cur);
+      if (!P) h += todoBlock(ctx, r, map, pi, at, folded);
+      if (!folded) h += gateLine(ctx, r, map, pi, schedBy['gate:' + p.gate.id], gpi === pi, nx.kind === 'gate' && nx.phaseIndex === pi);
+      return h + '</section>';
+    };
+    /* With more than 3 finished phases in front, or more than 4 to come, they're one line together (4.4). One someone opened,
+       or that holds the selected step, keeps them all listed. */
+    var plain = function (p) { return !s.unfold[p.id] && !p.steps.some(function (st) { return st.id === sel; }); };
+    var end = cur < 0 ? map.phases.length : cur, front = map.phases.slice(0, end), rest = map.phases.slice(end + 1), deck = '';
+    if (front.length > 3 && !s.unfold['phases:done'] && front.every(plain) && !(gpi >= 0 && gpi < end)) deck += foldLine('phases:done', 'd', front.length + ' phases done');
+    else deck += front.map(function (p, i) { return phase(p, i); }).join('');
+    if (cur >= 0) deck += phase(map.phases[cur], cur);
+    var foldRest = rest.length > 4 && !s.unfold['phases:rest'] && rest.every(plain);
+    deck += (foldRest ? rest.slice(0, 1) : rest).map(function (p, i) { return phase(p, end + 1 + i); }).join('');
+    if (foldRest) deck += foldLine('phases:rest', '', (rest.length - 1) + ' more phases');
+    return '<div class="fpe-panes rw-panes">' + inspector(ctx, r, map, rec, nx, gpi, schedBy) +
+      '<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">' + (sel ? '<button class="linkish rw-skip" data-act="to-ins">Skip to the selected step</button>' : '') +
+      (P ? '' : (V.reportButton ? V.reportButton(ctx, r, 'list') : '') + timeline(ctx, r, map, R.schedule(r, map, ctx.now())) + followUps(ctx, r, rec) + (V.reportPanel ? V.reportPanel(ctx, r, map) : '') + counts(ctx, r, map)) +
+      '<div class="deck">' + deck + '</div>' + (P ? '' : linkedPanel(ctx, r, map)) + '</section></div>';
   }
   /* Linked runs (4.1): a run with two or more linked steps lists them in one place, each with the run it started, how that
      run stands and its result (R.linkedRuns). Read-only: starting, linking and settling stay on each step. */
@@ -32863,10 +32952,10 @@ PF.vk = (function () {
   }
   /* Practice (2.3): this screen over the draft as it's in the editor. The header and notices are Practice's own
      (views/practice.js); the checklist, gates, Next up and the selected step are the run's, with what a run records left out. */
-  function practiceRun(ctx, r, map, P, t, nx, items, schedBy, pct) {
+  function practiceRun(ctx, r, map, P, t, nx, schedBy, pct) {
     var h = '<div class="fpe rw pr-run" id="rw">' + V.practiceHead(ctx, P, t, pct);
     h += '<div class="fpe-alerts rw-alerts">' + V.practiceAlerts(ctx, P) + '</div>';
-    return h + panes(ctx, r, map, true, nx, items, schedBy, 0) + '</div>';
+    return h + panes(ctx, r, map, true, nx, schedBy) + '</div>';
   }
   function run(ctx) {
     var r = ctx.run(), s = ctx.state;
@@ -32875,7 +32964,7 @@ PF.vk = (function () {
     var items = P ? [] : R.schedule(r, map, now), schedBy = {}, late = items.filter(function (it) { return it.status === 'late' || it.status === 'started?'; }).length;
     items.forEach(function (it) { schedBy[it.what + ':' + it.id] = it; });
     var pct = t.total ? Math.round(t.done / t.total * 100) : 0, alone = R.solo(r);
-    if (P) return practiceRun(ctx, r, map, P, t, nx, items, schedBy, pct);
+    if (P) return practiceRun(ctx, r, map, P, t, nx, schedBy, pct);
     /* The header: who it is, how far, and the tools. Three groups that never trade places. The way back names the screen that
        opened the run (2.16); a link it already goes to is plain text here. */
     var og = ctx.runOrigin ? ctx.runOrigin(r) : { hash: '#/runs', place: 'Runs', view: '', loc: { view: 'runs' } };
@@ -32883,16 +32972,18 @@ PF.vk = (function () {
     var toParent = !!pkey && og.loc.view === 'run' && og.loc.process + '/' + og.loc.run === pkey;
     var toList = og.loc.view === 'process' && og.loc.process === r.process && og.loc.tab == null;
     var sub = [{ kind: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process))) ? 'd' : 'act', html: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process)) ? esc(map.meta.title) : '<button class="linkish" data-act="open-process" data-id="' + esc(r.process) + '">' + esc(map.meta.title) + '</button>') },
-      { kind: 'd', cls: 'rw-sub', html: esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) },
       r.parent ? { kind: toParent ? 'd' : 'act', html: 'part of ' + (toParent ? esc(ptitle) : '<button class="linkish" data-act="open-run" data-id="' + esc(pkey) + '">' + esc(ptitle) + '</button>') } : null];
     var slot = runPrimary(ctx, r, map), key = esc(r.process + '/' + r.id);
-    /* More: the phone-only copies of Details and Screen share, this run's extras, then You and this app (who you are is text). */
-    var more = V.moreGroup('On this screen', '<button type="button" class="mini ph-only" data-act="run-details" aria-expanded="' + !!s.runDetails + '">Details</button>' + (alone ? '' : '<button type="button" class="mini ph-only" data-act="mission">' + I('screen') + 'Screen share</button>') +
+    /* More: this run's views and extras, then You and this app (who you are is text). */
+    var early = rec && !r.ended && !R.allGatesOk(r, map), st = strip(ctx, r);
+    var more = V.moreGroup('This run', (alone ? '' : '<button type="button" class="mini" data-act="mission">' + I('screen') + 'Screen share <span class="val">M</span></button>') +
+      '<button type="button" class="mini" data-act="run-details" aria-expanded="' + !!s.runDetails + '">Details <span class="val">' + esc(K.verWord(r)) + '</span></button>' + utilities(ctx, r, items.length, late) +
       (r.ended || slot.primary.indexOf('data-act="receipt"') >= 0 ? '' : '<button type="button" class="mini" data-act="receipt">' + I('receipt') + 'Receipt</button>') + planAgain(ctx, r, 'mini') +
-      (tdCan(ctx, r) && ctx.todoMay && ctx.todoMay(r) ? '<button type="button" class="mini" data-act="td-delegate">Delegate to-dos…</button>' : '') + '<button type="button" class="mini" data-act="copy-run-key" data-id="' + key + '">Copy run key</button><button type="button" class="mini" data-act="ev-open" data-id="' + key + '">Export evidence…</button><button type="button" class="mini" data-act="health">Folder health</button>') + V.appGroup(ctx, { readOnlyMe: true });
+      (tdCan(ctx, r) && ctx.todoMay && ctx.todoMay(r) ? '<button type="button" class="mini" data-act="td-delegate">Delegate to-dos…</button>' : '') + '<button type="button" class="mini" data-act="copy-run-key" data-id="' + key + '">Copy run key</button><button type="button" class="mini" data-act="ev-open" data-id="' + key + '">Export evidence…</button><button type="button" class="mini" data-act="health">Folder health</button>' +
+      (early ? '<button type="button" class="mini" data-act="finish">End this run…</button>' : '')) + V.appGroup(ctx, { readOnlyMe: true });
     var h = '<div class="fpe rw" id="rw">' + V.workHead({ hid: 'run-h', h1attrs: ' tabindex="-1"', cls: 'rw-head', h1: esc(r.title), h1tail: K.testTag(r), back: V.backc('go-back', og.hash, og.place, og.view),
-      status: sub, prog: V.progress(t.done, t.total), acts: slot.also + slot.primary, more: V.moreMenu(ctx, more) });
-    h += strip(ctx, r);
+      status: sub, under: st.menu, prog: V.progress(t.done, t.total), acts: slot.also + slot.primary, more: V.moreMenu(ctx, more) });
+    h += st.row;
     /* A run started for a to-do (4.0 slice 5): the way back to it. */
     var dtb = ctx.detourBack ? ctx.detourBack(r) : null;
     if (dtb) h += '<p class="small td-from">' + I('nest') + ' Started for ' + (dtb.todo ? 'the to-do "' + esc(dtb.text) + '"' : 'a to-do') + ' on <b>' + esc(dtb.title) + '</b>. <button class="linkish" data-act="td-back" data-id="' + esc(dtb.from) + '"' + (dtb.todo ? ' data-todo="' + esc(dtb.todo) + '"' : '') + '>Back to the to-do</button></p>';
@@ -32927,9 +33018,9 @@ PF.vk = (function () {
     if (tdg.length) al += '<div class="notice" role="status"><span>' + tdg.length + ' delegation' + (tdg.length === 1 ? ' is' : 's are') + ' active on this run.</span><button class="mini" data-act="td-grants" data-id="' + esc(runKey(r)) + '">Delegations</button></div>';
     al += recovery(ctx, r, ctx.canRecover(r));
     if (K.connBanner) al += K.connBanner(ctx);
-    if (s.runDetails) al += details(ctx, r, map, rec);
+    if (s.runDetails) al += details(ctx, r, map, rec, st.fresh);
     h += '<div class="fpe-alerts rw-alerts">' + al + '</div>';
-    return h + panes(ctx, r, map, rec, nx, items, schedBy, late) + '</div>';
+    return h + panes(ctx, r, map, rec, nx, schedBy) + '</div>';
   }
 
   /* What an evidence box shows before anything is typed: the saved value, else one a Jira workflow fills in from the run. */
@@ -37072,7 +37163,7 @@ PF.examples = (function () {
 
   var state = {
     view: 'home', fs: null, me: lsGet('me', ''), filter: lsGet('filter', 'mine'), processId: null, planId: null, runKey: null,
-    sel: null, refOpen: true, pick: null, edit: null, unfold: Object.create(null), diffOf: null, msg: null, justPassed: null,
+    sel: null, pick: null, edit: null, unfold: Object.create(null), diffOf: null, msg: null, justPassed: null,
     pendingFiles: [], pendingStarts: Object.create(null), urls: {}, full: {}, needsReconnect: null, overlay: null, busy: false,
     rel: { q: '', kind: '', area: '', sel: 0, detail: false }, newer: null,
     folderErr: null, deviceName: lsGet('device-name', ''), keys: lsGet('keys', true), theme: lsGet('theme', 'system'), links: linksKept(), builder: lsGet('builder', true), insTabSaved: lsGet('insTab', ''), partsRail: lsGet('partsRail', false), renamed: lsGet('renamed-checklists', false), panes: panesKept(), fpSteps: fpStepsKept(), paneFit: {}, fieldErr: null, startMode: Object.create(null), startModeAt: Object.create(null), obMore: lsGet('obMore', false), obGroups: null, showRoles: false, lookAround: lsGet('look-around', !!lsGet('me', '')), copyView: null, archive: {}, stepDrafts: {}, partial: {}, answering: null
@@ -39516,8 +39607,7 @@ PF.examples = (function () {
     if (!to && (rendering || e.target.isConnected === false || (e.target.getClientRects && !e.target.getClientRects().length))) { var k = moreKeyOf(e.target) || true; setTimeout(function () { moreSync(k); }, 0); return; }
     state.wsMore = false; render();
   });
-  /* The run screen is a page of its own too: the top bar hides and, on a wider screen, each pane scrolls on its own. Next up
-     sticks under the header on a phone, whatever height the header wraps to. Pane positions saved on the way to screen share
+  /* The run screen is a page of its own too: the top bar hides and, on a wider screen, each part scrolls on its own. Pane positions saved on the way to screen share
      come back on the way out. */
   function runPage() {
     var on = (state.view === 'run' && !!ctx.run()) || state.view === 'practice', de = document.documentElement;
@@ -39529,15 +39619,10 @@ PF.examples = (function () {
     var work = on || sub || (state.view === 'process' && state.ptab === 'edit' && !!currentProcess()) || (state.view === 'types' && !!state.typeForm && state.typeForm.fsKey === fsKey());
     if (de && de.classList) { if (work) de.classList.add('work-on'); else de.classList.remove('work-on'); }
     hdOffset();
-    /* Steps and phases brought into view stop below the sticky Next up (and the picker beside it on laptops). */
-    var dock = on && app.querySelector && app.querySelector('.rw-dock');
-    if (dock && dock.offsetHeight && de.style) de.style.setProperty('--rw-dock-h', dock.offsetHeight + 'px');
-    var nb = on && app.querySelector && app.querySelector('.rw-next');
-    if (nb && nb.offsetHeight && de.style) de.style.setProperty('--rw-next-h', nb.offsetHeight + 'px');
     var keep = on && state.paneScroll && state.paneScroll.key === state.runKey ? state.paneScroll : null;
     if (keep) { state.paneScroll = null; ['rw-list', 'rw-ins'].forEach(function (id) { var el = document.getElementById(id); if (el && keep[id] != null) el.scrollTop = keep[id]; }); }
     /* A run opens with its selected step in view beside the inspector. */
-    if (on && state.revealSel) { state.revealSel = false; if (!narrow() && state.sel) revealRun('#step-' + cssEsc(state.sel), 'center'); }
+    if (on && state.revealSel) { state.revealSel = false; if (!oneCol() && state.sel) revealRun('#step-' + cssEsc(state.sel), 'center'); }
   }
   /* Resizable sidebars (V.splitter). After each redraw and on a window resize, each panes container on screen is fitted as a
      whole (V.fitPanes) from its width and the widths chosen; a sidebar left at the layout's width is measured. A change redraws
@@ -39658,8 +39743,7 @@ PF.examples = (function () {
   function savePanes() { var k = { key: state.runKey }; ['rw-list', 'rw-ins'].forEach(function (id) { var el = document.getElementById(id); if (el) k[id] = el.scrollTop; }); state.paneScroll = k; }
   /* On a phone the step panel covers the screen, so it behaves like a dialog: the rest is inert, focus moves into it, and
      closing returns focus to the step it came from. */
-  /* sheetFor: the sheet opens on something inside it (a note from search, 2.11), which keeps focus instead of Close. */
-  var sheetWasOpen = false, obSheetOpen = false, obInert = [], sheetFor = null;
+  var obSheetOpen = false, obInert = [];
   /* The builder's side form too: on a phone it covers the outline, everything else is inert, and Done closes it. */
   function obSheet(narrow) {
     obInert.forEach(function (el) { el.removeAttribute('inert'); }); obInert = [];
@@ -39674,17 +39758,9 @@ PF.examples = (function () {
     return open;
   }
   function sheet() {
-    var narrow = window.matchMedia && window.matchMedia('(max-width: 800px)').matches, ref = app.querySelector('.rw-ins[data-open="true"]');
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 800px)').matches;
     if (obSheet(narrow)) return;
-    var open = !!(narrow && ref && (state.view === 'run' || state.view === 'practice'));
-    app.querySelectorAll('.rw-head, .rw-strip, .rw-alerts, .rw-rail, .rw-list').forEach(function (el) { if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
-    if (open) { topEl.setAttribute('inert', ''); ref.setAttribute('role', 'dialog'); ref.setAttribute('aria-modal', 'true'); if ((!sheetWasOpen || !ref.contains(document.activeElement)) && !(state.view === 'practice' && ref.contains(document.activeElement)) && !(sheetFor && ref.contains(document.activeElement))) { var c = ref.querySelector('.close'); if (c) c.focus(); }
-      /* The sheet's layout comes after the draw's reveal, so what it opened on is brought into view again inside it. */
-      var on = null; try { on = sheetFor ? ref.querySelector(sheetFor) : null; } catch (e) { on = null; } if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
-    else if (!state.overlay) topEl.removeAttribute('inert');
-    sheetFor = null;
-    if (sheetWasOpen && !open && state.sel) { var back = document.querySelector('[data-act="select"][data-id="' + cssEsc(state.sel) + '"]'); if (back) back.focus({ preventScroll: true }); }
-    sheetWasOpen = open;
+    if (!state.overlay) topEl.removeAttribute('inert');
   }
   /* Messages are announced from one stable live region outside the redrawn screen, so screen readers hear each one once. */
   /* The same words said again (Undo twice in a row) are a new message, so they're announced again. */
@@ -43384,7 +43460,7 @@ PF.examples = (function () {
     var row = state.sel && document.getElementById('step-' + state.sel), top = row && row.getBoundingClientRect ? row.getBoundingClientRect().top : null;
     var ae = document.activeElement, box = ae && ae.id && /^(rec|fld)-|^pick-input$/.test(ae.id) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName || '') ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd, top: ae.scrollTop || 0 } : prLastBox;
     prLastBox = null;
-    e.trip = { sel: state.sel, top: top, insOpen: !!state.refOpen, pick: state.pick ? { kind: state.pick.kind, id: state.pick.id } : null, box: box, target: e.trip && e.trip.target || null };
+    e.trip = { sel: state.sel, top: top, pick: state.pick ? { kind: state.pick.kind, id: state.pick.id } : null, box: box, target: e.trip && e.trip.target || null };
   }
   /* The editor's last-touched part, kept as its own record (it outlives the builder's selection being cleared or deleted). */
   function prTarget(p, kind, key) {
@@ -43448,7 +43524,7 @@ PF.examples = (function () {
   function prToEditor(p, then) {
     backMode(true);
     setView('process'); state.processId = p.id; state.ptab = 'edit'; state.mapVer = null; openEditor(p);
-    state.sel = null; state.pick = null; state.refOpen = false; state.fieldErr = null;
+    state.sel = null; state.pick = null; state.fieldErr = null;
     if (then) then();
     render();
     if (state.mdLine != null) { var ta = document.getElementById('draft-editor'); if (ta && ta.setSelectionRange) { var lines = String(ta.value).split('\n'), at = 0; for (var i = 0; i < state.mdLine && i < lines.length; i++) at += lines[i].length + 1; try { ta.setSelectionRange(at, at + (lines[state.mdLine] || '').length); } catch (err) { /* not a text field */ } } state.mdLine = null; }
@@ -43480,13 +43556,13 @@ PF.examples = (function () {
        and a form it had open, the place on screen, then focus last. */
     if (dest && dest.kind === 'step') {
       var x = M.findStep(c.map, dest.id); if (x) state.unfold[x.phase.id] = true;
-      state.sel = dest.id; state.refOpen = t && t.sel === dest.id ? t.insOpen : !narrow();
+      state.sel = dest.id;
       if (t && t.pick && t.pick.id === dest.id && t.pick.kind === 'fields') state.pick = { kind: 'fields', id: dest.id, back: '[data-act="pick"][data-kind="fields"][data-id="' + cssEsc(dest.id) + '"]' };
       arriveAtStep(dest.id);
     } else if (dest && dest.kind === 'gate') {
       c.map.phases.forEach(function (ph) { if (ph.gate.id === dest.id) state.unfold[ph.id] = true; });
       if (t && t.pick && t.pick.id === dest.id) state.pick = { kind: t.pick.kind, id: dest.id };
-    } else if (!dest && model && model.nextUp.step) { state.sel = model.nextUp.step; state.refOpen = !narrow(); arriveAtStep(state.sel); }
+    } else if (!dest && model && model.nextUp.step) { state.sel = model.nextUp.step; arriveAtStep(state.sel); }
     var same = dest && t && dest.kind === 'step' && dest.id === t.sel;
     state.focus = dest && dest.kind === 'gate' ? '#gate-' + cssEsc(dest.id) + ' .btn.go, #gate-' + cssEsc(dest.id) + ' button:not([disabled])' : state.sel ? prFocusRow(state.sel) : 'run-h';
     if (same && t.pick && state.pick) state.focus = '#rw-ins input, #rw-ins select, #rw-ins textarea';
@@ -43533,14 +43609,14 @@ PF.examples = (function () {
     if (next) {
       prPickStep(next.id);
       var row = '#step-' + cssEsc(next.id);
-      state.prArrive = { reveal: narrow() && state.refOpen ? null : row };
+      state.prArrive = { reveal: row };
       say(title + ' Next: "' + M.shownText(next, values) + '".', '');
       state.msg.quiet = true;
-      return narrow() && state.refOpen ? 'ins-h' : prFocusRow(next.id);
+      return oneCol() ? 'ins-h' : prFocusRow(next.id);
     }
     var gate = d.map.phases[step.phaseIndex].gate;
     if (R.canPass(r, d.map, step.phaseIndex)) {
-      if (narrow()) state.refOpen = false;
+      showGate(gate.id);
       var sel = '#gate-' + cssEsc(gate.id);
       state.prArrive = { reveal: sel, focus: sel + ' [data-act="pass"], ' + sel + ' [data-kind="pass"]' };
       say(title + (gate.implicit ? ' Next: confirm the phase.' : ' Next: the "' + gate.title + '" gate.'), '');
@@ -43566,37 +43642,39 @@ PF.examples = (function () {
     state.fieldErr = null;
     var focus = to === 'done' && m.P.model.nextUp.step === id ? function (st, map) { return prAfterCheck(id, st, map); } : prFocusRow(id);
     var ok = prDo(p.id, label, function (st, map) { var r = PR.answer(st, map, id, to, prEnv(), new Date().toISOString(), opts); if (r.error && r.field) { err = r; return { state: st }; } return r; }, focus, id);
-    if (err) { prPickStep(id); state.refOpen = true; state.fieldErr = { id: id, msg: err.error, field: 'rec-' + err.field }; state.focus = '#rec-' + cssEsc(err.field); render(); return; }
+    if (err) { prPickStep(id); state.fieldErr = { id: id, msg: err.error, field: 'rec-' + err.field }; state.focus = '#rec-' + cssEsc(err.field); render(); return; }
     if (ok && (to === 'done' || to === 'na')) dropDraft(prKey(p.id), id, ['record']);
     if (ok && to === 'done') land(state.processId, id);
     if (ok) prKeepTyped(p.id);
   }
   var PRACTICE = {
-    toggle: function (id) { var s = prStepOf(id); if (!s) return; prPickStep(id); if (s.status === 'done') prAnswer(id, 'open'); else if (s.ask && s.status !== 'done') { state.refOpen = true; var m = prModel(), x = m && M.findStep(m.map, id); if (x && V.recordShown(prCtx(), m.r, m.map, id)) { state.focus = '#rw-ins [id^="rec-"]'; render(); return; } prAnswer(id, 'done'); } else prAnswer(id, 'done'); },
+    toggle: function (id) { var s = prStepOf(id); if (!s) return; prPickStep(id); if (s.status === 'done') prAnswer(id, 'open'); else if (s.ask && s.status !== 'done') { var m = prModel(), x = m && M.findStep(m.map, id); if (x && V.recordShown(prCtx(), m.r, m.map, id)) { state.focus = '#rw-ins [id^="rec-"]'; render(); return; } prAnswer(id, 'done'); } else prAnswer(id, 'done'); },
     record: function (id) { prPickStep(id); prAnswer(id, 'done'); },
     'pr-ev-skip': function (id) { prPickStep(id); prAnswer(id, 'skip'); },
     na: function (id) { prPickStep(id); prAnswer(id, 'na'); },
     clear: function (id) { prPickStep(id); prAnswer(id, 'open'); },
     select: function (id, b) {
       var m = prModel(), x = m && m.map && M.findStep(m.map, id); if (!x) return;
-      state.unfold[x.phase.id] = true; prPickStep(id); state.refOpen = true;
-      if (b && b.dataset && b.dataset.nav) state.focus = 'ins-h';
-      render(); if (b && b.dataset && b.dataset.nav) revealRun('#step-' + cssEsc(id));
+      state.unfold[x.phase.id] = true; prPickStep(id);
+      var go = (b && b.dataset && b.dataset.nav) || oneCol();
+      if (go) state.focus = 'ins-h';
+      render(); if (go) revealRun('#step-' + cssEsc(id));
     },
     goto: function (id) {
       var m = prModel(), map = m && m.map, mm = /^(step|gate|phase)-(.+)$/.exec(id || ''), x = mm && mm[1] === 'step' && map ? M.findStep(map, mm[2]) : null;
-      if (x) { prPickStep(x.step.id); state.refOpen = true; state.unfold[x.phase.id] = true; }
-      if (!document.getElementById(id) && map && !x) map.phases.forEach(function (p) { state.unfold[p.id] = true; });
+      if (x) { prPickStep(x.step.id); state.unfold[x.phase.id] = true; }
+      if (mm && mm[1] === 'gate' && map) { showGate(mm[2]); state.pick = null; }
+      if (mm && mm[1] === 'phase' && !document.getElementById(id)) state.unfold['phases:done'] = state.unfold['phases:rest'] = true;
       render();
       var el = document.getElementById(id); if (!el) return;
+      if (x && oneCol()) { revealRun('#' + cssEsc(id)); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
       if (el.scrollIntoView) el.scrollIntoView({ block: mm && mm[1] === 'phase' ? 'start' : 'center' });
       var f = !mm ? el : mm[1] === 'step' ? el.querySelector('.check:not([disabled])') || el.querySelector('.s-pick') : mm[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
       if (f && f.focus) f.focus({ preventScroll: true });
     },
-    'to-ins': function () { state.refOpen = true; state.focus = 'ins-h'; render(); },
-    'to-row': function (id) { if (narrow()) state.refOpen = false; state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
-    'close-ref': function () { prHarvest(); state.refOpen = false; render(); },
-    unfold: function (id) { state.unfold[id] = true; state.focus = '[data-act="fold"][data-id="' + cssEsc(id) + '"]'; render(); },
+    'to-ins': function () { state.focus = 'ins-h'; render(); },
+    'to-row': function (id) { state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
+    unfold: function (id, b) { unfoldRun(id, b); },
     fold: function (id) { state.unfold[id] = false; state.focus = '[data-act="unfold"][data-id="' + cssEsc(id) + '"]'; render(); },
     /* Only the forms practice has: Fill in, and Pass and Waive on a gate. */
     pick: function (id, b) {
@@ -43680,7 +43758,7 @@ PF.examples = (function () {
     if (ok) { if (g && how !== 'reopen') { dropDraft(prKey(p.id), 'gate:' + g.id, ['record']); prKeepTyped(p.id); } if (!(state.pick && state.pick.kind === 'fields')) state.pick = null; var pm2 = how === 'pass' ? prModel() : null; if (pm2 && pm2.r && pm2.map) { afterPass(R.nextUp(pm2.r, pm2.map, state.me), pm2.map, true); render(); return; } state.focus = g ? '#gate-' + cssEsc(g.id) + ' button:not([disabled])' : 'run-h'; render(); }
   }
   /* Run-screen actions the practice page allows, with any condition on their payload; pr-* are practice's own. */
-  var PRACTICE_OK = { toggle: 1, record: 1, na: 1, clear: 1, select: 1, goto: 1, 'to-ins': 1, 'to-row': 1, 'close-ref': 1, unfold: 1, fold: 1, pick: function (b) { return !!b && /^(fields|pass|waive)$/.test(b.dataset.kind || ''); }, unpick: 1, 'save-fields': 1, pass: 1, waive: 1, reopen: 1, dismiss: 1, help: 1, 'find-clear': 1, 'sel-more': 1, copy: 1, zoom: 1, 'zoom-phase': 1, 'zoom-gate': 1, nav: function (b) { return !!b && b.dataset.id === 'processes'; } };
+  var PRACTICE_OK = { toggle: 1, record: 1, na: 1, clear: 1, select: 1, goto: 1, 'to-ins': 1, 'to-row': 1, unfold: 1, fold: 1, pick: function (b) { return !!b && /^(fields|pass|waive)$/.test(b.dataset.kind || ''); }, unpick: 1, 'save-fields': 1, pass: 1, waive: 1, reopen: 1, dismiss: 1, help: 1, 'find-clear': 1, 'sel-more': 1, copy: 1, zoom: 1, 'zoom-phase': 1, 'zoom-gate': 1, nav: function (b) { return !!b && b.dataset.id === 'processes'; } };
   /* The one way an action runs: on the practice page only what's allowed there, through Practice's own handlers. */
   /* The practice page's own controls (not the top bar's or a dialog's, which act as anywhere). */
   function onPracticePage(el) { return state.view === 'practice' && !(el && el.closest && (el.closest('#top') || el.closest('#overlay'))); }
@@ -44695,17 +44773,21 @@ PF.examples = (function () {
     if (s.part === 'gate') return '[data-act="ob-sel-gate"][data-id="' + cssEsc(s.key) + '"]';
     return s.kind === 'step' ? '[data-act="ob-sel"][data-id="' + cssEsc(s.key) + '"]' : s.kind === 'track' ? '[data-act="ob-sel-track"][data-id="' + cssEsc(s.key) + '"][data-track="' + s.track + '"]' : '[data-act="ob-sel-phase"][data-id="' + cssEsc(s.key) + '"]';
   }
+  /* The run screen's two parts stacked, the page scrolling (4.4): a phone, a small window or a short one. As in the styles. */
+  function oneCol() { return !!(window.matchMedia && window.matchMedia('(max-width: 1024px), (max-height: 700px)').matches); }
   function narrow() { return !!(window.matchMedia && window.matchMedia('(max-width: 800px)').matches); }
   function edText(p) { var ed = openEditor(p); return ed.text != null ? ed.text : ed.base; }
   /* The new item is shown: the page scrolls just enough to bring it into view (renders keep the scroll where it was). */
   function reveal(sel, block) { var el = sel && document.querySelector(sel); if (el && el.scrollIntoView) el.scrollIntoView({ block: block || 'nearest' }); return el; }
-  /* A step or gate brought into view in a run list that scrolls on its own: no card is left cut by the pinned Next up
+  /* A step or gate brought into view in a run list that scrolls on its own: no row is left cut at its top edge
      (V.clearEdge), when the list can move without losing it. */
   function revealRun(sel, block) {
+    /* Stacked, the step's own part is what's brought into view, never its row further down. */
+    if (oneCol() && /^#(step|gate)-/.test(sel)) { reveal('#rw-ins', 'start'); return; }
     var el = reveal(sel, block), list = el && el.closest ? el.closest('.rw-list') : null;
-    if (!list || !list.getBoundingClientRect || !(list.scrollHeight > list.clientHeight) || narrow()) return;
-    var box = function (e) { var b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }, lr = list.getBoundingClientRect(), dock = list.querySelector('.rw-dock');
-    var d = V.clearEdge({ under: dock ? dock.getBoundingClientRect().bottom : lr.top, edge: lr.top + (parseFloat(getComputedStyle(list).scrollPaddingTop) || 0), bottom: lr.bottom },
+    if (!list || !list.getBoundingClientRect || !(list.scrollHeight > list.clientHeight) || oneCol()) return;
+    var box = function (e) { var b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }, lr = list.getBoundingClientRect();
+    var d = V.clearEdge({ under: lr.top, edge: lr.top + (parseFloat(getComputedStyle(list).scrollPaddingTop) || 0), bottom: lr.bottom },
       Array.prototype.map.call(list.querySelectorAll('.placard, .folded, .gate, .step'), box), box(el));
     if (d) list.scrollTop += d;
   }
@@ -45343,7 +45425,7 @@ PF.examples = (function () {
   }
   function dropCorrDraft(f) { var all = state.corrDrafts || {}; Object.keys(all).forEach(function (k) { if (all[k] === f) delete all[k]; }); }
   /* How a run's screen is shown starts over; input was already kept by leaveContext (setView calls it). */
-  function resetRunUi() { leaveContext(); state.fieldsDraft = null; state.copyView = null; state.sel = null; state.pick = null; state.edit = null; state.unfold = Object.create(null); state.justPassed = null; state.msg = null; state.corrForm = null; state.repPick = null; }
+  function resetRunUi() { leaveContext(); state.fieldsDraft = null; state.copyView = null; state.sel = null; state.gateAt = null; state.justDone = null; state.pick = null; state.edit = null; state.unfold = Object.create(null); state.justPassed = null; state.msg = null; state.corrForm = null; state.repPick = null; }
   function openRun(key) {
     if (key !== state.runKey) releaseUrls(state.urls);
     setView('run'); state.runKey = key; resetRunUi();
@@ -45356,11 +45438,11 @@ PF.examples = (function () {
     var tdBack = back && back.todo ? back.todo : '';
     if (back && back.runKey === key && r && M.steps(R.mapOf(r)).some(function (x) { return x.step.id === back.step; })) state.sel = back.step; else back = null;
     arriveAtStep(state.sel);
-    state.refOpen = window.innerWidth > 800; state.revealSel = true;
+    state.revealSel = true;
     /* The row stays in the table for this return even when the filter would now hide it (the story was completed there). */
     lm.keepRow = back ? { run: key, step: back.step, key: back.item } : null;
     if (back) { state.focus = PF.loop.rowId(back.step, back.item); state.focusWins = true; return true; }
-    if (tdBack) { state.focus = 'td-' + tdBack; state.focusWins = true; return true; }
+    if (tdBack) { if (r) R.mapOf(r).phases.forEach(function (p) { state.unfold[p.id] = true; }); state.focus = 'td-' + tdBack; state.focusWins = true; return true; }
     window.scrollTo(0, 0);
     return false;
   }
@@ -45461,11 +45543,11 @@ PF.examples = (function () {
      next Back lands on the same screen and does nothing. A layer opened over a layer adds nothing. */
   function layerUp() {
     return !!(state.overlay || state.wsMore || (state.tfPreview && state.view === 'types') || state.obPlace || state.obAsk || obSheetOpen ||
-      (sheetWasOpen && (state.view === 'run' || state.view === 'practice')) || (state.view === 'run' && state.disc && state.disc['rw-menu']) ||
+      (state.view === 'run' && state.disc && (state.disc['rw-menu'] || state.disc['rw-else'] || state.disc['rw-as'])) ||
       (document.querySelector && document.querySelector('.rw-menu[open]')));
   }
   /* Native menus (<details>) left open are transient: leaving a screen, or arriving on a layer's old entry, shuts them. */
-  function menusShut() { if (state.disc) { state.disc['rw-menu'] = false; state.disc['runs-more'] = false; } }
+  function menusShut() { if (state.disc) { state.disc['rw-menu'] = state.disc['rw-else'] = state.disc['rw-as'] = false; state.disc['runs-more'] = false; } }
   /* The workspace an entry's URL is in (a checklist's Edit or Practice), else null. */
   function wsOf(hash) { var l = PF.nav.parse(hash || ''); return l && (l.view === 'practice' || (l.view === 'process' && l.tab === 'edit')) ? l.process : null; }
   function layerB(c) { return PF.nav.origin({ h: c.hash, f: c.f, b: c.b || undefined, l: 1 }); }
@@ -45595,8 +45677,6 @@ PF.examples = (function () {
   function refuseFor(dirty) {
     say(leaveWords(dirty), 'warn');
     holdAt(state.processId, dirty.id);
-    /* Focus never lands on a box in a closed phone sheet. */
-    if (state.view === 'run' && narrow() && !state.refOpen) state.refOpen = true;
     /* Nor on a builder box behind the inspector's Checks or Preview: Selected, where it is, is shown. */
     var bx = /^ob-/.test(dirty.id || '') && state.view === 'process' && state.ptab === 'edit' ? document.getElementById(dirty.id) : null;
     if (bx && bx.closest && bx.closest('[hidden]') && (state.insTab === 'checks' || state.insTab === 'preview')) state.insTab = 'selected';
@@ -45791,14 +45871,13 @@ PF.examples = (function () {
     /* The workspace's More (2.2) is a layer too: Back closes it, focus back on More, the URL kept. */
     if (state.wsMore) { wsMoreToggle(); return true; }
     var tf = state.tfPreview && state.view === 'types';
-    if (!tf && !state.obPlace && !state.obAsk && !obSheetOpen && !(sheetWasOpen && (state.view === 'run' || state.view === 'practice'))) return false;
+    if (!tf && !state.obPlace && !state.obAsk && !obSheetOpen) return false;
     var dirty = pendingBox();
     if (dirty) { refuseFor(dirty); return 'refused'; }
     if (tf) ACTIONS['tf-preview']();
     else if (state.obPlace) cancelPlacing();
     else if (state.obAsk) ACTIONS['ob-ask-cancel']();
     else if (obSheetOpen) ACTIONS['ob-done']();
-    else { state.refOpen = false; render(); }
     return true;
   }
   function headingOf() { var v = state.view; return v === 'run' || v === 'practice' ? 'run-h' : v === 'process' && state.ptab === 'edit' ? 'ed-h' : v === 'types' && state.typeForm ? 'tf-h' : v === 'setup' ? 'su-h' : 'page-h'; }
@@ -47088,12 +47167,21 @@ PF.examples = (function () {
     },
     'reopen-stage': function (folder) { stageAct(folder, 'reopened'); },
     /* The check on a row, Done in the inspector, Space and X: one step, one path (answerStep). A done step unchecks. */
-    toggle: function (id) {
+    toggle: function (id, b) {
       var r = ctx.run(), a = r && r.steps[id];
       if (!r || !M.findStep(R.mapOf(r), id)) return;
       /* Round 19 (XA): unchecking an approved loop is a send-back, guarded as one. */
       if (loopApproved(r, id)) { ACTIONS['loop-unsettle'](id); return; }
-      if (a && a.s === 'done') { mutate(function (r, map, me, now) { R.clear(r, map, id, me, now); }); return; }
+      if (a && a.s === 'done') {
+        var ux = M.findStep(R.mapOf(r), id).step, before = state.msg;
+        state.justDone = null;
+        if (b && b.dataset && b.dataset.undo) { selectStep(id); state.focus = 'ins-h'; }
+        mutate(function (r, map, me, now) { R.clear(r, map, id, me, now); });
+        /* Said only when it was, and nothing else had more to say. */
+        var ur = ctx.run(), ua = ur && ur.steps[id];
+        if (!(ua && ua.s === 'done') && state.msg === before) { say('"' + M.shownText(ux, M.valuesOf(ur)) + '" unchecked.', ''); state.msg.quiet = true; render(); }
+        return;
+      }
       answerStep(state.runKey, id, { how: 'done' });
     },
     'save-fields': function (id) {
@@ -47260,7 +47348,7 @@ PF.examples = (function () {
         R.linkChild(r, map, snap.stepId, { process: c.process, id: c.id, inputs: c.parent.inputs, folder: c.folder, format: c.format, teamPassed: tp }, me, now, { run: c, procOf: ctx.procOf, findRun: ctx.findRun });
       });
     },
-    timeline: function (id) { state.timeline = !state.timeline; state.overlayFocus = null; state.focus = '[data-act="timeline"]' + (id ? '[data-id="' + cssEsc(id) + '"]' : ''); render(); },
+    timeline: function () { state.timeline = !state.timeline; state.overlayFocus = null; runPanel(state.timeline, 'rw-timeline'); },
     'start-step': function (id) { mutate(function (r, map, me, now) { R.start(r, map, id, me, now); }); },
     na: function (id) { mutate(function (r, map, me, now) { R.na(r, map, id, me, now); }); },
     clear: function (id) { if (loopApproved(ctx.run(), id)) { ACTIONS['loop-unsettle'](id); return; } mutate(function (r, map, me, now) { R.clear(r, map, id, me, now); }); },
@@ -47302,7 +47390,7 @@ PF.examples = (function () {
       if (!s || !ctx.recording(r) || R.unsetDetails(r, map, s.step).indexOf(id) < 0) return;
       var dirty = pendingBox();
       if (dirty) { refuseFor(dirty); return; }
-      harvest(); state.runDetails = true; state.refOpen = false; state.focus = 'edit-input';
+      harvest(); state.runDetails = true; state.focus = 'edit-input';
       ACTIONS.edit('detail:' + id);
       // Closing the phone's sheet restores the step row first, then focus can enter Details.
       var input = document.getElementById('edit-input');
@@ -47503,32 +47591,34 @@ PF.examples = (function () {
     },
     'team-cancel': function () { state.teamEdit = null; state.fieldErr = null; render(); },
     'team-remove': function (id) { changeTeam(function (doc) { if (!Object.prototype.hasOwnProperty.call(doc.values, id)) throw new Error('"' + id + '" isn\'t a team value anymore.'); delete doc.values[id]; return id; }, function () { say('Removed the team value ' + id + '.', 'good'); }); },
-    /* Choosing a step shows it in the inspector (on a phone, as a sheet). Previous and Next in the inspector keep focus there
+    /* Choosing a step shows it in the inspector (stacked, the page goes to it). Previous and Next in the inspector keep focus there
        and bring the step's row into view in the checklist. */
     select: function (id, b) {
       var r = ctx.run(), x = r && M.findStep(R.mapOf(r), id); if (!x) return;
       state.unfold[x.phase.id] = true;
-      selectStep(id); state.refOpen = true;
-      if (b && b.dataset && b.dataset.nav) state.focus = 'ins-h';
-      render(); if (b && b.dataset && b.dataset.nav) revealRun('#step-' + cssEsc(id));
+      selectStep(id);
+      var go = (b && b.dataset && b.dataset.nav) || oneCol();
+      if (go) state.focus = 'ins-h';
+      render(); if (go) revealRun('#step-' + cssEsc(id));
     },
-    'close-ref': function () { state.refOpen = false; render(); },
-    unfold: function (id) { state.unfold[id] = true; state.focus = '[data-act="fold"][data-id="' + cssEsc(id) + '"]'; render(); },
+    unfold: function (id, b) { unfoldRun(id, b); },
     fold: function (id) { state.unfold[id] = false; state.focus = '[data-act="unfold"][data-id="' + cssEsc(id) + '"]'; render(); },
     /* Going to a step selects it and opens what's folded around it; a phase lands on its heading; a gate on its main button. */
     goto: function (id) {
       var r = ctx.run(), map = r && R.mapOf(r), m = /^(step|gate|phase)-(.+)$/.exec(id || ''), x = m && m[1] === 'step' && map ? M.findStep(map, m[2]) : null;
-      if (x) { selectStep(x.step.id); state.refOpen = true; state.unfold[x.phase.id] = true; }
-      if (!document.getElementById(id) && map && !x) map.phases.forEach(function (p) { state.unfold[p.id] = true; });
+      if (x) { selectStep(x.step.id); state.unfold[x.phase.id] = true; }
+      if (m && m[1] === 'gate' && map) { showGate(m[2]); state.pick = null; }
+      if (m && m[1] === 'phase' && !document.getElementById(id)) state.unfold['phases:done'] = state.unfold['phases:rest'] = true;
       render();
       var el = document.getElementById(id); if (!el) return;
+      if (x && oneCol()) { revealRun('#' + cssEsc(id)); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
       if (el.scrollIntoView) el.scrollIntoView({ block: m && m[1] === 'phase' ? 'start' : 'center' });
       var f = !m ? el : m[1] === 'step' ? el.querySelector('.check:not([disabled])') || el.querySelector('.s-pick') : m[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
       if (f && f.focus) f.focus({ preventScroll: true });
     },
-    'run-details': function () { state.runDetails = !state.runDetails; state.focus = state.runDetails ? 'rw-det-h' : narrow() ? 'ws-more-btn' : '.tr [data-act="run-details"]'; render(); },
-    'run-fu': function (id) { state.fuOpen = !state.fuOpen; state.focus = '[data-act="run-fu"][data-id="' + cssEsc(id || 'rail') + '"]'; render(); },
-    'run-reports': function (id) { state.repOpen = !state.repOpen; state.focus = '[data-act="run-reports"][data-id="' + cssEsc(id || 'rail') + '"]'; render(); },
+    'run-details': function () { state.runDetails = !state.runDetails; state.focus = state.runDetails ? 'rw-det-h' : 'ws-more-btn'; render(); },
+    'run-fu': function () { state.fuOpen = !state.fuOpen; runPanel(state.fuOpen, 'rw-fu'); },
+    'run-reports': function (id) { state.repOpen = !state.repOpen; state.focus = '[data-act="run-reports"][data-id="' + cssEsc(id || 'list') + '"]'; render(); },
     /* Reports: Accept asks first, in the card; Decline asks why. Nothing has a single-key shortcut. */
     'rep-accept': function (id) { repOpenForm(id, 'accept'); },
     'rep-decline': function (id) { repOpenForm(id, 'decline'); },
@@ -47538,12 +47628,10 @@ PF.examples = (function () {
       var r = ctx.run(), map = r && R.mapOf(r), m = /^step-(.+)$/.exec(id || ''), x = m && map ? M.findStep(map, m[1]) : null, key = b && b.dataset ? b.dataset.report : '';
       var on = x && key ? ((reportsOf(r) || { list: [] }).list).filter(function (it) { return it.g.step === x.step.id; }).map(function (it) { return it.g.key; }) : [], n = on.indexOf(key);
       if (n < 0) { ACTIONS.goto(id); return; }
-      selectStep(x.step.id); state.refOpen = true; state.unfold[x.phase.id] = true;
+      selectStep(x.step.id); state.unfold[x.phase.id] = true;
       /* The card's id is its report's (2.11), so focus stays on this report when another arrives ahead of it. */
       var hsel = '#' + V.reportCardId(key) + '-h';
       ensureListItemVisible(V.reportListId(r, x.step.id), key, { focus: hsel, word: 'opened' });
-      /* On a phone the inspector sheet opens on the report, which keeps focus instead of Close, as a note from search does. */
-      sheetFor = hsel;
       render();
     },
     /* Every copy of a report, 50 at a time in its Details fold (2.11), with focus on the first one the first 10 didn't show. */
@@ -47568,8 +47656,8 @@ PF.examples = (function () {
     'rep-record': function (id) { recordAccept(id); },
     help: function () { openOverlay({ html: function () { return V.help(ctx); } }); },
     /* A quick way between the checklist and the selected step, for keyboards and screen readers. */
-    'to-ins': function () { state.refOpen = true; state.focus = 'ins-h'; render(); },
-    'to-row': function (id) { if (narrow()) state.refOpen = false; state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
+    'to-ins': function () { state.focus = 'ins-h'; render(); },
+    'to-row': function (id) { state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
     'retry-save': function () { var cur = ctx.run(), r = cur && state.unsaved[cur.id], g = gen, key = state.runKey; if (r) save(r, (state.saveOpts || {})[r.id]).then(function (ok) { if (ok && g === gen && state.runKey === key && r.ended && state.view === 'finish') { backMode(true); setView('receipt'); render(); } }); },
     'discard-unsaved': function () {
       var r = ctx.run(); if (!r || runBusy(r)) return;
@@ -47586,7 +47674,7 @@ PF.examples = (function () {
       var map = R.mapOf(r), x = M.findStep(map, id); if (!x) return;
       var mode = b && b.dataset.mode === 'differently' ? 'differently' : 'correct', open = state.corrForm;
       /* Choosing an open composer's button again only brings focus back to it; what's typed stays. */
-      if (open && open.key === state.runKey && open.step === id && open.mode === mode) { selectStep(id); state.refOpen = true; state.focus = mode === 'differently' ? 'corr-happened' : corrFocus(open.op); render(); return; }
+      if (open && open.key === state.runKey && open.step === id && open.mode === mode) { selectStep(id); state.focus = mode === 'differently' ? 'corr-happened' : corrFocus(open.op); render(); return; }
       /* Done differently is an answer: only the recorder, while the run isn't paused and the step's phase is open. */
       if (mode === 'differently' && !(ctx.recording(r) && !r.paused && R.phaseOpen(r, map, x.phaseIndex))) return;
       /* Any composer on screen (this one's, or the step's other mode brought back by selecting it) is kept first, never
@@ -47594,10 +47682,10 @@ PF.examples = (function () {
       selectStep(id);
       if (state.corrForm && !(state.corrForm.step === id && state.corrForm.mode === mode)) stashCorr();
       var kept = state.corrForm || takeCorrDraft(state.runKey, id, mode);
-      if (kept) { state.corrForm = kept; state.refOpen = true; state.focus = mode === 'differently' ? 'corr-happened' : corrFocus(kept.op); render(); return; }
+      if (kept) { state.corrForm = kept; state.focus = mode === 'differently' ? 'corr-happened' : corrFocus(kept.op); render(); return; }
       var op = b && PF.corrections.OPS.indexOf(b.dataset.op) >= 0 ? b.dataset.op : 'wording';
       state.corrForm = { key: state.runKey, step: id, mode: mode, op: op, scope: 'just', to: x.step.text, text: '', where: 'after', moveTo: '', roles: x.step.roles.slice(), shot: b && b.dataset.shot || '', why: '', happened: '', menu: false };
-      state.refOpen = true; state.fieldErr = null;
+      state.fieldErr = null;
       state.focus = mode === 'differently' ? 'corr-happened' : corrFocus(op); state.focusEnd = true; render();
     },
     'partial-dismiss': function (id) { delete state.partial[id]; render(); },
@@ -49384,7 +49472,6 @@ PF.examples = (function () {
       state.focus = dirty.id ? '#' + cssEsc(dirty.id) : null; render(); return false;
     }
     if (state.overlay) closeOverlay();
-    if (narrow() && state.refOpen && state.view === 'run') state.refOpen = false;
     if (t.view === 'run') {
       if (!t.run || !ctx.findRun(t.run)) return false;
       /* A correction, fix or map note (2.11): on a step, its row in the inspector's Corrections, kept past the page; on a phase
@@ -49397,18 +49484,18 @@ PF.examples = (function () {
       if (t.run !== state.runKey || !inRun()) openRun(t.run); else setView('run');
       var r = ctx.run(), x = t.step ? M.findStep(R.mapOf(r), t.step) : null;
       if (x && cn) {
-        state.unfold[x.phase.id] = true; selectStep(x.step.id); state.refOpen = true;
+        state.unfold[x.phase.id] = true; selectStep(x.step.id);
         /* Kept in the step's Corrections by its identity (state.noteShown), so a newer read can't put another in its place. */
         state.noteShown = keepNote(t.run, tr._notes, cn, x.step.id);
-        var csel = PF.vk.byId(V.corrDomId(cn.id, hit.k)); state.focus = csel; state.focusWins = true; revealAt(csel, true); sheetFor = csel;
+        var csel = PF.vk.byId(V.corrDomId(cn.id, hit.k)); state.focus = csel; state.focusWins = true; revealAt(csel, true);
       } else if (x) {
-        state.unfold[x.phase.id] = true; selectStep(x.step.id); state.refOpen = !narrow() || hasNote;
+        state.unfold[x.phase.id] = true; selectStep(x.step.id); 
         /* A note: drawn in its step's thread whatever the page, focused and brought into view; on a phone the inspector
            sheet opens on it. A note that's gone leaves the step selected and the thread says so. */
         var nsel = hit ? PF.vk.byId(V.noteDomId(x.step.id, hit.key)) : null;
         /* A note that's gone is still asked for by the hit's identity, so the thread says it's gone. */
         if (hasNote) state.noteShown = hit ? keepNote(t.run, tr._notes, hit.n, x.step.id) : { gen: gen, run: t.run, step: x.step.id, note: t.note, anchor: t.anchor, same: t.same, rank: t.rank };
-        if (nsel) { state.focus = nsel; state.focusWins = true; revealAt(nsel, true); sheetFor = nsel; }
+        if (nsel) { state.focus = nsel; state.focusWins = true; revealAt(nsel, true); }
         else { state.focus = '[data-act="select"][data-id="' + cssEsc(x.step.id) + '"]'; revealAt('#step-' + cssEsc(x.step.id)); }
         /* The note flashes by what it is, its key worked out at each draw. */
         var mark = state.flash = { ids: [x.step.id], note: hit ? keepNote(t.run, tr._notes, hit.n, x.step.id) : null };
@@ -49558,13 +49645,34 @@ PF.examples = (function () {
       if (practice) prPickStep(id); else selectStep(id);
       /* A step that starts a child run has no check to focus; its title in the inspector takes it, as after an answer. */
       var child = nx.step.type === 'run.process';
-      state.focus = (narrow() && state.refOpen) || child ? 'ins-h' : '[data-act="toggle"][data-id="' + cssEsc(id) + '"]';
-      if (child) state.refOpen = true;
+      state.focus = oneCol() || child ? 'ins-h' : '[data-act="toggle"][data-id="' + cssEsc(id) + '"]';
     } else if (nx.kind === 'step' && map.phases[nx.phaseIndex]) state.focus = 'ph-' + map.phases[nx.phaseIndex].id;
-    else if (nx.kind === 'gate' && nx.gate) state.focus = '#gate-' + cssEsc(nx.gate.id || nx.gate) + ' .btn.go';
-    else if (nx.kind === 'complete') state.focus = practice ? '.pr-done' : '[data-act="finish"]';
+    else if (nx.kind === 'gate' && nx.gate) { if (!keep) showGate(nx.gate.id || nx.gate); state.focus = '#gate-' + cssEsc(nx.gate.id || nx.gate) + ' .btn.go'; }
+    else if (nx.kind === 'complete') { if (!keep) showGate(null); state.focus = practice ? '.pr-done' : '[data-act="finish"]'; }
+  }
+  /* The main part shows a gate instead of a step (4.4): what was typed on the step being left is kept with it. */
+  /* A panel opened from the run's More takes focus and is brought into view; closed, focus goes back to More. */
+  function runPanel(on, id) { state.focus = on ? id : 'ws-more-btn'; if (on) revealAt('#' + id); render(); }
+  function unfoldRun(id, b) {
+    /* A phase keeps its own line, which folds it again. A line that stood for several goes, so focus goes to the first thing it
+       stood for. */
+    var ul = b && b.previousElementSibling, last = /^rest:/.test(id) && ul && ul.lastElementChild ? ul.lastElementChild.id : '', m = /^phases:(\w+)$/.exec(id), was = m && b && b.previousElementSibling ? b.previousElementSibling.id : '';
+    state.unfold[id] = true;
+    state.focus = /^(done|rest|phases):/.test(id) ? null : '[data-act="fold"][data-id="' + cssEsc(id) + '"]'; render();
+    if (state.focus !== null || !/^(done|rest|phases):/.test(id) || !document.querySelector) return;
+    var pid = id.replace(/^\w+:/, '').split(':')[0], at = null;
+    if (last) { at = document.getElementById(last); at = at && at.nextElementSibling; }
+    else if (m) { at = was ? document.getElementById(was) : null; at = at ? at.nextElementSibling : document.querySelector('.deck > .phase'); }
+    else at = document.querySelector('#phase-' + cssEsc(pid) + ' .step');
+    var f = at && at.querySelector && at.querySelector('.s-pick, .rw-line'); if (f && f.focus) f.focus();
+  }
+  function showGate(gid) {
+    if (state.sel) { childEpoch++; state.attErr = null; if (state.view === 'practice') harvest(); else leaveContext(); }
+    if (state.pick && state.pick.id === state.sel) { state.pick = null; state.fieldsDraft = null; }
+    state.sel = null; state.gateAt = gid || null;
   }
   function selectStep(id) {
+    if (state.justDone && state.justDone.next !== id) state.justDone = null;
     if (state.sel !== id) {
       childEpoch++;
       state.attErr = null;
@@ -49641,7 +49749,7 @@ PF.examples = (function () {
     var g = gen, here = state.view === 'run' && state.runKey === key, quiet = !!o.quiet || !here, c = o.how === 'report' ? reportCheck(key, id, o.report) : answerCheck(key, id), intent = null;
     if (!c.r) {
       if (quiet || !c.why) return Promise.resolve(false);
-      selectStep(id); state.refOpen = true;
+      selectStep(id);
       if (c.open === 'fields') {
         /* Fill in opens on the box that needs the value; the reason shows beside it and is announced once. */
         leaveFillIn(); state.pick = { kind: 'fields', id: id, back: '[data-act="pick"][data-kind="fields"][data-id="' + cssEsc(id) + '"]' };
@@ -49677,15 +49785,13 @@ PF.examples = (function () {
     if (was !== id || draft) { say(title + (draft && was === id ? ' What you\'re writing isn\'t sent yet, so this step stays selected.' : ''), ''); state.msg.quiet = true; render(); return; }
     var nxt = R.nextInPhase(r, map, id), g = map.phases[x.phaseIndex].gate;
     if (nxt) {
-      /* On a phone the sheet stays open on the next step, with focus on its title. */
+      /* Stacked, focus goes to the next step's title. */
       /* A step that starts a child run has no check to focus; its title in the inspector takes focus instead. */
-      selectStep(nxt.id); state.focus = (narrow() && state.refOpen) || nxt.type === 'run.process' ? 'ins-h' : '[data-act="toggle"][data-id="' + cssEsc(nxt.id) + '"]';
-      if (nxt.type === 'run.process') state.refOpen = true;
+      selectStep(nxt.id); state.justDone = { key: state.runKey, id: id, next: nxt.id }; state.focus = oneCol() || nxt.type === 'run.process' ? 'ins-h' : '[data-act="toggle"][data-id="' + cssEsc(nxt.id) + '"]';
       say(title + ' Next: "' + M.shownText(nxt, rv) + '".', ''); state.msg.quiet = true; render(); revealRun('#step-' + cssEsc(nxt.id));
       return;
     }
-    /* On a phone the step sheet closes first, so the gate can take focus. */
-    if (narrow()) state.refOpen = false;
+    showGate(g.id); state.justDone = { key: state.runKey, id: id, next: null };
     state.focus = '#gate-' + cssEsc(g.id) + ' .btn.go';
     say(title + ' Next: ' + (g.implicit ? 'confirm the phase.' : 'the "' + g.title + '" gate.'), ''); state.msg.quiet = true; render(); revealRun('#gate-' + cssEsc(g.id));
   }
@@ -49752,7 +49858,7 @@ PF.examples = (function () {
     }
     /* Find narrows as you type; Enter in its box never submits the form around it (Export evidence, Start a run). */
     if (e.key === 'Enter' && findList(t) && t.closest && t.closest('form')) { e.preventDefault(); return; }
-    if (e.key === 'Escape') { if (state.overlay) { if (!(state.overlay.lock && state.overlay.lock())) closeOverlay(); return; } if (state.wsMore) { wsMoreToggle(); return; } var om = document.querySelector && document.querySelector('.rw-menu[open]'); if (om) { om.open = false; (state.disc = state.disc || {})[(om.dataset && om.dataset.disc) || 'rw-menu'] = false; var sm = om.querySelector('summary'); if (sm) sm.focus(); return; } if (state.tfPreview && state.view === 'types') { ACTIONS['tf-preview'](); return; } if (state.obAdd && !composing && t && /^ob-new-/.test(t.id || '')) { ACTIONS['ob-add-cancel'](); return; } if (state.obPlace) { cancelPlacing(); return; } if (state.obAsk) { ACTIONS['ob-ask-cancel'](); return; } if (obSheetOpen) { ACTIONS['ob-done'](); return; } if (state.view === 'practice' && state.pick) { PRACTICE.unpick(); return; } if (sheetWasOpen && state.view === 'practice') { PRACTICE['close-ref'](); return; } if (sheetWasOpen) { state.refOpen = false; render(); return; } if (state.view === 'practice' && !typing) { PRACTICE['pr-back'](); return; } if (state.pick || state.edit) { var pk = state.pick; if (pk && pk.kind === 'fields') { dropDraft(state.runKey, pk.id, ['fields', 'open']); state.fieldsDraft = null; } state.pick = null; state.edit = null; state.fieldErr = null; if (pk && pk.back) state.focus = pk.back; render(); return; } if (state.corrForm) { if (state.corrForm.menu) { state.corrForm.menu = false; state.focus = '[data-act="corr-menu"]'; render(); return; } ACTIONS['corr-cancel'](); return; } if (state.view === 'mission' || state.view === 'receipt' || (state.view === 'finish' && !(typing && changedControl(t)))) { ACTIONS['exit-mission'](); return; } escBack(); return; }
+    if (e.key === 'Escape') { if (state.overlay) { if (!(state.overlay.lock && state.overlay.lock())) closeOverlay(); return; } if (state.wsMore) { wsMoreToggle(); return; } var om = document.querySelector && document.querySelector('.rw-menu[open]'); if (om) { om.open = false; (state.disc = state.disc || {})[(om.dataset && om.dataset.disc) || 'rw-menu'] = false; var sm = om.querySelector('summary'); if (sm) sm.focus(); return; } if (state.tfPreview && state.view === 'types') { ACTIONS['tf-preview'](); return; } if (state.obAdd && !composing && t && /^ob-new-/.test(t.id || '')) { ACTIONS['ob-add-cancel'](); return; } if (state.obPlace) { cancelPlacing(); return; } if (state.obAsk) { ACTIONS['ob-ask-cancel'](); return; } if (obSheetOpen) { ACTIONS['ob-done'](); return; } if (state.view === 'practice' && state.pick) { PRACTICE.unpick(); return; } if (state.view === 'practice' && !typing) { PRACTICE['pr-back'](); return; } if (state.pick || state.edit) { var pk = state.pick; if (pk && pk.kind === 'fields') { dropDraft(state.runKey, pk.id, ['fields', 'open']); state.fieldsDraft = null; } state.pick = null; state.edit = null; state.fieldErr = null; if (pk && pk.back) state.focus = pk.back; render(); return; } if (state.view === 'run' && state.runDetails && !state.corrForm && !typing) { ACTIONS['run-details'](); return; } if (state.corrForm) { if (state.corrForm.menu) { state.corrForm.menu = false; state.focus = '[data-act="corr-menu"]'; render(); return; } ACTIONS['corr-cancel'](); return; } if (state.view === 'mission' || state.view === 'receipt' || (state.view === 'finish' && !(typing && changedControl(t)))) { ACTIONS['exit-mission'](); return; } escBack(); return; }
     /* A dialog keeps Tab and Shift+Tab inside it, wrapping at the ends, so keyboard focus never falls behind it. */
     var trap = state.overlay ? overlayEl : state.tfPreview && state.view === 'types' ? document.getElementById('tf-preview') : null;
     if (e.key === 'Tab' && trap && !e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -49842,6 +49948,7 @@ PF.examples = (function () {
     if (state.overlay) return;
     var r = ctx.run(); if (!r) return;
     var all = M.steps(R.mapOf(r)).map(function (x) { return x.step.id; }), i = all.indexOf(state.sel);
+    if (i < 0) i = gateIndex(R.mapOf(r), all, e.key);
     /* J / K move the selection, opening a folded phase it lands in; only the checklist pane scrolls, just enough. */
     if (e.key === 'j' || e.key === 'k') {
       e.preventDefault();
@@ -49851,17 +49958,24 @@ PF.examples = (function () {
     }
     /* Space (or X) checks the selected step. A held key checks one step, not a run of them. */
     if ((e.key === ' ' || e.key === 'x') && state.sel) { e.preventDefault(); if (!e.repeat) ACTIONS.toggle(state.sel); return; }
-    if (e.key === 'b' && state.sel) { state.pick = { kind: 'block', id: state.sel, back: '[data-act="select"][data-id="' + cssEsc(state.sel) + '"]' }; state.refOpen = true; render(); return; }
+    if (e.key === 'b' && state.sel) { state.pick = { kind: 'block', id: state.sel, back: '[data-act="select"][data-id="' + cssEsc(state.sel) + '"]' }; render(); return; }
     /* C opens Correct this step on the selected step. */
     if (e.key === 'c' && state.sel && state.me && state.view === 'run') { e.preventDefault(); ACTIONS['corr-open'](state.sel, { dataset: { mode: 'correct' } }); return; }
-    if (e.key === 'n' && state.sel) { state.refOpen = true; render(); var nt = document.getElementById('note-text'); if (nt) { e.preventDefault(); nt.focus(); } return; }
+    if (e.key === 'n' && state.sel) { (state.disc = state.disc || {})['rw-more:' + state.sel] = true; render(); var nt = document.getElementById('note-text'); if (nt) { e.preventDefault(); nt.focus(); } return; }
     if (e.key === 'm') { if (state.view === 'run') { savePanes(); setView('mission'); } else reenterRun(); render(); }
   });
 
   /* The practice page's single keys, as a run's: J / K move, Space or X checks, E edits the selected step, F fills it in. */
+  /* On a gate (4.4), J and K go from where it stands: the step after it, or the last one before it. */
+  function gateIndex(map, all, key) {
+    var el = document.querySelector && document.querySelector('#rw-ins .gate'), gid = el && el.id ? el.id.slice(5) : state.gateAt, at = -1;
+    map.phases.forEach(function (p) { if (p.gate.id === gid && p.steps.length) at = all.indexOf(p.steps[p.steps.length - 1].id); });
+    return at < 0 ? -1 : key === 'k' ? at + 1 : at;
+  }
   function prKey1(e) {
     var m = prModel(); if (!m || !m.map) return;
     var all = M.steps(m.map).map(function (x) { return x.step.id; }).filter(function (id) { var s = m.P.steps[id]; return s && s.status !== 'hidden' && s.status !== 'assumed'; }), i = all.indexOf(state.sel);
+    if (i < 0) i = gateIndex(m.map, all, e.key);
     if (e.key === 'j' || e.key === 'k') {
       e.preventDefault();
       var to = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'j' ? 1 : -1)))] || all[0], tx = to && M.findStep(m.map, to); if (!tx) return;

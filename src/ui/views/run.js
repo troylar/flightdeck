@@ -1,6 +1,7 @@
-/* The run screen, a page of its own: a slim header, the status strip (who records, what's saved), messages and conflicts
-   under it, then three panes that each scroll on their own: Phases, the checklist (with Next up pinned at its top) and the
-   selected step. On a phone the checklist scrolls with the page and the selected step opens as a full-screen sheet. */
+/* The run screen, a page of its own (4.4, docs/design.md section 47): a slim header, then two parts. First the step to do now,
+   large, with Done under it (or the gate, when a gate is next); beside it the checklist, one line each, with finished and
+   later phases folded. What's needed now and then is one press away: Something else and More for this step on the step,
+   the menu on Recording as, and More in the header. On a phone or in a short window they stack and the page scrolls. */
 (function () {
   'use strict';
   var K = PF.vk, V = PF.views, U = PF.util, R = PF.run, M = PF.map, T = PF.types, A = PF.attach, I = PF.icons.icon, esc = U.esc;
@@ -47,6 +48,18 @@
   function V0(def) { return PF.values.kindOf(def) === 'choice' && (def.options || []).length <= 5; }
   function stateOf(r, s) { var a = r.steps[s.id]; return a && a.s !== 'open' ? a.s : 'open'; }
   /* The step the inspector shows: the selected one, or the one a form is open on. */
+  /* The gate the main part shows (its phase's index), or -1: the one the person went to, else the one that's next, and only
+     while no step is selected. */
+  function gateAt(ctx, r, map, nx) {
+    var id = selOf(ctx), want = ctx.state.gateAt, at = -1;
+    if (id && M.findStep(map, id)) return -1;
+    if (want) map.phases.forEach(function (p, pi) { if (p.gate.id === want && R.gateStatus(r, map, pi) !== 'skipped') at = pi; });
+    return at >= 0 ? at : nx.kind === 'gate' ? nx.phaseIndex : -1;
+  }
+  /* Something else: the answers besides Done, in a menu beside it. */
+  function elseMenu(ctx, items) {
+    return items ? '<details class="rw-menu rw-else" data-disc="rw-else"' + ((ctx.state.disc || {})['rw-else'] ? ' open' : '') + '><summary class="btn">Something else</summary><div class="rw-menu-list">' + items + '</div></details>' : '';
+  }
   function selOf(ctx) { var s = ctx.state; return s.sel || (s.pick && /^(record|fields|block|deadline|differently)$/.test(s.pick.kind) ? s.pick.id : null); }
   /* R14-8: in a completed run, a search reopened when read is answered again with Done, by whoever recorded or ended the run. */
   function rereader(ctx, r) { var me = ctx.state && ctx.state.me; return !!me && !!r.ended && !r._unrunnable && (r.recorder.person === me || r.ended.by === me); }
@@ -82,19 +95,20 @@
     var s = x.step, a = r.steps[s.id] || null, t = T.get(s.type, r.types) || { label: s.type, icon: 'check', fields: {} }, st = ctx.state, now = ctx.now();
     var aState = stateOf(r, s), sel = selOf(ctx) === s.id, isNext = !!(nx && nx.step && nx.step.id === s.id), P = prOf(ctx), pm = P ? P.steps[s.id] || {} : null;
     var who = K.capJoin(s.roles, function (ro) { return r.roles[ro] ? nameOf(ctx, r.roles[ro]) : '@' + ro; }, ', ', 'rw-step-roles');
-    var meta = (t.id === 'confirm' ? '' : '<span class="type">' + I(t.icon) + esc(T.nameOf(t)) + '</span>') + (who ? '<span class="s-who">' + esc(who) + '</span>' : '');
-    /* Target details that tell two similar steps apart (an environment, a job) stay on the row. */
-    var eff = R.fieldsOf(r, s), shown = 0;
-    Object.keys(eff).forEach(function (f) {
+    var meta = '';
+    /* Target details (an environment, a job) stay on the row only where two steps in the phase read the same. */
+    var twin = x.phase.steps.some(function (y) { return y !== s && y.text === s.text; }), eff = R.fieldsOf(r, s), shown = 0;
+    if (twin) Object.keys(eff).forEach(function (f) {
       var def = T.fieldDef(t, f), v = def && eff[f] ? R.fill(eff[f], r.details, map.meta.context) : ''; if (!v || shown >= 2 || v.length > 32 || (def.kind !== 'text' && def.kind !== 'choice') || /^(expect|deadline|require|at|due|after|evidence|sets|carry)$/.test(f)) return;
       shown++; meta += '<span class="s-field">' + esc(T.fieldName(t, f)) + ' ' + esc(v) + '</span>';
     });
-    var badges = (s.must ? K.mustMark() : '') + (s.planned ? '<span class="badge b-plan">Automation planned</span>' : '') +
+    if (who && aState === 'open' && !sel) meta += '<span class="s-who">' + esc(who) + '</span>';
+    var badges = (s.planned ? '<span class="badge b-plan">Automation planned</span>' : '') +
       (aState === 'recheck' ? (P ? '<span class="badge b-warn">Try it again</span>' : '<span class="badge b-warn">Re-check: ' + esc(a.reason) + '</span>') : '') +
       (aState === 'blocked' ? '<span class="badge b-stop">Blocked · ' + esc(a.reason) + '</span>' : '') +
       (aState === 'na' ? '<span class="badge b-ref">N/A</span>' : '') +
       (a && a.differently ? '<span class="badge b-diff" title="' + esc(a.differently.note) + '">Done differently</span>' : '') +
-      (x.sched ? schedBadge(x.sched) : '') + timerOf(ctx, r, s, a, now);
+      (sel ? '' : (x.sched ? schedBadge(x.sched) : '') + timerOf(ctx, r, s, a, now)); // the step on show has its clock beside it
     /* Conditions (2.1): a step whose condition waits for a detail says why, as a bound step does. */
     var heldWhy = s.when || x.phase.when ? R.held(r, map, s) : '';
     if (heldWhy) badges += '<span class="badge b-warn">Waiting · ' + esc(heldWhy) + '</span>';
@@ -114,7 +128,7 @@
     var canCheck = ((rec && open) || (!P && R.rereadable(r, s.id) && rereader(ctx, r))) && (t.id !== 'run.process' && t.id !== 'for.each' || !!P) && !heldWhy && !(P && (P.paused || pm.status === 'assumed'));
     return '<li class="step' + (sel ? ' sel' : '') + (isNext ? ' next' : '') + (flash ? ' flash' : '') + '" data-a="' + esc(aState) + '" id="step-' + esc(s.id) + '">' +
       '<button class="check" role="checkbox" aria-checked="' + (aState === 'done') + '" aria-label="' + esc(K.stepPlain(s, K.refValue(r, map))) + ', ' + esc(P && aState === 'recheck' ? 'try it again' : P && pm.status === 'assumed' ? 'assumed for practice' : STATE_WORD[aState] || aState) + (s.must ? ', must do' : '') + '" data-act="toggle" data-id="' + esc(s.id) + '"' + (canCheck ? '' : ' disabled') + (t.id === 'run.process' && !P ? ' title="Checked when its linked run completes"' : '') + '>' + I('check') + '</button>' +
-      '<button class="s-pick" data-act="select" data-id="' + esc(s.id) + '" aria-pressed="' + sel + '" aria-controls="rw-ins">' + (isNext ? '<span class="s-next">Next</span>' : '') + '<span class="s-text">' + K.stepHtml(s, K.refValue(r, map), false) + '</span><span class="s-meta">' + meta + '</span>' + (badges ? '<span class="badges">' + badges + '</span>' : '') + '</button>' +
+      '<button class="s-pick" data-act="select" data-id="' + esc(s.id) + '" title="' + esc(K.stepPlain(s, K.refValue(r, map))) + '" aria-pressed="' + sel + '" aria-controls="rw-ins">' + '<span class="s-text">' + K.stepHtml(s, K.refValue(r, map), false) + '</span>' + (meta ? '<span class="s-meta">' + meta + '</span>' : '') + (badges ? '<span class="badges">' + badges + '</span>' : '') + (isNext ? '<span class="s-next">Now</span>' : '') + '</button>' +
       stamp + '</li>';
   }
 
@@ -323,14 +337,11 @@
     return esc(GATE_WORD[st] || st) + (st === 'review' ? ' (was ' + esc((rec2.s === 'review' ? rec2.was : rec2.s) || 'passed') + ')' : '') + ' by ' + esc(nameOf(ctx, rec2.by)) + ' at ' + U.hm(rec2.at) +
       (rec2.approved && Object.keys(rec2.approved).length ? ' for ' + esc(K.capJoin(Object.keys(rec2.approved), function (k) { return k + ' ' + (rec2.approved[k] || '(not set)'); }, ' · ', 'gate-approved')) : '') + (rec2.reason ? ': ' + esc(rec2.reason) : '');
   }
-  /* brief: the gate of a phase that can't start yet and is folded, so only its name and status show until it's reached
-     (never while a suggestion to its note is being written). */
-  function gateBlock(ctx, r, map, pi, rec, sched, brief) {
+  function gateBlock(ctx, r, map, pi, rec, sched) {
     var g = map.phases[pi].gate, st = R.gateStatus(r, map, pi), rec2 = r.gates[g.id], s = ctx.state, P = prOf(ctx), owner = !P && g.owner && r.roles[g.owner], info = R.phaseInfo(r, map, pi);
     var approves = g.approves ? R.fill(g.approves, r.details, map.meta.context) : '';
-    var h = '<div class="gate" data-scope="gate:' + esc(g.id) + '" data-s="' + st + '" id="gate-' + esc(g.id) + '"><div class="stack" style="gap:4px"><div class="gate-title">' + I('gate') + '<span>' + (g.implicit ? esc(g.title) + (R.solo(r) ? '' : ' together') : 'Gate: ' + esc(g.title)) + '</span>' + (st === 'passed' && s.justPassed === g.id ? '' : '<span class="pill ' + st + '">' + GATE_WORD[st] + '</span>') +
-      (st === 'passed' && s.justPassed === g.id ? '<span class="called-stamp">Passed</span>' : '') + '</div>';
-    if (brief) return h + (sched ? '<div class="badges">' + schedBadge(sched) + '</div>' : '') + '</div><div class="row"></div></div>';
+    var h = '<div class="gate" data-scope="gate:' + esc(g.id) + '" data-s="' + st + '" id="gate-' + esc(g.id) + '"><div class="stack"><h2 class="rw-ins-h gate-title" id="ins-h" tabindex="-1">' + (g.implicit ? esc(g.title) + (R.solo(r) ? '' : ' together') : 'Gate: ' + esc(g.title)) + '</h2>' +
+      (st === 'passed' && s.justPassed === g.id ? '<span class="called-stamp">Passed</span>' : '<span class="pill ' + st + '">' + GATE_WORD[st] + '</span>');
     if (approves) h += '<div class="q">Approves ' + U.mdInline(approves) + '</div>';
     if (owner) h += '<div class="small">Owner: ' + esc(nameOf(ctx, owner)) + '</div>';
     if (sched) h += '<div class="badges">' + schedBadge(sched) + '</div>';
@@ -355,12 +366,20 @@
           if (held) why += (why ? '; ' : '') + held[0] + (held.length > 1 ? ' (and ' + (held.length - 1) + ' more)' : '');
           h += '<button class="btn" disabled aria-describedby="gwhy-' + esc(g.id) + '">' + (g.implicit ? 'Confirm' : 'Pass the gate') + '</button><span class="small" id="gwhy-' + esc(g.id) + '">' + esc(why) + '</span>';
         }
-        if (R.canWaive(r, map, pi) && st !== 'ready') h += '<button class="mini" data-act="pick" data-kind="waive" data-id="' + esc(g.id) + '">Waive</button>';
-        if (!P && st !== 'locked' && st !== 'failed' && st !== 'passed' && st !== 'waived' && st !== 'skipped') h += '<button class="mini" data-act="pick" data-kind="fail" data-id="' + esc(g.id) + '">Fail</button>';
+        var other = '';
+        if (R.canWaive(r, map, pi) && st !== 'ready') other += '<button class="mini" data-act="pick" data-kind="waive" data-id="' + esc(g.id) + '">Waive it, with a reason</button>';
+        if (!P && st !== 'locked' && st !== 'failed' && st !== 'passed' && st !== 'waived' && st !== 'skipped') other += '<button class="mini" data-act="pick" data-kind="fail" data-id="' + esc(g.id) + '">It failed</button>';
+        h += elseMenu(ctx, other);
         if (st === 'passed' || st === 'waived' || st === 'failed' || st === 'review') h += '<button class="mini" data-act="reopen" data-id="' + pi + '">' + (P ? 'Reopen this phase' : 'Reopen') + '</button>';
       }
     }
     return h + '</div></div>';
+  }
+  /* A gate in the checklist: one line that says how it stands and opens it in the main part. */
+  function gateLine(ctx, r, map, pi, sched, here, next) {
+    var g = map.phases[pi].gate, st = R.gateStatus(r, map, pi), rec2 = r.gates[g.id], owner = !prOf(ctx) && g.owner && r.roles[g.owner];
+    var side = st === 'open' && owner ? nameOf(ctx, owner) + ' decides' : rec2 && rec2.by && !prOf(ctx) && /^(passed|waived|failed)$/.test(st) ? GATE_WORD[st] + ' by ' + nameOf(ctx, rec2.by) + ' at ' + U.hm(rec2.at) : GATE_WORD[st];
+    return '<button type="button" class="rw-gl g-' + st + (next ? ' next' : '') + '" id="gl-' + esc(g.id) + '" data-act="goto" data-id="gate-' + esc(g.id) + '" aria-pressed="' + !!here + '" title="' + esc(g.title) + '"><span class="rw-dia" aria-hidden="true"></span><span class="n">' + (g.implicit ? '' : 'Gate: ') + esc(g.title) + '</span>' + (sched ? '<span class="badges">' + schedBadge(sched) + '</span>' : '') + '<span class="e">' + esc(side) + '</span></button>';
   }
 
   /* ---------- who records, what's saved ---------- */
@@ -375,12 +394,12 @@
     var ask = s.pick && s.pick.kind === 'takeover' ? '<span class="row rw-ask"><b>Take over from ' + esc(nameOf(ctx, rp)) + '? Only if they can\'t continue. ' + risk + '</b><button class="btn stop" data-act="takeover">Take over</button><button class="mini" data-act="unpick">Cancel</button></span>' : (me ? '<button class="mini" data-act="pick" data-kind="takeover" data-id="recorder">Take over recording</button>' : '');
     return { text: avatar(ctx, rp) + ' <b>' + esc(nameOf(ctx, rp)) + ' is recording.</b>' + (me ? ' You can add notes.' : ''), ctl: ask };
   }
-  /* The tool row (2.16, docs/design.md section 34): who you are first, on its own, whenever someone is chosen; then the state
-     sentence that names the other people by role, and its controls; then Details and Screen share; then, pushed right, what
-     this window saved and when it last checked the folder (separate facts; neither proves another computer has the change).
-     A filled control here would be a second primary: Receipt, Pick up recording, Record here and Resume are runPrimary's. */
+  /* Who records (4.4): while this window records and all is well, only Recording as and its menu (Pause, Hand off), under the
+     run's name. Otherwise a row under the header says what's going on: nobody chosen, paused, someone else records, a save
+     that failed, other versions. A filled control here would be a second primary: Receipt, Pick up recording, Record here and
+     Resume are runPrimary's. Returns { menu, row }. */
   function strip(ctx, r) {
-    var s = ctx.state, rec = ctx.recording(r), solo = R.solo(r), kind = 'follow', text = '', ctl = '';
+    var s = ctx.state, rec = ctx.recording(r), solo = R.solo(r), kind = 'follow', text = '', ctl = '', menu = '';
     if (r._unrunnable) { kind = 'ro'; text = '<b>Read-only in this copy.</b> ' + esc(r._unrunnable) + ' This copy shows the parts it understands, and can\'t record it or save over it.' + (r.ended ? ' <b>Ended: ' + esc(K.outcomeWord(r.ended.outcome)) + '</b>' + (r.ended.byName || r.ended.by ? ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + '.' : ''); }
     else if (r.ended) { kind = 'ended'; text = '<b>Ended: ' + esc(R.outcomeText(r, K.outcomeWord)) + '</b>' + (r.ended.byName || r.ended.by ? ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + (r.ended.at ? ' at ' + U.hm(r.ended.at) : '') + '.';
       /* Module results (3.0): an ended run is never settled again; it says when a run one of its steps counted changed since. */
@@ -405,7 +424,8 @@
       var nmTo = PF.people.labeler(people2);
       var hand = s.pick && s.pick.kind === 'handoff' ? '<span class="row rw-ask"><label class="sr" for="handoff-to">Hand recording to</label><select id="handoff-to">' + people2.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nmTo(p)) + '</option>'; }).join('') + '</select><button class="mini" data-act="handoff">Hand off</button><button class="mini" data-act="unpick">Cancel</button></span>'
         : '<button class="mini" data-act="pick" data-kind="handoff" data-id="recorder">' + I('swap') + (solo ? 'Hand to someone' : 'Hand off') + '</button>';
-      ctl = pause + hand;
+      if (/^(pause|handoff)$/.test((s.pick || {}).kind)) ctl = s.pick.kind === 'pause' ? pause : hand;
+      else menu = '<details class="rw-menu rw-as" data-disc="rw-as"' + ((s.disc || {})['rw-as'] ? ' open' : '') + '><summary>Recording as <b>' + esc(nameOf(ctx, s.me)) + '</b></summary><div class="rw-menu-list">' + pause + hand + '</div></details>';
     } else { var w = ownership(ctx, r); text = w.text; ctl = w.ctl; kind = /data-act="pickup"/.test(w.ctl) ? 'ready' : 'follow'; }
     /* The filled ownership controls (Pick up recording, Record here) are the primary slot's, not the tool row's. */
     if (/class="btn go"/.test(ctl)) ctl = '';
@@ -417,25 +437,25 @@
     var copies = (r._conflicts || []).length + (ctx.localCopy(r) ? 1 : 0);
     if (copies) save += '<button class="mini rw-copies" data-act="goto" data-id="rec-t">' + copies + ' other version' + (copies === 1 ? '' : 's') + ' · Compare copies</button>';
     var who = me + (text ? '<span class="rw-say">' + text + '</span>' : '') + (ctl ? '<span class="row rw-ctl">' + ctl + '</span>' : '');
-    var panels = '<button type="button" class="mini wd-only" data-act="run-details" aria-expanded="' + !!s.runDetails + '" aria-controls="rw-details">Details</button>' +
-      (solo ? '' : '<button type="button" class="mini wd-only" data-act="mission">' + I('screen') + 'Screen share</button>');
-    return V.toolRow(['<div class="rw-who">' + who + '</div>', panels], chipsLine(ctx, r) + '<div class="rw-save">' + save + '</div>', { cls: 'rw-strip', k: kind, label: 'Recording and saving' });
+    /* Recording and saved: nothing to say but who. */
+    if (kind === 'rec' && !ctl && !s.unsaved[r.id] && !copies) return { menu: menu + ((s.pendingSaves || {})[r.id] ? '<span class="rw-saving">Saving…</span>' : ''), row: '', fresh: false };
+    return { menu: '', row: V.toolRow(['<div class="rw-who">' + who + '</div>'], '<div class="rw-save">' + save + '</div>', { cls: 'rw-strip', k: kind, label: 'Recording and saving' }), fresh: !s.unsaved[r.id] };
   }
   /* The run's primary slot (2.16, docs/design.md section 34, amendment A). Exclusions first (E1 read-only in this copy, ended
      or not; E2 nobody chosen on an open run), then the first row that applies: A1 ended, Receipt; A2 the recorder and the run
-     complete, paused or not, Finish the run (Resume beside it when paused); A3 the recorder, paused and not complete, Resume
-     with Finish beside it; A4 the recorder otherwise, Finish outlined; A5 Pick up recording or Record here as ownership()
+     complete, paused or not, Finish the run (Resume beside it when paused); A3 the recorder, paused and not complete, Resume;
+     A4 the recorder otherwise, nothing (End this run is in More, 4.4); A5 Pick up recording or Record here as ownership()
      offers them; A6 nothing. Complete is R.allGatesOk, never the headline, which says paused first. { primary, also }. */
   function runPrimary(ctx, r, map) {
     var s = ctx.state, rec = ctx.recording(r), none = { primary: '', also: '' };
-    var fin = function (go) { return '<button type="button" class="btn rw-finish' + (go ? ' go' : '') + '" data-act="finish">Finish the run</button>'; };
+    var fin = function () { return '<button type="button" class="btn rw-finish go" data-act="finish">Finish the run</button>'; };
     var resume = function (go) { return '<button type="button" class="btn' + (go ? ' go' : '') + '" data-act="resume">Resume</button>'; };
     if (r._unrunnable) return none;
     if (r.ended) return { primary: '<button type="button" class="btn go" data-act="receipt">' + I('receipt') + 'Receipt</button>', also: '' };
     if (!s.me) return none;
-    if (rec && R.allGatesOk(r, map)) return { primary: fin(true), also: r.paused ? resume(false) : '' };
-    if (rec && r.paused) return { primary: resume(true), also: fin(false) };
-    if (rec) return { primary: '', also: fin(false) };
+    if (rec && R.allGatesOk(r, map)) return { primary: fin(), also: r.paused ? resume(false) : '' };
+    if (rec && r.paused) return { primary: resume(true), also: '' };
+    if (rec) return none;
     var o = ownership(ctx, r), m = /<button class="btn go" data-act="(pickup|takeover)">[^<]*<\/button>/.exec(o.ctl);
     return m ? { primary: m[0], also: '' } : none;
   }
@@ -453,15 +473,6 @@
     return 0;
   }
   V.clearEdge = clearEdge;
-  /* The run's details, read-only, beside the strip; they're edited in Details. */
-  function chipsLine(ctx, r) {
-    var map = mapOf(ctx, r), waiting = R.openMigrations(r).map(function (m) { return m.path; }), flag = function (f) { return (r._invalid && Object.prototype.hasOwnProperty.call(r._invalid, 'details.' + f)) || waiting.indexOf('details.' + f) >= 0; };
-    var keys = map.meta.context.filter(function (f) { return r.details[f] || flag(f); });
-    if (!keys.length) return '';
-    /* A typed value that isn't right, or still waiting since the run started, says so here; Details says what to do. */
-    return '<div class="rw-chips">' + keys.map(function (f) { return '<span class="rw-chip"><span class="k">' + esc(f) + '</span> <code>' + esc(K.valueText(detailDef(r, map, f), r.details[f])) + '</code>' + (flag(f) ? ' <span class="small">needs filling in</span>' : '') + '</span>'; }).join('') + '</div>';
-  }
-
   /* Conflict copies and copies kept in this browser, side by side with what's current, with a way to keep or delete each. */
   function recovery(ctx, r, rec) {
     var s = ctx.state, copies = r._conflicts || [], local = ctx.localCopy(r);
@@ -512,7 +523,7 @@
       words(gates.length, 'gate will need review', 'gates will need review', gates) ||
       '<p>No checked steps or gates will need another check.</p>';
   };
-  function details(ctx, r, map, rec) {
+  function details(ctx, r, map, rec, fresh) {
     var s = ctx.state, waiting = R.openMigrations(r);
     var det = map.meta.context.map(function (f) {
       var def = detailDef(r, map, f), bad = r._invalid && Object.prototype.hasOwnProperty.call(r._invalid, 'details.' + f) ? r._invalid['details.' + f].why : '';
@@ -540,8 +551,8 @@
     /* Solo runs keep collaboration out of the way: roles appear only if someone asks for them, or while Find a role has text or
        focus, so a newer read leaving the run to one person never takes the box away (K.findOn, code review round 20). */
     var alone = R.solo(r), roleRow = map.meta.roles.length ? (alone && !s.showRoles && !K.findOn(s, 'det-roles', false) ? (rec ? '<button class="mini" data-act="show-roles">' + I('people') + 'Add people</button>' : '') : roles) : '';
-    var h = '<section class="rw-details" id="rw-details" aria-labelledby="rw-det-h"><h2 id="rw-det-h" class="rw-h2" tabindex="-1">Details</h2>' +
-      '<p class="small">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) + ' · recorded by ' + esc(nameOf(ctx, r.recorder.person)) + ' · revision ' + (r.rev || 0) + '</p>' +
+    var h = '<section class="rw-details" id="rw-details" aria-labelledby="rw-det-h"><div class="row between"><h2 id="rw-det-h" class="rw-h2" tabindex="-1">Details</h2><button type="button" class="mini" data-act="run-details">Hide</button></div>' +
+      '<p class="small">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) + ' · recorded by ' + esc(nameOf(ctx, r.recorder.person)) + ' · revision ' + (r.rev || 0) + '</p>' + (fresh ? '' : '<p class="small" id="fresh" data-k="strip">' + freshness(ctx, r, true) + '</p>') +
       (det ? '<div class="chips" role="group" aria-label="Run details">' + det + '</div>' : '') + (roleRow ? (roleRow === roles ? rolePaged.box : '') + '<div class="chips" role="group" aria-label="Roles">' + roleRow + '</div>' : '') +
       (rec ? '<p class="small">Changing a detail sends steps that used it back for a re-check, and gates that approved it need review.</p>' : '') + migrationsList(ctx, r, map);
     if (r.parent) { var pk = r.parent.process + '/' + r.parent.id, pr = ctx.findRun(pk); h += '<p class="small">' + I('nest') + ' Part of <b>' + esc(pr ? pr.title : r.parent.process) + '</b>. When this run ends, that run\'s step is checked (or blocked, if this one stops). ' + (pr ? '<button class="linkish" data-act="open-run" data-id="' + esc(pk) + '"' + (r.parent.item ? ' data-parent-loop="' + esc(r.parent.step) + '" data-item="' + esc(r.parent.item.key) + '"' : '') + '>Open it</button>' : '') + '</p>'; }
@@ -559,7 +570,9 @@
   /* ---------- Next up: where the run stands, never where this window is looking ---------- */
   /* Next up's line: a step (its text with run details in place) or words. */
   function mainHtml(r, map, main) { return main && typeof main === 'object' ? K.stepHtml(main, K.refValue(r, map), false) : inlineText(main || ''); }
-  function nextBar(ctx, r, map, nx, rec) {
+  /* What's next, in the main part: in place of a step when none is selected and no gate is next (big), or one line above the
+     step someone is looking at that isn't the next one. */
+  function nextBar(ctx, r, map, nx, rec, big) {
     var s = ctx.state, hl = nx.hl, hint = '', main = '', btn = '';
     if (nx.kind === 'ended') { hint = 'This run has ended'; main = K.hlText(r, hl); }
     else if (nx.kind === 'paused') { hint = 'Paused'; main = r.paused.reason; btn = rec ? '<button class="btn go" data-act="resume">Resume</button>' : ''; }
@@ -571,19 +584,20 @@
       btn = '<button class="btn' + (nx.status === 'ready' ? ' go' : '') + '" data-act="goto" data-id="gate-' + esc(g.id) + '">Review "' + esc(name) + '"</button>';
     } else if (nx.kind === 'complete') { hint = 'Every gate passed'; main = ctx.practice ? 'You got through it' : 'Finish the run'; btn = rec && !ctx.practice ? '<button class="btn go" data-act="finish">Finish the run</button>' : ''; }
     else if (nx.step) {
-      var p = map.phases[nx.phaseIndex], g2 = p.gate, here = selOf(ctx) === nx.step.id;
-      hint = esc(p.title) + ' · ' + nx.left + ' to go, then ' + (g2.implicit ? (R.solo(r) ? 'confirm the phase' : 'confirm together') : 'the "' + esc(g2.title) + '" gate');
+      hint = esc(map.phases[nx.phaseIndex].title);
       if (nx.track) {
         var who = K.capJoin(nx.track.roles.filter(function (ro) { return r.roles[ro]; }), function (ro) { return nameOf(ctx, r.roles[ro]); }, ', ', 'rw-next-roles');
         hint += ' · ' + esc(nx.track.title) + (who ? ' (' + esc(who) + ')' : '');
       }
       main = nx.step;
-      btn = here ? '<span class="small rw-here">Selected' + (rec && s.keys ? '<span class="rw-kbd"> · Space checks it</span>' : '') + '</span>' : '<button class="btn" data-act="goto" data-id="step-' + esc(nx.step.id) + '">' + (selOf(ctx) ? 'Back to it' : 'Go to step') + '</button>';
+      btn = '<button class="btn" data-act="goto" data-id="step-' + esc(nx.step.id) + '">' + (selOf(ctx) ? 'Back to it' : 'Go to step') + '</button>';
       if (ctx.practice && ctx.practice.canEdit(nx.step.id)) btn += '<button class="mini" data-act="pr-edit" data-id="' + esc(nx.step.id) + '">' + I('edit') + 'Edit step</button>';
       var others = (nx.tracks || []).filter(function (t) { return t.step && (!nx.track || t.track.id !== nx.track.id); });
       var tail = K.capJoin(others, function (t) { return esc(t.track.title) + ': ' + t.left + ' left'; }, ' · ', 'rw-next-lanes');
       return '<div class="rw-next" data-k="step" role="region" aria-label="Next up"><div class="rw-next-t"><div class="small">Next up · ' + hint + '</div><b>' + mainHtml(r, map, main) + '</b>' + (tail ? '<div class="small">Also open: ' + tail + '</div>' : '') + '</div>' + btn + '</div>';
     }
+    if (big && !main) { hint = 'What\'s next'; main = hl.text; }
+    if (big) return '<div class="rw-next big" data-k="' + esc(nx.kind) + '"><h2 class="rw-ins-h" id="ins-h" tabindex="-1">' + esc(hint) + '</h2><p>' + mainHtml(r, map, main) + '</p>' + (nx.kind === 'ended' ? '<p class="small">Choose a step in the checklist to see what was recorded.</p>' : '') + (btn ? '<div class="row">' + btn + '</div>' : '') + '</div>';
     return '<div class="rw-next" data-k="' + esc(nx.kind) + (nx.status ? ' ' + esc(nx.status) : '') + '" role="region" aria-label="Next up"><div class="rw-next-t"><div class="small">' + esc(hint) + '</div><b>' + mainHtml(r, map, main) + '</b></div>' + btn + '</div>';
   }
 
@@ -865,28 +879,43 @@
   }
   V.attachments = attachments;
 
-  function inspector(ctx, r, map, rec) {
-    var s = ctx.state, id = selOf(ctx), x = id && M.findStep(map, id), open = s.refOpen && !!x;
-    if (!x) return '<aside class="fpe-pane rw-ins" id="rw-ins" data-open="false" aria-label="Selected step"><div class="rw-nosel"><p><b>No step selected.</b> Choose a step in the checklist to see how to do it, record it and read its notes.</p></div></aside>';
+  var NOW = '<b class="rw-nowmark"><span class="rw-dot" aria-hidden="true"></span>Now</b>';
+  function inspector(ctx, r, map, rec, nx, gpi, schedBy) {
+    var s = ctx.state, id = selOf(ctx), x = id && M.findStep(map, id);
+    /* The step just checked, with the way back from a slip. */
+    var jd = s.justDone && s.justDone.key === runKey(r) ? M.findStep(map, s.justDone.id) : null, ja = jd && r.steps[jd.step.id];
+    var said = jd && ja && ja.s === 'done' && jd.step.id !== id && rec && !r.paused && R.phaseOpen(r, map, jd.phaseIndex) && jd.step.type !== 'run.process' && jd.step.type !== 'for.each' ? '<p class="rw-said"><span>Checked: ' + K.stepHtml(jd.step, K.refValue(r, map), false) + '</span><button type="button" class="linkish" data-act="toggle" data-id="' + esc(jd.step.id) + '" data-undo="1">Undo</button></p>' : '';
+    if (gpi >= 0) {
+      var gp = map.phases[gpi], gnext = nx.kind === 'gate' && nx.phaseIndex === gpi;
+      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card"><div class="rw-ins-top"><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + '</div></div></section>';
+    }
+    if (!x) return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step"><div class="rw-card"><div class="rw-ins-body">' + nextBar(ctx, r, map, nx, rec, true) + '</div></div></section>';
     var st = x.step, t = T.get(st.type, r.types) || { id: st.type, label: st.type, icon: 'check', hint: '', fields: {} }, a = r.steps[st.id] || null, aState = stateOf(r, st), now = ctx.now(), P = prOf(ctx), pm = P ? P.steps[st.id] || {} : null;
     var work = canWork(ctx, r, map, x), all = M.steps(map), i = all.map(function (y) { return y.step.id; }).indexOf(st.id), prev = all[i - 1], next = all[i + 1];
     var ph = map.phases[x.phaseIndex], inPhase = ph.steps.map(function (y) { return y.id; }).indexOf(st.id) + 1, track = st.track ? (ph.tracks || []).filter(function (tr) { return tr.id === st.track; })[0] : null;
     var sched = P ? null : (R.schedule(r, map, now).filter(function (it) { return it.what === 'step' && it.id === st.id; }) || [])[0];
     var who = K.capJoin(st.roles, function (ro) { return !P && r.roles[ro] ? avatar(ctx, r.roles[ro]) + esc(nameOf(ctx, r.roles[ro])) : '@' + esc(ro); }, ', ', 'rw-ins-roles');
     var cf = s.corrForm && s.corrForm.key === runKey(r) && s.corrForm.step === st.id ? s.corrForm : null, corrOpen = !!cf;
-    var h = '<aside class="fpe-pane rw-ins" id="rw-ins" data-scope="ref:' + esc(st.id) + '" data-open="' + open + '" aria-label="Selected step">';
+    var h = '<section class="fpe-pane rw-ins" id="rw-ins" data-scope="ref:' + esc(st.id) + '" aria-label="Current step">', isNow = !!(nx.step && nx.step.id === st.id);
+    h += said;
+    if (!isNow && nx.kind !== 'ended' && nx.kind !== 'paused' && nx.kind !== 'complete' && (nx.step || nx.kind === 'gate')) h += nextBar(ctx, r, map, nx, rec);
     /* Where the step is shares the top row with Previous and Next, so the step's own sections start higher (2.16.1). */
-    h += '<div class="rw-ins-top"><button class="mini close" data-act="close-ref">Close</button>' +
-      '<nav class="rw-where" aria-label="Where it is"><ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' +
+    h += '<div class="rw-card"><div class="rw-ins-top">' +
+      '<nav class="rw-where" aria-label="Where it is">' + (isNow ? NOW : '') + '<ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' +
       (P && P.canEdit(st.id) ? '<button class="mini rw-ins-edit" data-act="pr-edit" data-id="' + esc(st.id) + '">' + I('edit') + 'Edit step</button>' : '') +
       '<nav class="row rw-steps" aria-label="Other steps">' +
-      (prev ? '<button class="mini" data-act="select" data-id="' + esc(prev.step.id) + '" data-nav="1">' + I('back') + 'Previous</button>' : '') + (next ? '<button class="mini" data-act="select" data-id="' + esc(next.step.id) + '" data-nav="1">Next</button>' : '') + '</nav>' +
+      (prev ? '<button class="mini rw-arr" data-act="select" data-id="' + esc(prev.step.id) + '" data-nav="1" aria-label="Previous step" title="Previous step">' + I('back') + '</button>' : '') + (next ? '<button class="mini rw-arr fwd" data-act="select" data-id="' + esc(next.step.id) + '" data-nav="1" aria-label="Next step" title="Next step">' + I('back') + '</button>' : '') + '</nav>' +
       '<button class="linkish rw-skip" data-act="to-row" data-id="' + esc(st.id) + '">Back to the step list</button></div>';
     h += '<div class="rw-ins-body">';
     h += '<h2 id="ins-h" class="rw-ins-h" tabindex="-1">' + K.stepHtml(st, K.refValue(r, map)) + '</h2>';
-    h += '<div class="rw-ins-meta">' + (t.id === 'confirm' ? '' : '<span class="type">' + I(t.icon) + esc(T.nameOf(t)) + '</span>') + (who ? '<span class="small">' + who + '</span>' : '') + (st.must ? '<span class="badge b-must">Must do</span>' : '') +
-      '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>' +
-      (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '') + '</div>';
+    var metaRow = (who ? '<span class="small">' + who + '</span>' : '') + (aState === 'open' && !(P && pm.status === 'assumed') ? '' :
+      '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>') +
+      (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '');
+    /* When it's due, and how long it has run. */
+    var timing = P ? '' : timerOf(ctx, r, st, a, now) + (sched ? schedBadge(sched) : '') +
+      (a && a.started && aState !== 'done' && aState !== 'na' ? '<span class="small">' + esc(nameOf(ctx, a.started.by)) + ' started ' + U.hm(a.started.at) + '</span>' : '') +
+      (a && a.deadline && aState !== 'done' && aState !== 'na' ? '<span class="small">deadline ' + U.hm(a.deadline.at) + ', copied from the tool</span>' : '');
+    if (metaRow || timing) h += '<div class="rw-ins-meta">' + metaRow + timing + '</div>';
     var chg = changedHere(ctx, r)[st.id];
     if (chg) h += '<div class="rw-prov">' + provList(ctx, r, map, st, chg) + '</div>';
     if (P) h += V.prStepNote(P, st.id);
@@ -899,7 +928,7 @@
 
     /* What to do */
     /* The plain type's generic hint says nothing the step doesn't; What to do shows only when it has something (2.3.1). */
-    var how = (T.hintOf(t) && t.id !== 'confirm' ? '<p class="small">' + esc(T.hintOf(t)) + '</p>' : '') + (st.note ? '<div class="note">' + U.mdBlock(st.note) + '</div>' : '');
+    var how = (st.note ? '<div class="note">' + U.mdBlock(st.note) + '</div>' : '');
     var shots = st.shots.map(function (sh, k) { return '<figure class="shot"><button class="thumb" data-act="zoom" data-id="' + esc(st.id) + '" data-i="' + k + '" aria-label="Expand: ' + esc(sh.caption) + '" title="' + esc(sh.caption) + '">' + ctx.img(sh.src, sh.caption) + '</button><figcaption class="small">' + esc(sh.caption) + '</figcaption>' +
       (s.me && !corrOpen && !P ? '<button class="linkish" data-act="corr-open" data-mode="correct" data-op="screenshot" data-id="' + esc(st.id) + '" data-shot="' + esc(sh.src) + '">' + (st.shots.length === 1 ? 'Replace this screenshot' : 'Replace screenshot ' + (k + 1)) + '</button>' : '') + '</figure>'; }).join('');
     how += fieldsBlock(ctx, r, map, st, t, sched) + (shots ? '<div class="thumbs shots">' + shots + '</div>' : '');
@@ -907,21 +936,17 @@
     else if (t.id === 'run.process') how += childBox(ctx, r, st, a, rec && work && !(a && (a.s === 'done' || a.s === 'na')));
     else if (t.id === 'run.skill') how += skillBox(ctx, r, st, a);
     else if (t.id === 'for.each' && !P) how += loopBox(ctx, r, st, a, rec && work);
-    /* Timing: elapsed, expected, a deadline copied from the tool, the schedule; Start and Set deadline while it's open. */
-    var timing = P ? '' : timerOf(ctx, r, st, a, now) + (sched ? schedBadge(sched) : '') + (st.fields.expect ? '<span class="small">Usually ' + esc(st.fields.expect) + '</span>' : '') +
-      (a && a.started && aState !== 'done' && aState !== 'na' ? '<span class="small">' + esc(nameOf(ctx, a.started.by)) + ' started ' + U.hm(a.started.at) + '</span>' : '') +
-      (a && a.deadline && aState !== 'done' && aState !== 'na' ? '<span class="small">deadline ' + U.hm(a.deadline.at) + ', copied from the tool</span>' : '');
     var timeActs = '';
     if (rec && work && !P && (!a || a.s === 'open' || a.s === 'recheck')) {
       if (!(a && a.started)) timeActs += '<button class="mini" data-act="start-step" data-id="' + esc(st.id) + '">' + I('clock') + 'Start</button>';
       if (st.fields.deadline && !(a && a.deadline)) timeActs += '<button class="mini" data-act="pick" data-kind="deadline" data-id="' + esc(st.id) + '">Set deadline</button>';
     }
     if (s.pick && s.pick.id === st.id && s.pick.kind === 'deadline') timeActs = '<div class="pick" data-scope="deadline:' + esc(st.id) + '"><label for="pick-input">Deadline from the tool (for example 21:30):</label> <input id="pick-input" class="rw-in" placeholder="21:30" maxlength="8" data-enter="deadline" data-id="' + esc(st.id) + '" style="min-width:90px"><button class="mini" data-act="deadline" data-id="' + esc(st.id) + '">Set</button><button class="mini" data-act="unpick">Cancel</button></div>';
-    /* Timing is on show when the checklist times the step, or it's started; otherwise Start waits under More for this step. */
-    var timed = !P && !!(timing || st.fields.expect || st.fields.deadline || (s.pick && s.pick.id === st.id && s.pick.kind === 'deadline'));
-    if (timed && (timing || timeActs)) how += '<div class="rw-timing"><h4 class="rw-h4">Timing</h4><div class="badges">' + timing + '</div>' + (timeActs ? '<div class="row">' + timeActs + '</div>' : '') + '</div>';
-    if (how) h += '<section class="rw-box" aria-labelledby="ins-do"><h3 class="rw-h3" id="ins-do">What to do</h3>' + how + '</section>';
-    if (!timed && timeActs) h += '<details class="rw-more" data-disc="rw-more"' + ((s.disc || {})['rw-more'] ? ' open' : '') + '><summary class="small">More for this step</summary><div class="row">' + timeActs + '</div></details>';
+    if (s.pick && s.pick.id === st.id && s.pick.kind === 'deadline') { how += timeActs; timeActs = ''; }
+    if (how) h += '<section class="rw-box" aria-labelledby="ins-do"><h3 class="sr" id="ins-do">What to do</h3>' + how + '</section>';
+    /* More for this step: what's needed now and then. The facts and the timing here; history, corrections and notes below. */
+    var facts = [t.id === 'confirm' ? '' : esc(T.nameOf(t)) + (T.hintOf(t) ? ': ' + esc(T.hintOf(t)) : ''), st.fields.expect ? 'Usually takes ' + esc(st.fields.expect) + '.' : '', st.must ? 'This step must be done. It can\'t be marked N/A.' : ''].filter(Boolean);
+    var more = (facts.length ? '<ul class="rw-facts small">' + facts.map(function (y) { return '<li>' + y + '</li>'; }).join('') + '</ul>' : '');
 
     /* Record the result: evidence to type before Done, what was recorded, and Fill in for values known later. */
     var recFields = R.evidenceFor(r, st, R.fieldsOf(r, st), map).list, editable = T.editable(t), showRec = recordShown(ctx, r, map, st.id);
@@ -956,11 +981,14 @@
     var fillIn = rec && r.state === 'running' && !r.paused && !(P && (P.paused || pm.status === 'assumed')) && R.fillOffered(r, map, st, t, !!P) && !(s.pick && s.pick.id === st.id && s.pick.kind === 'fields') ? (finishing
       ? '<span class="row"><button class="mini" data-act="pick" data-kind="fields" data-id="' + esc(st.id) + '" disabled aria-describedby="fillwhy-' + esc(st.id) + '">' + I('edit') + 'Fill in</button><span class="small" id="fillwhy-' + esc(st.id) + '">Finishing the answer…</span></span>'
       : '<button class="mini" data-act="pick" data-kind="fields" data-id="' + esc(st.id) + '">' + I('edit') + 'Fill in</button>') : '';
-    if (recBody || fillIn) h += '<section class="rw-box" aria-labelledby="ins-rec"><div class="row between"><h3 class="rw-h3" id="ins-rec">Record the result</h3>' + fillIn + '</div>' + recBody + '</section>';
+    if (recBody) h += '<section class="rw-box" aria-labelledby="ins-rec"><h3 class="rw-h3" id="ins-rec">Record the result</h3>' + recBody + '</section>';
+    timeActs += fillIn;
+    if (timeActs) more += '<div class="row">' + timeActs + '</div>';
     if (V.reportSection && !P) h += V.reportSection(ctx, r, map, st.id);
 
     /* The actions: Done is the one primary action, kept in reach while long instructions scroll. */
-    var acts = '', pick = '';
+    var acts = '', pick = '', other = '';
+    var moreFor = function (html, n, force) { var k = 'rw-more:' + st.id; return '<details class="rw-more" data-disc="' + esc(k) + '"' + (force || (s.disc || {})[k] ? ' open' : '') + '><summary>More for this step' + (n ? '<span class="small"> · ' + n + '</span>' : '') + '</summary><div class="rw-more-in">' + html + '</div></details>'; };
     if (P) {
       /* Practice: Done (or Done without it, when evidence is asked for), Not needed, Uncheck; and Run from here. */
       var pfill = s.pick && s.pick.id === st.id && s.pick.kind === 'fields', live = work && !P.paused && pm.status !== 'assumed';
@@ -969,13 +997,15 @@
         else acts += '<button class="btn go" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '">' + I('check') + (pm.simulated === 'linked' ? 'Mark done for practice' : 'Done') + '</button>';
         /* Whenever the step asks for something (required evidence, or a Jira transition the workflow refuses). */
         if (!pfill && pm.ask) acts += '<button class="btn" data-act="pr-ev-skip" data-id="' + esc(st.id) + '">Done without it</button>';
-        if (!st.must) acts += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">Not needed</button>';
+        if (!st.must) other += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">Not needed</button>';
       } else if (live && a.s === 'na') acts += '<button class="btn" data-act="clear" data-id="' + esc(st.id) + '">Undo Not needed</button>';
       else if (live && a.s === 'done') acts += '<button class="mini" data-act="toggle" data-id="' + esc(st.id) + '">Uncheck</button>';
       var from = P.from && P.from.id === st.id;
-      if (!from && pm.status !== 'hidden' && !P.paused) acts += '<button class="mini" data-act="pr-from" data-id="' + esc(st.id) + '">Run from here</button>';
+      if (!from && pm.status !== 'hidden' && !P.paused) other += '<button class="mini" data-act="pr-from" data-id="' + esc(st.id) + '">Run from here</button>';
+      acts += elseMenu(ctx, other);
       if (acts) h += '<div class="rw-act" role="group" aria-label="Answer this step for practice"><div class="row">' + acts + '</div></div>';
-      return h + '</div></aside>';
+      if (more) h += moreFor(more, '', false);
+      return h + '</div></div></section>';
     }
     var reread = !rec && work && R.rereadable(r, st.id);
     if ((rec || reread) && work) {
@@ -987,9 +1017,10 @@
           acts += '<button class="btn go" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '"' +
             (missing.length ? ' aria-describedby="rw-missing-details"' : '') + '>' + I('check') + esc(check) + '</button>';
         }
-        if (t.id !== 'run.process' && t.id !== 'for.each' && !filling && !reread) acts += '<button class="btn" data-act="corr-open" data-mode="differently" data-id="' + esc(st.id) + '"' + (cf && cf.mode === 'differently' ? ' aria-expanded="true"' : '') + '>Done differently</button>';
-        if (!reread) acts += '<button class="btn" data-act="pick" data-kind="block" data-id="' + esc(st.id) + '">Blocked</button>';
-        if (!st.must && !reread) acts += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">N/A</button>';
+        if (t.id !== 'run.process' && t.id !== 'for.each' && !filling && !reread) other += '<button class="mini" data-act="corr-open" data-mode="differently" data-id="' + esc(st.id) + '"' + (cf && cf.mode === 'differently' ? ' aria-expanded="true"' : '') + '>Done differently</button>';
+        if (!reread) other += '<button class="mini" data-act="pick" data-kind="block" data-id="' + esc(st.id) + '">Blocked, I can\'t do it yet</button>';
+        if (!st.must && !reread) other += '<button class="mini" data-act="na" data-id="' + esc(st.id) + '">N/A, not needed this time</button>';
+        acts += elseMenu(ctx, other);
       } else if (a.s === 'blocked') acts += '<button class="btn" data-act="clear" data-id="' + esc(st.id) + '">Unblock</button>';
       else if (a.s === 'na') acts += '<button class="btn" data-act="clear" data-id="' + esc(st.id) + '">Undo N/A</button>';
       else if (a.s === 'done' && t.id !== 'run.process' && t.id !== 'for.each') acts += '<button class="mini" data-act="toggle" data-id="' + esc(st.id) + '">Uncheck</button>';
@@ -1009,16 +1040,16 @@
     /* Earlier answers: who, when, values and reasons; older ones from the run's history files on request. */
     /* Each 20 at a time (2.11), in its own order: Earlier answers newest first, Archived answers oldest first. */
     var rk = runKey(r) + ':' + st.id;
-    if (a && a.history && a.history.length) h += '<details data-disc="ans:' + esc(st.id) + '"' + ((s.disc || {})['ans:' + st.id] ? ' open' : '') + '><summary class="small" style="cursor:pointer">Earlier answers (' + a.history.length + ')</summary>' + K.list(s, 'ans:' + rk, answerRows(a.history.slice().reverse()), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('ans-' + st.id + '-' + K.domKey(k)); },
+    if (a && a.history && a.history.length) more += '<details data-disc="ans:' + esc(st.id) + '"' + ((s.disc || {})['ans:' + st.id] ? ' open' : '') + '><summary class="small" style="cursor:pointer">Earlier answers (' + a.history.length + ')</summary>' + K.list(s, 'ans:' + rk, answerRows(a.history.slice().reverse()), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('ans-' + st.id + '-' + K.domKey(k)); },
       draw: function (shown) { return '<ul class="tnotes" style="margin-top:8px">' + shown.map(function (x) { var y = x.y;
       return '<li id="' + esc('ans-' + st.id + '-' + K.domKey(x.k)) + '" tabindex="-1">' + avatar(ctx, y.by) + '<div><div class="meta">' + esc(nameOf(ctx, y.by)) + ' · ' + esc(U.when(y.at)) + '</div><div>' + esc({ done: 'Done', na: 'N/A', blocked: 'Blocked', recheck: 'Needed a re-check' }[y.s] || y.s) + (y.reason ? ': ' + esc(y.reason) : '') + (y.values ? ' · ' + esc(Object.keys(y.values).map(function (k) { return k + ' ' + y.values[k]; }).join(', ')) : '') + (y.differently ? ' · done differently: ' + esc(y.differently.note) : '') + '</div></div></li>';
     }).join('') + '</ul>'; } }) + '</details>';
     var arch = s.archive[runKey(r)];
-    if (arch) { var mine = arch.filter(function (y) { return y.kind === 'answer' && y.step === st.id; }); if (mine.length) h += '<details open><summary class="small">Archived answers (' + mine.length + ')</summary>' + K.list(s, 'arch:' + rk, answerRows(mine), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('arch-' + st.id + '-' + K.domKey(k)); },
+    if (arch) { var mine = arch.filter(function (y) { return y.kind === 'answer' && y.step === st.id; }); if (mine.length) more += '<details open><summary class="small">Archived answers (' + mine.length + ')</summary>' + K.list(s, 'arch:' + rk, answerRows(mine), { page: 20, keyOf: function (x) { return x.k; }, focusOf: function (k) { return K.byId('arch-' + st.id + '-' + K.domKey(k)); },
         draw: function (shown) { return '<ul class="tnotes">' + shown.map(function (x) { var y = x.y; return '<li id="' + esc('arch-' + st.id + '-' + K.domKey(x.k)) + '" tabindex="-1">' + avatar(ctx, y.by) + '<div><div class="meta">' + esc(nameOf(ctx, y.by)) + ' · ' + esc(U.when(y.at)) + '</div><div>' + esc(y.s) + (y.reason ? ': ' + esc(y.reason) : '') + '</div></div></li>'; }).join('') + '</ul>'; } }) + '</details>';
       /* Archived records this copy refused (a newer Flightdeck's) are counted, never hidden. */
-      var nr = (arch.refused || []).length; if (nr) h += '<p class="small">' + nr + ' archived record' + (nr === 1 ? ' needs' : 's need') + ' a newer Flightdeck. This copy leaves ' + (nr === 1 ? 'it' : 'them') + ' alone.</p>'; }
-    else if (a && a.history && a.history.length >= 10) h += '<button class="mini" style="align-self:flex-start" data-act="load-history">Show older answers</button>';
+      var nr = (arch.refused || []).length; if (nr) more += '<p class="small">' + nr + ' archived record' + (nr === 1 ? ' needs' : 's need') + ' a newer Flightdeck. This copy leaves ' + (nr === 1 ? 'it' : 'them') + ' alone.</p>'; }
+    else if (a && a.history && a.history.length >= 10) more += '<button class="mini" style="align-self:flex-start" data-act="load-history">Show older answers</button>';
 
     /* The note a search or a save showed you (2.11), found again by its whole content after a newer read: an ordinary note
        is kept in the thread below, a correction, fix or map note in Corrections. */
@@ -1030,7 +1061,7 @@
     var ci = rows.length ? corrItems(rows) : [];
     /* Notes, with attachments; anyone who has said who they are can add one. */
     /* Corrections to this step from this run, then Correct this step (anyone who has said who they are, whatever the run's state). */
-    h += '<section class="rw-box rw-corr" aria-labelledby="ins-corr"><div class="row between"><h3 class="rw-h3" id="ins-corr">Corrections' + (rows.length ? ' · ' + rows.length : '') + '</h3>' +
+    more += '<section class="rw-box rw-corr" aria-labelledby="ins-corr"><div class="row between"><h3 class="rw-h3" id="ins-corr">Corrections' + (rows.length ? ' · ' + rows.length : '') + '</h3>' +
       (s.me && !(cf && cf.mode === 'correct') ? '<button class="mini" data-act="corr-open" data-mode="correct" data-id="' + esc(st.id) + '" title="If the checklist was wrong or unclear here, correct it. The team reviews corrections on the checklist&#39;s page.">' + I('edit') + 'Correct this step</button>' : '') + '</div>' +
       (rows.length ? K.list(s, 'rcorr:' + rk, ci, { page: 20, hold: false, keep: [nsCorr ? nsCorr.key : null, nhCorr ? nhAny.key : null, oneOffHeld(s, r, ci)].filter(isKey), keptLabel: nsCorr ? 'Shown because you opened it' : 'You\'re on this one', keyOf: function (x) { return x.k; }, focusOf: corrFocus,
         draw: function (shown) { return '<ul class="corrlist">' + shown.map(function (x) { return corrRow(ctx, x.c, corrOf(idx, r, x.c), { withdraw: true, domId: x.dom, run: r }); }).join('') + '</ul>'; } }) : '') +
@@ -1048,56 +1079,45 @@
         attachments(ctx, n.id, n.files, n.fileInfo, 'note', r, n) +
         (rec && r.state === 'running' && n.text ? (made ? '<span class="small">Follow-up added</span>' : '<button class="linkish" data-act="add-followup" data-text="' + esc(n.text.slice(0, 300)) + '" data-step="' + esc(st.id) + '" data-from="' + esc(n.id) + '">Make it a follow-up</button>') : '') + '</div></li>';
     };
-    h += '<section class="rw-box rw-notes" aria-labelledby="ins-notes"><h3 class="rw-h3" id="ins-notes">' + (R.solo(r) ? 'Notes' : 'Team notes') + (notes.length ? ' · ' + notes.length : '') + '</h3>' +
+    more += '<section class="rw-box rw-notes" aria-labelledby="ins-notes"><h3 class="rw-h3" id="ins-notes">' + (R.solo(r) ? 'Notes' : 'Team notes') + (notes.length ? ' · ' + notes.length : '') + '</h3>' +
       (ns && !nsAny && ns.anchor != null ? '<p class="small tn-gone" role="status">That note isn\'t in this run anymore.</p>' : '') +
       (notes.length ? K.list(s, 'notes:' + rk, notes, { page: 20, tail: true, hold: false, keyOf: function (x) { return x.key; }, focusOf: function (k) { return K.byId(tn(k)); }, keep: [nsHit ? nsHit.key : null, nh && nh.n.step === st.id ? nh.key : null].filter(isKey), keptLabel: 'From earlier',
         gap: function (n) { return n.toLocaleString('en-US') + (n === 1 ? ' note' : ' notes') + ' between'; },
         draw: function (shown) { return '<ul class="tnotes">' + shown.map(noteLi).join('') + '</ul>'; } }) : '');
     if (s.me) {
       var pend = ctx.attachments(runKey(r), st.id), ack = s.noteAck && s.noteAck.key === runKey(r) && s.noteAck.step === st.id;
-      h += '<div class="compose" data-drop="note" data-id="' + esc(st.id) + '">' + ferr(s, 'note:' + st.id) + '<label class="small" for="note-text">Add a note</label><textarea id="note-text" data-draft-kept maxlength="2000" rows="3"' + (s.fieldErr && s.fieldErr.id === 'note:' + st.id ? ' aria-invalid="true" aria-describedby="ferr-note:' + esc(st.id) + '"' : '') + ' placeholder="' + (R.solo(r) ? 'What you noticed' : 'What the team should know') + '. Drop, paste or attach files.">' + esc(dr.note || '') + '</textarea>' +
+      more += '<div class="compose" data-drop="note" data-id="' + esc(st.id) + '">' + ferr(s, 'note:' + st.id) + '<label class="small" for="note-text">Add a note</label><textarea id="note-text" data-draft-kept maxlength="2000" rows="3"' + (s.fieldErr && s.fieldErr.id === 'note:' + st.id ? ' aria-invalid="true" aria-describedby="ferr-note:' + esc(st.id) + '"' : '') + ' placeholder="' + (R.solo(r) ? 'What you noticed' : 'What the team should know') + '. Drop, paste or attach files.">' + esc(dr.note || '') + '</textarea>' +
         pendingList(ctx, pend, 'note:' + st.id) +
         '<div class="row"><button class="btn primary" data-act="add-note" data-id="' + esc(st.id) + '">Add note' + (pend.length ? ' with ' + pend.length + ' file' + (pend.length === 1 ? '' : 's') : '') + '</button><label class="btn" for="note-file">' + I('clip') + 'Attach</label><input type="file" id="note-file" accept="' + esc(A.ACCEPT) + '" multiple class="sr" aria-describedby="att-help">' +
         (ack ? '<span class="small rw-ack" role="status">' + I('check') + 'Note added to this step.</span>' : '') + '</div>' +
         (pend.length ? '<p class="small" id="att-help">' + ATT_HELP + '</p>' : '<span class="sr" id="att-help">' + ATT_HELP + '</span>') + '</div>';
     }
-    h += '</section>';
-    return h + '</div></aside>';
+    more += '</section>';
+    /* It opens by itself on what someone was brought to, or left unfinished, in it. */
+    var kept = (cf && cf.mode === 'correct') || !!ns || !!nhAny || (flashKey && notes.some(function (y) { return y.key === flashKey; })) || !!String(dr.note || '').trim() || (s.fieldErr && s.fieldErr.id === 'note:' + st.id) || (s.me && ctx.attachments(runKey(r), st.id).length) || (s.noteAck && s.noteAck.key === runKey(r) && s.noteAck.step === st.id);
+    var have = [notes.length ? notes.length + ' note' + (notes.length === 1 ? '' : 's') : '', rows.length ? rows.length + ' correction' + (rows.length === 1 ? '' : 's') : '', a && a.history && a.history.length ? a.history.length + ' earlier answer' + (a.history.length === 1 ? '' : 's') : ''].filter(Boolean).join(' · ');
+    return h + moreFor(more, have, kept) + '</div></div></section>';
   }
 
-  /* ---------- Phases rail and the checklist ---------- */
-  function railHtml(ctx, r, map, nx, schedN, lateN) {
-    var s = ctx.state, cur = -1, h = '';
-    map.phases.forEach(function (p, pi) { if (cur < 0 && !R.gateOk(R.gateStatus(r, map, pi))) cur = pi; });
-    /* Where Add something to do sits: the current phase, else (every gate passed) the last phase that is needed. */
-    var at = cur;
-    if (at < 0) map.phases.forEach(function (p, pi) { if (R.gateStatus(r, map, pi) !== 'skipped') at = pi; });
-    h += '<ol class="rw-phases">' + map.phases.map(function (p, pi) {
-      var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), ps = done ? 'done' : gst === 'locked' ? 'locked' : pi === cur ? 'current' : 'open';
-      return '<li><button class="rw-ph" data-act="goto" data-id="phase-' + esc(p.id) + '" data-s="' + ps + '"' + (pi === cur ? ' aria-current="step"' : '') + '><span class="num" aria-hidden="true">' + (done ? '✓' : pi + 1) + '</span><span class="name">' + esc(p.title) + '</span><span class="count" aria-label="' + info.done + ' of ' + info.total + ' answered">' + info.done + '/' + info.total + '</span></button>' +
-        '<span class="rw-gate g-' + gst + '">' + I('gate') + '<span>' + esc(p.gate.title) + ' · ' + GATE_WORD[gst] + '</span></span></li>';
-    }).join('') + '</ol>';
-    return h + (ctx.practice ? '' : utilities(ctx, r, schedN, lateN, 'rail'));
-  }
-  /* Day timeline and follow-ups, reachable at every width. */
-  function utilities(ctx, r, schedN, lateN, where) {
-    var s = ctx.state, fus = (r.followUps || []).length, h = '<div class="rw-utils">';
-    if (schedN) h += '<button class="mini" data-act="timeline" data-id="' + where + '" aria-expanded="' + !!s.timeline + '" aria-controls="rw-timeline">' + I('timeline') + 'Day timeline · ' + schedN + (lateN ? ' · ' + lateN + ' late' : '') + '</button>';
-    h += '<button class="mini" data-act="run-fu" data-id="' + where + '" aria-expanded="' + !!s.fuOpen + '" aria-controls="rw-fu">' + I('flag') + 'This run\'s follow-ups · ' + fus + '</button>';
-    if (V.reportButton) h += V.reportButton(ctx, r, where);
-    return h + '</div>';
+  /* ---------- the checklist ---------- */
+  /* Day timeline, follow-ups and reports, in the header's More. */
+  function utilities(ctx, r, schedN, lateN) {
+    var s = ctx.state, fus = (r.followUps || []).length, h = '';
+    if (schedN) h += '<button type="button" class="mini" data-act="timeline" aria-expanded="' + !!s.timeline + '">' + I('timeline') + 'Day timeline <span class="val">' + schedN + (lateN ? ', ' + lateN + ' late' : '') + '</span></button>';
+    h += '<button type="button" class="mini" data-act="run-fu" aria-expanded="' + !!s.fuOpen + '">' + I('flag') + 'Follow-ups <span class="val">' + fus + '</span></button>';
+    return h;
   }
   /* The day at a glance: every step and gate with a clock time or an "after start" due time, in order. */
   function timeline(ctx, r, map, items) {
     if (!ctx.state.timeline || !items.length) return '';
-    return '<section class="rw-panel" id="rw-timeline" aria-label="Day timeline"><ol class="timeline">' + items.map(function (it) {
+    return '<section class="rw-panel" id="rw-timeline" aria-label="Day timeline" tabindex="-1"><div class="row between"><h2 class="rw-h2">Day timeline</h2><button type="button" class="mini" data-act="timeline">Hide</button></div><ol class="timeline">' + items.map(function (it) {
       return '<li data-s="' + esc(it.status.replace(/\W+/g, '-')) + '"><span class="tl-time">' + U.hm(new Date(it.ms).toISOString()) + '</span><button class="link" data-act="goto" data-id="' + (it.what === 'gate' ? 'gate-' : 'step-') + esc(it.id) + '">' + esc(it.title) + '</button><span class="small">' + esc(it.phase) + ' · ' + esc((it.kind === 'at' ? 'starts' : 'due') + (SCHED_WORD[it.status] ? ' · ' + SCHED_WORD[it.status] : '')) + '</span></li>';
     }).join('') + '</ol></section>';
   }
   function followUps(ctx, r, rec) {
     if (!ctx.state.fuOpen) return '';
     var xs = PF.followups.forRun(fuList(ctx), r);
-    return '<section class="rw-panel" id="rw-fu" aria-label="Follow-ups"><h2 class="rw-h2">Follow-ups</h2>' + (xs.length ? '<ul class="fulist">' + xs.map(function (x) { return fuRow(ctx, x, { remove: rec }); }).join('') + '</ul>' : '<p class="small">None yet. ' + (rec ? 'Make one from a note on a step, or when you finish the run.' : 'The recorder adds them.') + '</p>') + '</section>';
+    return '<section class="rw-panel" id="rw-fu" aria-label="Follow-ups" tabindex="-1"><div class="row between"><h2 class="rw-h2">Follow-ups</h2><button type="button" class="mini" data-act="run-fu">Hide</button></div>' + (xs.length ? '<ul class="fulist">' + xs.map(function (x) { return fuRow(ctx, x, { remove: rec }); }).join('') + '</ul>' : '<p class="small">None yet. ' + (rec ? 'Make one from a note on a step, or when you finish the run.' : 'The recorder adds them.') + '</p>') + '</section>';
   }
   /* ---------- What became of follow-ups (PF.followups) ---------- */
   var FU_PILL = { open: 'open', done: 'passed', ticket: 'waived', moved: 'waived', wont: 'locked' };
@@ -1220,16 +1240,32 @@
     return h + '<p class="small kept-h">You\'re editing this one</p><ul class="fulist">' + (x ? row(x) : fuRow(ctx, pick.snap, { run: true, removed: true })) + '</ul>';
   }
   /* Steps outside any track first, then the phase's tracks side by side: parallel work, all finished before the gate. */
-  function stepsHtml(ctx, r, p, row, map, pi) {
+  /* A line that stands for several: how many, and Show. key: what it opens in state.unfold. */
+  function foldLine(key, mark, words) {
+    return '<button type="button" class="rw-line rw-fold" data-act="unfold" data-id="' + esc(key) + '" aria-expanded="false"><span class="rw-mark ' + mark + '" aria-hidden="true">' + (mark === 'd' ? '✓' : '') + '</span><span class="n">' + esc(words) + '</span><span class="e">Show</span></button>';
+  }
+  /* The rows of a long list (4.4): in the current phase the answered steps at its start fold to one line past 3, and what
+     comes after the next 8 folds too. A fold never hides the selected step, or one that needs something. */
+  function rowsHtml(ctx, r, list, row, fold, key) {
+    var s = ctx.state, sel = selOf(ctx), a = 0, z = list.length, flash = (s.flash && s.flash.ids) || [];
+    var quiet = function (st) { return st.id !== sel && flash.indexOf(st.id) < 0; };
+    if (fold) {
+      while (a < list.length && quiet(list[a]) && /^(done|na)$/.test(stateOf(r, list[a]))) a++;
+      if (a <= 3 || s.unfold['done:' + key]) a = 0;
+      if (z - a > 10 && !s.unfold['rest:' + key]) { while (z > a + 8 && quiet(list[z - 1]) && stateOf(r, list[z - 1]) === 'open') z--; if (list.length - z < 3) z = list.length; }
+    }
+    return (a ? foldLine('done:' + key, 'd', a + ' done') : '') + '<ul class="steps">' + list.slice(a, z).map(row).join('') + '</ul>' + (z < list.length ? foldLine('rest:' + key, '', (list.length - z) + ' more steps') : '');
+  }
+  function stepsHtml(ctx, r, p, row, map, pi, fold) {
     /* Conditions (2.1): steps that aren't needed in this run fold to one quiet line at the end of the phase. */
     var nn = map ? (R.phaseInfo(r, map, pi).notNeeded || []) : [], needed = function (st) { return nn.indexOf(st) < 0; };
-    var loose = p.steps.filter(function (st) { return !st.track && needed(st); }), h = loose.length ? '<ul class="steps">' + loose.map(row).join('') + '</ul>' : '';
+    var loose = p.steps.filter(function (st) { return !st.track && needed(st); }), h = loose.length ? rowsHtml(ctx, r, loose, row, fold, p.id) : '';
     var folded = nn.length ? '<details class="folded not-needed"><summary class="small">' + nn.length + ' step' + (nn.length === 1 ? '' : 's') + ' not needed</summary><ul class="small">' + nn.map(function (st) { return '<li>' + K.stepHtml(st, K.refValue(r, map), false) + ' · ' + esc(R.applies(r, map, pi, st).why.replace(/\^/g, '')) + '</li>'; }).join('') + '</ul></details>' : '';
     if (!p.tracks || !p.tracks.length) return h + folded;
     return h + '<div class="tracks">' + p.tracks.map(function (t) {
       var steps = p.steps.filter(function (st) { return st.track === t.id && needed(st); }), done = steps.filter(function (st) { return R.answered(r, st); }).length;
       var who = K.capJoin(t.roles, function (ro) { return r.roles[ro] ? avatar(ctx, r.roles[ro]) + esc(nameOf(ctx, r.roles[ro])) : esc(ro); }, ', ', 'rw-lane-roles');
-      return '<section class="track" aria-labelledby="tr-' + esc(t.id) + '"><div class="track-head"><h3 id="tr-' + esc(t.id) + '">' + esc(t.title) + '</h3><span class="small">' + (who ? who + ' · ' : '') + done + '/' + steps.length + '</span></div><ul class="steps">' + steps.map(row).join('') + '</ul></section>';
+      return '<section class="track" aria-labelledby="tr-' + esc(t.id) + '"><div class="track-head"><h3 id="tr-' + esc(t.id) + '">' + esc(t.title) + '</h3><span class="small">' + (who ? who + ' · ' : '') + done + '/' + steps.length + '</span></div>' + rowsHtml(ctx, r, steps, row, fold, p.id + ':' + t.id) + '</section>';
     }).join('') + '<p class="small tracks-note">Finish every track before the gate.</p></div>' + folded;
   }
   /* "5 done · 1 N/A" for a folded phase. */
@@ -1334,7 +1370,7 @@
     return h + '</li>';
   }
   /* A phase's to-dos, its pending additions, and (under the current phase) the box that adds one before its gate. */
-  function todoBlock(ctx, r, map, pi, cur) {
+  function todoBlock(ctx, r, map, pi, cur, folded) {
     var TV = tdView(ctx, r), p = map.phases[pi], can = tdCan(ctx, r);
     var mine = TV ? TV.todos.filter(function (x) { return tdPhaseOf(map, x.target) === p.id; }) : [];
     var pend = TV ? tdPending(TV) : Object.create(null), adds = [];
@@ -1343,6 +1379,8 @@
     /* Add text typed and not added, its box hidden now (paused, the phase passed): shown under its phase until discarded. */
     var keptAdd = !box && tdDraftOf(ctx, ak);
     if (!mine.length && !adds.length && !box && !keptAdd) return '';
+    /* A folded phase shows its to-dos only while one still needs something. */
+    if (folded && !adds.length && !box && !keptAdd && !mine.some(function (x) { return x.state === 'open' || (pend[x.id] || []).length; })) return '';
     var h = '<div class="todos" data-scope="todos:' + esc(p.id) + '" aria-label="To-dos in ' + esc(p.title) + '">';
     if (mine.length || adds.length) {
       h += '<ul class="td-list">' + mine.map(function (x) { return tdRow(ctx, r, map, x, pend, can); }).join('');
@@ -1351,8 +1389,9 @@
     if (keptAdd) h += '<div class="small td-kept" role="note">Not added yet: <q>' + esc(keptAdd.text) + '</q> <button type="button" class="mini" id="tdk-' + K.domKey(ak) + '" data-act="td-kept-drop" data-key="' + esc(ak) + '">Discard</button></div>';
     if (box) {
       var gt = PF.todos.gateTitle(map, p.gate.id);
-      h += '<div class="td-add row"><label class="sr" for="td-add">Add something to do</label><input id="td-add" class="rw-in" placeholder="Add something to do…" maxlength="200" data-enter="td-add" data-id="' + esc(p.id) + '" data-draft="' + esc(ak) + '" autocomplete="off">' +
-        '<button type="button" class="mini" data-act="td-add" data-id="' + esc(p.id) + '">Add</button><span class="small">Before ' + esc(gt) + '</span></div>';
+      var dk = 'td-add:' + p.id, typed = tdDraftOf(ctx, ak);
+      h += '<details class="td-fold" data-disc="' + esc(dk) + '"' + (typed || (ctx.state.disc || {})[dk] ? ' open' : '') + '><summary>Add something to do</summary><div class="td-add row"><label class="sr" for="td-add">Add something to do</label><input id="td-add" class="rw-in" placeholder="Add something to do…" maxlength="200" data-enter="td-add" data-id="' + esc(p.id) + '" data-draft="' + esc(ak) + '" autocomplete="off">' +
+        '<button type="button" class="mini" data-act="td-add" data-id="' + esc(p.id) + '">Add</button><span class="small">Before ' + esc(gt) + '</span></div></details>';
     }
     return h + '</div>';
   }
@@ -1381,6 +1420,8 @@
       if (pv.now && pv.now.lines) out = pv.now.lines.concat(pv.now.unread && pv.now.unread.length ? ['The loop ' + pv.now.unread[0] + ' can\'t be read here, so its items aren\'t counted'] : []);
       now = '<p class="small rw-now">' + esc('Counted now, after the end: ' + out.join(' · ')) + '</p>'; out = pv.lines;
     }
+    /* The header already says this checklist's own count. */
+    if (out.length === 1 && !now && !r.living) return '';
     return '<ul class="rw-counts small" aria-label="Progress">' + out.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul>' + now + (prOf(ctx) ? '' : planVsNow(ctx, r));
   }
   /* Plan versus now (4.0 slice 6): for a living run, what was asked and what landed, each with its own denominator (chips:
@@ -1399,46 +1440,45 @@
   }
   V.planVsNow = planVsNow;
 
-  /* The phases rail, the checklist with Next up docked at its top, and the selected step: the same for a run and Practice. */
-  function panes(ctx, r, map, rec, nx, items, schedBy, late) {
-    var s = ctx.state, P = prOf(ctx);
-    /* The checklist. */
+  /* The step to do now, then the checklist: the same for a run and Practice. */
+  function panes(ctx, r, map, rec, nx, schedBy) {
+    var s = ctx.state, P = prOf(ctx), gpi = gateAt(ctx, r, map, nx), sel = selOf(ctx);
     var row = function (p, pi, open) { return function (st) { return stepRow(ctx, r, map, { phase: p, phaseIndex: pi, step: st, sched: schedBy['step:' + st.id] }, rec, open, nx); }; };
-    var cur = -1, deck = '';
+    var cur = -1;
     map.phases.forEach(function (p, pi) { if (cur < 0 && !R.gateOk(R.gateStatus(r, map, pi))) cur = pi; });
     /* Where Add something to do sits: the current phase, else (every gate passed) the last phase that is needed. */
     var at = cur;
     if (at < 0) map.phases.forEach(function (p, pi) { if (R.gateStatus(r, map, pi) !== 'skipped') at = pi; });
-    map.phases.forEach(function (p, pi) {
-      var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), locked = gst === 'locked';
-      /* Finished phases and phases that can't start yet fold to one line, so the current phase gets the attention. */
-      var open = R.phaseOpen(r, map, pi), folded = (done || locked) && !s.unfold[p.id];
-      var one = R.solo(r), hint = p.mode === 'READ-DO' ? (one ? 'Read each step, then do it.' : 'Read each step aloud, then do it.') : p.mode === 'DO-CONFIRM' ? (one ? 'Do the work, then stop and confirm each step.' : 'Do the work, then stop and confirm each step together.') : '';
-      /* Conditions (2.1): a phase that isn't needed is its heading and one line saying why; no steps, no gate. */
-      if (gst === 'skipped') { deck += '<section class="phase" id="phase-' + esc(p.id) + '" data-s="done" aria-labelledby="ph-' + esc(p.id) + '"><div class="placard"><span class="p-label">Phase ' + (pi + 1) + '</span><h2 class="p-title" id="ph-' + esc(p.id) + '" tabindex="-1">' + esc(p.title) + '</h2></div><div class="folded"><span>Not needed · ' + esc(R.applies(r, map, pi).why.replace(/\^/g, '')) + '</span></div></section>'; return; }
-      deck += '<section class="phase" id="phase-' + esc(p.id) + '" data-s="' + (done ? 'done' : locked ? 'locked' : 'open') + '"' + (pi === cur ? ' data-cur="true"' : '') + ' aria-labelledby="ph-' + esc(p.id) + '"><div class="placard"><span class="p-label">Phase ' + (pi + 1) + '</span><h2 class="p-title" id="ph-' + esc(p.id) + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + '/' + info.total + '</span>' +
-        (hint && !folded ? '<span class="mode-hint">' + hint + '</span>' : '') + '</div>';
-      if (folded) deck += '<div class="folded"><span>' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') + ', after the gate above' : tally(r, p, info)) + '</span><button class="mini" data-act="unfold" data-id="' + esc(p.id) + '" aria-expanded="false" aria-controls="phase-' + esc(p.id) + '">' + (locked ? 'Preview steps' : 'Show steps') + '</button></div>';
-      else {
-        deck += phaseNote(ctx, p);
-        if ((done || locked) && s.unfold[p.id]) deck += '<div class="folded"><span>' + (locked ? 'A preview: these open after the gate above.' : tally(r, p, info)) + '</span><button class="mini" data-act="fold" data-id="' + esc(p.id) + '" aria-expanded="true" aria-controls="phase-' + esc(p.id) + '">Hide steps</button></div>';
-        deck += stepsHtml(ctx, r, p, row(p, pi, open), map, pi);
-      }
-      if (!P) deck += todoBlock(ctx, r, map, pi, at);
-      deck += gateBlock(ctx, r, map, pi, rec, schedBy['gate:' + p.gate.id], folded && locked && !(!P && (s.noteCorrs || {})[ctx.fsKey + '\n' + runKey(r) + '|nc:gate:' + p.gate.id])) + '</section>';
-    });
-    /* A compact Phases picker, timeline and follow-ups for screens too narrow for the rail. */
-    /* Every phase in order, the 50 around the current one first, with Find past 50 (K.select); how far each is is worked out
-       only for the phases drawn. */
-    var phIdx = Object.create(null); map.phases.forEach(function (p, pi) { phIdx[p.id] = pi; });
-    var ph = K.select(s, 'rw-phase', map.phases.map(function (p, pi) { return { v: p.id, t: (pi + 1) + '. ' + p.title }; }), cur >= 0 ? map.phases[cur].id : '', { attrs: ' data-bound', around: cur, noun: 'phase', draw: function (it) {
-      var pi = phIdx[it.v], p = map.phases[pi], gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi);
-      return { more: ' · ' + info.done + '/' + info.total + ' · ' + (p.gate.implicit ? 'confirm' : p.gate.title) + ': ' + GATE_WORD[gst].toLowerCase() };
-    } });
-    var picker = '<div class="rw-picker">' + ph.box + '<label class="small" for="rw-phase">Phase</label>' + ph.select + ph.more + (P ? '' : utilities(ctx, r, items.length, late, 'picker')) + '</div>';
-    return '<div class="fpe-panes rw-panes"><nav class="fpe-pane rw-rail" aria-label="Phases"><h2 class="rw-h2">Phases</h2>' + railHtml(ctx, r, map, nx, items.length, late) + '</nav>' +
-      '<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">' + (selOf(ctx) ? '<button class="linkish rw-skip" data-act="to-ins">Skip to the selected step</button>' : '') + '<div class="rw-dock">' + nextBar(ctx, r, map, nx, rec) + (P ? '' : counts(ctx, r, map)) + picker + '</div>' + (P ? '' : linkedPanel(ctx, r, map) + timeline(ctx, r, map, items) + followUps(ctx, r, rec) + (V.reportPanel ? V.reportPanel(ctx, r, map) : '')) + '<div class="deck">' + deck + '</div></section>' +
-      inspector(ctx, r, map, rec) + '</div>';
+    /* One phase. Finished phases, and phases that can't start yet, are one line that opens, so the current one gets the room. */
+    var phase = function (p, pi) {
+      var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), locked = gst === 'locked', id = esc(p.id), can = done || locked, folded = can && !s.unfold[p.id];
+      var head = function (state) { return '<section class="phase" id="phase-' + id + '" data-s="' + state + '"' + (pi === cur ? ' data-cur="true"' : '') + (folded ? ' data-folded="true"' : '') + ' aria-labelledby="ph-' + id + '">'; };
+      /* Conditions (2.1): a phase that isn't needed is its name and why; no steps, no gate. */
+      if (gst === 'skipped') return head('done') + '<div class="rw-line"><span class="rw-mark" aria-hidden="true">–</span><h2 class="n" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="e">Not needed · ' + esc(R.applies(r, map, pi).why.replace(/\^/g, '')) + '</span></div></section>';
+      var one = R.solo(r), hint = folded ? '' : p.mode === 'READ-DO' ? (one ? 'Read each step, then do it.' : 'Read each step aloud, then do it.') : p.mode === 'DO-CONFIRM' ? (one ? 'Do the work, then stop and confirm each step.' : 'Do the work, then stop and confirm each step together.') : '';
+      var h = head(done ? 'done' : locked ? 'locked' : 'open');
+      if (can) h += '<h2 class="rw-ph-h" id="ph-' + id + '" tabindex="-1"><button type="button" class="rw-line" data-act="' + (folded ? 'unfold' : 'fold') + '" data-id="' + id + '" aria-expanded="' + !folded + '" title="' + esc(p.title) + '"><span class="rw-mark' + (done ? ' d' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span><span class="n">' + esc(p.title) + '</span><span class="e">' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') : tally(r, p, info) + ' · ' + GATE_WORD[gst].toLowerCase()) + '</span></button></h2>' + (locked && !folded ? '<p class="small rw-hint">A preview: these open after the gate above.</p>' : '');
+      else h += '<div class="placard"><h2 class="p-title" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + ' of ' + info.total + '</span></div>';
+      if (hint) h += '<p class="small rw-hint">' + hint + '</p>';
+      if (!folded) h += phaseNote(ctx, p) + stepsHtml(ctx, r, p, row(p, pi, R.phaseOpen(r, map, pi)), map, pi, pi === cur);
+      if (!P) h += todoBlock(ctx, r, map, pi, at, folded);
+      if (!folded) h += gateLine(ctx, r, map, pi, schedBy['gate:' + p.gate.id], gpi === pi, nx.kind === 'gate' && nx.phaseIndex === pi);
+      return h + '</section>';
+    };
+    /* With more than 3 finished phases in front, or more than 4 to come, they're one line together (4.4). One someone opened,
+       or that holds the selected step, keeps them all listed. */
+    var plain = function (p) { return !s.unfold[p.id] && !p.steps.some(function (st) { return st.id === sel; }); };
+    var end = cur < 0 ? map.phases.length : cur, front = map.phases.slice(0, end), rest = map.phases.slice(end + 1), deck = '';
+    if (front.length > 3 && !s.unfold['phases:done'] && front.every(plain) && !(gpi >= 0 && gpi < end)) deck += foldLine('phases:done', 'd', front.length + ' phases done');
+    else deck += front.map(function (p, i) { return phase(p, i); }).join('');
+    if (cur >= 0) deck += phase(map.phases[cur], cur);
+    var foldRest = rest.length > 4 && !s.unfold['phases:rest'] && rest.every(plain);
+    deck += (foldRest ? rest.slice(0, 1) : rest).map(function (p, i) { return phase(p, end + 1 + i); }).join('');
+    if (foldRest) deck += foldLine('phases:rest', '', (rest.length - 1) + ' more phases');
+    return '<div class="fpe-panes rw-panes">' + inspector(ctx, r, map, rec, nx, gpi, schedBy) +
+      '<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">' + (sel ? '<button class="linkish rw-skip" data-act="to-ins">Skip to the selected step</button>' : '') +
+      (P ? '' : (V.reportButton ? V.reportButton(ctx, r, 'list') : '') + timeline(ctx, r, map, R.schedule(r, map, ctx.now())) + followUps(ctx, r, rec) + (V.reportPanel ? V.reportPanel(ctx, r, map) : '') + counts(ctx, r, map)) +
+      '<div class="deck">' + deck + '</div>' + (P ? '' : linkedPanel(ctx, r, map)) + '</section></div>';
   }
   /* Linked runs (4.1): a run with two or more linked steps lists them in one place, each with the run it started, how that
      run stands and its result (R.linkedRuns). Read-only: starting, linking and settling stay on each step. */
@@ -1461,10 +1501,10 @@
   }
   /* Practice (2.3): this screen over the draft as it's in the editor. The header and notices are Practice's own
      (views/practice.js); the checklist, gates, Next up and the selected step are the run's, with what a run records left out. */
-  function practiceRun(ctx, r, map, P, t, nx, items, schedBy, pct) {
+  function practiceRun(ctx, r, map, P, t, nx, schedBy, pct) {
     var h = '<div class="fpe rw pr-run" id="rw">' + V.practiceHead(ctx, P, t, pct);
     h += '<div class="fpe-alerts rw-alerts">' + V.practiceAlerts(ctx, P) + '</div>';
-    return h + panes(ctx, r, map, true, nx, items, schedBy, 0) + '</div>';
+    return h + panes(ctx, r, map, true, nx, schedBy) + '</div>';
   }
   function run(ctx) {
     var r = ctx.run(), s = ctx.state;
@@ -1473,7 +1513,7 @@
     var items = P ? [] : R.schedule(r, map, now), schedBy = {}, late = items.filter(function (it) { return it.status === 'late' || it.status === 'started?'; }).length;
     items.forEach(function (it) { schedBy[it.what + ':' + it.id] = it; });
     var pct = t.total ? Math.round(t.done / t.total * 100) : 0, alone = R.solo(r);
-    if (P) return practiceRun(ctx, r, map, P, t, nx, items, schedBy, pct);
+    if (P) return practiceRun(ctx, r, map, P, t, nx, schedBy, pct);
     /* The header: who it is, how far, and the tools. Three groups that never trade places. The way back names the screen that
        opened the run (2.16); a link it already goes to is plain text here. */
     var og = ctx.runOrigin ? ctx.runOrigin(r) : { hash: '#/runs', place: 'Runs', view: '', loc: { view: 'runs' } };
@@ -1481,16 +1521,18 @@
     var toParent = !!pkey && og.loc.view === 'run' && og.loc.process + '/' + og.loc.run === pkey;
     var toList = og.loc.view === 'process' && og.loc.process === r.process && og.loc.tab == null;
     var sub = [{ kind: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process))) ? 'd' : 'act', html: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process)) ? esc(map.meta.title) : '<button class="linkish" data-act="open-process" data-id="' + esc(r.process) + '">' + esc(map.meta.title) + '</button>') },
-      { kind: 'd', cls: 'rw-sub', html: esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) },
       r.parent ? { kind: toParent ? 'd' : 'act', html: 'part of ' + (toParent ? esc(ptitle) : '<button class="linkish" data-act="open-run" data-id="' + esc(pkey) + '">' + esc(ptitle) + '</button>') } : null];
     var slot = runPrimary(ctx, r, map), key = esc(r.process + '/' + r.id);
-    /* More: the phone-only copies of Details and Screen share, this run's extras, then You and this app (who you are is text). */
-    var more = V.moreGroup('On this screen', '<button type="button" class="mini ph-only" data-act="run-details" aria-expanded="' + !!s.runDetails + '">Details</button>' + (alone ? '' : '<button type="button" class="mini ph-only" data-act="mission">' + I('screen') + 'Screen share</button>') +
+    /* More: this run's views and extras, then You and this app (who you are is text). */
+    var early = rec && !r.ended && !R.allGatesOk(r, map), st = strip(ctx, r);
+    var more = V.moreGroup('This run', (alone ? '' : '<button type="button" class="mini" data-act="mission">' + I('screen') + 'Screen share <span class="val">M</span></button>') +
+      '<button type="button" class="mini" data-act="run-details" aria-expanded="' + !!s.runDetails + '">Details <span class="val">' + esc(K.verWord(r)) + '</span></button>' + utilities(ctx, r, items.length, late) +
       (r.ended || slot.primary.indexOf('data-act="receipt"') >= 0 ? '' : '<button type="button" class="mini" data-act="receipt">' + I('receipt') + 'Receipt</button>') + planAgain(ctx, r, 'mini') +
-      (tdCan(ctx, r) && ctx.todoMay && ctx.todoMay(r) ? '<button type="button" class="mini" data-act="td-delegate">Delegate to-dos…</button>' : '') + '<button type="button" class="mini" data-act="copy-run-key" data-id="' + key + '">Copy run key</button><button type="button" class="mini" data-act="ev-open" data-id="' + key + '">Export evidence…</button><button type="button" class="mini" data-act="health">Folder health</button>') + V.appGroup(ctx, { readOnlyMe: true });
+      (tdCan(ctx, r) && ctx.todoMay && ctx.todoMay(r) ? '<button type="button" class="mini" data-act="td-delegate">Delegate to-dos…</button>' : '') + '<button type="button" class="mini" data-act="copy-run-key" data-id="' + key + '">Copy run key</button><button type="button" class="mini" data-act="ev-open" data-id="' + key + '">Export evidence…</button><button type="button" class="mini" data-act="health">Folder health</button>' +
+      (early ? '<button type="button" class="mini" data-act="finish">End this run…</button>' : '')) + V.appGroup(ctx, { readOnlyMe: true });
     var h = '<div class="fpe rw" id="rw">' + V.workHead({ hid: 'run-h', h1attrs: ' tabindex="-1"', cls: 'rw-head', h1: esc(r.title), h1tail: K.testTag(r), back: V.backc('go-back', og.hash, og.place, og.view),
-      status: sub, prog: V.progress(t.done, t.total), acts: slot.also + slot.primary, more: V.moreMenu(ctx, more) });
-    h += strip(ctx, r);
+      status: sub, under: st.menu, prog: V.progress(t.done, t.total), acts: slot.also + slot.primary, more: V.moreMenu(ctx, more) });
+    h += st.row;
     /* A run started for a to-do (4.0 slice 5): the way back to it. */
     var dtb = ctx.detourBack ? ctx.detourBack(r) : null;
     if (dtb) h += '<p class="small td-from">' + I('nest') + ' Started for ' + (dtb.todo ? 'the to-do "' + esc(dtb.text) + '"' : 'a to-do') + ' on <b>' + esc(dtb.title) + '</b>. <button class="linkish" data-act="td-back" data-id="' + esc(dtb.from) + '"' + (dtb.todo ? ' data-todo="' + esc(dtb.todo) + '"' : '') + '>Back to the to-do</button></p>';
@@ -1525,9 +1567,9 @@
     if (tdg.length) al += '<div class="notice" role="status"><span>' + tdg.length + ' delegation' + (tdg.length === 1 ? ' is' : 's are') + ' active on this run.</span><button class="mini" data-act="td-grants" data-id="' + esc(runKey(r)) + '">Delegations</button></div>';
     al += recovery(ctx, r, ctx.canRecover(r));
     if (K.connBanner) al += K.connBanner(ctx);
-    if (s.runDetails) al += details(ctx, r, map, rec);
+    if (s.runDetails) al += details(ctx, r, map, rec, st.fresh);
     h += '<div class="fpe-alerts rw-alerts">' + al + '</div>';
-    return h + panes(ctx, r, map, rec, nx, items, schedBy, late) + '</div>';
+    return h + panes(ctx, r, map, rec, nx, schedBy) + '</div>';
   }
 
   /* What an evidence box shows before anything is typed: the saved value, else one a Jira workflow fills in from the run. */
