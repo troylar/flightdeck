@@ -130,14 +130,16 @@ const BUDGETS = {
   home: { words: 140, buttons: 13, chips: 1, target: { words: 120 } },
   /* Raised by 2 in 2.11 on purpose: the Find a checklist box's label. Raised in 4.1 on purpose: the example folder gains the
      Ship a service change family, four checklists in a new group (Engineering / Changes): 23 words, 4 buttons. */
-  processes: { words: 120, buttons: 17, chips: 3, target: { chips: 8 } },
+  /* Raised in 4.3 on purpose: Recent, the four checklists run last, each with its last run and two buttons (61 words, 8 buttons). */
+  processes: { words: 181, buttons: 25, chips: 3, target: { chips: 8 } },
   /* The harness also counts the CSS-hidden phone picker and skip links, so its run and process numbers sit above the browser's. */
   'process page as a non-owner': { words: 280, buttons: 15, chips: 3, target: { words: 260, buttons: 16, chips: 12 } },
   'process page as its owner': { words: 427, buttons: 26, chips: 9, target: { words: 430 } },
-  'run, just started': { words: 374, buttons: 41, chips: 5, target: { words: 300, buttons: 36, chips: 6 } },
+  /* Lowered in 4.3: a run shows one step at a time (docs/design.md section 47). */
+  'run, just started': { words: 164, buttons: 21, chips: 1, target: { words: 164, buttons: 21, chips: 1 } },
   /* Raised by 3 words and 1 button in 2.16 on purpose (one header): the Finish page gains More (1 button) and its tool row
      says who is recording (Recording as <name>). */
-  finish: { words: 51, buttons: 5, inputs: 0, target: { words: 70, inputs: 0 } },
+  finish: { words: 46, buttons: 5, inputs: 0, target: { words: 70, inputs: 0 } },
   'new process': { words: 34, buttons: 7, inputs: 1, target: { inputs: 1 } },
   /* Raised by 3 on purpose: the builder banner now says the whole path (Save draft, then Done to publish). */
   /* Raised by 1 word and 1 button in 2.2: the editor's Practice button. */
@@ -157,7 +159,7 @@ const BUDGETS = {
      links and look-alikes it holds, and the draft's design tips fold under one summary line. */
   'process page with conditions, its owner': { words: 416, buttons: 26, chips: 9 },
   'process page with conditions, a non-owner': { words: 269, buttons: 15, chips: 3 },
-  'run with conditions, just started': { words: 368, buttons: 39, chips: 5 },
+  'run with conditions, just started': { words: 158, buttons: 19, chips: 1 },
   'builder with conditions, a step selected': { words: 692, buttons: 76, inputs: 11 },
   'builder, a step without conditions selected': { words: 632, buttons: 76, inputs: 10 },
   /* A process with a staged version (2.1): staging lives in the closed All versions disclosure, so the page fits the process
@@ -167,7 +169,7 @@ const BUDGETS = {
   /* A process with a test run on its stage (2.1 slice 5): the test run is one more labeled line in Recent runs and one more
      "you're recording" on Home, as any run being recorded is; its run page is the stage's checklist with its label. The
      budgets above are unchanged. */
-  'run, a test run just started': { words: 330, buttons: 42, chips: 5 },
+  'run, a test run just started': { words: 140, buttons: 23, chips: 1 },
   'home with a test run': { words: 160, buttons: 14, chips: 1 },
   'process page with a test run, its owner': { words: 434, buttons: 26, chips: 9 },
   'process page with a test run, a non-owner': { words: 287, buttons: 15, chips: 3 },

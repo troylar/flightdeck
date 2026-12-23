@@ -87,7 +87,8 @@ rule('Adding writes exactly one request, says Queued for the recorder (never Don
 });
 rule('Progress names each denominator on its own: this checklist, and to-dos once there are any', async () => {
   const app = await setup();
-  assert.ok(/This checklist: 0 of 2/.test(app.html()), 'this checklist');
+  /* The only count there is stands in the header (4.3). */
+  assert.ok(/aria-valuetext="0 of 2 steps answered"/.test(app.html()) && !/This checklist:/.test(app.html()), 'this checklist');
   assert.ok(!/To-dos:/.test(app.html()) && !/Items:/.test(app.html()), 'no to-dos, no items: neither line');
   await added(app, 'One more thing');
   assert.ok(/This checklist: 0 of 2/.test(app.html()) && /To-dos: 0 of 1/.test(app.html()), 'never blended');
