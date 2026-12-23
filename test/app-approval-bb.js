@@ -300,7 +300,7 @@ const failCand = (app) => { const write = app.fs.write; let n = 0; app.fs.write 
    once, in the template), live(app) does what only the open window holds (Try again's failed save), and offered(app) says
    why the click isn't there, or ''. kept(app) is whether the recovery source is still there (true for the others). */
 const READY = (app) => approved(app) && /data-act="pass"/.test(app.html()) ? '' : 'not Ready';
-/* The gate is on show once it's gone to (4.4), as "Next up" offers. */
+/* The gate is on show once it's gone to (4.3), as "Next up" offers. */
 const approveLoop = async (app) => { app.click('loop-approve', 'each'); await app.tick(250); app.click('goto', 'gate-' + gid(app)); await app.tick(); };
 const passedCopy = async (app, o, local) => {
   await approveLoop(app);

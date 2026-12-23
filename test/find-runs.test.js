@@ -412,7 +412,7 @@ rule('Show 50 more… and Show more choices widen a dropdown without changing it
 });
 
 /* ---------- a checklist of 300 phases, Move it to ---------- */
-/* The Phase select went in 4.4: the list itself folds, and one line opens the rest. */
+/* The Phase select went in 4.3: the list itself folds, and one line opens the rest. */
 function phaseFold(app, where) {
   const drawn = () => (app.html().match(/<section class="phase" /g) || []).length;
   assert.ok(!/id="rw-phase"/.test(app.html()), where + ': no Phase select');

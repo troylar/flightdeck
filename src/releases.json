@@ -1,8 +1,8 @@
 [
   {
-    "version": "4.4.0",
+    "version": "4.3.0",
     "date": "2026-12-23",
-    "headline": "A run shows the one step to do now, with the rest of the checklist beside it",
+    "headline": "A warmer look on every page, and a run that shows the one step to do now",
     "changes": [
       {
         "kind": "improved",
@@ -18,6 +18,13 @@
         "title": "The checklist is one line for each step",
         "now": "Finished and later phases are one line that opens when you choose it. In a long checklist, finished steps and steps far ahead fold too, so 300 steps still fit on a page.",
         "where": "Beside the step in a run"
+      },
+      {
+        "kind": "new",
+        "area": "Ask your assistant",
+        "title": "Ask your AI assistant from any page",
+        "now": "Type a question in the bar at the bottom and choose Copy. Paste it into your assistant. The copied text says which team folder to use and which run or checklist you have open. Nothing leaves this computer.",
+        "where": "The bottom of every page"
       },
       {
         "kind": "improved",
@@ -47,20 +54,6 @@
         "now": "The step comes first, Done stays at the bottom of the screen, and the checklist is under it.",
         "before": "A step opened over the list and had to be closed again.",
         "where": "A run on a small screen"
-      }
-    ]
-  },
-  {
-    "version": "4.3.0",
-    "date": "2026-12-23",
-    "headline": "A warmer look on every page, and one bar to ask your AI assistant",
-    "changes": [
-      {
-        "kind": "new",
-        "area": "Ask your assistant",
-        "title": "Ask your AI assistant from any page",
-        "now": "Type a question in the bar at the bottom and choose Copy. Paste it into your assistant. The copied text says which team folder to use and which run or checklist you have open. Nothing leaves this computer.",
-        "where": "The bottom of every page"
       },
       {
         "kind": "new",

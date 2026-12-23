@@ -3035,7 +3035,7 @@ rule('One header: row 1 is back, title and status, then the view switch, then pr
 rule('One header: the run tool row starts with who you are, on its own, then the state sentence and its controls', () => {
   const { ctx, state, r } = setup();
   const hd = hdOf(V.run(ctx));
-  assert.strictEqual(trOf(V.run(ctx)), '', 'the recorder has no tool row while everything is saved (4.4)');
+  assert.strictEqual(trOf(V.run(ctx)), '', 'the recorder has no tool row while everything is saved (4.3)');
   assert.ok(/<summary>Recording as <b>Casey Nguyen<\/b><\/summary>/.test(hd), 'Recording as the recorder, in the header');
   assert.ok(hd.indexOf('Recording as') < hd.indexOf('data-act="pick" data-kind="pause"'), 'identity before Pause');
   assert.ok(btnsOf(hd).some(b => b.act === 'run-details') && (R.solo(r) || btnsOf(hd).some(b => b.act === 'mission')), 'Details and Screen share are in More');
@@ -3050,7 +3050,7 @@ rule('One header: the run primary slot follows the ladder, exclusions first, com
   const complete = r => { const map = R.mapOf(r); map.phases.forEach((p, pi) => { p.steps.forEach(st => done(r, map, st.id, 'person-casey', NOW)); R.pass(r, map, pi, 'person-casey', NOW); }); return r; };
   const look = (mut, extra) => { const { ctx, state } = setup(mut); Object.assign(state, extra || {}); const h = V.run(ctx); return { h, hd: hdOf(h), tr: trOf(h), slot: slotOf(h) }; };
   const fills = x => filled(x.hd + x.tr).map(b => b.act);
-  // A4: the recorder, open and not complete: nothing here (4.4); End this run is in More.
+  // A4: the recorder, open and not complete: nothing here (4.3); End this run is in More.
   let x = look();
   assert.deepStrictEqual(fills(x), [], 'A4 has no filled control');
   assert.ok(!/data-act="finish"/.test(x.slot) && /data-act="finish">End this run…/.test(x.hd), 'A4 ends early from More');

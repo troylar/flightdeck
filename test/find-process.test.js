@@ -614,7 +614,7 @@ rule('Stages: a stage made from the overview landing past row 50 is drawn, its f
     assert.ok(/Practice<\/span> not recorded/.test(app.html()), 'set-up: practicing');
     for (let pi = 0; pi < 2; pi++) {
       for (let k = 0; k < 3; k++) { app.click('toggle', 's' + (pi * 3 + k)); await app.tick(); }
-      if (!new RegExp('data-act="pass" data-id="' + pi + '"').test(app.html())) { const g = [...app.html().matchAll(/<div class="gate" data-scope="gate:([^"]+)"/g)].map(m => m[1])[pi]; app.click('pick', g, { kind: 'pass' }); await app.tick(); }
+      if (!new RegExp('data-act="pass" data-id="' + pi + '"').test(app.html())) { const g = [...app.html().matchAll(/<div class="gate" data-scope="gate:([^"]+)"/g)].map(m => m[1]).pop(); app.click('pick', g, { kind: 'pass' }); await app.tick(); }
       app.click('pass', String(pi)); await app.tick();
     }
     assert.ok(/You got through the whole checklist\./.test(app.html()), 'set-up: practiced to the end');
@@ -933,6 +933,7 @@ const D10_JOIN_OK = [
   { file: 'setup.js', has: 'su-phases', why: 'a starter template\'s steps, bundled with the app' },
   { file: 'app.js', has: 'ids.join(\'\\n\') : \'\'', why: NOT_TEXT }, { file: 'app.js', has: 'orphanSkills.push(', why: 'one skill file\'s problems, at most one per check of its fields' },
   { file: 'app.js', has: '\'Can\\\'t be matched: \' + x.errors.join', why: 'one skill file\'s problems, at most one per check of its fields' },
+  { file: 'app.js', has: '[state.view, state.runKey, state.processId].join', why: NOT_TEXT }, { file: 'run.js', has: 'a.history.length + \' earlier answer\'', why: FIXED + ': how many notes, corrections and earlier answers' },
   { file: 'app.js', has: 'function shownSig(r)', why: NOT_TEXT }, { file: 'app.js', has: '(d.corrDecisions || [])', why: NOT_TEXT },
   { file: 'app.js', has: 'Object.keys((d.proposed || {}).procs || {})', why: NOT_TEXT }, { file: 'app.js', has: '(d.presence || []).map', why: NOT_TEXT },
   { file: 'app.js', has: 'Object.keys((d.stages || {}).procs || {})', why: NOT_TEXT },

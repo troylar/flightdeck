@@ -256,7 +256,7 @@ async function startRelease(who) {
 }
 const between = (html, a, b) => { const i = html.indexOf(a); return i < 0 ? '' : html.slice(i, b ? html.indexOf(b, i) : undefined); };
 
-rule('Run: the start is announced, not drawn as a notice; the keyboard isn\'t mentioned on the run (4.4), and More and ? still have the shortcuts', async () => {
+rule('Run: the start is announced, not drawn as a notice; the keyboard isn\'t mentioned on the run (4.3), and More and ? still have the shortcuts', async () => {
   const app = await startRelease(), html = app.html();
   assert.ok(/Run started/.test(app.live()), 'announced');
   assert.ok(!shown(html, /Run started/), 'no notice on screen');

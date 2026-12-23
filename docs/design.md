@@ -26,7 +26,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | Search, insights and evidence | [22](#22-search-117), [23](#23-insights-how-runs-go-117), [24](#24-evidence-export-117) |
 | Other apps and AI assistants | [12](#12-ai-assistant-contract-agentsmd-part-of-v1), [26](#26-other-apps-read-118-request-120-and-report-20), [27](#27-editing-a-draft-with-your-ai-assistant-proposals-the-soft-lock-and-live-apply-119-slices-1-and-2), [41](#41-team-values-29), [42](#42-ai-assistant-files-in-the-app-212) |
 | File formats and older copies | [28](#28-file-formats-and-compatibility-the-cross-version-harness-20-slice-1a-and-the-121-bridge-slice-1b), [38](#38-typed-values-20) |
-| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-44) |
+| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-43) |
 | The team and the project | [2](#2-team-decisions-2026-10-17), [14](#14-team-ownership), [15](#15-v1-boundary-and-acceptance-test), [16](#16-later-only-when-a-real-run-asks-for-it), [17](#17-still-open) |
 | Corrections and follow-ups | [19](#19-versions-and-staging-staging-built-in-21) (*Corrections*), [7](#7-runs-v1) (*Follow-ups after the run*) |
 
@@ -90,7 +90,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 44 | [Loops: one run per item, approved from the list (3.0 slice 3)](#44-loops-one-run-per-item-approved-from-the-list-30-slice-3) | Current |
 | 45 | [Living runs: to-dos that change a run while it runs (4.0 slice 1)](#45-living-runs-to-dos-that-change-a-run-while-it-runs-40-slice-1) | Current |
 | 46 | [The 70s look: one look for three tools (4.3)](#46-the-70s-look-one-look-for-three-tools-43) | Current |
-| 47 | [A run shows one step at a time (4.4)](#47-a-run-shows-one-step-at-a-time-44) | Current |
+| 47 | [A run shows one step at a time (4.3)](#47-a-run-shows-one-step-at-a-time-43) | Current |
 
 ### Releases and sections
 
@@ -127,8 +127,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 3.0 | [43](#43-module-results-done-is-not-ready-30-slice-2), [44](#44-loops-one-run-per-item-approved-from-the-list-30-slice-3) |
 | 4.0 | [45](#45-living-runs-to-dos-that-change-a-run-while-it-runs-40-slice-1) |
 | 4.2 | [Publishing](#6-publishing-and-versioning), [runs and receipts](#7-runs-v1), [plans and corrections](#19-versions-and-staging-staging-built-in-21), [search](#22-search-117), [practice](#34-practice-the-draft-22-on-the-run-screen-since-23) |
-| 4.3 | [46](#46-the-70s-look-one-look-for-three-tools-43) |
-| 4.4 | [47](#47-a-run-shows-one-step-at-a-time-44) |
+| 4.3 | [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-43) |
 
 ### Planned, built differently and not built
 
@@ -1489,7 +1488,7 @@ Status: **Current.** Flightdeck shares its look with Sightline and Dailies. Each
 - **Words.** Status words are unchanged. "Needs you" was already the shared one.
 - **Tests.** `test/ui-states.test.js` (the tokens' contrast on gold, on the page and on the solid block, in both themes) and `test/look.test.js` (the block on every page, the bar's text, the addresses it refuses).
 
-## 47. A run shows one step at a time (4.4)
+## 47. A run shows one step at a time (4.3)
 
 Status: **Current.** It replaces the run screen's three panes (the phases, the checklist, the selected step), the Next up bar pinned over the list and the phone's step sheet (sections 11 and 34). No file format changes.
 

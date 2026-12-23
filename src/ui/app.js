@@ -7758,7 +7758,7 @@
     if (s.part === 'gate') return '[data-act="ob-sel-gate"][data-id="' + cssEsc(s.key) + '"]';
     return s.kind === 'step' ? '[data-act="ob-sel"][data-id="' + cssEsc(s.key) + '"]' : s.kind === 'track' ? '[data-act="ob-sel-track"][data-id="' + cssEsc(s.key) + '"][data-track="' + s.track + '"]' : '[data-act="ob-sel-phase"][data-id="' + cssEsc(s.key) + '"]';
   }
-  /* The run screen's two parts stacked, the page scrolling (4.4): a phone, a small window or a short one. As in the styles. */
+  /* The run screen's two parts stacked, the page scrolling (4.3): a phone, a small window or a short one. As in the styles. */
   function oneCol() { return !!(window.matchMedia && window.matchMedia('(max-width: 1024px), (max-height: 700px)').matches); }
   function narrow() { return !!(window.matchMedia && window.matchMedia('(max-width: 800px)').matches); }
   function edText(p) { var ed = openEditor(p); return ed.text != null ? ed.text : ed.base; }
@@ -10365,7 +10365,7 @@
     pass: function (pi) {
       var kp = state.runKey, r0 = ctx.run(), g0 = r0 ? R.mapOf(r0).phases[+pi] : null, passedTo = null;
       var ep = loopEdit(loopGuard({ run: kp, holds: { phase: +pi } }), kp, function (r, map, me, now) { R.pass(r, map, +pi, me, now); state.justPassed = map.phases[+pi].gate.id; state.edit = null; afterPass(R.nextUp(r, map, me), map, false); passedTo = state.sel; }, { only: g0 && g0.gate ? g0.gate.id : null, guard: 'snapshot',
-        /* Not passed after all: back to the gate, unless the person has moved on or is typing (4.4). */
+        /* Not passed after all: back to the gate, unless the person has moved on or is typing (4.3). */
         back: function () {
           if (state.runKey !== kp || !g0 || !g0.gate || state.justPassed !== g0.gate.id) return;
           state.justPassed = null; if (state.sel === passedTo && !state.pick) showGate(g0.gate.id);
@@ -12639,7 +12639,7 @@
     else if (nx.kind === 'gate' && nx.gate) { if (!keep) showGate(nx.gate.id || nx.gate); state.focus = '#gate-' + cssEsc(nx.gate.id || nx.gate) + ' .btn.go'; }
     else if (nx.kind === 'complete') { if (!keep) showGate(null); state.focus = practice ? '.pr-done' : '[data-act="finish"]'; }
   }
-  /* The main part shows a gate instead of a step (4.4): what was typed on the step being left is kept with it. */
+  /* The main part shows a gate instead of a step (4.3): what was typed on the step being left is kept with it. */
   /* A panel opened from the run's More takes focus and is brought into view; closed, focus goes back to More. */
   function runPanel(on, id) { state.focus = on ? id : 'ws-more-btn'; if (on) revealAt('#' + id); render(); }
   function unfoldRun(id, b) {
@@ -12955,7 +12955,7 @@
   });
 
   /* The practice page's single keys, as a run's: J / K move, Space or X checks, E edits the selected step, F fills it in. */
-  /* On a gate (4.4), J and K go from where it stands: the step after it, or the last one before it. */
+  /* On a gate (4.3), J and K go from where it stands: the step after it, or the last one before it. */
   function gateIndex(map, all, key) {
     var el = document.querySelector && document.querySelector('#rw-ins .gate'), gid = el && el.id ? el.id.slice(5) : state.gateAt, at = -1;
     map.phases.forEach(function (p) { if (p.gate.id === gid && p.steps.length) at = all.indexOf(p.steps[p.steps.length - 1].id); });

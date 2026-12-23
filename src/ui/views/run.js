@@ -1,4 +1,4 @@
-/* The run screen, a page of its own (4.4, docs/design.md section 47): a slim header, then two parts. First the step to do now,
+/* The run screen, a page of its own (4.3, docs/design.md section 47): a slim header, then two parts. First the step to do now,
    large, with Done under it (or the gate, when a gate is next); beside it the checklist, one line each, with finished and
    later phases folded. What's needed now and then is one press away: Something else and More for this step on the step,
    the menu on Recording as, and More in the header. On a phone or in a short window they stack and the page scrolls. */
@@ -394,7 +394,7 @@
     var ask = s.pick && s.pick.kind === 'takeover' ? '<span class="row rw-ask"><b>Take over from ' + esc(nameOf(ctx, rp)) + '? Only if they can\'t continue. ' + risk + '</b><button class="btn stop" data-act="takeover">Take over</button><button class="mini" data-act="unpick">Cancel</button></span>' : (me ? '<button class="mini" data-act="pick" data-kind="takeover" data-id="recorder">Take over recording</button>' : '');
     return { text: avatar(ctx, rp) + ' <b>' + esc(nameOf(ctx, rp)) + ' is recording.</b>' + (me ? ' You can add notes.' : ''), ctl: ask };
   }
-  /* Who records (4.4): while this window records and all is well, only Recording as and its menu (Pause, Hand off), under the
+  /* Who records (4.3): while this window records and all is well, only Recording as and its menu (Pause, Hand off), under the
      run's name. Otherwise a row under the header says what's going on: nobody chosen, paused, someone else records, a save
      that failed, other versions. A filled control here would be a second primary: Receipt, Pick up recording, Record here and
      Resume are runPrimary's. Returns { menu, row }. */
@@ -444,7 +444,7 @@
   /* The run's primary slot (2.16, docs/design.md section 34, amendment A). Exclusions first (E1 read-only in this copy, ended
      or not; E2 nobody chosen on an open run), then the first row that applies: A1 ended, Receipt; A2 the recorder and the run
      complete, paused or not, Finish the run (Resume beside it when paused); A3 the recorder, paused and not complete, Resume;
-     A4 the recorder otherwise, nothing (End this run is in More, 4.4); A5 Pick up recording or Record here as ownership()
+     A4 the recorder otherwise, nothing (End this run is in More, 4.3); A5 Pick up recording or Record here as ownership()
      offers them; A6 nothing. Complete is R.allGatesOk, never the headline, which says paused first. { primary, also }. */
   function runPrimary(ctx, r, map) {
     var s = ctx.state, rec = ctx.recording(r), none = { primary: '', also: '' };
@@ -1244,7 +1244,7 @@
   function foldLine(key, mark, words) {
     return '<button type="button" class="rw-line rw-fold" data-act="unfold" data-id="' + esc(key) + '" aria-expanded="false"><span class="rw-mark ' + mark + '" aria-hidden="true">' + (mark === 'd' ? '✓' : '') + '</span><span class="n">' + esc(words) + '</span><span class="e">Show</span></button>';
   }
-  /* The rows of a long list (4.4): in the current phase the answered steps at its start fold to one line past 3, and what
+  /* The rows of a long list (4.3): in the current phase the answered steps at its start fold to one line past 3, and what
      comes after the next 8 folds too. A fold never hides the selected step, or one that needs something. */
   function rowsHtml(ctx, r, list, row, fold, key) {
     var s = ctx.state, sel = selOf(ctx), a = 0, z = list.length, flash = (s.flash && s.flash.ids) || [];
@@ -1465,7 +1465,7 @@
       if (!folded) h += gateLine(ctx, r, map, pi, schedBy['gate:' + p.gate.id], gpi === pi, nx.kind === 'gate' && nx.phaseIndex === pi);
       return h + '</section>';
     };
-    /* With more than 3 finished phases in front, or more than 4 to come, they're one line together (4.4). One someone opened,
+    /* With more than 3 finished phases in front, or more than 4 to come, they're one line together (4.3). One someone opened,
        or that holds the selected step, keeps them all listed. */
     var plain = function (p) { return !s.unfold[p.id] && !p.steps.some(function (st) { return st.id === sel; }); };
     var end = cur < 0 ? map.phases.length : cur, front = map.phases.slice(0, end), rest = map.phases.slice(end + 1), deck = '';

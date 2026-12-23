@@ -390,6 +390,7 @@ rule('Waive without a reason says so beside the reason box', async () => {
   const app = await editor();
   app.input('draft-editor', ['---', 'process: release', 'title: Production release', 'owner: person-casey', 'roles: release-lead', '---', '', '## Prep · READ-DO {#prep}', '- [ ] {confirm} One thing {#one}', '', '## Gate: Ready · owner @release-lead {#ready}', ''].join('\n')); await app.tick(300);
   app.click('pr-open'); await app.tick(60);
+  app.click('goto', 'gate-ready'); await app.tick();
   assert.match(app.html(), /data-act="pick" data-kind="waive" data-id="ready"/, 'set-up: the gate can be waived');
   app.click('pick', 'ready', { kind: 'waive' }); await app.tick();
   app.set('pick-input', '');
@@ -679,11 +680,11 @@ rule('A waiver reason being typed is kept across Edit and Back to practice', asy
   const app = await editor();
   app.input('draft-editor', SMALL); await app.tick(300);
   await practice(app);
-  app.click('pick', 'ready', { kind: 'waive' }); await app.tick();
+  app.click('goto', 'gate-ready'); await app.tick(); app.click('pick', 'ready', { kind: 'waive' }); await app.tick();
   app.set('pick-input', 'Covered by the release ticket');
   app.click('pr-edit', 'one'); await app.tick();
   app.click('pr-open'); await app.tick(60);
-  if (!/id="pick-input"/.test(app.html())) { app.click('pick', 'ready', { kind: 'waive' }); await app.tick(); }
+  if (!/id="pick-input"/.test(app.html())) { app.click('goto', 'gate-ready'); await app.tick(); app.click('pick', 'ready', { kind: 'waive' }); await app.tick(); }
   assert.match(app.html(), /id="pick-input"[^>]*value="Covered by the release ticket"|id="pick-input"[^>]*>Covered by the release ticket/);
 });
 
@@ -715,6 +716,8 @@ budget('A 300-step draft: the practice run screen draws and answers well under b
   const t0 = process.hrtime.bigint();
   for (let k = 5; k < 15; k++) { app.click('toggle', 's0-' + k); await app.tick(0); }
   const ms = Number(process.hrtime.bigint() - t0) / 1e7;
+  /* The answered steps in front fold to one line, "15 done" (4.3). */
+  app.click('unfold', 'done:ph0'); await app.tick();
   assert.equal(row(app, 's0-14'), 'done');
   assert.ok(ms < 60, 'a practice action, drawn, took ' + ms.toFixed(1) + ' ms');
 });
