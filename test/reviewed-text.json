@@ -549,7 +549,7 @@
       "reviewed": "New: the screens tools/design.py reads and the older colors and fonts still allowed. Counts only, no instruction; not shipped"
     },
     "tools/design.py": {
-      "sha256": "0ffa286a8869b493992265f6f6f865ffceebaed8354a52a54de8624bc4ff6f8b",
+      "sha256": "3a2f0dbb260fe0c6d08156b59d5a9a9b1dd3387f5f6af9fc683ae4dd7162f454",
       "reviewed": "New: checks the colors and fonts in src/ against DESIGN.md. A maintainer tool, not shipped; with --lower it writes only tools/design.json; checked for direct writes and unconditional deletes: none in the team folder"
     },
     "tools/old-bundles.js": {
