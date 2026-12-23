@@ -30,7 +30,7 @@ const MODES = {
   malformed: (app, p) => { const was = app.fs.files[p]; app.fs.files[p] = { t: '{"truncated":', m: Date.now() }; return () => { app.fs.files[p] = { t: was.t, m: Date.now() }; }; },
   newer: (app, p) => { const was = app.fs.files[p]; app.fs.files[p] = { t: newer(was.t, p), m: Date.now() }; return () => { app.fs.files[p] = { t: was.t, m: Date.now() }; }; }
 };
-const gateText = (app) => (F.txt(app.html()).replace(/\s+/g, ' ').match(/Confirm Stories · [A-Za-z ]{0,20}/) || [''])[0];
+const gateText = F.gateText;
 const passed = (app) => { const g = F.parentRun(app).gates || {}; return Object.keys(g).some(k => g[k] && g[k].s === 'passed'); };
 for (const kind of Object.keys(KINDS)) for (const mode of Object.keys(MODES)) {
   rule('XA: ' + kind + ', ' + mode + ': the app holds the gate, Pass saves nothing, and a fresh good read is Ready again', async () => {
@@ -41,13 +41,13 @@ for (const kind of Object.keys(KINDS)) for (const mode of Object.keys(MODES)) {
     for (let i = 0; i < 2; i++) await F.refresh(app, 300);
     F.backToParent(app); await app.tick(80);
     const off = [];
-    if (/· Ready/.test(gateText(app))) off.push('the gate is still Ready');
+    if (/^Ready/.test(gateText(app))) off.push('the gate is still Ready');
     app.click('pass', '0'); await app.tick(150);
     if (passed(app)) off.push('Pass saved the gate');
     undo();
     for (let i = 0; i < 3; i++) await F.refresh(app, 300);
     F.backToParent(app); await app.tick(80);
-    if (!passed(app) && !/· Ready/.test(gateText(app))) off.push('back: not Ready again (' + gateText(app) + ')');
+    if (!passed(app) && !/^Ready/.test(gateText(app))) off.push('back: not Ready again (' + gateText(app) + ')');
     assert.deepStrictEqual(off, [], kind + ', ' + mode);
   });
 }

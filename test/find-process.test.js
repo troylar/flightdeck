@@ -614,7 +614,7 @@ rule('Stages: a stage made from the overview landing past row 50 is drawn, its f
     assert.ok(/Practice<\/span> not recorded/.test(app.html()), 'set-up: practicing');
     for (let pi = 0; pi < 2; pi++) {
       for (let k = 0; k < 3; k++) { app.click('toggle', 's' + (pi * 3 + k)); await app.tick(); }
-      if (!new RegExp('data-act="pass" data-id="' + pi + '"').test(app.html())) { const g = [...app.html().matchAll(/<div class="gate" data-scope="gate:([^"]+)"/g)].map(m => m[1])[pi]; app.click('pick', g, { kind: 'pass' }); await app.tick(); }
+      if (!new RegExp('data-act="pass" data-id="' + pi + '"').test(app.html())) { const g = [...app.html().matchAll(/<div class="gate" data-scope="gate:([^"]+)"/g)].map(m => m[1]).pop(); app.click('pick', g, { kind: 'pass' }); await app.tick(); }
       app.click('pass', String(pi)); await app.tick();
     }
     assert.ok(/You got through the whole checklist\./.test(app.html()), 'set-up: practiced to the end');

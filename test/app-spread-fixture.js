@@ -120,6 +120,8 @@ async function fulfilled(app, keys) {
 /* The loop's scope records, oldest first (the app's loop-add requests). */
 const scopes = (app) => app.files('proposals/').filter(p => { try { const j = JSON.parse(app.fs.files[p].t); return j.loop && Array.isArray(j.changes); } catch (e) { return false; } })
   .sort((x, y) => JSON.parse(app.fs.files[x].t).seen.length - JSON.parse(app.fs.files[y].t).seen.length);
+/* Where the gate stands, as its line in the checklist says it (4.4). */
+const gateText = (app) => (app.html().match(/class="rw-gl [^>]*title="Confirm Stories"[\s\S]*?<span class="e">([^<]*)/) || ['', ''])[1];
 /* A spread fulfilled on every story, ABC-104 brought in by a later scope record among them, and the loop approved: the gate is Ready. */
 async function ready() {
   const app = await setup();
@@ -130,8 +132,8 @@ async function ready() {
   backToParent(app); await app.tick(80);
   app.click('loop-approve', 'each'); await app.tick(200);
   assert.strictEqual(parentRun(app).steps.each.s, 'done', 'set-up: the loop is approved');
-  const g = (txt(app.html()).replace(/\s+/g, ' ').match(/Confirm Stories · [A-Za-z ]{0,20}/) || [''])[0];
-  assert.ok(/· Ready/.test(g), 'set-up: the gate is Ready: ' + g);
+  const g = gateText(app);
+  assert.ok(/^Ready/.test(g), 'set-up: the gate is Ready: ' + g);
   return app;
 }
-module.exports = { KID, PARENT, setup, addStories, parentPath, parentRun, kidPaths, kidOf, backToParent, txt, ov, refresh, hex, finish, now, askSpread, sync, decisions, homeCount, accepts, landedSpread, fulfilled, scopes, ready };
+module.exports = { KID, PARENT, setup, addStories, parentPath, parentRun, kidPaths, kidOf, backToParent, txt, ov, refresh, hex, finish, now, askSpread, sync, decisions, homeCount, accepts, landedSpread, fulfilled, scopes, ready, gateText };
