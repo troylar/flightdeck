@@ -259,6 +259,8 @@ rule('AB: Pass on a fulfilled spread\'s loop, held at its write while a story\'s
   backToParent(app); await app.tick(80);
   app.click('loop-approve', 'each'); await app.tick(200);
   assert.strictEqual(parentRun(app).steps.each.s, 'done', 'set-up: the loop is approved');
+  const gateId = app.PF.run.mapOf(app.PF.run.sanitize(parentRun(app))).phases[0].gate.id, toGate = async () => { app.click('goto', 'gate-' + gateId); await app.tick(); };
+  await toGate();
   assert.ok(/data-act="pass"/.test(app.html()), 'set-up: the gate is Ready');
   const before = JSON.stringify(app.files('runs/release-readiness/').map(f => [f, app.fs.files[f].t]));
   const read0 = app.fs.read.bind(app.fs), p = parentPath(app), p102 = kidOf(app, 'ABC-102');
@@ -274,6 +276,7 @@ rule('AB: Pass on a fulfilled spread\'s loop, held at its write while a story\'s
   app.fs.read = read0;
   for (let i = 0; i < 3; i++) await refresh(app, 300);
   backToParent(app); await app.tick(80);
+  await toGate();
   assert.ok(/data-act="pass"/.test(app.html()), 'read again: Ready, the tentative pass put back');
 });
 /* Review round 10 (BB): the same on a fulfilled spread's loop. */

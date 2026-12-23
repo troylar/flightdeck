@@ -2036,7 +2036,6 @@ body { padding-top: var(--keep-h); }
 @media (max-width: 800px) {
   html.tab-only { --keep-h: calc(26px + env(safe-area-inset-top, 0px)); }
   .tab-badge { font-size: 13px; }
-  .rw-ins[data-open="true"] { top: var(--keep-h); }
   .rw-next { top: calc(var(--keep-h) + var(--hd-h, 0px)); }
   .rw .step, .rw .gate, .rw .phase { scroll-margin-top: calc(var(--keep-h) + var(--hd-h, 0px) + var(--rw-next-h, 72px) + 12px); }
 }/* 2.16: the workspace's one header (editor and practice): back | views | tools | the primary. */ /* Wide: three columns, the view control centered, so it stays put whether or not a primary shows; tools and primary on the right. */
@@ -40717,7 +40716,9 @@ PF.examples = (function () {
       if (window.FLIGHTDECK_STRICT_GUARDS) throw new Error('loopEdit without a guard: ' + key);
       return { fn: function () { throw new Error('This change has no write-time check, so nothing was saved.'); }, opts: Object.assign({}, opts || {}, { still: function () { return false; } }) };
     }
-    var t = editTracker(key, fn), undo = t.undo, wrapped = t.fn;
+    var t = editTracker(key, fn), wrapped = t.fn;
+    /* opts.back: what the screen does once the change was put back. */
+    var undo = function () { t.undo(); if (opts && opts.back && t.undone()) opts.back(); };
     /* opts.redo: a change derived from the folder (a to-do's landing) whose save fails is put back, never kept for Try again:
        the next read derives it again, with its authority asked again on the run as it is then. */
     var extra = { still: function () { if (guardOk(cx)) return true; undo(); return false; }, dropUndone: t.undone, putBack: function () { undo(); } };
@@ -47381,8 +47382,13 @@ PF.examples = (function () {
     /* Round 9 (AB): both approval writes go through the shared guard, which asks the phase's holds again at the write and puts
        the tentative gate back by identity when they hold. */
     pass: function (pi) {
-      var kp = state.runKey, r0 = ctx.run(), g0 = r0 ? R.mapOf(r0).phases[+pi] : null;
-      var ep = loopEdit(loopGuard({ run: kp, holds: { phase: +pi } }), kp, function (r, map, me, now) { R.pass(r, map, +pi, me, now); state.justPassed = map.phases[+pi].gate.id; state.edit = null; afterPass(R.nextUp(r, map, me), map, false); }, { only: g0 && g0.gate ? g0.gate.id : null, guard: 'snapshot' });
+      var kp = state.runKey, r0 = ctx.run(), g0 = r0 ? R.mapOf(r0).phases[+pi] : null, passedTo = null;
+      var ep = loopEdit(loopGuard({ run: kp, holds: { phase: +pi } }), kp, function (r, map, me, now) { R.pass(r, map, +pi, me, now); state.justPassed = map.phases[+pi].gate.id; state.edit = null; afterPass(R.nextUp(r, map, me), map, false); passedTo = state.sel; }, { only: g0 && g0.gate ? g0.gate.id : null, guard: 'snapshot',
+        /* Not passed after all: back to the gate, unless the person has moved on or is typing (4.4). */
+        back: function () {
+          if (state.runKey !== kp || !g0 || !g0.gate || state.justPassed !== g0.gate.id) return;
+          state.justPassed = null; if (state.sel === passedTo && !state.pick) showGate(g0.gate.id);
+        } });
       mutate(ep.fn, ep.opts);
     },
     waive: function (pi) { var why = val('pick-input'), kw = state.runKey, ew = loopEdit(loopGuard({ run: kw, holds: { phase: +pi } }), kw, function (r, map, me, now) { R.waive(r, map, +pi, why, me, now); }, { guard: 'snapshot' }); mutate(ew.fn, ew.opts); },
@@ -49246,7 +49252,6 @@ PF.examples = (function () {
     }
     if (e.target.id === 'note-file') { addFiles(e.target.files, state.sel); e.target.value = ''; }
     if (e.target.id === 'me-run') { state.me = String(e.target.value || '').trim().slice(0, 60); lsSet('me', state.me); forgetStartIfNotMine(); render(); }
-    if (e.target.id === 'rw-phase' && e.target.value) ACTIONS.goto('phase-' + e.target.value);
     /* Moved to's choice is remembered with the form (2.11), so it's drawn whatever Find shows and after a newer read. */
     if (state.fuPick && state.fuPick.status === 'moved' && e.target.id === PF.followups.formId(state.fuPick.key) + '-to') {
       var tv = String(e.target.value || ''), tp = /^plan:(.+)$/.exec(tv), tr = tp ? null : ctx.findRun(tv), tpl = tp ? data.plans.filter(function (q) { return q.id === tp[1]; })[0] : null;

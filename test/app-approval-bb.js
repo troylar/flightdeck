@@ -87,7 +87,7 @@ async function matrix(o, only, breaks) {
     const tag = how + ', ' + brk + ', ' + wait;
     cases++;
     const app = await o.prep();
-    if (!/^loop approve/.test(how)) { app.click('loop-approve', 'each'); await app.tick(250); }
+    if (!/^loop approve/.test(how)) await approveLoop(app);
     if (/^loop approve/.test(how) ? approved(app) : !approved(app) || !/data-act="pass"/.test(app.html())) { off.push(tag + ': set-up: not Ready ' + JSON.stringify([approved(app), /data-act="loop-approve"/.test(app.html()), /data-act="pass"/.test(app.html())])); continue; }
     const p = parentPath(app), before = app.fs.files[p].t;
     const w = WAITS[wait](app.fs);
@@ -300,7 +300,8 @@ const failCand = (app) => { const write = app.fs.write; let n = 0; app.fs.write 
    once, in the template), live(app) does what only the open window holds (Try again's failed save), and offered(app) says
    why the click isn't there, or ''. kept(app) is whether the recovery source is still there (true for the others). */
 const READY = (app) => approved(app) && /data-act="pass"/.test(app.html()) ? '' : 'not Ready';
-const approveLoop = async (app) => { app.click('loop-approve', 'each'); await app.tick(250); };
+/* The gate is on show once it's gone to (4.4), as "Next up" offers. */
+const approveLoop = async (app) => { app.click('loop-approve', 'each'); await app.tick(250); app.click('goto', 'gate-' + gid(app)); await app.tick(); };
 const passedCopy = async (app, o, local) => {
   await approveLoop(app);
   const p = parentPath(app), approvedText = app.fs.files[p].t;

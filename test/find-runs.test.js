@@ -411,41 +411,29 @@ rule('Show 50 more… and Show more choices widen a dropdown without changing it
   assert.strictEqual(app.activeId(), 'ins-folder', 'focus goes to the dropdown');
 });
 
-/* ---------- the Phase select, Move it to ---------- */
-async function phaseSelect(app, where) {
-  const o = options(app.html(), 'rw-phase');
-  assert.ok(o, where + ': the Phase select is drawn');
-  const c = candidates(o, []);
-  assert.strictEqual(c.length, 50, where + ': 50 candidates');
-  assert.ok(o.length <= 51 && o[o.length - 1][0] === MORE, where + ': and Show 50 more…, total ' + o.length);
-  const nums = c.map(x => +x[1].split('.')[0]);
-  assert.ok(nums.every((n, i) => !i || n === nums[i - 1] + 1), where + ': in checklist order');
-  assert.ok(c.some(x => x[2]), where + ': the current phase is an option, chosen');
-  await typeFind(app, 'rw-phase', '300.');
-  let f = options(app.html(), 'rw-phase');
-  assert.ok(f.some(x => /^300\. /.test(x[1])), where + ': Find reaches phase 300');
-  assert.ok(f.some(x => x[2]), where + ': the current phase stays an option');
-  app.click('find-clear', 'rw-phase'); await app.tick(5);
-  app.click('sel-more', 'rw-phase'); await app.tick(10);
-  assert.strictEqual(candidates(options(app.html(), 'rw-phase'), []).length, 100, where + ': Show more choices adds 50');
-  assert.strictEqual(app.activeId(), 'rw-phase', where + ': focus kept on the select');
+/* ---------- a checklist of 300 phases, Move it to ---------- */
+/* The Phase select went in 4.4: the list itself folds, and one line opens the rest. */
+function phaseFold(app, where) {
+  const drawn = () => (app.html().match(/<section class="phase" /g) || []).length;
+  assert.ok(!/id="rw-phase"/.test(app.html()), where + ': no Phase select');
+  assert.strictEqual(drawn(), 2, where + ': the current phase and the one after it');
+  assert.ok(/data-act="unfold" data-id="phases:rest"[^>]*>[\s\S]*?298 more phases/.test(app.html()), where + ': and one line for the rest');
+  app.click('unfold', 'phases:rest');
+  return app.tick(10).then(() => {
+    assert.strictEqual(drawn(), 300, where + ': Show lists every phase');
+    assert.strictEqual((app.html().match(/<section class="phase" [^>]*data-folded="true"/g) || []).length, 299, where + ': each to come on one line');
+  });
 }
-rule('The Phase select on a 300-phase checklist lists 50 phases in order around the current one, on the run screen and in Practice; Find reaches phase 300, Show more reaches the rest, and the current phase and Find text survive a refresh', async () => {
+rule('A 300-phase checklist draws the current phase, the next and one line for the rest, on the run screen and in Practice; Show lists all 300, and stays open through a refresh', async () => {
   const app = await bigApp(), { facts } = require('./bounds-fixture').fixture();
   app.click('nav', 'home'); await app.tick(5); app.click('open-run', facts.phases); await app.tick(10);
   app.click('takeover'); await app.tick(40);
-  await phaseSelect(app, 'run screen');
-  await typeFind(app, 'rw-phase', 'phase 299');
-  const cur = options(app.html(), 'rw-phase').filter(x => x[2])[0][0];
+  await phaseFold(app, 'run screen');
   await reread(app);
-  assert.strictEqual(app.el('find-rw-phase').value, 'phase 299', 'Find text survives a refresh');
-  const o = options(app.html(), 'rw-phase');
-  assert.ok(o.some(x => x[0] === cur && x[2]) && o.some(x => /^299\. /.test(x[1])), 'and the current phase and the match');
-  app.click('find-clear', 'rw-phase'); await app.tick(5);
+  assert.strictEqual((app.html().match(/<section class="phase" /g) || []).length, 300, 'still listed after a refresh');
   app.click('nav', 'processes'); await app.tick(5); app.click('open-process', 'phases'); await app.tick(10);
   app.click('ptab', 'edit'); await app.tick(10); app.click('pr-open'); await app.tick(60);
-  await phaseSelect(app, 'Practice');
-  app.click('find-clear', 'rw-phase'); await app.tick(5);
+  await phaseFold(app, 'Practice');
   app.click('pr-back'); await app.tick(20); app.click('nav', 'home'); await app.tick(5);
   assert.ok(/id="todo-h"/.test(app.html()), 'set-up: out of Practice');
 });

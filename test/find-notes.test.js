@@ -95,7 +95,7 @@ rule('Notes: a search hit on note 10 of 327 is drawn under From earlier, flashed
   assert.ok(app.asked().some(s => /tn-s0-n0010/.test(s)), 'brought into view');
 });
 
-rule('Notes: at phone width a search hit on a note opens the inspector sheet on it', async () => {
+rule('Notes: at phone width a search hit on a note shows its step, with the note', async () => {
   const app = await bigApp(); app.setNarrow(true); await app.tick(5);
   try {
     app.click('nav', 'home'); await app.tick(5);
@@ -103,7 +103,7 @@ rule('Notes: at phone width a search hit on a note opens the inspector sheet on 
     app.click('sx-open', hit); await app.tick(20);
     assert.strictEqual(app.PF && app.activeId(), 'tn-s0-n0012');
     assert.ok(thread(app.html(), 's0').indexOf('n0012') >= 0);
-    assert.ok(/class="fpe-pane rw-ins" id="rw-ins"[^>]*data-open="true"/.test(app.html()), 'the inspector sheet is open');
+    assert.ok(/id="rw-ins" data-scope="ref:s0"/.test(app.html()), 'its step is on show');
   } finally { app.setNarrow(false); await app.tick(5); }
 });
 

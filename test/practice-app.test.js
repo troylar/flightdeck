@@ -77,7 +77,7 @@ rule('Every control drawn on the practice page is one practice allows; anything 
   await practice(app);
   app.click('select', 'approved'); await app.tick();
   const acts = new Set([...app.html().matchAll(/data-act="([^"]+)"/g)].map(m => m[1]));
-  const allowed = /^(pr-[\w-]+|toggle|record|na|clear|select|goto|to-ins|to-row|close-ref|unfold|fold|pick|unpick|save-fields|pass|waive|reopen|dismiss|help|copy|zoom|zoom-phase|zoom-gate|nav)$/;
+  const allowed = /^(pr-[\w-]+|toggle|record|na|clear|select|goto|to-ins|to-row|unfold|fold|pick|unpick|save-fields|pass|waive|reopen|dismiss|help|copy|zoom|zoom-phase|zoom-gate|nav)$/;
   const odd = [...acts].filter(a => !allowed.test(a));
   assert.deepStrictEqual(odd, [], 'drawn but not allowed: ' + odd.join(', '));
   /* A run's own actions reach nothing: no note, no block, no run started, nothing written. */
@@ -282,7 +282,6 @@ rule('Escape on the practice page goes back to the draft and keeps practicing', 
   const app = await editor();
   await practice(app);
   await check(app, 'rollback');
-  app.click('close-ref'); await app.tick();
   app.keyOn('Escape', {}, btn()); await app.tick();
   assert.ok(inEditor(app), 'back in the editor');
   assert.match(app.html(), PRACTICE_BTN);
@@ -993,7 +992,7 @@ rule('Edit shows the step being practiced, and Practice returns to it', async ()
   assert.strictEqual(app.selected(), 'rollback');
 });
 
-rule('On a phone, Escape in Fill in closes Fill in first, then the step sheet', async () => {
+rule('On a phone, Escape in Fill in closes only Fill in', async () => {
   const app = await editor({ narrow: true, domFocus: true });
   await practice(app);
   app.click('select', 'announce'); await app.tick();
@@ -1001,7 +1000,7 @@ rule('On a phone, Escape in Fill in closes Fill in first, then the step sheet', 
   assert.match(app.html(), /id="fld-channel"/);
   app.keyOn('Escape', {}, { tagName: 'INPUT', id: 'fld-channel', dataset: {}, closest: () => null }); await app.tick();
   assert.ok(!/id="fld-channel"/.test(app.html()), 'Fill in closed');
-  assert.match(app.html(), /class="fpe-pane rw-ins" id="rw-ins"[^>]*data-open="true"/, 'the sheet is still open');
+  assert.match(app.html(), /id="rw-ins" data-scope="ref:announce"/, 'the step is still on show');
 });
 
 /* ---------- code review round 5 ---------- */

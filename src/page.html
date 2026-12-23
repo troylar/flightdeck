@@ -1844,7 +1844,6 @@ body { padding-top: var(--keep-h); }
 @media (max-width: 800px) {
   html.tab-only { --keep-h: calc(26px + env(safe-area-inset-top, 0px)); }
   .tab-badge { font-size: 13px; }
-  .rw-ins[data-open="true"] { top: var(--keep-h); }
   .rw-next { top: calc(var(--keep-h) + var(--hd-h, 0px)); }
   .rw .step, .rw .gate, .rw .phase { scroll-margin-top: calc(var(--keep-h) + var(--hd-h, 0px) + var(--rw-next-h, 72px) + 12px); }
 }/* 2.16: the workspace's one header (editor and practice): back | views | tools | the primary. */ /* Wide: three columns, the view control centered, so it stays put whether or not a primary shows; tools and primary on the right. */

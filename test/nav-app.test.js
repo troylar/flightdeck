@@ -2089,7 +2089,6 @@ rule('R10 C: More open, widened past 480 px: it stays open (More is on every scr
 });
 
 /* ---------- Build round 10b: a layer has its own history entry ---------- */
-const sheetUp = app => !!app.node('.rw-ins[data-open="true"]');
 const layerMark = e => !!(e && e.state && e.state.b && e.state.b.l === 1);
 async function runFromRuns(o) {
   const app = await start(o); app.click('nav', 'runs'); await app.settle();
@@ -2109,16 +2108,12 @@ rule('R10b: Help on the run, Back closes it on the run\'s own entry, the next Ba
   await onePop(app, a => a.back());
   atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });
-rule('R10b: the phone step sheet: Back closes it, the next Back is Runs', async () => {
+rule('R10b: choosing a step on a phone adds no entry (it is part of the page, 4.4): the next Back is Runs', async () => {
   const app = await runFromRuns({ narrow: true, domFocus: true }); const n = app.entries().length;
   app.click('pickup'); await app.settle(); app.click('select', app.nextStep()); await app.settle();
-  assert.ok(sheetUp(app), 'set-up: the sheet');
-  assert.strictEqual(app.entries().length, n + 1, 'the sheet pushed its entry');
+  assert.strictEqual(app.entries().length, n, 'nothing pushed'); assert.ok(!app.topInert(), 'nothing modal');
   await onePop(app, a => a.back());
-  assert.ok(!sheetUp(app), 'closed');
-  atRest(app, 'Back closed the sheet', Object.assign(runAt(app), { n: n + 1 }));
-  await onePop(app, a => a.back());
-  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
+  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n, b: '#/' });
 });
 rule('R10b: Help closed by its own control: the next Back is a silent no-op on the same screen, the one after is Runs', async () => {
   const app = await runFromRuns({ domFocus: true }); const n = app.entries().length;
@@ -2162,19 +2157,15 @@ rule('R10b: a locked Publish dialog: Back is still refused in place', async () =
   release(); await app.tick(300); await app.settle();
   assert.ok(inEditor(app) && !app.overlay(), 'Publish landed'); assert.ok(!layerMark(app.entries()[app.index()]), 'its mark dropped');
 });
-rule('R10b: a layer in a layer has one entry: Help over the phone step sheet, Back, Back, Back', async () => {
+rule('R10b: Help over a chosen step on a phone has one entry: Back closes it onto the same step, the next Back is Runs', async () => {
   const app = await runFromRuns({ narrow: true, domFocus: true }); const n = app.entries().length;
-  app.click('pickup'); await app.settle(); app.click('select', app.nextStep()); await app.settle();
+  app.click('pickup'); await app.settle(); const step = app.nextStep(); app.click('select', step); await app.settle();
   app.key('?'); await app.settle();
-  assert.ok(app.overlay(), 'set-up: Help over the sheet');
+  assert.ok(app.overlay(), 'set-up: Help over the run');
   assert.strictEqual(app.entries().length, n + 1, 'one layer entry');
   await onePop(app, a => a.back());
-  assert.ok(!app.overlay() && sheetUp(app), 'Help closed, the sheet stays');
-  atRest(app, 'Help closed, the sheet has its entry again', { hash: '#/run/' + runKey(app), drawn: sheetUp, n: n + 1, b: '#/run/' + runKey(app) });
-  assert.ok(layerMark(app.entries()[app.index()]), 'the sheet\'s entry');
-  await onePop(app, a => a.back());
-  assert.ok(!sheetUp(app), 'the sheet closed');
-  atRest(app, 'the sheet closed', Object.assign(runAt(app), { n: n + 1 }));
+  assert.ok(!app.overlay() && app.selected() === step, 'Help closed, the step still on show');
+  atRest(app, 'Help closed', Object.assign(runAt(app), { n: n + 1 }));
   await onePop(app, a => a.back());
   atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });
