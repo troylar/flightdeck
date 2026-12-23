@@ -6529,7 +6529,7 @@
     if (state.runKey) { state.runKey = null; resetRunUi(); }
     openEditor(p);
     setView('practice'); state.processId = p.id; state.ptab = 'edit'; state.mapVer = null;
-    state.obPlace = null; state.obAsk = null; state.obRename = null; state.obRenamed = null; state.sel = null; state.pick = null; state.edit = null; state.fieldErr = null;
+    state.obPlace = null; state.obAsk = null; state.obRename = null; state.obRenamed = null; state.sel = null; state.gateAt = null; state.pick = null; state.edit = null; state.fieldErr = null;
     prFollow(p);
     var c = prMap(e, prText(p)), model = c.map ? PR.follow(e.st, c.map, prEnv(), state.me) : null, dest = model ? prResolve(e, model) : null, t = e.trip;
     if (correctionStep && model) {
@@ -6545,6 +6545,7 @@
       if (t && t.pick && t.pick.id === dest.id && t.pick.kind === 'fields') state.pick = { kind: 'fields', id: dest.id, back: '[data-act="pick"][data-kind="fields"][data-id="' + cssEsc(dest.id) + '"]' };
       arriveAtStep(dest.id);
     } else if (dest && dest.kind === 'gate') {
+      state.gateAt = dest.id;
       c.map.phases.forEach(function (ph) { if (ph.gate.id === dest.id) state.unfold[ph.id] = true; });
       if (t && t.pick && t.pick.id === dest.id) state.pick = { kind: t.pick.kind, id: dest.id };
     } else if (!dest && model && model.nextUp.step) { state.sel = model.nextUp.step; arriveAtStep(state.sel); }
@@ -11704,7 +11705,7 @@
     e.preventDefault();
     var q = e.target.elements['ask-q'], said = document.getElementById('asked');
     var text = q.value.trim() || q.placeholder; /* An empty box copies the example it shows. */
-    var refused = function () { said.textContent = 'Couldn\'t copy. Ask your assistant the same question in the team folder.'; };
+    var refused = function () { said.textContent = 'Couldn\'t copy. Ask your assistant in the team folder instead.'; };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(V.askText(ctx, text)).then(function () { said.textContent = 'Copied. Paste it into your assistant.'; }, refused);
     else refused();
   });

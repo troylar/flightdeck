@@ -965,6 +965,7 @@ rule('Edit the gate in Markdown selects the gate\'s line, and Back to practice l
   ta.selectionStart = ta.selectionEnd = range[0] + 3;
   app.click('pr-open'); await app.tick(60);
   assert.ok(app.asked().slice(-12).some(x => /#gate-ready/.test(x)), 'focus goes to the gate: ' + app.asked().slice(-6));
+  assert.match(app.html(), /<div class="gate" data-scope="gate:ready"/, 'and the gate is drawn, with steps before it still to do');
 });
 
 /* ---------- code review round 4 ---------- */
@@ -1035,6 +1036,7 @@ rule('Edit gate on an approval opens its own form; Practice returns to it (2.10)
   assert.match(app.html(), PRACTICE_BTN);
   app.click('pr-open'); await app.tick(60);
   assert.ok(onPage(app), 'back on the practice page');
+  assert.match(app.html(), /<div class="gate" data-scope="gate:ready"/, 'on the gate');
 });
 
 run();
