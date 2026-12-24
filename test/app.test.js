@@ -3319,7 +3319,7 @@ rule('Process page: the checklist shows a handoff as waiting until the recipient
   app.click('open-run', key); await app.tick();
   app.click('pickup'); await app.tick(80);
   app.click('open-process', 'release'); await app.tick();
-  assert.match(active(), /Recorder: Casey Nguyen/);
+  assert.match(active(), /Checked off by Casey Nguyen/);
 });
 
 rule('Plan review Leave plan unchanged discards draft values, and Decline must be confirmed separately', async () => {
@@ -9616,6 +9616,34 @@ rule('App: a renamed draft shows its new title in the editor, the checklist page
   app.set('change-note', 'New name'); app.click('publish', 'release'); await app.tick(80);
   app.click('nav', 'processes'); await app.tick();
   assert.ok(/<span class="t">Ship to production<\/span>/.test(app.html()) && !/renamed to/.test(app.html()), 'after publishing, the new name is the name');
+});
+
+/* ---------- clear the first time (4.4) ---------- */
+rule('Start (4.4): a run doesn\'t start while a needed box is empty; the refusal is next to that box, and nothing typed is lost', async () => {
+  const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const before = releaseRuns(app).length;
+  app.click('start', 'release'); await app.tick();
+  assert.ok(/id="ask-detail-ticket"><b class="need">Needed to start<\/b>/.test(app.html()) && /id="ask-detail-commit">Can wait until /.test(app.html()), 'which boxes are needed, and which can wait');
+  app.chooseApprovers(); app.set('run-title', 'Kept title'); app.set('detail-ticket', '');
+  app.submitForm('start-form'); await app.tick(80);
+  assert.strictEqual(releaseRuns(app).length, before, 'nothing started');
+  assert.strictEqual(app.focused(), '#detail-ticket'); assert.strictEqual(app.el('run-title').value, 'Kept title');
+  app.set('detail-ticket', 'ABC-7'); app.submitForm('start-form'); await app.tick(120);
+  assert.strictEqual(releaseRuns(app).length, before + 1, 'started once it was filled in');
+});
+
+rule('Taking over (4.4): a teammate can take over a run handed to someone who can\'t pick it up, after a confirmation, and the log keeps who', async () => {
+  const app = await recordingRelease();
+  app.click('pick', 'recorder', { kind: 'handoff' }); app.set('handoff-to', 'person-blake'); app.click('handoff'); await app.tick(40);
+  app.choose('person-morgan'); await app.tick();
+  assert.ok(/Waiting for <b>Blake Ortiz<\/b> to pick up this run/.test(app.html()) && /data-act="pick" data-kind="takeover" data-id="recorder">Take over from Blake</.test(app.html()), 'whose it is, and the way in');
+  app.click('pick', 'recorder', { kind: 'takeover' }); await app.tick();
+  assert.strictEqual(app.run().json.recorder.person, 'person-blake', 'asking changes nothing');
+  assert.ok(/Take over only if Blake can't continue/.test(app.html()));
+  app.click('takeover'); await app.tick(60);
+  assert.strictEqual(app.run().json.recorder.person, 'person-morgan');
+  assert.ok(/data-act="record"/.test(app.html()), 'and steps can be checked off here');
+  assert.ok(app.run().json.log.some(l => /took over/i.test(JSON.stringify(l)) && /person-morgan/.test(JSON.stringify(l))), 'the log keeps it: ' + JSON.stringify(app.run().json.log.slice(-2)));
 });
 
 run();

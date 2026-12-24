@@ -1130,4 +1130,17 @@ rule('Outline: + Add role adds the role and assigns it in one change; a refused 
   assert.ok(errors(gate).length === 0 && blockers(gate).length === blockers(RELEASE).length, 'still reads cleanly');
 });
 
+rule('How to ask (4.4): one ask- line per run detail, read as label, example and needed; editing changes only that line', () => {
+  const a = M.askOf(M.parse(RELEASE), 'ticket');
+  assert.deepStrictEqual((x => JSON.parse(JSON.stringify(x)))(a), { label: 'Release ticket', eg: 'ABC-123', needed: true, own: true });
+  const t = ok(O.editAsk(RELEASE, 'ticket', { label: 'Ticket number', eg: 'XYZ-9', needed: false }));
+  assert.deepStrictEqual((x => JSON.parse(JSON.stringify(x)))(changes(RELEASE, t)), { removed: ['ask-ticket: Release ticket | ABC-123 | needed'], added: ['ask-ticket: Ticket number | XYZ-9'] });
+  healthy(RELEASE, t);
+  const none = ok(O.editAsk(t, 'ticket', { label: '', eg: '', needed: false }));
+  assert.ok(!/^ask-ticket:/m.test(none), 'all empty takes the line out');
+  assert.deepStrictEqual((x => JSON.parse(JSON.stringify(x)))(M.askOf(M.parse(none), 'ticket')), { label: 'Ticket', eg: '', needed: false, own: false }, 'and the box shows the detail\'s own name');
+  assert.ok(/Leave out \|/.test(O.editAsk(RELEASE, 'ticket', { label: 'a | b' }).error), 'the line\'s own separator is refused');
+  assert.ok(/isn't listed anymore/.test(O.editAsk(RELEASE, 'nope', { label: 'x' }).error));
+});
+
 run();

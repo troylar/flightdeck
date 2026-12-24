@@ -889,7 +889,7 @@
     return '<li class="ob-ren stack" role="group" aria-label="How to ask for ^' + esc(n) + '"><b>^' + esc(n) + '</b>' +
       formBox(ctx, 'ob-askd-label', 'ask-label', 'input', ' maxlength="80" autocomplete="off" data-enter="ob-askd-go" data-id="' + esc(n) + '" value="' + esc(a.own ? a.label : '') + '"', '') +
       formBox(ctx, 'ob-askd-eg', 'ask-eg', 'input', ' maxlength="120" autocomplete="off" data-enter="ob-askd-go" data-id="' + esc(n) + '" value="' + esc(a.eg) + '"', '') +
-      '<label class="row"><input type="checkbox" id="ob-askd-need"' + (a.needed ? ' checked' : '') + '> Needed to start a run</label>' +
+      '<label class="check-label small"><input type="checkbox" id="ob-askd-need"' + (a.needed ? ' checked' : '') + '> Needed to start a run</label>' +
       '<div class="row"><button type="button" class="mini primary" data-act="ob-askd-go" data-id="' + esc(n) + '">Save</button><button type="button" class="mini" data-act="ob-ren-cancel" data-id="' + esc(n) + '" data-ask="1">Cancel</button></div></li>';
   }
   function detailsForm(ctx, o, meta, text) {

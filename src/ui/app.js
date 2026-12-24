@@ -9553,13 +9553,15 @@
       /* The box redraws holding what it held; it starts from this detail's name instead. */
       var was = document.getElementById('ob-ren-ctx'); if (was) was.value = String(id);
       state.obRename = { pid: cp.id, name: String(id) }; state.obRenamed = null; state.fieldErr = null; state.more = Object.assign({}, state.more); delete state.more['ob-ren-deps']; state.focus = '#ob-ren-ctx'; render();
-      var bx = document.getElementById('ob-ren-ctx'); if (bx && bx.select) bx.select();
+      var bx = document.getElementById('ob-ren-ctx'); if (bx && bx.select) bx.select(); if (bx && bx.scrollIntoView) bx.scrollIntoView({ block: 'center' });
     },
     /* How the start form asks for this detail (4.4): one row at a time, in the rename's place. */
     'ob-askd': function (id) {
       var s = state.obSel, cp = currentProcess(); if (!s || s.kind !== 'details' || !cp || obHeld(cp, 'then change this')) return;
       ['ob-askd-label', 'ob-askd-eg', 'ob-askd-need'].forEach(function (x) { var was = document.getElementById(x); if (was) was.remove(); });
       state.obRename = { pid: cp.id, name: String(id), ask: true }; state.obRenamed = null; state.fieldErr = null; state.focus = '#ob-askd-label'; render();
+      /* On a phone the details are a sheet of their own that a redraw leaves at its top. */
+      var bx = document.getElementById('ob-askd-label'); if (bx && bx.scrollIntoView) bx.scrollIntoView({ block: 'center' });
     },
     'ob-askd-go': function (id) {
       var s = state.obSel, cp = currentProcess(), n = String(id), rn = state.obRename; if (!s || s.kind !== 'details' || !cp || !rn || !rn.ask || rn.pid !== cp.id || rn.name !== n) return;
@@ -12034,7 +12036,7 @@
     if (!gap) { if (state.fieldErr && state.fieldErr.id === 'start-detail') state.fieldErr = null; return false; }
     var f = gap.dataset.detail, a = M.askOf(pub.map, f);
     state.fieldErr = { id: 'start-detail', field: 'detail-' + f, msg: a.label + ' is needed to start.' + (a.eg ? ' For example ' + a.eg + '.' : '') };
-    state.focus = 'detail-' + f; render(); return true;
+    state.focus = '#' + cssEsc('detail-' + f); say(null); render(); return true;
   }
   /* Who approves has to be chosen (2.10): left empty, Start and Save the plan are refused there, and nothing typed is lost. */
   function approverMissing(pub, roles) {

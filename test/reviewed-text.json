@@ -453,8 +453,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "5204f934630e2615bfecf64dd2cda04c7fd2cc653ab69a59bbd458c050802d54",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "475e3bb1739bcf0e57ab34bcb82bc293ca3c86c14fbacd778e6bde6758656c93",
+      "reviewed": "4.4: a phone brings the box you're editing into view; checked for direct writes and unconditional deletes"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
@@ -473,8 +473,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
     },
     "src/ui/views/builder.js": {
-      "sha256": "459d0d739e50ff2b4e0eaa19bc100683b0ac5a75e8360fb0d4b66f31e17079d1",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "65c80ff1f4848a3ef9cfaa04a360c7ecc4d8096d88317bf4566480c3e2cce643",
+      "reviewed": "4.4: a phone brings the box you're editing into view; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/common.js": {
       "sha256": "7bc542806d7697ab21e2ad03509a9b31b9ea1e88f67d41adabbe6e350de71589",
