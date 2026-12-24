@@ -26,14 +26,14 @@ Choose one way to open Flightdeck in Edge or Chrome.
 
 - **From this checkout**, open `dist/flightdeck.html` on your computer.
 - **With Node 18 or later**, run `npx @troylar/flightdeck open` for the latest published version.
-- **Without Node**, right-click the [4.3.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.3.0/dist/flightdeck.html), choose **Save link as…** and open the saved file.
+- **Without Node**, right-click the [4.4.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.4.0/dist/flightdeck.html), choose **Save link as…** and open the saved file.
 
 | What do you need to do? | Start here |
 |---|---|
 | Try Flightdeck without touching team files | Choose **Look around** on the welcome screen. [Finish a two-step example](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#your-first-run) and leave yourself a follow-up. |
 | Join a release or incident | [Find the active run](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#join-a-run). Open its title to follow along. **Start a separate run** is for different work. |
 | Start or join a team | [Set up the folder](#getting-started) or select the existing one. Use Edge or Chrome on a computer that can open the folder. |
-| Pick up where a teammate stopped | [Hand off recording](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#hand-off-recording) and confirm the last answer together. |
+| Pick up where a teammate stopped | [Hand off a run](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#hand-off-a-run) and confirm the last answer together. |
 | Resolve a warning | [Find the message](https://github.com/troylar/flightdeck/blob/main/docs/run-guide.md#when-something-looks-wrong) before retrying a save or starting another run. |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/run-light.png" alt="Casey records a production release. Avery’s deploy job is the step to do now, large, with one Done button. The checklist is beside it, one line for each step." width="1000"></picture></p>
@@ -43,7 +43,7 @@ Choose one way to open Flightdeck in Edge or Chrome.
 ## Words this README uses
 
 - A **checklist** is something your team does, written down; the app lists them under **Checklists** (called Processes before 2.10). Its steps are written as Markdown and published as numbered **versions** (v1, v2, …).
-- A **run** is one time through a checklist. One person **records** it (the **recorder**); everyone else follows along.
+- A **run** is one time through a checklist. One person checks off its steps at a time; everyone else follows along.
 - A **window** is one open Flightdeck tab. Some file names include the window that wrote them.
 - A **run detail** is a value a run carries, like the commit or the release tag. Steps refer to one as `^commit`.
 - A **gate** ends a phase. It records what someone approved and when. Check the actual target again before an irreversible action.
@@ -64,7 +64,7 @@ flightdeck open
 |---|---|---|
 | **Start your team** | The first person | Pick an empty shared folder (Flightdeck checks it can save there), add your people and a backup owner, publish a first checklist (Code check-in, Weekly review, blank, or one your AI assistant writes), do a first run on your own, then send a teammate the way in and check that their computer answers. Home shows **Getting started · N of 5** to the folder owner and backup owner until all five are done. |
 | **Join your team's folder** | Everyone else | Open the folder and choose who you are. Not on the list? Copy a request to the folder owner. Only the folder owner and backup owner change `people.json`. |
-| **Look around the examples** | Anyone curious | A made-up team, saved in this browser only. Choose **Casey Nguyen** in the top right to see what a checklist owner sees. |
+| **Look around the examples** | Anyone curious | A made-up team, saved in this browser only. Choose **Casey Nguyen** at the top to see what a checklist owner sees. |
 
 **After setup**, put Flightdeck in the team folder so everyone opens the same version:
 
@@ -74,9 +74,9 @@ flightdeck install ~/OneDrive/Team     # adds flightdeck.html; keeps the AGENTS.
 
 Run it after setup, not before: setup wants an empty folder. Teammates then open `flightdeck.html` from the team folder in Edge or Chrome. Setting the folder up in OneDrive is covered in [Flightdeck and OneDrive](https://github.com/troylar/flightdeck/blob/main/docs/onedrive.md#set-up).
 
-**Finding your way around.** The top bar has **Home**, **Runs**, **Checklists** and **Settings**. **Skills** and **Step types** open from the Checklists page, from Settings and from search (Ctrl+K, or Cmd+K on a Mac), which finds runs, steps, notes, corrections, follow-ups, step types and skills, and keeps its index in memory on your computer.
+**Finding your way around.** The top bar has **Home**, **Runs**, **Checklists** and **More**. More lists everything else, in plain words: follow-ups, **Skills**, **Step types**, people, folder health, the help page, appearance, What's new and **Folder settings**. **Skills** and **Step types** also open from the Checklists page and from search (Ctrl+K, or Cmd+K on a Mac), which finds runs, steps, notes, corrections, follow-ups, step types and skills, and keeps its index in memory on your computer.
 
-**Home** puts your work under **Needs you**, with one action for each item. Look for the run you're recording, a plan to review, or a skill to update. **Your follow-ups** lists open work you own, ten at a time with **Show 10 more**. **Checklists** lists every checklist in your team's own groups, with **Find a checklist** (by title, ID, group or tag), **Filter by tag** and each one's version and last run. A big folder shows 50 at a time, with **Show 50 more**. **New checklist** starts one.
+**Home** puts your work under **Needs you**, with one action for each item. Look for the run you're checking off, a plan to review, or a skill to update. **Your follow-ups** lists open work you own, ten at a time with **Show 10 more**. **Checklists** lists every checklist in your team's own groups, with **Find a checklist** (by title, ID, group or tag), **Filter by tag** and each one's version and last run. A big folder shows 50 at a time, with **Show 50 more**. **New checklist** starts one.
 
 <p align="center"><a href="https://github.com/troylar/flightdeck/blob/main/docs/images/home-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/home-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/home-light.png" alt="Casey's Home page shows a release to record, two plans to review and skills to update under Needs you. Your follow-ups appears below." width="49%"></picture></a> <a href="https://github.com/troylar/flightdeck/blob/main/docs/images/processes-light.png" title="Open in GitHub's image viewer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/processes-dark.png"><img src="https://raw.githubusercontent.com/troylar/flightdeck/main/docs/images/processes-light.png" alt="Checklists grouped by category, with Find a checklist and shortcuts to Skills, Step types and New checklist." width="49%"></picture></a></p>
 
@@ -162,7 +162,7 @@ A checklist's page shows its steps as **Checklist**, **Flight plan** or **Markdo
 
 ### 4. Run it
 
-**Already under way?** Open **Search** and type the run name or category. Matching active runs come first. Or open the checklist and choose the run under **Active run** or **Active runs**. **Waiting for** means a teammate still needs to pick up recording.
+**Already under way?** Open **Search** and type the run name or category. Matching active runs come first. Or open the checklist and choose the run under **Active run** or **Active runs**. **Waiting for** means a teammate still needs to pick the run up.
 
 **Starting new work?** Use **Start a run** or, if another run is active, **Start a separate run**. Check the version and details. Choose **On my own** or **With others**, then **Start the run**. A checklist with many roles lists 20 at a time, with **Find a role**.
 
@@ -175,7 +175,7 @@ Use the run screen to check where you are and what needs attention.
 | Part | What it shows |
 |---|---|
 | **Header** | The run name, checklist version, progress and the action available to you. **More** includes **Copy run key** and **Export evidence…**. A test run says **Test run** beside its name. |
-| **Recording as** | Who records. Open it for **Pause**, which stops the clock, or **Hand off**, which changes recorders. A line under the header appears when a save fails, someone else records or the run has ended. |
+| **You're checking off steps as** | Who checks off the steps. Open it for **Pause**, which stops the clock, or **Hand off**, which gives the run to someone else. A line under the header appears when a save fails or the run has ended. When it's someone else's run, the step says whose, with **Take over** when they can't continue. |
 | **The step to do now** | What to do, the values to copy, the evidence to record, then **Done**. **Something else** has **Done differently**, **Blocked** and **N/A**. **More for this step** has **Fill in**, **Start**, corrections and notes (the newest 20, with **Show 20 earlier**; a note you open from search is shown wherever it sorts). When every step in a phase is answered, its gate takes this place. |
 | **Checklist** | Every step on one line, with **Now** on the step the run needs. Step text shows the run's details: `Start the production deploy job v2026.10.16`, or `‹tag›` until the tag is set. A finished phase, or one behind its gate, is one line that opens. Steps this run doesn't need fold into one line at the end of their phase ("1 step not needed"), each with its reason. |
 | **More** | **Details** (every run detail and role, and when the run was saved), **Screen share**, the day timeline, follow-ups, the receipt and **End this run**. |
@@ -334,7 +334,7 @@ More in [Flightdeck and OneDrive](https://github.com/troylar/flightdeck/blob/mai
 
 ```
 people.json            who's on the team, with the folder owner and backup owner
-team-values.json       shared settings like a Bitbucket base URL, changed in Settings by the folder owner and backup owner
+team-values.json       shared settings like a Bitbucket base URL, changed in Folder settings by the folder owner and backup owner
 maps/drafts/           checklists being written (Markdown)
 publications/          published versions, frozen (Flightdeck writes these)
 staged/                staged versions only test runs use, and each retire or reopen, written once
@@ -354,7 +354,7 @@ report-decisions/      the recorder's accept or decline on each report
 images/                screenshots that checklists refer to
 history/               saved history of drafts and step types
 presence/              which drafts a window has open, so your AI assistant knows to propose instead of save
-connection/            connection checks between computers (Settings → Folder health)
+connection/            connection checks between computers (More → Folder health)
 AGENTS.md              the rules any AI assistant follows in this folder (your own go under Team notes)
 .flightdeck/           the skills for your AI assistant, installed.json, and updates waiting to be merged
 ```
@@ -363,7 +363,7 @@ AGENTS.md              the rules any AI assistant follows in this folder (your o
 
 ### How big a folder can get
 
-Thousands of runs open and refresh without stalling. Long lists show a page at a time with **Show more**, and the ones you look things up in have a **Find** box: Checklists, Skills, Follow-ups and **Settings → People** (in name order). **Settings → Folder health** watches these sizes, 50 problems a section at a time. None of them locks anything; each says what to do, and [The folder is getting big](https://github.com/troylar/flightdeck/blob/main/docs/recovery.md#the-folder-is-getting-big) has the steps.
+Thousands of runs open and refresh without stalling. Long lists show a page at a time with **Show more**, and the ones you look things up in have a **Find** box: Checklists, Skills, Follow-ups and **More → People** (in name order). **More → Folder health** watches these sizes, 50 problems a section at a time. None of them locks anything; each says what to do, and [The folder is getting big](https://github.com/troylar/flightdeck/blob/main/docs/recovery.md#the-folder-is-getting-big) has the steps.
 
 | Size | What happens |
 |---|---|
@@ -399,7 +399,7 @@ Thousands of runs open and refresh without stalling. Long lists show a page at a
 
 ## Skills for your AI assistant
 
-**Settings → AI assistant files** in the app (or `flightdeck install` in a terminal) puts these in the team folder's `.flightdeck/skills/`, with an `AGENTS.md` that any assistant reads. They're plain `SKILL.md` files, so any assistant that supports skills can use them. Open the team folder itself as the workspace (in Agent mode, for Copilot in VS Code) and start with **Copy instructions for your assistant** on that screen. Then say what you need, or ask for a skill by name. [Skills for your AI assistant](https://github.com/troylar/flightdeck/blob/main/docs/skills.md) lists each one by job, with what to ask for:
+**More → Folder settings → AI assistant files** in the app (or `flightdeck install` in a terminal) puts these in the team folder's `.flightdeck/skills/`, with an `AGENTS.md` that any assistant reads. They're plain `SKILL.md` files, so any assistant that supports skills can use them. Open the team folder itself as the workspace (in Agent mode, for Copilot in VS Code) and start with **Copy instructions for your assistant** on that screen. Then say what you need, or ask for a skill by name. [Skills for your AI assistant](https://github.com/troylar/flightdeck/blob/main/docs/skills.md) lists each one by job, with what to ask for:
 
 | Skill | Does |
 |---|---|
@@ -416,7 +416,7 @@ In `AGENTS.md`, only the part between the `flightdeck:begin` and `flightdeck:end
 
 ### AI assistant files, from the app
 
-**Settings → AI assistant files** installs and updates `AGENTS.md` and the skills without a command line. **Copy instructions for your assistant** copies the first prompt to paste, and **Download skills ZIP** gives you the skills as a file, with no folder and no network. Each file shows where it stands:
+**More → Folder settings → AI assistant files** installs and updates `AGENTS.md` and the skills without a command line. **Copy instructions for your assistant** copies the first prompt to paste, and **Download skills ZIP** gives you the skills as a file, with no folder and no network. Each file shows where it stands:
 
 | Status | Means |
 |---|---|
@@ -442,21 +442,35 @@ Roles prevent ordinary mistakes, not attacks: anyone who can open the team folde
 
 ## Updating and when something goes wrong
 
-Run `flightdeck install <folder>` again with the new version (or `npx @troylar/flightdeck@<version> install <folder>`). It updates what's still a Flightdeck default and keeps what your team changed. Once the new `flightdeck.html` is in the folder, **Settings → AI assistant files** can update `AGENTS.md` and the skills from the app the same way. [Updating Flightdeck](https://github.com/troylar/flightdeck/blob/main/docs/updating.md) walks through backups, mixed versions and [rolling back](https://github.com/troylar/flightdeck/blob/main/docs/updating.md#rolling-back).
+Run `flightdeck install <folder>` again with the new version (or `npx @troylar/flightdeck@<version> install <folder>`). It updates what's still a Flightdeck default and keeps what your team changed. Once the new `flightdeck.html` is in the folder, **More → Folder settings → AI assistant files** can update `AGENTS.md` and the skills from the app the same way. [Updating Flightdeck](https://github.com/troylar/flightdeck/blob/main/docs/updating.md) walks through backups, mixed versions and [rolling back](https://github.com/troylar/flightdeck/blob/main/docs/updating.md#rolling-back).
 
-When the app shows a warning, **Settings → When something goes wrong** explains it in the app; the same guide is [online](https://github.com/troylar/flightdeck/blob/main/docs/recovery.md), covering conflict copies, lost folder access, OneDrive copies and restoring from a backup.
+When the app shows a warning, **More → When something goes wrong** explains it in the app; the same guide is [online](https://github.com/troylar/flightdeck/blob/main/docs/recovery.md), covering conflict copies, lost folder access, OneDrive copies and restoring from a backup.
 
 ## FAQ
 
 <details>
-<summary><b>What's new in 4.3.0?</b></summary>
+<summary><b>What's new in 4.4.0?</b></summary>
+
+- The menu is **Home**, **Runs**, **Checklists** and **More**. More lists every other page and says what each one is for.
+- **Checking off steps** replaces "recording" in the app. Runs and files are the same.
+- A run that waits for someone who can't continue has **Take over**. The run's log keeps who took it over.
+- **Start a run** says what each box is for, gives an example, and says which boxes a run needs to start.
+- In the editor, **How to ask** sets the plain name and example your checklist shows for each box.
+- **Start a run** works before you choose your name, and asks which one is you.
+
+Your team folder doesn't change. See the [full release notes](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md#440--dec-24-2026).
+
+</details>
+
+<details>
+<summary><b>What came in 4.3.0?</b></summary>
 
 - A run shows the one step to do now, large, with one **Done** button. The rest of the checklist is beside it, one line for each step.
 - **Something else** holds Done differently, Blocked and N/A. **More for this step** holds Fill in, corrections and notes.
 - The checklists your team ran last are at the top of **Checklists**.
 - A new look on every page, in light and dark: a gold header with four stripes, larger type, and status you can read without color.
 - **Ask your assistant**, a bar at the bottom of every page. It copies your question with the team folder and the run or checklist you have open.
-- **Settings → Your other tools** adds tiles to Sightline and Dailies at the top of the page.
+- **More → Folder settings → Your other tools** adds tiles to Sightline and Dailies at the top of the page.
 
 Your team folder doesn't change. See the [full release notes](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md#430--dec-23-2026).
 
@@ -479,7 +493,7 @@ See the [full release notes](https://github.com/troylar/flightdeck/blob/main/CHA
 <details>
 <summary><b>What if someone on the team has a newer or older Flightdeck?</b></summary>
 
-A version or run with features a copy doesn't understand is shown there with the reason and "Update Flightdeck to run it," and opens read-only, so an older copy never records over a newer one's work. **Settings → Folder health** names older copies it saw in the last 7 days. Before anyone uses 2.0 features, every computer needs 1.21 or later; before anyone publishes `only when`, everyone needs 2.1; and 2.1.1's protection against starting a planned run twice works only once every computer has it. [When computers run different versions](https://github.com/troylar/flightdeck/blob/main/docs/updating.md#when-computers-run-different-versions) has the details.
+A version or run with features a copy doesn't understand is shown there with the reason and "Update Flightdeck to run it," and opens read-only, so an older copy never records over a newer one's work. **More → Folder health** names older copies it saw in the last 7 days. Before anyone uses 2.0 features, every computer needs 1.21 or later; before anyone publishes `only when`, everyone needs 2.1; and 2.1.1's protection against starting a planned run twice works only once every computer has it. [When computers run different versions](https://github.com/troylar/flightdeck/blob/main/docs/updating.md#when-computers-run-different-versions) has the details.
 
 </details>
 

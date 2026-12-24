@@ -348,7 +348,7 @@ PF.contract = (function () {
      AGENTS.md) }. Each item may carry hold's lacks, restaged, heldFrom and held, or onlyCopy and waitsFor. */
   /* Never an unconditional delete (round 12): someone may have added a rule to a waiting copy, and it may be its only copy.
      test/docs.test.js checks every such sentence Flightdeck ships says when. */
-  var DELETE_AGENTS = 'press I merged it in Settings → AI assistant files, which keeps each copy under `replaced/`, or delete AGENTS.md from each version folder in `.flightdeck/updates/` (`.flightdeck/updates/<version>/AGENTS.md`, never anything under `replaced/`) only if nobody changed those copies. A copy someone changed is a merge: merge what it adds into AGENTS.md first. Then run install again; Flightdeck writes AGENTS.md itself.';
+  var DELETE_AGENTS = 'press I merged it in More → Folder settings → AI assistant files, which keeps each copy under `replaced/`, or delete AGENTS.md from each version folder in `.flightdeck/updates/` (`.flightdeck/updates/<version>/AGENTS.md`, never anything under `replaced/`) only if nobody changed those copies. A copy someone changed is a merge: merge what it adds into AGENTS.md first. Then run install again; Flightdeck writes AGENTS.md itself.';
   function mergeReadme(version, items, updates, home, ctx) {
     var here = updates.concat(version).join('/'), c = ctx || {}, base = c.base || {}, rf = (c.record && c.record.files) || {};
     var alias = c.agents == null ? {} : cites(region(c.agents).text).alias, waitsOn = Object.create(null);

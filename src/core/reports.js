@@ -421,7 +421,7 @@ PF.reports = (function () {
     var rep = g.report, x = map ? M.findStep(map, g.step) : null;
     if (o.readOnly) return no(o.readOnly);
     if (o.held) return no(o.held);
-    if (!o.recording) return no('Only the recorder can accept a report.');
+    if (!o.recording) return no('Only the person checking off steps can accept a report.');
     var search = !!x && R.isSearchStep(x.step);
     /* A search that sets its own input is refused before anything else (design section 5.4). */
     if (search && /^This step sets /.test(R.searchProblem(r, map, x.step))) return no(R.searchProblem(r, map, x.step));

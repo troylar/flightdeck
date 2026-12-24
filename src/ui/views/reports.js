@@ -122,7 +122,7 @@
     /* A decline reason being typed (open, or kept from before) stays on screen with Cancel whatever changes under it. */
     var draft = ctx.repDraft ? ctx.repDraft(g.key) : null;
     if ((pick && pick.mode === 'decline') || draft != null) {
-      var stop = !ctx.recording(r) ? 'You aren\'t recording this run now, so this report can\'t be declined here.' : !g.report ? 'Every copy of this report is gone, so it can\'t be declined.' : (b.held ? b.held(g) : '');
+      var stop = !ctx.recording(r) ? 'You aren\'t the one checking off steps on this run now, so this report can\'t be declined here.' : !g.report ? 'Every copy of this report is gone, so it can\'t be declined.' : (b.held ? b.held(g) : '');
       var rid = X.reasonId(g.key), err = st.fieldErr && st.fieldErr.id === rid;
       return '<div class="rep-confirm" role="group" data-draft-kept aria-labelledby="' + id + '-dc"><h4 id="' + id + '-dc" tabindex="-1">Decline this report?</h4>' + K.ferr(st, rid) +
         '<label class="small" for="' + rid + '">Why not? The run will show this.</label><textarea id="' + rid + '" rows="2" maxlength="' + X.LIMITS.text + '"' + (busy0 ? ' readonly' : '') + (err ? ' aria-invalid="true" aria-describedby="ferr-' + rid + '"' : '') + '>' + esc(draft || '') + '</textarea>' +

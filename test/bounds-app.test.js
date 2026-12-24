@@ -155,7 +155,7 @@ const REGISTRY = [
   { name: 'practice, Sample details (pr-samples), 20 and the ones not accepted', rows: n => n.tag === 'label' && n.parent && cls(n.parent, 'pr-fields'), bound: 20 },
   { name: 'the builder outline\'s Checklist details card, its run details (ob-det-context), 50 names', count: joinedIn('class="ob-details', '</button>', /class="ob-chip"/g), bound: 50 },
   { name: 'the builder outline\'s Checklist details card, its roles (ob-det-roles), 50 names', count: joinedIn('class="ob-details', '</button>', /@r\d+/g), bound: 50 },
-  { name: 'Start and Plan, the approvals in a role\'s label (start-approves), 50 names', count: joinedIn('<span class="small">approves ', '</span>', /Approval \d+/g), bound: 50 },
+  { name: 'Start and Plan, the approvals in a role\'s label (start-approves), 50 names', count: joinedIn('<span class="small">Approves ', '</span>', /Approval \d+/g), bound: 50 },
   { name: 'Start and Plan, On my own\'s who approves (start-approvals), 50 names', count: joinedIn('including who approves ', '</p>', /Approval \d+/g), bound: 50 },
   /* Found in code review round 11: a step's or a lane's roles, joined into one line in the builder, the previews and a run, drew
      every role its author gave it; and a linked step's run details its child doesn't have drew a notice each. */
@@ -171,7 +171,7 @@ const REGISTRY = [
   { name: 'a run, the people avatars in a capped line (rw-ins-roles, rw-lane-roles), 50 each', rows: n => n.tag === 'span' && cls(n, 'avatar') && within(n, x => cls(x, 'rw-ins-meta') || cls(x, 'track-head')), bound: 50, per: 'parent' },
   { name: 'Screen share, a step\'s people (ms-step-roles), 50 avatars', rows: n => n.tag === 'span' && cls(n, 'avatar') && cls(n, 'lg') && within(n, x => cls(x, 'msteps')), bound: 50, per: 'parent' },
   { name: 'the builder, a linked step\'s run details its child doesn\'t have, one notice with its fold (ob-stale), 20', rows: n => n.tag === 'li' && n.parent && cls(n.parent, 'ob-stale-list'), bound: 20 },
-  { name: 'Start, Plan and Start a test run, the run name, run detail boxes, and Plan\'s When and Note, at the format\'s cap of 40 (core/map.js)', rows: n => n.tag === 'label' && cls(n, 'field') && /^(detail-|run-title$|plan-when$|plan-note$)/.test(n.attrs.for || '') && within(n, x => x.tag === 'form' && /^(start|plan)-form$/.test(x.attrs.id || '')), bound: 40 + 3 },
+  { name: 'Start, Plan and Start a test run, the run name, run detail boxes, and Plan\'s When and Note, at the format\'s cap of 40 (core/map.js)', rows: n => (cls(n, 'askbox') || (n.tag === 'label' && cls(n, 'field') && !within(n, x => cls(x, 'askbox')) && /^(detail-|run-title$|plan-when$|plan-note$)/.test(n.attrs.for || ''))) && within(n, x => x.tag === 'form' && /^(start|plan)-form$/.test(x.attrs.id || '')), bound: 40 + 3 },
   { name: 'a linked step\'s start dialog, run detail boxes, at the format\'s cap of 40 (core/map.js)', rows: n => n.tag === 'label' && cls(n, 'field') && /^cs-/.test(n.attrs.for || '') && !/^cs-role-/.test(n.attrs.for || '') && within(n, x => x.tag === 'form' && x.attrs.id === 'child-start-form'), bound: 40 }
 ];
 /* Drawn in full on purpose, each with its reason. A capped one is also in REGISTRY at its cap. */

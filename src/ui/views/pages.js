@@ -18,7 +18,7 @@
     var map = R.mapOf(r), hl = K.headline(r, map), now = ctx.now(), rv = K.refValue(r, map), cur = null;
     map.phases.some(function (p, pi) { var st = R.gateStatus(r, map, pi); if (st !== 'passed' && st !== 'waived') { cur = pi; return true; } return false; });
     /* Who records and whether it's paused stay visible during a call, with save and folder problems (notices) above. */
-    var who = r.ended ? 'Ended' : r.paused ? 'Paused by ' + nameOf(ctx, r.paused.by) + ': ' + r.paused.reason : !r.recorder.session ? 'Waiting for ' + nameOf(ctx, r.recorder.person) + ' to pick up recording' : nameOf(ctx, r.recorder.person) + ' is recording' + (ctx.recording(r) ? ' (you, in this window)' : '');
+    var who = r.ended ? 'Ended' : r.paused ? 'Paused by ' + nameOf(ctx, r.paused.by) + ': ' + r.paused.reason : !r.recorder.session ? 'Waiting for ' + nameOf(ctx, r.recorder.person) + ' to pick up this run' : nameOf(ctx, r.recorder.person) + ' is checking off steps' + (ctx.recording(r) ? ' (you, in this window)' : '');
     /* ‹ The run sits top left on the run's own pages (2.16), as on every screen with a way back. */
     var t = R.totals(r, map);
     var h = notices(ctx) + pageHead(ctx, r, { title: esc(r.title), status: [{ kind: 'd', html: 'Screen share · ' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) }], prog: V.progress(t.done, t.total),
@@ -57,7 +57,7 @@
     var s = ctx.state, map = R.mapOf(r), rec = ctx.recording(r), ok = R.allGatesOk(r, map), fus = r.followUps || [], cor = PF.corrections.forRun(r, map, { at: true }), idx = cor.length ? V.corrByNote(ctx, r.process) : {};
     var people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; });
     var h = notices(ctx) + pageHead(ctx, r, { title: 'Finish ' + esc(r.title), status: [{ kind: 'd', html: esc(map.meta.title) + ' · ' + esc(K.verWord(r)) }] });
-    if (!rec) return h + '<div class="notice warn"><span>Only the recorder can finish the run.</span></div>';
+    if (!rec) return h + '<div class="notice warn"><span>Only the person checking off steps can finish the run.</span></div>';
     /* Only what has something in it: the follow-up form waits under Add a follow-up (opened by an error, or once opened). */
     var fuOpen = (s.disc || {})['fu-add'] || (s.fieldErr && s.fieldErr.id === 'followup');
     h += '<div class="finish"><section class="panel stack"><h2>Follow-ups' + (fus.length ? ' · ' + fus.length : '') + '</h2>';

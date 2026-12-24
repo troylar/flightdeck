@@ -9,7 +9,7 @@ function element(id) {
     id, value: '', checked: false, dataset: {}, _html: '',
     get innerHTML() { return this._html; }, set innerHTML(v) { this._html = String(v); },
     setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; }, hasAttribute(k) { return k in attrs; },
-    querySelector() { return null; }, querySelectorAll() { return []; }, contains() { return false; }, focus() {}, closest() { return null; }
+    remove() {}, querySelector() { return null; }, querySelectorAll() { return []; }, contains() { return false; }, focus() {}, closest() { return null; }
   };
 }
 
@@ -436,6 +436,8 @@ function boot(opts) {
         const first = /<option value="(person-[^"]+)"/.exec(html.slice(m.index));
         this.set(m[1], m[2] || (first && first[1]) || '');
       }
+      /* And what the checklist says a run can't start without (4.4), where a test typed nothing. */
+      for (const m of html.matchAll(/<input id="(detail-[^"]+)"[^>]* value=""[^>]*><\/label><p class="small" id="ask-[^"]+"><b class="need">Needed to start/g)) if (!inputs.has(m[1]) || !get(m[1]).value) this.set(m[1], 'needed');
       return this;
     },
     submitForm(id, dataset) {

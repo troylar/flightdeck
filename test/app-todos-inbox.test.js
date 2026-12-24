@@ -320,7 +320,7 @@ rule('Accepting binds what was shown: when what it would do changed since, nothi
   app.click('td-accept', now.id, { run: now.run, fp: now.fp }); await app.tick(60);
   const w = fresh(app, before);
   assert.deepStrictEqual([w.length, w[0].kind, w[0].op, w[0].proposal], [1, 'decision', 'accept', p.id]);
-  assert.ok(/Queued for the recorder/.test(ov(app)), 'and says it is queued');
+  assert.ok(/Waiting for the person checking off steps/i.test(ov(app)), 'and says it is queued');
 });
 rule('Declining takes an optional reason, writes one decision, and the request leaves the list', async () => {
   const app = await setup();

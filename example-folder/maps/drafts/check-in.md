@@ -6,6 +6,9 @@ group: Engineering / Code
 tags: git, review
 owner: person-avery
 context: branch, commit, story
+ask-branch: Branch with your change | feature/abc-123
+ask-commit: Commit you tested | d9d8514
+ask-story: Jira story | ABC-123
 roles: author, reviewer
 ---
 

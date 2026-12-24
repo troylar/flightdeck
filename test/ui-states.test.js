@@ -589,8 +589,8 @@ rule('Polish: the header, the tool row and the alerts pad with tokens inside the
   const pad = sel => decl(R(sel)[0].body, 'padding') || '';
   assert.strictEqual(pad('.hd'), 'var(--hd-py) max(var(--hd-px), env(safe-area-inset-right, 0px)) var(--hd-py) max(var(--hd-px), env(safe-area-inset-left, 0px))');
   assert.strictEqual(pad('.tr'), 'var(--tr-py) max(var(--hd-px), env(safe-area-inset-right, 0px)) var(--tr-py) max(var(--hd-px), env(safe-area-inset-left, 0px))');
-  const act = R('.rw-act', /max-width: 800px/).map(r => decl(r.body, 'padding')).filter(Boolean);
-  assert.ok(act.some(v => /env\(safe-area-inset-bottom, 0px\)/.test(v)), 'Done, which stays at the bottom of a phone, keeps its safe area: ' + act);
+  /* Done is in the page, after what to fill in (4.4), so nothing in it is pinned to the edge of a phone. */
+  assert.ok(!R('.rw-act').some(r => /sticky|fixed/.test(decl(r.body, 'position') || '')), 'Done scrolls with its step');
 });
 rule('Polish: the header is a grid from 801px, and row 1 is pinned to the first line, not centered on what wraps', () => {
   assert.ok(R('.hd', /^@media \(min-width: 801px\)$/).some(r => decl(r.body, 'display') === 'grid'), 'grid from 801');

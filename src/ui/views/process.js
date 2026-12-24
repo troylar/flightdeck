@@ -501,18 +501,17 @@
       return r.state === 'running' && !r.ended && !r._unrunnable && !R.isTest(r) &&
         !Object.prototype.hasOwnProperty.call(unreadRuns, key) && !Object.prototype.hasOwnProperty.call(missingRuns, key);
     }) : [];
-    var canStart = st.me ? '' : ' disabled';
     h += V.workHead({ hid: 'page-h', h1attrs: ' tabindex="-1"', cls: 'phd', h1: esc(p.title), back: older ? V.backc('back-current', null, 'Current version') : '',
       status: [{ kind: 'd', html: (pub ? 'v' + pub.info.version + ' · published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) : 'Not published yet') }, { kind: 'd', html: esc(p.category) + (pub ? ' · owner ' + esc(nameOf(ctx, pub.map.meta.owner)) : '') }],
       views: viewStrip(ctx, p),
-      acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '"' + canStart + '>Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '"' + canStart + '>' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
+      acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '">Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '">' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
     var shownActive = active.slice(0, 3), recentSlots = 3 - shownActive.length;
     var allRuns = runs.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' checklist runs</button>' : '';
     if (active.length) h += '<section class="panel" aria-labelledby="active-run-h"><h2 id="active-run-h">' + (active.length === 1 ? 'Active run' : 'Active runs') + '</h2><ul class="plist">' +
       shownActive.map(function (r) {
         var who = r.recorder && r.recorder.person, handoff = r.recorder && !r.recorder.session;
         return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="small">' +
-          (who ? (handoff ? 'Waiting for ' : 'Recorder: ') + esc(nameOf(ctx, who)) : 'No recorder') + '</span>' + (r.paused ? '<span class="pill">Paused</span>' : '') + '</button></li>';
+          (who ? (handoff ? 'Waiting for ' : 'Checked off by ') + esc(nameOf(ctx, who)) : 'Nobody is checking it off') + '</span>' + (r.paused ? '<span class="pill">Paused</span>' : '') + '</button></li>';
       }).join('') + '</ul>' + (recentSlots ? '' : allRuns) + '</section>';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
@@ -882,7 +881,7 @@
       h += '<section class="panel" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
         (saved.length ? '<p class="small">Saved assignments · ' + K.capJoin(saved, function (role) {
           var who = person(ctx, plan.roles[role]);
-          return esc(role) + ' · ' + (who && !who.inactive ? esc(who.name) : 'Person unavailable');
+          return esc(M.tidy(role)) + ' · ' + (who && !who.inactive ? esc(who.name) : 'Person unavailable');
         }, ' · ', 'plan-saved-roles') + '</p>' : '<p class="small">No assignments were saved.</p>') + '</section>';
     }
     var claim = plan ? PF.requests.claim(plan) : null, copies = plan ? V.planCopies(plan) : '';
@@ -904,18 +903,18 @@
     }
     else if (pick.chosen) h += '<div class="notice" role="status"><span>Switched to v' + pub.info.version + '. Check the roles and details still make sense.</span></div>';
     var formId = planning ? 'plan-form' : 'start-form', scope = planning ? 'plan:' + p.id + ':' + (planning.from || '') : 'start:' + p.id + ':' + (plan ? plan.id : '');
-    h += '<form class="panel stack" id="' + formId + '" data-scope="' + esc(scope) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.info.folder) + '"' + (plan ? ' data-plan-hash="' + esc(plan._sha) + '" data-plan-conflict="' + (plan._conflicting ? '1' : '') + '"' : '') + '><div class="grid2"><label class="field" for="run-title">Run name<input id="run-title" maxlength="100" value="' + esc(defTitle) + '"></label>';
+    h += '<form class="panel stack" id="' + formId + '" data-scope="' + esc(scope) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.info.folder) + '"' + (plan ? ' data-plan-hash="' + esc(plan._sha) + '" data-plan-conflict="' + (plan._conflicting ? '1' : '') + '"' : '') + '><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(defTitle) + '"></label>';
     /* A detail a step produces during the run (sets:) isn't asked for here; the form says which step fills it in. */
     var setBy = M.setBy(pub.map), given = pre.details && typeof pre.details === 'object' ? pre.details : {};
     var later = meta.context.filter(function (f) { return Object.prototype.hasOwnProperty.call(setBy, f) && (!(plan && given[f]) || !!PF.run.boundSource(pub.map, f)); });
     meta.context.filter(function (f) { return later.indexOf(f) < 0; }).forEach(function (f) {
       var g = typeof given[f] === 'string' ? given[f] : '', def = PF.run.typedDef({ snapshot: '' }, pub.map, 'details.' + f);
-      if (!def) { h += '<label class="field" for="detail-' + esc(f) + '">' + esc(f) + '<input id="detail-' + esc(f) + '" data-detail="' + esc(f) + '" maxlength="120" value="' + esc(g) + '"></label>'; return; }
+      if (!def) { h += askBox(ctx, pub.map, f, null, { value: g, quiet: !!planning }); return; }
       /* A typed detail (2.0) gets its kind's box. A plan's text that doesn't convert is shown beside it, never guessed. */
       var m = plan && g ? PF.run.migrateDetail(def, g) : null, shown = m && (m.verdict === 'exact' || m.verdict === 'converted') ? m.result : plan ? '' : g;
-      h += '<div>' + K.typedField('detail-' + f, f, def, shown, 'data-detail="' + esc(f) + '"') + (m && m.verdict !== 'exact' && m.verdict !== 'converted' ? '<p class="small">' + esc(PF.values.ask(def, g)) + '</p>' : '') + '</div>';
+      h += askBox(ctx, pub.map, f, def, { value: shown, quiet: !!planning, note: m && m.verdict !== 'exact' && m.verdict !== 'converted' ? PF.values.ask(def, g) : '' });
     });
-    if (later.length) h += '<p class="small" style="grid-column:1/-1">' + K.capJoin(later, function (f) { return '<b>' + esc(f) + '</b> is filled in by "' + esc(setBy[f][0].text) + '"'; }, '; ') + '.</p>';
+    if (later.length) h += '<p class="small" style="grid-column:1/-1">' + K.capJoin(later, function (f) { return '<b>' + esc(M.askOf(pub.map, f).label) + '</b> is filled in for you at the step "' + esc(setBy[f][0].text) + '"'; }, '; ') + '.</p>';
     if (planning) {
       var err = st.fieldErr && st.fieldErr.id === 'plan-when';
       h += '<p class="small" style="grid-column:1/-1">Details can stay blank until the run starts.</p>' +
@@ -939,7 +938,7 @@
     if (soloMap) h += '<p class="small">' + (aps.length ? 'Every role is yours, including who approves ' + esc(apNames) + '.' : 'Every role is yours.') + ' If someone joins later, add them from the run.</p>';
     /* Find a role stays while it has text or focus, even when a newer version has no roles (K.findOn, code review round 20). */
     if ((meta.roles.length || K.findOn(st, 'start-roles', false)) && !soloMap) {
-      h += '<div class="row" style="margin-top:6px"><h3 style="margin:0">Who\'s doing what</h3>' + (st.me ? '<button class="mini" type="button" data-act="just-me">' + (aps.length ? 'Just me (every role, including who approves)' : 'Just me') + '</button>' : '') + '</div><div class="grid2">';
+      h += '<div class="row" style="margin-top:6px"><h3 style="margin:0">Who\'s doing what</h3>' + (st.me ? '<button class="mini" type="button" data-act="just-me">Give me every role</button>' : '') + '</div><div class="grid2">';
       var nmStage = PF.people.labeler(people);
       /* 20 roles at a time in checklist order, with Find past 20 (2.11). A role the plan or this form has given someone is
          always drawn; a role not drawn keeps its value in a hidden field, so the form starts or plans exactly what it would. */
@@ -955,8 +954,8 @@
          hidden field when it isn't drawn), so with Find the matches come first (K.list's tiers, code review round 12). */
       var errRole = function (role) { return !!(st.fieldErr && st.fieldErr.id === 'start-approver' && st.fieldErr.field === 'role-' + role); };
       var keepRole = function (role) { return !!chosenOf(role) || boxes.touched(role); };
-      var rq = K.findQ(st, 'start-roles'), rhit = K.finds(rq), rfound = rq ? meta.roles.filter(function (role) { return rhit([role]); }) : meta.roles;
-      var rout = rq ? meta.roles.filter(function (role) { return !rhit([role]); }) : null, drawnRole = Object.create(null), roleRows = '';
+      var rq = K.findQ(st, 'start-roles'), rhit = K.finds(rq), rfound = rq ? meta.roles.filter(function (role) { return rhit([role, M.tidy(role)]); }) : meta.roles;
+      var rout = rq ? meta.roles.filter(function (role) { return !rhit([role, M.tidy(role)]); }) : null, drawnRole = Object.create(null), roleRows = '';
       var roleRow = function (role) {
         var h = '';
         drawnRole[role] = true;
@@ -965,13 +964,13 @@
            suggestion as a hint (what it knows: who had the role on past runs). */
         if (apRole[role]) {
           var bad = st.fieldErr && st.fieldErr.id === 'start-approver' && st.fieldErr.field === 'role-' + role;
-          h += '<div><label class="field" for="role-' + esc(role) + '">' + esc(role) + ' <span class="small">approves ' + esc(K.capJoin(apRole[role], function (t) { return '"' + t + '"'; }, ' and ', 'start-approves')) + '</span><select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(rv.was) + '"' + (sug ? ' data-suggested="' + esc(sug.person) + '"' : '') + (bad ? ' aria-invalid="true" aria-describedby="ferr-role-' + esc(role) + '"' : '') + '><option value="">Choose a person</option>' +
+          h += '<div><label class="field" for="role-' + esc(role) + '">' + esc(M.tidy(role)) + ' <span class="small">Approves ' + esc(K.capJoin(apRole[role], function (t) { return '"' + t + '"'; }, ' and ', 'start-approves')) + '</span><select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(rv.was) + '"' + (sug ? ' data-suggested="' + esc(sug.person) + '"' : '') + (bad ? ' aria-invalid="true" aria-describedby="ferr-role-' + esc(role) + '"' : '') + '><option value="">Choose a person</option>' +
             people.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === rv.value ? ' selected' : '') + '>' + esc(nmStage(x)) + '</option>'; }).join('') + '</select></label>' +
-            (sug && !chosenOf(role) ? '<p class="small">Suggested: ' + esc(nameOf(ctx, sug.person)) + '&nbsp;·&nbsp;' + (sug.last ? 'last had this role on ' + esc(U.day(sug.last)) : 'hasn\'t had this role yet') + '</p>' : '') +
+            (sug && !chosenOf(role) ? '<p class="small">Suggested: ' + esc(nameOf(ctx, sug.person)) + ', ' + (sug.last ? 'last did it ' + esc(U.day(sug.last)) : 'first time') + '</p>' : '') +
             (bad ? '<p class="ferr" id="ferr-role-' + esc(role) + '" role="alert">' + esc(st.fieldErr.msg) + '</p>' : '') + '</div>';
           return h;
         }
-        h += '<label class="field" for="role-' + esc(role) + '">' + esc(role) + (sug && !chosenOf(role) ? ' <span class="small">suggestion: ' + esc(nameOf(ctx, sug.person)) + ' (' + esc(sug.why) + ')</span>' : '') + '<select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(rv.was) + '"><option value="">Nobody yet</option>' +
+        h += '<label class="field" for="role-' + esc(role) + '">' + esc(M.tidy(role)) + (sug && !chosenOf(role) ? ' <span class="small">Suggested: ' + esc(nameOf(ctx, sug.person)) + ', ' + (sug.last ? 'last did it ' + esc(U.day(sug.last)) : 'first time') + '</span>' : '') + '<select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(rv.was) + '"><option value="">Nobody yet</option>' +
           people.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === rv.value ? ' selected' : '') + '>' + esc(nmStage(x)) + '</option>'; }).join('') + '</select></label>';
         return h;
       };
@@ -988,21 +987,32 @@
     }
     if (planning) return h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>Save the plan</button><span class="small">It waits under Runs until someone starts it.</span>' + fb.cancel + '</div></form>';
     var when = plan ? V.planWhen(plan) : null, early = when != null && when > ctx.now();
-    h += '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll be the recorder. You can hand recording to someone else at any time.') + '</span>' +
+    h += '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll check off the steps. You can hand that to someone else at any time.') + '</span>' +
       (plan ? leavePlan(plan) + declinePlan(plan) : fb.cancel) + '</div></form>';
     return h;
   }
 
+  /* One run detail's box on a start form (4.4): the checklist's own label and example, and whether the run can start without it.
+     o: { value, note, quiet (a plan or a test run: nothing is needed yet) }. */
+  function askBox(ctx, map, f, def, o) {
+    var a = M.askOf(map, f), id = 'detail-' + f, fe = ctx.state.fieldErr, bad = fe && fe.id === 'start-detail' && fe.field === id ? fe : null, use = a.needed || o.quiet ? null : M.firstUse(map, f);
+    var hint = o.quiet ? '' : a.needed ? '<b class="need">Needed to start</b>' : use ? 'Can wait until "' + esc(U.excerpt(use.text, 44)) + '"' : 'Can wait';
+    var kind = def ? PF.values.kindOf(def) : 'text', said = [bad ? 'ferr-' + id : '', hint ? 'ask-' + id : ''].filter(Boolean).join(' ');
+    var attrs = 'data-detail="' + esc(f) + '"' + (bad ? ' aria-invalid="true"' : '') + (said ? ' aria-describedby="' + esc(said) + '"' : '') + (a.eg && /^(text|number|pattern)$/.test(kind) ? ' placeholder="For example ' + esc(a.eg) + '"' : '');
+    if (a.eg && !/^(text|number|pattern)$/.test(kind)) hint += (hint ? '. ' : '') + 'For example ' + esc(a.eg);
+    return '<div class="askbox">' + (def ? K.typedField(id, a.label, def, o.value, attrs) : '<label class="field" for="' + esc(id) + '">' + esc(a.label) + '<input id="' + esc(id) + '" maxlength="120" value="' + esc(o.value) + '" ' + attrs + '></label>') +
+      (hint ? '<p class="small" id="ask-' + esc(id) + '">' + hint + '</p>' : '') + (bad ? '<p class="ferr" id="ferr-' + esc(id) + '" role="alert">' + esc(bad.msg) + '</p>' : '') + (o.note ? '<p class="small">' + esc(o.note) + '</p>' : '') + '</div>';
+  }
   function startTest(ctx, p) {
     var st = ctx.state, ts = testStage(ctx, p), fb = formBack(ctx, p.id);
     if (!ts.stage) return formGone(ctx, p, esc(ts.why));
     var pub = ts.stage, meta = pub.map.meta, n = pub.info.stage.proposed, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; });
     var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · staged v' + esc(n) + '</div><h1 id="page-h" tabindex="-1">Start a test run</h1><div class="small">' + esc(pub.info.changes || '') + '</div></div></div>') + notices(ctx);
-    h += '<form class="panel stack" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Run name<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
+    h += '<form class="panel stack" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
     var setBy = M.setBy(pub.map);
     meta.context.filter(function (f) { return !Object.prototype.hasOwnProperty.call(setBy, f); }).forEach(function (f) {
       var def = PF.run.typedDef({ snapshot: '' }, pub.map, 'details.' + f);
-      h += def ? '<div>' + K.typedField('detail-' + f, f, def, '', 'data-detail="' + esc(f) + '"') + '</div>' : '<label class="field" for="detail-' + esc(f) + '">' + esc(f) + '<input id="detail-' + esc(f) + '" data-detail="' + esc(f) + '" maxlength="120" value=""></label>';
+      h += askBox(ctx, pub.map, f, def, { value: '', quiet: true });
     });
     h += '</div>';
     if (meta.roles.length) {
@@ -1015,7 +1025,7 @@
       meta.roles.forEach(function (role) { tv[role] = tboxes.value(role, meOn).value; });
       var tval = function (role) { return tv[role]; };
       var tr = K.roleRows(st, 'test-roles', meta.roles, { soft: meta.roles.filter(tboxes.touched), focusOf: function (k) { return K.byId('role-' + k); },
-        row: function (role) { return '<label class="field" for="role-' + esc(role) + '">' + esc(role) + '<select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(meOn) + '"><option value="">Nobody yet</option>' +
+        row: function (role) { return '<label class="field" for="role-' + esc(role) + '">' + esc(M.tidy(role)) + '<select id="role-' + esc(role) + '" data-role="' + esc(role) + '" data-was="' + esc(meOn) + '"><option value="">Nobody yet</option>' +
           people.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === tval(role) ? ' selected' : '') + '>' + esc(nmRun(x)) + '</option>'; }).join('') + '</select></label>'; },
         hidden: function (role) { return '<input type="hidden" id="role-' + esc(role) + '" data-role="' + esc(role) + '" value="' + esc(tval(role)) + '" data-was="' + esc(meOn) + '">'; } });
       h += tr.box + '<div class="grid2">' + tr.rows + '</div>' + tr.hidden;

@@ -444,7 +444,7 @@ rule('checks (2.9): a team: name the folder lacks, or a team-values.json that ca
   let c = team(['  pass: environment=team:prod-env'], tv({ 'prod-env': { value: 'production' } }));
   assert.ok(!c.blockers.length, c.blockers.join('\n'));
   c = team(['  pass: environment=team:prod-env'], tv({}));
-  assert.ok(has(c.blockers, /"prod-env" isn't a team value in this folder\. Add it in Settings › Team values, or pass something else\./), c.blockers.join('\n'));
+  assert.ok(has(c.blockers, /"prod-env" isn't a team value in this folder\. Add it in Folder settings › Team values, or pass something else\./), c.blockers.join('\n'));
   c = team(['  pass: environment=team:prod-env'], T.parse(null));
   assert.ok(has(c.blockers, /"prod-env" isn't a team value in this folder/), 'no file: no team values');
   c = team(['  pass: environment=team:prod-env'], T.parse('{'));

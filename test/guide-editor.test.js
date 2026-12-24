@@ -229,10 +229,10 @@ rule('Editor: Ask for proof is buttons; What must be recorded offers only the ty
   assert.ok(/require: mergeCommit, checks/.test(await textOf(app)), 'toggled, never writing evidence or sets into require');
 });
 
-rule('Editor: "When it\'s checked, they record" lists exactly what the run asks for, through R.evidenceFor with practice\'s stand-in', async () => {
+rule('Editor: "When it\'s checked, they add" lists exactly what the run asks for, through R.evidenceFor with practice\'s stand-in', async () => {
   const text = md(step('jira.issue', 'j', 'action: transition', 'issue: PAY-1', 'issueType: Story', 'status: In Review', 'sets: tag', 'require: all'));
   const app = await editorOn(text, 'j'), h = formOf(app);
-  const sec = (/<section class="ob-records" aria-labelledby="ob-rec-h"><h3 class="ob-sec" id="ob-rec-h">When it's checked, they record<\/h3><ul>([\s\S]*?)<\/ul>/.exec(h) || [])[1];
+  const sec = (/<section class="ob-records" aria-labelledby="ob-rec-h"><h3 class="ob-sec" id="ob-rec-h">When it's checked, they add<\/h3><ul>([\s\S]*?)<\/ul>/.exec(h) || [])[1];
   assert.ok(sec, 'the section');
   const items = [...sec.matchAll(/<li><b>([\s\S]*?)<\/b>( <span class="small">needed to check it<\/span>)?<span class="small hint">([\s\S]*?)<\/span><\/li>/g)].map(m => [un(m[1]), !!m[2], un(m[3])]);
   const PR = PF.practice, map = PR.admit(text, PR.env({}, JSON.parse(require('./harness').example('jira/workflows.json')))).map;
@@ -255,7 +255,7 @@ rule('Editor: the other forms ask their questions: phase, gate, lane, checklist 
   asks([['ob-ph-title', 'ph-title'], ['ob-ph-note', 'ph-note']]);
   /* 2.10: the approval has its own form; with no role named, Who approves? says so. */
   app.click('ob-sel-gate', 'build'); await app.tick(); h = formOf(app);
-  asks([['ob-g-title', 'g-title'], ['ob-g-owner', 'g-owner', 'No approval role is named. Whoever is recording records the approval.'], ['ob-g-approves', 'g-approves']]);
+  asks([['ob-g-title', 'g-title'], ['ob-g-owner', 'g-owner', 'No approval role is named. Whoever checks off the steps records the approval.'], ['ob-g-approves', 'g-approves']]);
   app.click('ob-sel-track', 'build', { track: '0' }); await app.tick(); h = formOf(app);
   assert.strictEqual(labelOf(h, 'ob-tr-title'), G.form('tr-title').q); assert.strictEqual(labelOf(h, 'ob-tr-role'), G.form('tr-role').q);
   app.click('ob-sel-details'); await app.tick(); h = formOf(app);

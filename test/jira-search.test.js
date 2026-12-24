@@ -266,8 +266,8 @@ rule('A missing Jira address is one blocker for the whole draft, with how many s
     ['- [ ] {jira.search} Elsewhere {#d}', '  query: a = 1', '  site: team:jira-two'], ['', '## Gate: G {#g}', '']).join('\n');
   const map = M.parse(md);
   let b = M.check(map, { teamValues: tv({ other: { value: 'x' } }) }).blockers.filter(x => /Jira/.test(x));
-  same(b, ['3 Jira searches need the team\'s Jira address, but the team value "jira-base-url" isn\'t in team-values.json; add the Jira address there (Settings > Team values). Steps: {#a}, {#b}, {#c}. Publishing needs it; a run without it still shows each query with Copy.',
-    '1 Jira search needs the team\'s Jira address, but the team value "jira-two" isn\'t in team-values.json; add the Jira address there (Settings > Team values). Step: {#d}. Publishing needs it; a run without it still shows each query with Copy.'], b.join('\n'));
+  same(b, ['3 Jira searches need the team\'s Jira address, but the team value "jira-base-url" isn\'t in team-values.json; add the Jira address there (Folder settings > Team values). Steps: {#a}, {#b}, {#c}. Publishing needs it; a run without it still shows each query with Copy.',
+    '1 Jira search needs the team\'s Jira address, but the team value "jira-two" isn\'t in team-values.json; add the Jira address there (Folder settings > Team values). Step: {#d}. Publishing needs it; a run without it still shows each query with Copy.'], b.join('\n'));
   b = M.check(map, { teamValues: tv({ 'jira-base-url': { value: 'not a Jira address' }, 'jira-two': { value: 'https://jira.example.com' } }) }).blockers.filter(x => /Jira/.test(x));
   assert.strictEqual(b.length, 1, b.join('\n'));
   assert.ok(/^3 Jira searches need the team's Jira address, but the team value "jira-base-url" .*isn't a Jira address Flightdeck can link to\./.test(b[0]) && /Steps: \{#a\}, \{#b\}, \{#c\}\./.test(b[0]), b[0]);

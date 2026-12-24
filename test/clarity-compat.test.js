@@ -24,10 +24,11 @@ const enter = (app, id, value) => { app.set(id, value); app.input(id, value); ap
 const leave = (app, id, value) => { app.set(id, value); app.input(id, value); app.select(id, value); };
 const saved = async app => { app.click('save-draft'); await app.tick(80); return app.fs.files['maps/drafts/release.md'].t; };
 
+const plain = t => t.replace(/^ask-.*\n/gm, '');
 rule('2.10 and 2.9.0 save the same Markdown for the same step edits: marks, a guidance field, a note and a type', async () => {
   const html = old(); if (!html) return;
   const was = await editorOf({ html }), now = await editorOf();
-  assert.strictEqual(was.fs.files['maps/drafts/release.md'].t, now.fs.files['maps/drafts/release.md'].t, 'the same draft to start');
+  assert.strictEqual(was.fs.files['maps/drafts/release.md'].t, plain(now.fs.files['maps/drafts/release.md'].t), 'the same draft to start, but for the 4.4 lines that say how its details are asked');
   for (const app of [was, now]) { app.click('ob-sel', 'flags'); await app.tick(); }
   was.check('ob-mark-planned', true); now.check('ob-planned', true);
   for (const app of [was, now]) { await app.tick(); app.click('ob-sel', 'rollback'); await app.tick(); }
@@ -40,7 +41,7 @@ rule('2.10 and 2.9.0 save the same Markdown for the same step edits: marks, a gu
   for (const app of [was, now]) { app.click('ob-sel', 'announce'); await app.tick(); app.select('ob-type', 'meeting'); await app.tick(); }
   const a = await saved(was), b = await saved(now);
   assert.ok(/- \[~\] \{confirm\} Feature flags/.test(a) && /- \[ \] \{confirm\} Rollback commit[^\n]*\n  where: The release ticket\n/.test(a) && /\{meeting\} Post "starting release"/.test(a), '2.9.0 made every edit:\n' + a);
-  assert.strictEqual(b, a, 'byte for byte');
+  assert.strictEqual(plain(b), a, 'byte for byte');
 });
 
 run();

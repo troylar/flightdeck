@@ -21,9 +21,9 @@
     var typed = PF.values.isNew(d.kind) || (d.detailKind && d.detailKind !== 'text'), kind = typed ? PF.values.kindOf(d) : d.kind;
     /* A date box shows no placeholder in most browsers, so its example goes in the why. */
     var hint = [d.hint, g && g.eg && kind === 'date' ? 'For example, ' + g.eg + '.' : '', g && g.why].filter(Boolean).join(' '), hintId = hint ? 'hint-' + id : '', described = [errId, hintId].filter(Boolean).join(' ');
-    var q = g ? g.q : d.label, ph = g && g.eg ? ' placeholder="' + esc(g.eg) + '"' : d.kind === 'url' ? ' placeholder="https://"' : '';
+    var q = g ? g.q : d.label, ph = g && g.eg ? ' placeholder="For example ' + esc(g.eg) + '"' : d.kind === 'url' ? ' placeholder="https://"' : '';
     /* The hint follows the box, so it reads as this box's, not the next one's. */
-    var lab = '<label class="small" for="' + esc(id) + '">' + esc(q) + esc(note || '') + '</label>', after = hint ? '<span class="small hint" id="' + esc(hintId) + '">' + esc(hint) + '</span>' : '',
+    var lab = '<label class="small" for="' + esc(id) + '">' + esc(q) + esc(note || '') + '</label>', after = hint ? '<span class="small hint" id="' + esc(hintId) + '">' + (g && g.need ? '<b class="need">Needed.</b> ' : '') + esc(hint) + '</span>' : '',
       bad = (errId ? ' aria-invalid="true"' : '') + (described ? ' aria-describedby="' + esc(described) + '"' : '');
     /* A typed value (2.0) gets its kind's box; everything else keeps the boxes it always had. */
     if (typed) return '<span class="rf" data-draft-kept>' + K.typedField(id, q + (note || ''), d, value, bad.trim() + (kind === 'number' || kind === 'text' ? ph : '') + (d.kind === 'yes-no' || d.kind === 'choice' ? '' : ' data-enter="' + esc(enter) + '" data-id="' + esc(stepId) + '"'), 'small') + after + '</span>';
@@ -34,7 +34,12 @@
   /* The guide speaks for built-in types only; a team type's boxes keep their own labels. */
   function guided(t) { return !!t && !t.custom && !!PF.guide && !!T.get(t.id); }
   function gField(t, f, fields) { return guided(t) ? PF.guide.field(t, f, fields) : null; }
-  function gRecord(t, d, fields) { return guided(t) ? PF.guide.record(t, d, fields) : null; }
+  /* What a box asks of the person at the step: whether Done waits for it, then what the guide adds beyond that (4.4). */
+  function gRecord(t, d, fields) {
+    var g = guided(t) ? PF.guide.record(t, d, fields) : { q: d.label, eg: '', why: '' }, G = PF.guide, why = g.why;
+    [G.SAVED, G.TAILS.needed, G.TAILS.maybe].forEach(function (x) { why = why.replace(x, ''); });
+    return { q: g.q, eg: g.eg, need: !!d.required, why: ((d.required ? 'It goes on the receipt. ' : 'Add it if you have it. ') + why).replace(/ +/g, ' ').trim() };
+  }
   var PROOF = { link: 'a link', note: 'a note', number: 'a number', 'yes-no': 'a yes or no', date: 'a date' };
   /* Step text inside a button: the same escaped Markdown, without links (a link can't sit inside a button). */
   function inlineText(t) { return U.mdInline(t).replace(/<a\b[^>]*>|<\/a>/g, ''); }
@@ -79,8 +84,12 @@
     return '<span class="badge b-time s-' + esc(it.status.replace(/\W+/g, '-')) + '">' + esc(label + (word ? ' · ' + word : '')) + '</span>';
   }
   /* Elapsed time on a started step (paused time doesn't count, and a paused run's timer stands still) and a deadline copied from a tool. */
-  function timerOf(ctx, r, s, a, now) {
+  function timerOf(ctx, r, s, a, now, words) {
     var h = '', st = a ? a.s : 'open';
+    if (words && a && a.started && st !== 'done' && st !== 'na') {
+      var ex = U.duration(s.fields.expect), run = R.activeMs(r, a.started.at, now), wall = now - new Date(a.started.at).getTime(), by = a.started.by && a.started.by !== ctx.state.me ? ' by ' + esc(nameOf(ctx, a.started.by)) : '';
+      h += '<span class="badge b-time" title="' + esc(U.when(a.started.at)) + '">' + (r.paused ? U.agoWords(wall) + ' · paused' : '<span data-since="' + esc(a.started.at) + '" data-offset="' + (wall - run) + '" data-words="1"' + (ex ? ' data-expect="' + ex + '"' : '') + '>' + U.agoWords(wall) + '</span>') + by + '</span>';
+    } else
     if (a && a.started && st !== 'done' && st !== 'na') {
       var exp = U.duration(s.fields.expect), active = R.activeMs(r, a.started.at, now), offset = (now - new Date(a.started.at).getTime()) - active;
       h += r.paused ? '<span class="timer">' + U.clock(active) + ' · paused</span>' : '<span class="timer" data-since="' + esc(a.started.at) + '" data-offset="' + offset + '"' + (exp ? ' data-expect="' + exp + '"' : '') + '>' + U.clock(active) + '</span>';
@@ -285,7 +294,7 @@
     var pend = PF.loop.actionsOf(V), unsettled = function (q) { return q.status === 'pending' || q.status === 'held' || q.status === 'review'; };
     var settled = pend.filter(function (q) { return !unsettled(q); }), cut = mem.reqs && mem.reqs[s.id] ? 0 : Math.max(0, settled.length - 10), hidden = settled.slice(0, cut);
     var shown = pend.filter(function (q) { return hidden.indexOf(q) < 0; });
-    if (pend.length) h += '<ul class="small">' + (cut ? '<li>' + cut + ' earlier requests applied or refused <button class="mini" data-act="loop-requests-more" data-id="' + sid + '">Show them</button></li>' : '') + shown.map(function (q) { return '<li>' + esc(who(q.as)) + ' asked to ' + esc(q.ops[0] === 'start' ? (q.all ? 'start all: ' : 'start ') + q.items.slice(0, 20).join(', ') : q.ops[0]) + ' · ' + (q.status === 'pending' ? 'waiting for the recorder' : esc(q.status === 'review' ? 'recorded both applied and refused' : q.status) + (q.why ? ': ' + esc(q.why) : '')) +
+    if (pend.length) h += '<ul class="small">' + (cut ? '<li>' + cut + ' earlier requests applied or refused <button class="mini" data-act="loop-requests-more" data-id="' + sid + '">Show them</button></li>' : '') + shown.map(function (q) { return '<li>' + esc(who(q.as)) + ' asked to ' + esc(q.ops[0] === 'start' ? (q.all ? 'start all: ' : 'start ') + q.items.slice(0, 20).join(', ') : q.ops[0]) + ' · ' + (q.status === 'pending' ? 'waiting for the person checking off steps' : esc(q.status === 'review' ? 'recorded both applied and refused' : q.status) + (q.why ? ': ' + esc(q.why) : '')) +
       /* Resolved by what it left behind (PF.loop.resolveWhy), never by doing it again; loop resolve in the CLI asks the same. */
       (q.status === 'review' && work && ctx.recording && ctx.recording(r) ? ' <button class="mini" data-act="loop-resolve" data-id="' + sid + '" data-request="' + esc(q.id) + '" data-outcome="applied">Resolve: it was applied</button><button class="mini" data-act="loop-resolve" data-id="' + sid + '" data-request="' + esc(q.id) + '" data-outcome="refused">Resolve: it was refused</button>' : '') + '</li>'; }).join('') + '</ul>';
     if (work) {
@@ -293,7 +302,7 @@
       if (mem.preview[s.id]) h += '<div class="notice"><span><b>Start ' + S.start.length + (S.start.length === 1 ? ' run' : ' runs') + ':</b> ' + (S.start.length ? S.start.slice(0, 50).map(function (k) { return esc(k.key); }).join(', ') : 'none') +
         (S.skip.length ? '. Skipped: ' + S.skip.slice(0, 50).map(function (k) { return esc(k.key) + ' (' + esc(k.why) + ')'; }).join(', ') : '') + '</span>' +
         (S.start.length ? '<button class="btn go" data-act="loop-start-all-confirm" data-id="' + sid + '">Start ' + S.start.length + '</button>' : '') + '<button class="btn" data-act="loop-start-all-cancel" data-id="' + sid + '">Cancel</button></div>';
-      else if (S.start.length) h += '<button class="btn" data-act="loop-start-all" data-id="' + sid + '">Start all under my recording…</button>';
+      else if (S.start.length) h += '<button class="btn" data-act="loop-start-all" data-id="' + sid + '">Start all, with me checking them off…</button>';
     }
     if (work) h += '<div class="row"><label class="small" for="loop-add-' + sid + '">Add ' + esc(N.many) + '</label> <input id="loop-add-' + sid + '" placeholder="' + (jira ? 'ABC-101, ABC-102' : 'staging, prod') + '"> <button class="btn" data-act="loop-add" data-id="' + sid + '">Add</button></div>' +
       /* One item added by hand may bring a title and a link (items: item); a Jira story brings its own. */
@@ -387,20 +396,32 @@
   function ownership(ctx, r) {
     var s = ctx.state, me = s.me, rp = r.recorder.person;
     var risk = 'If the other window has changes OneDrive hasn\'t delivered yet, they\'ll show up as a conflict copy to review.';
-    if (!r.recorder.session && R.waitingForHandoff(r)) return { text: '<b>' + esc(nameOf(ctx, r.recorder.handoff.from)) + ' handed recording to ' + (rp === me ? 'you' : esc(nameOf(ctx, rp))) + '.</b> Their last change hasn\'t reached this computer yet, so it can\'t be picked up here until OneDrive syncs it.', ctl: '' };
-    if (rp === me && !r.recorder.session) return { text: '<b>Recording is waiting for you</b>. Pick it up to check steps in this window.', ctl: '<button class="btn go" data-act="pickup">Pick up recording</button>' };
-    if (!r.recorder.session) return { text: 'Waiting for <b>' + esc(nameOf(ctx, rp)) + '</b> to pick up recording.', ctl: '' };
-    if (rp === me) return { text: '<b>You\'re recording in another window.</b> This window is following. Choose Record here to record in this one; the other becomes view-only. ' + risk, ctl: '<button class="btn go" data-act="takeover">Record here</button>' };
-    var ask = s.pick && s.pick.kind === 'takeover' ? '<span class="row rw-ask"><b>Take over from ' + esc(nameOf(ctx, rp)) + '? Only if they can\'t continue. ' + risk + '</b><button class="btn stop" data-act="takeover">Take over</button><button class="mini" data-act="unpick">Cancel</button></span>' : (me ? '<button class="mini" data-act="pick" data-kind="takeover" data-id="recorder">Take over recording</button>' : '');
-    return { text: avatar(ctx, rp) + ' <b>' + esc(nameOf(ctx, rp)) + ' is recording.</b>' + (me ? ' You can add notes.' : ''), ctl: ask };
+    if (!r.recorder.session && R.waitingForHandoff(r)) return { text: '<b>' + esc(nameOf(ctx, r.recorder.handoff.from)) + ' handed this run to ' + (rp === me ? 'you' : esc(nameOf(ctx, rp))) + '.</b> Their last change hasn\'t reached this computer yet, so it can\'t be picked up here until OneDrive syncs it.', ctl: '' };
+    if (rp === me && !r.recorder.session) return { text: '<b>This run is waiting for you.</b> Pick it up to check off steps here.', ctl: '<button class="btn go" data-act="pickup">Pick up this run</button>' };
+    if (rp === me) return { text: '<b>You\'re checking off steps in another window.</b> This window is following. Choose Check off steps here to use this one; the other becomes view-only. ' + risk, ctl: '<button class="btn go" data-act="takeover">Check off steps here</button>' };
+    /* Someone else's run (4.4): said in the step's own card, with the two ways on, whether or not that person has it open. */
+    return { text: '', ctl: '', box: otherBox(ctx, r) };
   }
-  /* Who records (4.3): while this window records and all is well, only Recording as and its menu (Pause, Hand off), under the
+  /* A first name when nobody else on the team shares it, else the whole name. */
+  function shortName(ctx, id) {
+    var full = String(nameOf(ctx, id)), first = full.split(' ')[0];
+    return first && !(ctx.data.people || []).some(function (p) { return p.id !== id && String(p.name || '').split(' ')[0] === first; }) ? first : full;
+  }
+  function otherBox(ctx, r) {
+    var s = ctx.state, rp = r.recorder.person, name = shortName(ctx, rp);
+    if (!s.me || !rp) return '';
+    var ask = s.pick && s.pick.kind === 'takeover';
+    return '<section class="rw-other" aria-label="Who is checking off steps"><p>' + (r.recorder.session ? '<b>' + esc(nameOf(ctx, rp)) + ' is the one checking off steps on this run.</b>' : 'Waiting for <b>' + esc(nameOf(ctx, rp)) + '</b> to pick up this run.') + '</p>' +
+      (ask ? '<p>Take over only if ' + esc(name) + ' can\'t continue. If ' + esc(name) + ' has changes OneDrive hasn\'t delivered yet, they\'ll show up as a conflict copy to review.</p><div class="row"><button type="button" class="btn stop" data-act="takeover">Yes, take over</button><button type="button" class="btn" data-act="unpick">Cancel</button></div>'
+        : '<p>You can read along and add notes. Take over only if ' + esc(name) + ' can\'t continue.</p><div class="row"><button type="button" class="btn" data-act="pick" data-kind="takeover" data-id="recorder">Take over from ' + esc(name) + '</button><button type="button" class="btn" data-act="me" data-id="other" aria-haspopup="dialog">I\'m not ' + esc(shortName(ctx, s.me)) + '</button></div>') + '</section>';
+  }
+  /* Who records (4.3): while this window records and all is well, only who you are and its menu (Pause, Hand off), under the
      run's name. Otherwise a row under the header says what's going on: nobody chosen, paused, someone else records, a save
-     that failed, other versions. A filled control here would be a second primary: Receipt, Pick up recording, Record here and
+     that failed, other versions. A filled control here would be a second primary: Receipt, Pick up this run, Check off steps here and
      Resume are runPrimary's. Returns { menu, row }. */
   function strip(ctx, r) {
     var s = ctx.state, rec = ctx.recording(r), solo = R.solo(r), kind = 'follow', text = '', ctl = '', menu = '';
-    if (r._unrunnable) { kind = 'ro'; text = '<b>Read-only in this copy.</b> ' + esc(r._unrunnable) + ' This copy shows the parts it understands, and can\'t record it or save over it.' + (r.ended ? ' <b>Ended: ' + esc(K.outcomeWord(r.ended.outcome)) + '</b>' + (r.ended.byName || r.ended.by ? ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + '.' : ''); }
+    if (r._unrunnable) { kind = 'ro'; text = '<b>Read-only in this copy.</b> ' + esc(r._unrunnable) + ' This copy shows the parts it understands, and can\'t check off its steps or save over it.' + (r.ended ? ' <b>Ended: ' + esc(K.outcomeWord(r.ended.outcome)) + '</b>' + (r.ended.byName || r.ended.by ? ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + '.' : ''); }
     else if (r.ended) { kind = 'ended'; text = '<b>Ended: ' + esc(R.outcomeText(r, K.outcomeWord)) + '</b>' + (r.ended.byName || r.ended.by ? ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + (r.ended.at ? ' at ' + U.hm(r.ended.at) : '') + '.';
       /* Module results (3.0): an ended run is never settled again; it says when a run one of its steps counted changed since. */
       var kids = Object.keys(r.steps || {}).map(function (k) { var c = r.steps[k] && r.steps[k].child; return c ? ctx.findRun(c.process + '/' + c.id) : null; }).filter(Boolean);
@@ -408,7 +429,7 @@
       if (moved.length) text += ' <b>' + esc(R.RESULT_CHANGED) + '</b> (' + esc(K.capJoin(moved, function (m) { return '"' + m.step + '"'; })) + '); this run stays as it ended.';
     }
     else if (!s.me) {
-      kind = 'who'; text = '<b>Choose who you are</b> to record or add notes. Everything you do here is stamped with your name.';
+      kind = 'who'; text = '<b>Which one is you?</b> Choose your name to check off steps or add notes. It goes on everything you do here.';
       var people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; });
       var nmMe = PF.people.labeler(people);
       ctl = people.length ? '<label class="sr" for="me-run">You are</label><select id="me-run"><option value="">Choose…</option>' + people.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nmMe(p)) + '</option>'; }).join('') + '</select>' : '<label class="sr" for="me-run">Your name</label><input id="me-run" class="rw-in" placeholder="Your name" maxlength="40">';
@@ -422,14 +443,14 @@
         : '<button class="mini" data-act="pick" data-kind="pause" data-id="run">' + I('pause') + 'Pause</button>';
       var people2 = PF.people.sorted(ctx).filter(function (p) { return !p.inactive && p.id !== s.me; });
       var nmTo = PF.people.labeler(people2);
-      var hand = s.pick && s.pick.kind === 'handoff' ? '<span class="row rw-ask"><label class="sr" for="handoff-to">Hand recording to</label><select id="handoff-to">' + people2.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nmTo(p)) + '</option>'; }).join('') + '</select><button class="mini" data-act="handoff">Hand off</button><button class="mini" data-act="unpick">Cancel</button></span>'
+      var hand = s.pick && s.pick.kind === 'handoff' ? '<span class="row rw-ask"><label class="sr" for="handoff-to">Hand this run to</label><select id="handoff-to">' + people2.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nmTo(p)) + '</option>'; }).join('') + '</select><button class="mini" data-act="handoff">Hand off</button><button class="mini" data-act="unpick">Cancel</button></span>'
         : '<button class="mini" data-act="pick" data-kind="handoff" data-id="recorder">' + I('swap') + (solo ? 'Hand to someone' : 'Hand off') + '</button>';
       if (/^(pause|handoff)$/.test((s.pick || {}).kind)) ctl = s.pick.kind === 'pause' ? pause : hand;
-      else menu = '<details class="rw-menu rw-as" data-disc="rw-as"' + ((s.disc || {})['rw-as'] ? ' open' : '') + '><summary>Recording as <b>' + esc(nameOf(ctx, s.me)) + '</b></summary><div class="rw-menu-list">' + pause + hand + '</div></details>';
+      else menu = '<details class="rw-menu rw-as" data-disc="rw-as"' + ((s.disc || {})['rw-as'] ? ' open' : '') + '><summary><span class="as-w">You\'re checking off steps as </span><span class="as-n">You: </span><b>' + esc(nameOf(ctx, s.me)) + '</b></summary><div class="rw-menu-list">' + pause + hand + '</div></details>';
     } else { var w = ownership(ctx, r); text = w.text; ctl = w.ctl; kind = /data-act="pickup"/.test(w.ctl) ? 'ready' : 'follow'; }
-    /* The filled ownership controls (Pick up recording, Record here) are the primary slot's, not the tool row's. */
+    /* The filled ownership controls (Pick up this run, Check off steps here) are the primary slot's, not the tool row's. */
     if (/class="btn go"/.test(ctl)) ctl = '';
-    var me = s.me ? '<span class="me-id">' + (rec ? 'Recording as' : 'You:') + ' <b>' + esc(nameOf(ctx, s.me)) + '</b></span>' : '';
+    var me = s.me ? '<span class="me-id">' + (rec ? 'You\'re checking off steps as' : 'You:') + ' <b>' + esc(nameOf(ctx, s.me)) + '</b></span>' + (rec || r.ended || r._unrunnable ? '' : '<button type="button" class="linkish" data-act="me" data-id="strip" aria-haspopup="dialog">Change</button>') : '';
     /* The save side: Saving…, a failed save with its way out, or when this window saved and checked the folder. */
     var save;
     if (s.unsaved[r.id]) save = '<span class="rw-unsaved"><b>Your last change isn\'t saved.</b></span><button class="mini" data-act="retry-save">Try again</button><button class="mini" data-act="discard-unsaved">Discard my change</button>';
@@ -439,7 +460,7 @@
     var who = me + (text ? '<span class="rw-say">' + text + '</span>' : '') + (ctl ? '<span class="row rw-ctl">' + ctl + '</span>' : '');
     /* Recording and saved: nothing to say but who. */
     if (kind === 'rec' && !ctl && !s.unsaved[r.id] && !copies) return { menu: menu + ((s.pendingSaves || {})[r.id] ? '<span class="rw-saving">Saving…</span>' : ''), row: '', fresh: false };
-    return { menu: '', row: V.toolRow(['<div class="rw-who">' + who + '</div>'], '<div class="rw-save">' + save + '</div>', { cls: 'rw-strip', k: kind, label: 'Recording and saving' }), fresh: !s.unsaved[r.id] };
+    return { menu: '', row: V.toolRow(['<div class="rw-who">' + who + '</div>'], '<div class="rw-save">' + save + '</div>', { cls: 'rw-strip', k: kind, label: 'You and what\'s saved' }), fresh: !s.unsaved[r.id] };
   }
   /* The run's primary slot (2.16, docs/design.md section 34, amendment A). Exclusions first (E1 read-only in this copy, ended
      or not; E2 nobody chosen on an open run), then the first row that applies: A1 ended, Receipt; A2 the recorder and the run
@@ -491,7 +512,7 @@
       return h;
     }
     if (local) h += '<div class="copyrow"><span>A copy kept in this browser (' + esc(U.when(local.savedAt || local.created)) + ')</span><span class="row">' + (rec ? '<button class="mini" data-act="restore-local">Restore it</button>' : '') + '<button class="mini" data-act="discard-local">Discard</button></span></div>';
-    if (!rec && copies.length) h += '<span class="small">' + (r.ended ? 'Only whoever recorded or ended this run can keep a copy' : 'Only the recorder can keep a copy') + '; anyone can compare.</span>';
+    if (!rec && copies.length) h += '<span class="small">' + (r.ended ? 'Only whoever checked off its steps or ended it can keep a copy' : 'Only the person checking off steps can keep a copy') + '; anyone can compare.</span>';
     return h + '</div></section>';
   }
 
@@ -826,7 +847,7 @@
     if (text) { var on = st.copied === text; h += '<div class="cmd"><code>' + esc(text) + '</code><button class="mini" data-act="copy" data-text="' + esc(text) + '" aria-label="Copy the query">' + I(on ? 'check' : 'copy') + (on ? 'Copied' : 'Copy') + '</button></div>'; }
     var chips = '<span class="fchip"><b>Should find:</b> ' + esc(JS.ruleLabel(rule.ok ? rule : null) || String(f.results || '')) + '</span>';
     if (ss.ok && ss.link && U.safeUrl(ss.link)) chips += '<a class="fchip" href="' + esc(U.safeUrl(ss.link)) + '" target="_blank" rel="noopener noreferrer"><b>Open in Jira</b></a>';
-    else if (ss.ok) chips += '<span class="fchip"><span class="small">' + esc(ss.linkWhy || (ss.siteEntry && ss.siteEntry.invalid ? 'No link: the Jira address ' + ss.siteEntry.invalid : 'No link: the run has no Jira address (Settings › Team values › ' + (ss.site || 'jira-base-url') + ' when it started). Copy the query.')) + '</span></span>';
+    else if (ss.ok) chips += '<span class="fchip"><span class="small">' + esc(ss.linkWhy || (ss.siteEntry && ss.siteEntry.invalid ? 'No link: the Jira address ' + ss.siteEntry.invalid : 'No link: the run has no Jira address (Folder settings › Team values › ' + (ss.site || 'jira-base-url') + ' when it started). Copy the query.')) + '</span></span>';
     h += '<div class="fields">' + chips + '</div>';
     if (!ss.ok) h += '<p class="small rw-why-off">' + esc(ss.why) + '</p>';
     var v = a && a.values;
@@ -881,15 +902,15 @@
 
   var NOW = '<b class="rw-nowmark"><span class="rw-dot" aria-hidden="true"></span>Now</b>';
   function inspector(ctx, r, map, rec, nx, gpi, schedBy) {
-    var s = ctx.state, id = selOf(ctx), x = id && M.findStep(map, id);
+    var s = ctx.state, id = selOf(ctx), x = id && M.findStep(map, id), other0 = rec || prOf(ctx) || r.ended || r._unrunnable ? '' : ownership(ctx, r).box || '';
     /* The step just checked, with the way back from a slip. */
     var jd = s.justDone && s.justDone.key === runKey(r) ? M.findStep(map, s.justDone.id) : null, ja = jd && r.steps[jd.step.id];
     var said = jd && ja && ja.s === 'done' && jd.step.id !== id && rec && !r.paused && R.phaseOpen(r, map, jd.phaseIndex) && jd.step.type !== 'run.process' && jd.step.type !== 'for.each' ? '<p class="rw-said"><span>Checked: ' + K.stepHtml(jd.step, K.refValue(r, map), false) + '</span><button type="button" class="linkish" data-act="toggle" data-id="' + esc(jd.step.id) + '" data-undo="1">Undo</button></p>' : '';
     if (gpi >= 0) {
       var gp = map.phases[gpi], gnext = nx.kind === 'gate' && nx.phaseIndex === gpi;
-      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card"><div class="rw-ins-top"><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + '</div></div></section>';
+      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card"><div class="rw-ins-top"><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + other0 + '</div></div></section>';
     }
-    if (!x) return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step"><div class="rw-card"><div class="rw-ins-body">' + nextBar(ctx, r, map, nx, rec, true) + '</div></div></section>';
+    if (!x) return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step"><div class="rw-card"><div class="rw-ins-body">' + nextBar(ctx, r, map, nx, rec, true) + other0 + '</div></div></section>';
     var st = x.step, t = T.get(st.type, r.types) || { id: st.type, label: st.type, icon: 'check', hint: '', fields: {} }, a = r.steps[st.id] || null, aState = stateOf(r, st), now = ctx.now(), P = prOf(ctx), pm = P ? P.steps[st.id] || {} : null;
     var work = canWork(ctx, r, map, x), all = M.steps(map), i = all.map(function (y) { return y.step.id; }).indexOf(st.id), prev = all[i - 1], next = all[i + 1];
     var ph = map.phases[x.phaseIndex], inPhase = ph.steps.map(function (y) { return y.id; }).indexOf(st.id) + 1, track = st.track ? (ph.tracks || []).filter(function (tr) { return tr.id === st.track; })[0] : null;
@@ -912,8 +933,7 @@
       '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>') +
       (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '');
     /* When it's due, and how long it has run. */
-    var timing = P ? '' : timerOf(ctx, r, st, a, now) + (sched ? schedBadge(sched) : '') +
-      (a && a.started && aState !== 'done' && aState !== 'na' ? '<span class="small">' + esc(nameOf(ctx, a.started.by)) + ' started ' + U.hm(a.started.at) + '</span>' : '') +
+    var timing = P ? '' : timerOf(ctx, r, st, a, now, true) + (sched ? schedBadge(sched) : '') +
       (a && a.deadline && aState !== 'done' && aState !== 'na' ? '<span class="small">deadline ' + U.hm(a.deadline.at) + ', copied from the tool</span>' : '');
     if (metaRow || timing) h += '<div class="rw-ins-meta">' + metaRow + timing + '</div>';
     var chg = changedHere(ctx, r)[st.id];
@@ -969,8 +989,8 @@
         '<span class="row"><button class="btn" data-act="save-fields" data-id="' + esc(st.id) + '">Save</button><button class="mini" data-act="unpick">Cancel</button></span></div>';
     } else if (showRec) {
       var search = R.isSearchStep(st) && !P;
-      recBody = '<div class="pick record" data-scope="record:' + esc(st.id) + '">' + (search ? staleNote(r, st) : '') + '<span class="small">' + (recFields.some(function (d) { return d.required; }) ? 'To check this step, record:' : 'You can record:') + '</span>' + ferr(s, st.id) + recFields.filter(function (d) { return !d.system; }).map(function (d) {
-        return fieldInput('rec-' + d.name, d, dr.record['rec-' + d.name] != null ? dr.record['rec-' + d.name] : valueOf(d), 'record', st.id, d.required ? '' : ' (optional)', errFor(s, st.id, 'rec-' + d.name), gRecord(t, d, R.fieldsOf(r, st)));
+      recBody = '<div class="pick record" data-scope="record:' + esc(st.id) + '">' + (search ? staleNote(r, st) : '') + ferr(s, st.id) + recFields.filter(function (d) { return !d.system; }).map(function (d) {
+        return fieldInput('rec-' + d.name, d, dr.record['rec-' + d.name] != null ? dr.record['rec-' + d.name] : valueOf(d), 'record', st.id, '', errFor(s, st.id, 'rec-' + d.name), gRecord(t, d, R.fieldsOf(r, st)));
       }).join('') + (search && rec && r.state === 'running' ? '<div class="row"><button class="mini" data-act="search-block" data-id="' + esc(st.id) + '">Block with these</button><span class="small">When the results break the rule: blocks the step with them.</span></div>' : '') + '</div>';
     } else if (a && a.values) {
       var vals = '';
@@ -981,7 +1001,7 @@
     var fillIn = rec && r.state === 'running' && !r.paused && !(P && (P.paused || pm.status === 'assumed')) && R.fillOffered(r, map, st, t, !!P) && !(s.pick && s.pick.id === st.id && s.pick.kind === 'fields') ? (finishing
       ? '<span class="row"><button class="mini" data-act="pick" data-kind="fields" data-id="' + esc(st.id) + '" disabled aria-describedby="fillwhy-' + esc(st.id) + '">' + I('edit') + 'Fill in</button><span class="small" id="fillwhy-' + esc(st.id) + '">Finishing the answer…</span></span>'
       : '<button class="mini" data-act="pick" data-kind="fields" data-id="' + esc(st.id) + '">' + I('edit') + 'Fill in</button>') : '';
-    if (recBody) h += '<section class="rw-box" aria-labelledby="ins-rec"><h3 class="rw-h3" id="ins-rec">Record the result</h3>' + recBody + '</section>';
+    if (recBody) h += '<section class="rw-box" aria-labelledby="ins-rec"><h3 class="rw-h3" id="ins-rec">' + (showRec && !(s.pick && s.pick.id === st.id && s.pick.kind === 'fields') ? (recFields.some(function (d) { return d.required; }) ? 'Before you press Done' : 'If you have it') : s.pick && s.pick.id === st.id && s.pick.kind === 'fields' ? 'Fill in' : 'Added to this step') + '</h3>' + recBody + '</section>';
     timeActs += fillIn;
     if (timeActs) more += '<div class="row">' + timeActs + '</div>';
     if (V.reportSection && !P) h += V.reportSection(ctx, r, map, st.id);
@@ -1096,7 +1116,7 @@
     /* It opens by itself on what someone was brought to, or left unfinished, in it. */
     var kept = (cf && cf.mode === 'correct') || !!ns || !!nhAny || (flashKey && notes.some(function (y) { return y.key === flashKey; })) || !!String(dr.note || '').trim() || (s.fieldErr && s.fieldErr.id === 'note:' + st.id) || (s.me && ctx.attachments(runKey(r), st.id).length) || (s.noteAck && s.noteAck.key === runKey(r) && s.noteAck.step === st.id);
     var have = [notes.length ? notes.length + ' note' + (notes.length === 1 ? '' : 's') : '', rows.length ? rows.length + ' correction' + (rows.length === 1 ? '' : 's') : '', a && a.history && a.history.length ? a.history.length + ' earlier answer' + (a.history.length === 1 ? '' : 's') : ''].filter(Boolean).join(' · ');
-    return h + moreFor(more, have, kept) + '</div></div></section>';
+    return h + other0 + moreFor(more, have, kept) + '</div></div></section>';
   }
 
   /* ---------- the checklist ---------- */
@@ -1117,7 +1137,7 @@
   function followUps(ctx, r, rec) {
     if (!ctx.state.fuOpen) return '';
     var xs = PF.followups.forRun(fuList(ctx), r);
-    return '<section class="rw-panel" id="rw-fu" aria-label="Follow-ups" tabindex="-1"><div class="row between"><h2 class="rw-h2">Follow-ups</h2><button type="button" class="mini" data-act="run-fu">Hide</button></div>' + (xs.length ? '<ul class="fulist">' + xs.map(function (x) { return fuRow(ctx, x, { remove: rec }); }).join('') + '</ul>' : '<p class="small">None yet. ' + (rec ? 'Make one from a note on a step, or when you finish the run.' : 'The recorder adds them.') + '</p>') + '</section>';
+    return '<section class="rw-panel" id="rw-fu" aria-label="Follow-ups" tabindex="-1"><div class="row between"><h2 class="rw-h2">Follow-ups</h2><button type="button" class="mini" data-act="run-fu">Hide</button></div>' + (xs.length ? '<ul class="fulist">' + xs.map(function (x) { return fuRow(ctx, x, { remove: rec }); }).join('') + '</ul>' : '<p class="small">None yet. ' + (rec ? 'Make one from a note on a step, or when you finish the run.' : 'The person checking off steps adds them.') + '</p>') + '</section>';
   }
   /* ---------- What became of follow-ups (PF.followups) ---------- */
   var FU_PILL = { open: 'open', done: 'passed', ticket: 'waived', moved: 'waived', wont: 'locked' };
@@ -1281,7 +1301,7 @@
      it says back is the request's status (Queued for the recorder, Waiting for approval), never Done: a row shows Done only
      once the recorder's window applied it. Complex changes (an item's or a step's to-do, delegation) go through the CLI. */
   var TD_STATE = { open: 'Open', done: 'Done', wont: 'Won\'t do', moved: 'Moved' };
-  var TD_REQ = { waiting: 'Waiting for approval', queued: 'Queued for the recorder', held: 'Held', disputed: 'Disputed', declined: 'Declined' };
+  var TD_REQ = { waiting: 'Waiting for approval', queued: 'Waiting for the person checking off steps', held: 'Held', disputed: 'Disputed', declined: 'Declined' };
   function tdView(ctx, r) { return ctx.todoView ? ctx.todoView(r) : null; }
   /* Whether this window may ask anything of the run's to-dos: a person, on a run that hasn't ended and can be changed here. */
   function tdCan(ctx, r) { return !prOf(ctx) && !!(ctx.state && ctx.state.me) && !r.ended && !r._unrunnable && !r.practice; }
@@ -1355,7 +1375,7 @@
         (wont ? '' : '<label class="small" for="td-to">Where it goes: a ticket like ABC-123, a link, or another run as process/run</label><input id="td-to" class="rw-in" maxlength="2048" data-enter="td-save" data-id="' + id + '" data-draft="' + esc(dk) + '" autocomplete="off">') +
         '<label class="small" for="td-why">' + (wont ? 'Why it won\'t be done' : 'Why (optional)') + '</label><input id="td-why" class="rw-in" maxlength="300" data-enter="td-save" data-id="' + id + '" data-draft="' + esc(dk) + '" autocomplete="off">' +
         '<span class="row"><button type="button" class="btn" data-act="td-save" data-id="' + id + '">' + (wont ? 'Ask: won\'t do' : 'Ask: move it') + '</button><button type="button" class="mini" data-act="td-unpick">Cancel</button></span>' +
-        '<p class="small">Releasing work always needs a person\'s approval; the recorder\'s window applies it.</p></div>';
+        '<p class="small">Releasing work always needs a person\'s approval; the window of the person checking off steps applies it.</p></div>';
     }
     /* A Won't do or Move typed and not asked, its form hidden now (a pending request, the to-do resolved, another form open):
        shown here until it is asked or discarded; it is back in the form when that opens again. */
@@ -1486,7 +1506,7 @@
     var rows = R.linkedRuns(r, map, ctx.findRun);
     if (rows.length < 2) return '';
     var byId = Object.create(null); M.steps(map).forEach(function (x) { byId[x.step.id] = x; });
-    var said = { done: 'Counted', open: 'Not counted yet. The recorder\'s window counts it.' };
+    var said = { done: 'Counted', open: 'Not counted yet. It\'s counted when the person checking off steps opens this run.' };
     return '<section class="rw-panel rw-linked" id="rw-linked" aria-labelledby="rw-linked-h"><h2 class="rw-h2" id="rw-linked-h">Linked runs</h2><ul class="rl-list">' + rows.map(function (x) {
       var at = byId[x.step], st = at.step, cr = x.run, how;
       if (x.state === 'not-needed') how = 'Not needed: ' + esc(x.why);
@@ -1523,13 +1543,15 @@
     var sub = [{ kind: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process))) ? 'd' : 'act', html: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process)) ? esc(map.meta.title) : '<button class="linkish" data-act="open-process" data-id="' + esc(r.process) + '">' + esc(map.meta.title) + '</button>') },
       r.parent ? { kind: toParent ? 'd' : 'act', html: 'part of ' + (toParent ? esc(ptitle) : '<button class="linkish" data-act="open-run" data-id="' + esc(pkey) + '">' + esc(ptitle) + '</button>') } : null];
     var slot = runPrimary(ctx, r, map), key = esc(r.process + '/' + r.id);
-    /* More: this run's views and extras, then You and this app (who you are is text). */
+    /* More (4.4): what people open during a run first; copies and exports, then the app's own, each under a fold. */
     var early = rec && !r.ended && !r._unrunnable && !R.allGatesOk(r, map), st = strip(ctx, r);
-    var more = V.moreGroup('This run', (alone ? '' : '<button type="button" class="mini" data-act="mission">' + I('screen') + 'Screen share <span class="val">M</span></button>') +
+    var more = (alone ? '' : '<button type="button" class="mini" data-act="mission">' + I('screen') + 'Screen share <span class="val">M</span></button>') +
       '<button type="button" class="mini" data-act="run-details" aria-expanded="' + !!s.runDetails + '">Details <span class="val">' + esc(K.verWord(r)) + '</span></button>' + utilities(ctx, r, items.length, late) +
-      (r.ended || slot.primary.indexOf('data-act="receipt"') >= 0 ? '' : '<button type="button" class="mini" data-act="receipt">' + I('receipt') + 'Receipt</button>') + planAgain(ctx, r, 'mini') +
-      (tdCan(ctx, r) && ctx.todoMay && ctx.todoMay(r) ? '<button type="button" class="mini" data-act="td-delegate">Delegate to-dos…</button>' : '') + '<button type="button" class="mini" data-act="copy-run-key" data-id="' + key + '">Copy run key</button><button type="button" class="mini" data-act="ev-open" data-id="' + key + '">Export evidence…</button><button type="button" class="mini" data-act="health">Folder health</button>' +
-      (early ? '<button type="button" class="mini" data-act="finish">End this run…</button>' : '')) + V.appGroup(ctx, { readOnlyMe: true });
+      (tdCan(ctx, r) && ctx.todoMay && ctx.todoMay(r) ? '<button type="button" class="mini" data-act="td-delegate">Delegate to-dos…</button>' : '') +
+      (early ? '<button type="button" class="mini" data-act="finish">End this run…</button>' : '') +
+      V.moreFold(ctx, 'copy', 'Export and copy', 'Receipt, evidence, plan another', (r.ended || slot.primary.indexOf('data-act="receipt"') >= 0 ? '' : '<button type="button" class="mini" data-act="receipt">' + I('receipt') + 'Receipt</button>') +
+        '<button type="button" class="mini" data-act="ev-open" data-id="' + key + '">Export evidence…</button><button type="button" class="mini" data-act="copy-run-key" data-id="' + key + '">Copy run key</button>' + planAgain(ctx, r, 'mini')) +
+      V.moreFold(ctx, 'app', 'App', 'Search, appearance, folder', V.appItems(ctx, { health: true }));
     var h = '<div class="fpe rw" id="rw">' + V.workHead({ hid: 'run-h', h1attrs: ' tabindex="-1"', cls: 'rw-head', h1: esc(r.title), h1tail: K.testTag(r), back: V.backc('go-back', og.hash, og.place, og.view),
       status: sub, under: st.menu, prog: V.progress(t.done, t.total), acts: slot.also + slot.primary, more: V.moreMenu(ctx, more) });
     h += st.row;

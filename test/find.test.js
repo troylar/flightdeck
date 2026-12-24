@@ -41,6 +41,8 @@ rule('Sorting is for the screen only: the CLI and the outside-app JSON never sor
 
 /* Every view that draws people from the folder either sorts them by name or is listed here with why it doesn't. */
 const PEOPLE_UNSORTED = [
+  [/PF\.people\.canManage\(ctx\.data\.people, p\.id\)/, 'asks whether someone may manage people; the list it filters is already sorted'],
+  [/return first && !\(ctx\.data\.people/, 'asks whether two people share a first name; draws no list'],
   [/labeler\(/, 'labels, not a list'],
   [/PP\.roles\(|PF\.people\.roles\(/, 'the owner and backup, not a list'],
   [/PF\.publish\.checkOptions\(/, 'checking a draft, not drawing'],

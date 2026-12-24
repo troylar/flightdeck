@@ -568,10 +568,32 @@
     return '<details open class="brief"><summary class="small"><span id="copy-msg" role="status"></span> The brief</summary><pre id="brief-pre" class="source" tabindex="0">' + esc(st.brief.text) + '</pre></details>';
   }
 
+  /* ---------- More: everything that isn't Home, Runs or Checklists (4.4) ---------- */
+  /* Rows in four groups, each saying what's behind it, with what this folder has now where that helps choose. */
+  function morePage(ctx) {
+    var st = ctx.state, fs = st.fs, rel = ctx.releases, folder = fs && fs.kind === 'folder', open = V.fuList(ctx).filter(PF.followups.isOpen).length;
+    var row = function (act, id, title, what, extra) { return '<li><button type="button" class="lk" data-act="' + act + '"' + (id == null ? '' : ' data-id="' + id + '"') + '><span><b>' + title + '</b><span class="lk-what">' + what + '</span></span>' + (extra || '') + '</button></li>'; };
+    var group = function (id, title, rows) { return '<section aria-labelledby="mo-' + id + '"><h2 id="mo-' + id + '">' + title + '</h2><ul class="lk-list">' + rows.join('') + '</ul></section>'; };
+    var th = V.THEMES[st.theme] ? st.theme : 'system';
+    var h = V.slab(V.pageHead('More', 'Everything else in Flightdeck', '').replace('<div class="eyebrow">More</div>', '')) + notices(ctx) + '<div class="lk-cols"><div>';
+    h += group('work', 'Your work', [row('nav', 'followups', 'Follow-ups', st.reading ? 'Jobs left over after a run' : open ? (open === 1 ? '1 job' : open.toLocaleString('en-US') + ' jobs') + ' left over after a run' : 'Nothing is left over after a run')]);
+    h += group('team', 'How your team works', [row('nav', 'skills', 'Skills', 'What your assistants follow, and what needs an update'), row('nav', 'types', 'Step types', 'The kinds of step a checklist can use'), row('more-people', null, 'People', 'Who is on the team')]);
+    h += '</div><div>';
+    var at = st.runReadAt || (ctx.data && ctx.data.readAt);
+    h += group('folder', 'Your team folder', [row('health', null, 'Folder health', 'Check for files that need a look'), row('connection', null, 'Connection check', 'Test that files reach your other computers'), row('recovery', '', 'When something goes wrong', 'Find the problem and what to do')]
+      .concat(folder ? [row('refresh', null, 'Check the folder now', st.folderErr ? 'It couldn\'t be read last time' : at ? 'Last read at ' + esc(U.hm(at)) : 'Read what teammates changed')] : [])
+      .concat(st.needsReconnect ? [row('reconnect', null, 'Reconnect the folder', 'It needs your OK again')] : ctx.canFolder ? [row('connect', null, folder ? 'Switch folder' : 'Open your team folder', folder ? 'You\'re in ' + esc(fs.name) : 'You\'re looking at the examples')] : [])
+      .concat([row('nav', 'settings', 'Folder settings', 'Assistant files, team values and your other tools')]));
+    h += group('app', 'This app', ['<li class="lk no"><span><b id="mo-look">Appearance</b><span class="lk-what">Only on this computer</span></span><div class="seg" role="group" aria-labelledby="mo-look">' + ['system', 'light', 'dark'].map(function (k) { return '<button type="button" data-act="theme" data-id="' + k + '" aria-pressed="' + (th === k) + '">' + V.THEMES[k].label + '</button>'; }).join('') + '</div></li>',
+      rel.version === 'dev' ? '<li class="lk no"><span><b>What\'s new</b><span class="lk-what">This is the unbuilt source. Open dist/flightdeck.html to read it.</span></span></li>' : row('whats-new', null, 'What\'s new', 'Version ' + esc(rel.version) + (rel.newer ? '. ' + esc(rel.newer) + ' is in the team folder' : ''), rel.fresh ? '<span class="pill">New</span>' : ''),
+      row('help', null, 'Keyboard shortcuts', 'Everything you can do without a mouse')]);
+    return h + '</div></div><p class="small lk-by">Made by Calvinware</p>';
+  }
+
   /* ---------- Settings: the team folder, people, integrations, keyboard and version ---------- */
   function settings(ctx) {
     var st = ctx.state, fs = st.fs, d = ctx.data, rel = ctx.releases;
-    var h = V.slab(V.pageHead('Settings', 'Settings', '')) + notices(ctx);
+    var h = V.slab(V.backRow(V.backc('go-back', '#/more', 'More')) + V.pageHead('Folder settings', 'Folder settings', '')) + notices(ctx);
     h += '<section class="panel stack" aria-labelledby="set-folder"><h2 id="set-folder">' + I('doc') + 'Team folder</h2>';
     if (fs && fs.kind === 'folder') h += '<p>Using <b>' + esc(fs.name) + '</b>' + (st.folderErr ? ', which can\'t be read right now: ' + esc(st.folderErr) : ', read ' + esc(U.hm(st.runReadAt || new Date().toISOString())) + '.') + '</p>';
     else if (st.needsReconnect) h += '<p>The team folder needs your OK again.</p><div class="row"><button class="btn go" data-act="reconnect">Reconnect</button></div>';
@@ -580,17 +602,12 @@
       '<p class="small">Pick a shared OneDrive folder set to <i>Always keep on this device</i>.</p>'
       : '<p class="small">This browser can\'t open folders. Use Edge or Chrome on a computer.</p>';
     h += '</section>';
-    h += '<section class="panel stack" aria-labelledby="set-health"><h2 id="set-health">' + I('pulse') + 'Folder health</h2><p class="small">Conflict copies, files that can\'t be read, versions still arriving, and more, each with what to do. Then check that files travel between two computers.</p>' +
-      '<div class="row"><button class="btn" data-act="health">Check folder health</button><button class="btn" data-act="connection">' + I('swap') + 'Connection check</button><button class="mini" data-act="recovery" data-id="">When something goes wrong</button></div></section>';
     h += assistantFiles(ctx);
-    h += '<section class="panel stack" aria-labelledby="set-lib"><h2 id="set-lib">Library</h2><p class="small">Skills built from your checklists, and the kinds of steps a checklist can use.</p><div class="row"><button class="btn" data-act="nav" data-id="skills">' + I('spark') + 'Skills</button><button class="btn" data-act="nav" data-id="types">Step types</button></div></section>';
     h += V.peoplePanel(ctx);
     h += V.teamValuesPanel(ctx);
     /* Jira workflows and Keyboard are rarely changed: under More settings, except that a workflow problem stays on show. */
     var jw = d.jira || { workflows: {}, errors: [] }, jbad = (jw.errors || []).length || Object.keys(jw.workflows || {}).some(function (k) { return jw.workflows[k].invalid; });
     if (jbad) h += V.teamSetup(ctx);
-    var th = V.THEMES[st.theme] ? st.theme : 'system';
-    h += '<section class="panel" aria-labelledby="set-look"><h2 id="set-look">Appearance</h2><div class="seg" role="group" aria-labelledby="set-look">' + ['system', 'light', 'dark'].map(function (k) { return '<button type="button" data-act="theme" data-id="' + k + '" aria-pressed="' + (th === k) + '">' + I(V.THEMES[k].icon) + V.THEMES[k].label + '</button>'; }).join('') + '</div></section>';
     /* The other two tools, for this browser only: once one is linked, the switcher shows in the top bar. */
     var lk = st.links || {}, lErr = st.fieldErr && st.fieldErr.id === 'links' ? st.fieldErr : null;
     var box = function (t, n, eg) {
@@ -601,8 +618,7 @@
       box('sightline', 'Sightline', 'Web address, or where the file is') + box('dailies', 'Dailies', 'http://127.0.0.1:8765/now') + '</div><div class="row"><button class="btn">Save links</button></div></form></section>';
     h += '<details class="panel fold" data-disc="set-more"' + ((st.disc || {})['set-more'] ? ' open' : '') + '><summary><h2>More settings</h2></summary>' + (jbad ? '' : V.teamSetup(ctx)) +
       '<section aria-labelledby="set-keys"><h2 id="set-keys">Keyboard</h2><div class="row"><button class="btn" data-act="toggle-keys" aria-pressed="' + (st.keys !== false) + '">' + (st.keys !== false ? 'Single-key shortcuts are on' : 'Single-key shortcuts are off') + '</button><span class="small">Press ? anywhere to see them.</span></div></section></details>';
-    h += '<section class="panel" aria-labelledby="set-about"><h2 id="set-about">About</h2><p>Flightdeck <b>' + esc(rel.version) + '</b>' + (rel.newer ? ' · <b>' + esc(rel.newer) + '</b> is in the team folder' : '') + '</p><div class="row">' + (rel.version === 'dev' ? '' : '<button class="btn" data-act="whats-new">What\'s new</button>') + '</div>' +
-      '<p class="small">Install or update from a terminal: <code>npm install -g @troylar/flightdeck</code>, then <code>flightdeck install &lt;team folder&gt;</code>.</p><p class="small">Made by Calvinware</p></section>';
+    h += '<p class="small">Install or update from a terminal: <code>npm install -g @troylar/flightdeck</code>, then <code>flightdeck install &lt;team folder&gt;</code>.</p>';
     return h;
   }
 
@@ -659,7 +675,7 @@
 
   var keySeq = 0;
   function nextKey() { return 'k' + (++keySeq); }
-  V.settings = settings; V.skill = skillPage; V.typeErrors = formErrors; V.nextRowKey = nextKey;
+  V.settings = settings; V.morePage = morePage; V.skill = skillPage; V.typeErrors = formErrors; V.nextRowKey = nextKey;
   V.tabOf = tabOf; V.checklistPanel = checklistPanel; V.shownOf = shownOf; V.editTab = editTab; V.insTabOf = insTabOf; V.draftStatus = draftStatus; V.newProcess = newProcess; V.starterMap = starterMap; V.fileIdOf = fileIdOf;
   V.types = types; V.typeDefOf = defOf; V.typeFormOf = formOf; V.typeSlugs = { id: slugId, name: slugName };
   /* Everything a person can change in the form, unnamed rows included, so a half-filled row still counts as a change. */

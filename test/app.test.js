@@ -286,7 +286,7 @@ rule('App: the sections switch from the top bar, and Home never opens a run by i
   const app = boot(); await app.tick(80);
   app.choose('person-casey'); await app.tick();
   assert.ok(/Needs you/.test(app.html()) && !/id="phase-/.test(app.html()), 'Home lists, it doesn\'t open');
-  for (const s of ['runs', 'processes', 'skills', 'types', 'settings', 'home']) { app.click('nav', s); await app.tick(); assert.ok(new RegExp('data-id="' + (s === 'skills' || s === 'types' ? 'processes' : s) + '" aria-current="page"').test(app.top()), s); }
+  for (const s of ['runs', 'processes', 'skills', 'types', 'settings', 'more', 'home']) { app.click('nav', s); await app.tick(); assert.ok(new RegExp('data-id="' + (s === 'skills' || s === 'types' || s === 'settings' ? 'more' : s) + '" aria-current="page"').test(app.top()), s); }
 });
 
 /* A focused step row in the builder, as the keyboard handler sees it. */
@@ -1781,13 +1781,14 @@ rule('App: a step type that can\'t be read says so instead of doing nothing', as
 
 rule('App: appearance steps through match-this-computer, light and dark, and is remembered in this browser', async () => {
   const app = boot(); await app.tick(80);
-  assert.ok(/data-act="theme" data-id="light"/.test(app.top()), 'starts on match this computer');
+  const on = (a, k) => new RegExp('data-act="theme" data-id="' + k + '" aria-pressed="true"').test(a.html());
+  app.click('nav', 'more'); await app.tick();
+  assert.ok(on(app, 'system'), 'starts on match this computer');
   app.click('theme', 'dark'); await app.tick();
-  assert.ok(/data-act="theme" data-id="system"/.test(app.top()) && /Appearance: Dark/.test(app.top()));
+  assert.ok(on(app, 'dark') && !on(app, 'system'));
   const again = boot({ localStore: app.store }); await again.tick(60);
-  assert.ok(/Appearance: Dark/.test(again.top()), 'remembered');
-  again.click('nav', 'settings'); await again.tick();
-  assert.ok(/data-act="theme" data-id="dark" aria-pressed="true"/.test(again.html()), 'Settings shows the choice');
+  again.click('nav', 'more'); await again.tick();
+  assert.ok(on(again, 'dark'), 'remembered, and More shows the choice');
 });
 
 rule('App: a new process starts a draft and opens it for editing', async () => {
@@ -2292,13 +2293,13 @@ rule('R11: a duplicated tab answered within its 300 ms wait takes a new identity
   const { b, idA, idB, recorder } = await duplicateTab(299);
   assert.strictEqual(recorder, idA, 'set-up: the first window records');
   assert.notStrictEqual(idB, idA, 'the duplicate chose a new identity');
-  assert.ok(/You.re recording in another window/.test(b.html()), 'the duplicate says it is following');
+  assert.ok(/You.re checking off steps in another window/.test(b.html()), 'the duplicate says it is following');
 });
 rule('R11: a duplicated tab answered after its 300 ms wait still takes a new identity and follows the recording in the first window', async () => {
   const { b, idA, idB, recorder } = await duplicateTab(300);
   assert.strictEqual(recorder, idA, 'set-up: the first window records');
   assert.notStrictEqual(idB, idA, 'the late answer counts');
-  assert.ok(/You.re recording in another window/.test(b.html()), 'the duplicate says it is following');
+  assert.ok(/You.re checking off steps in another window/.test(b.html()), 'the duplicate says it is following');
   const within = await duplicateTab(299);
   assert.strictEqual(/data-act="toggle"/.test(b.html()), /data-act="toggle"/.test(within.b.html()), 'it offers what a duplicate answered in time offers');
 });
@@ -2356,8 +2357,8 @@ rule('R13: with locks, two duplicated recording windows save one at a time; the 
 
 rule('R13: without locks, a duplicated window can\'t record at all, so it can\'t overwrite the recorder', async () => {
   const { a, b } = await twoWindows(false);
-  assert.ok(/You're recording|Your run|Recording as <b>/.test(a.html()));
-  assert.ok(!/You're recording\.|Your run\.|Recording as <b>/.test(b.html()), 'the duplicate is view-only');
+  assert.ok(/checking off steps as <\/span>/.test(a.html()));
+  assert.ok(!/checking off steps as <\/span>/.test(b.html()), 'the duplicate is view-only');
 });
 
 rule('R14: without a shared lock, a save overwritten by Record here comes back as a conflict copy', async () => {
@@ -2378,7 +2379,7 @@ rule('R14: without a shared lock, a save overwritten by Record here comes back a
 
 rule('Releases: someone new sees no dot; someone who used an older version sees a dot and a one-time notice', async () => {
   const fresh = boot(); await fresh.tick(60);
-  assert.ok(/<span class="wn-l">What's new<span class="ver"><span class="dot">&nbsp;·&nbsp;<\/span>v\d+\.\d+\.\d+<\/span><\/span>/.test(fresh.top()) && !/wn-dot/.test(fresh.top()), 'a first visit is not a changelog');
+  assert.ok(/data-act="nav" data-id="more">More</.test(fresh.top()) && !/wn-dot/.test(fresh.top()), 'a first visit is not a changelog');
   const old = boot({ localStore: { 'preflight:seen-release': '"1.0.0"', 'preflight:me': '"person-casey"' } }); await old.tick(60);
   assert.ok(/wn-dot/.test(old.top()), 'the dot shows');
   assert.ok(/Flightdeck was updated to \d+\.\d+\.\d+/.test(old.html()) && /data-act="whats-new"/.test(old.html()), 'a one-time notice offers What\'s new');
@@ -2397,7 +2398,7 @@ rule('Releases: What\'s new lists every release, marks the unseen ones, filters,
   assert.ok(/No changes match/.test(app.overlay()));
   app.click('close-overlay'); await app.tick();
   assert.ok(!/wn-dot/.test(app.top()), 'seen now');
-  assert.strictEqual(app.store['preflight:seen-release'], JSON.stringify(app.top().match(/v(\d+\.\d+\.\d+)/)[1]));
+  assert.strictEqual(app.store['preflight:seen-release'], JSON.stringify(JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'package.json'), 'utf8')).version));
 });
 
 rule('Releases: a multi-word search keeps its spaces and matches', async () => {
@@ -2459,7 +2460,7 @@ rule('Plans: planning a run from a process page writes one new plan file with wh
   assert.strictEqual(plan.roles.qa, 'person-morgan');
   assert.strictEqual(plan.when, new Date('2026-11-06T09:00').toISOString());
   assert.strictEqual(plan.note, 'Morgan takes QA'); assert.strictEqual(plan.by, 'person-casey');
-  assert.ok(/Planned Release 2026\.11\.06\./.test(app.html()) && /<h1[^>]*>Runs<\/h1>/.test(app.html()), 'goes to Runs and says so');
+  assert.ok(/Planned Release 2026\.11\.06\./.test(app.html()) && /<h1[^>]*>(?:\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()), 'goes to Runs and says so');
   assert.ok(app.html().includes('id="card-' + plan.id + '"'), 'listed under Planned');
   // A file with the same name is already there (another computer, or an assistant): nothing is replaced.
   app.fs.files['proposals/plan-release-taken000.json'] = { t: 'THEIRS', m: Date.now() };
@@ -3071,7 +3072,7 @@ rule('Plans (2.1.1): a start whose run saves after the person changes, even chan
     app.fs.write = write;
     assert.ok(app.fs.files[held], change + ': the run started is saved, so its plan isn\'t left without one');
     assert.strictEqual(decisionsOn(app).length, 1, change + ': one decision');
-    assert.ok(!/Run started|You(&#39;|')re recording/.test(app.html() + app.live()), change + ': nothing announced: ' + shown(app));
+    assert.ok(!/Run started|You(&#39;|')re checking off/.test(app.html() + app.live()), change + ': nothing announced: ' + shown(app));
     assert.ok(!/id="run-h"/.test(app.html()), change + ': the run isn\'t opened');
   }
 });
@@ -3319,7 +3320,7 @@ rule('Process page: the checklist shows a handoff as waiting until the recipient
   app.click('open-run', key); await app.tick();
   app.click('pickup'); await app.tick(80);
   app.click('open-process', 'release'); await app.tick();
-  assert.match(active(), /Recorder: Casey Nguyen/);
+  assert.match(active(), /Checked off by Casey Nguyen/);
 });
 
 rule('Plan review Leave plan unchanged discards draft values, and Decline must be confirmed separately', async () => {
@@ -4195,7 +4196,7 @@ rule('App: a version this copy doesn\'t understand says why, can\'t be picked or
   const text = app.fs.files[rpath].t, files = app.files('runs/release/newer1/');
   app.click('open-run', 'release/newer1'); await app.tick();
   assert.ok(/<b>Read-only in this copy\.<\/b> This version uses checklist features/.test(app.html()), 'the run says why it is read-only');
-  assert.ok(/This copy shows the parts it understands, and can't record it or save over it\./.test(app.html()), 'and that it shows only what it understands');
+  assert.ok(/This copy shows the parts it understands, and can't check off its steps or save over it\./.test(app.html()), 'and that it shows only what it understands');
   assert.ok(!/data-act="(pickup|takeover)"/.test(app.html()), 'no way to record it is offered');
   assert.ok(!/data-act="plan-from-run"/.test(app.html()), 'nor to plan another like it');
   const plans = app.files('proposals/').length;
@@ -4920,8 +4921,8 @@ rule('App: Folder health reads the folder, lists a conflict copy under Needs act
   app.choose('person-casey'); await app.tick();
   const run = app.run();
   await app.fs.write(run.path.replace('run.json', 'run.conflict-wx-1.json'), JSON.stringify(run.json));
-  app.click('nav', 'settings'); await app.tick();
-  assert.ok(/data-act="health">Check folder health/.test(app.html()));
+  app.click('nav', 'more'); await app.tick();
+  assert.ok(/data-act="health"><span><b>Folder health/.test(app.html()));
   app.click('health'); await app.tick(200);
   let html = app.html();
   assert.ok(/Folder health<\/h1>/.test(html) && /Needs action<span class="dot">&nbsp;·&nbsp;<\/span>1/.test(html) && /All clear<span class="dot">&nbsp;·&nbsp;<\/span>/.test(html), 'scanned and grouped');
@@ -4939,9 +4940,9 @@ rule('App: What to do opens that section of the guide in the app, and Back retur
   app.click('open-run', app.run().key); await app.tick(40);
   app.click('recovery', 'a-run-has-conflict-copies'); await app.tick();
   const html = app.html();
-  assert.ok(/When something goes wrong<\/h1>/.test(html) && /class="panel rv-sec on" id="rv-a-run-has-conflict-copies"/.test(html), 'the guide, at that section');
-  assert.ok(/Back to the run/.test(html) && app.focused() === 'rv-h-a-run-has-conflict-copies', 'its heading takes focus');
-  assert.ok(/aria-current="page">Settings</.test(app.top()), 'it belongs to Settings');
+  assert.ok(/A run has conflict copies<\/h1>/.test(html) && /class="panel rv-sec" id="rv-a-run-has-conflict-copies"/.test(html), 'the guide, at that section');
+  assert.ok(/Back to the run/.test(html) && app.focused() === 'page-h', 'its heading takes focus');
+  assert.ok(/aria-current="page">More</.test(app.top()), 'it belongs to More');
   app.click('recovery-back'); await app.tick(40);
   assert.ok(/class="fpe rw"/.test(app.html()) && /Release 2026\.10\.16/.test(app.html()), 'back on the run');
 });
@@ -5760,7 +5761,7 @@ rule('go(): a dialog with nothing typed in it is closed first; one with typing i
   assert.ok(app.overlay(), 'set-up: help is open');
   app.click('go', '', { view: 'runs' }); await app.tick();
   assert.strictEqual(app.overlay(), '', 'help closed');
-  assert.ok(/<h1[^>]*>Runs<\/h1>/.test(app.html()), 'and on Runs');
+  assert.ok(/<h1[^>]*>(?:\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()), 'and on Runs');
   app.click('go', '', { view: 'process', process: 'release', ptab: 'edit' }); await app.tick();
   app.click('ob-parts-open'); await app.tick();
   assert.ok(app.overlay(), 'set-up: the Add part sheet is open');
@@ -5818,7 +5819,7 @@ rule('Runs: the 8 newest finished runs and 50 earlier ones at first, Show 50 mor
   const src = JSON.parse(app.fs.files[endedPath(app)].t);
   for (let i = 0; i < 70; i++) { const c = Object.assign({}, src, { id: 'copy' + String(i).padStart(2, '0'), title: 'Copy ' + i }); c.ended = Object.assign({}, src.ended, { at: new Date(Date.parse(src.ended.at) - (i + 1) * 60000).toISOString() }); await app.fs.write('runs/' + src.process + '/' + c.id + '/run.json', JSON.stringify(c)); }
   app.click('nav', 'runs'); app.click('refresh'); await app.tick(120);
-  const finished = () => { const h = app.html(), at = h.indexOf('<h2>Finished'); return (h.slice(at).match(/data-act="open-run"/g) || []).length; };
+  const finished = () => { const h = app.html(), at = h.indexOf('>Finished<'); return (h.slice(at).match(/data-act="open-run"/g) || []).length; };
   assert.strictEqual(finished(), 58);
   assert.ok(/Showing 50 of \d+/.test(app.html()));
   const next = /data-act="more" data-id="runs-ended" data-next="([^"]+)"/.exec(app.html())[1].replace(/&amp;/g, '&');
@@ -5921,7 +5922,7 @@ rule('go(): a choice left as drawn never blocks; a changed one does', async () =
   app.click('start', 'release'); await app.tick();
   const role = /id="(role-[\w-]+)"/.exec(app.html())[1];
   app.click('go', '', { view: 'runs' }); await app.tick();
-  assert.ok(/<h1[^>]*>Runs<\/h1>/.test(app.html()) && !/Finish or cancel this first/.test(app.html() + app.live()), 'an untouched role choice doesn\'t block');
+  assert.ok(/<h1[^>]*>\d+ runs? in progress<\/h1>/.test(app.html()) && !/Finish or cancel this first/.test(app.html() + app.live()), 'an untouched role choice doesn\'t block');
   app = boot(); await app.tick(80); app.choose('person-casey'); await app.tick();
   app.click('start', 'release'); await app.tick();
   app.select(role, 'person-morgan'); await app.tick();
@@ -6508,7 +6509,7 @@ rule('App: a big folder\'s first open shows runs as they\'re read, says it\'s st
   app.choose('person-casey'); await app.tick(40);
   let html = app.html();
   assert.ok(/Still reading runs \(\d+ of 13\)/.test(html), 'Home says it\'s still reading, with counts: ' + (/Still reading[^<]*/.exec(html) || [''])[0]);
-  assert.ok(/Runs you(&#39;|')re recording may not be listed yet/.test(html), 'and that runs being recorded may be missing');
+  assert.ok(/Runs you(&#39;|')re checking off may not be listed yet/.test(html), 'and that runs being recorded may be missing');
   assert.ok(!/gone|can(&#39;|')t be read/.test(html), 'nothing not read yet is called gone or unreadable');
   app.click('nav', 'runs'); await app.tick(20);
   html = app.html();
@@ -7633,7 +7634,7 @@ const numbered = app => app.entries().forEach((e, i) => assert.ok(e.state && e.s
 const onRun = app => /id="run-h"/.test(app.html());
 const onReceipt = app => /<pre id="receipt-text" hidden>/.test(app.html());
 /* A page that is its own place has no line above its title (4.3): the title says where you are. */
-const onPage = (app, name) => new RegExp('<h1 [^>]*>' + name + '</h1>').test(app.html());
+const onPage = (app, name) => new RegExp('<h1 [^>]*>' + (name === 'Runs' ? '(?:Runs|\\d+ runs? in progress|Nothing is running)' : name) + '</h1>').test(app.html());
 const onHome = app => /<div class="eyebrow">(?:Home|Hi, [^<]*)<\/div>/.test(app.html());
 const onProcess = (app, title) => /<h1 id="page-h" tabindex="-1">/.test(app.html()) && app.html().indexOf('data-act="ptab"') >= 0 && (!title || app.html().indexOf('>' + title + '</span></h1>') >= 0);
 const back = async app => { app.back(); await app.settle(); };
@@ -8343,7 +8344,7 @@ rule('Back and Forward: Add a person typed in one folder is empty in the next, b
   assert.ok(!/Folder A Person|a@example\.com/.test(app.html()), 'by click: empty');
   app.click('nav', 'runs'); await app.tick();
   await back(app);
-  assert.ok(onPage(app, 'Settings') && !/Folder A Person|a@example\.com/.test(app.html()), 'by Back: empty');
+  assert.ok(onPage(app, 'Folder settings') && !/Folder A Person|a@example\.com/.test(app.html()), 'by Back: empty');
   app.submit('people-add-form'); await app.tick(200);
   assert.ok(!/Folder A Person/.test(b['people.json']), 'nothing of A\'s submitted to B');
 });
@@ -8379,7 +8380,7 @@ rule('Back and Forward: the browser\'s place and the drawn entry stay right thro
   const entries = app.entries(); entries[1] = { hash: '#/process/release', state: { fd: 1, n: 1, f: t.fp } };
   const b = await navBoot({ localStore: {}, indexedDB: await rememberedFolder(t.files), picker: folderHandle('Other', {}), entries, index: 4 });
   b.go(-3); await b.settle();
-  assert.strictEqual(b.index(), 1); assert.ok(onPage(b, 'Settings') || onHome(b), 'held: the screen stays');
+  assert.strictEqual(b.index(), 1); assert.ok(onPage(b, 'Folder settings') || onHome(b), 'held: the screen stays');
   b.typeHash('#/process/release/edit'); await b.settle();
   assert.deepStrictEqual(hashes(b).length, 3); assert.strictEqual(b.index(), 2); numbered(b);
   b.click('reconnect'); await b.tick(200);
@@ -8590,7 +8591,7 @@ rule('Checklist details: Rename a run detail follows it everywhere as one Undo s
   const app = await builderOn();
   app.click('ob-sel-details'); await app.tick();
   let html = app.html();
-  assert.ok(/<span class="ob-chip">\^tag<\/span><span class="small">used in \d+ places<\/span><button type="button" class="mini" data-act="ob-ren" data-id="tag" aria-label="Rename \^tag">Rename<\/button>/.test(html), 'each run detail: how often it\'s used, and Rename');
+  assert.ok(/<span class="ob-chip">\^tag<\/span><span class="small">used in \d+ places<\/span><button type="button" class="mini" data-act="ob-askd" data-id="tag" aria-label="How to ask for \^tag">How to ask<\/button><button type="button" class="mini" data-act="ob-ren" data-id="tag" aria-label="Rename \^tag">Rename<\/button>/.test(html), 'each run detail: how often it\'s used, and Rename');
   app.click('ob-ren', 'tag'); await app.tick();
   html = app.html();
   assert.ok(/<label for="ob-ren-ctx">New name for \^tag<\/label>/.test(html) && /id="ob-ren-ctx"[^>]*value="tag"/.test(html), 'the new-name box, holding the name');
@@ -9508,10 +9509,10 @@ rule('Start: a version with an approval role opens With others and asks who appr
   app.click('start', 'release'); await app.tick();
   assert.ok(/aria-checked="true" data-act="start-mode" data-id="team"/.test(app.html()), 'With others, even after On my own was chosen on an earlier form');
   assert.ok(/<select id="role-release-lead" data-role="release-lead"[^>]*><option value="">Choose a person<\/option>/.test(app.html()) && !/<select id="role-release-lead"[^]*?<option value="person-[^"]+" selected>[^]*?<\/select>/.test(app.html().slice(app.html().indexOf('id="role-release-lead"'), app.html().indexOf('</select>', app.html().indexOf('id="role-release-lead"')) + 9)), 'nobody preselected');
-  assert.ok(/Just me \(every role, including who approves\)/.test(app.html()), 'Just me says it includes who approves');
-  const hint = /Suggested: [^<]+<span class="dot">&nbsp;·&nbsp;<\/span>(last had this role on [^<]+|hasn.t had this role yet)<\/p>/.exec(app.html());
+  assert.ok(/data-act="just-me">Give me every role</.test(app.html()), 'one button gives every role, who approves included');
+  const hint = /Suggested: [^<]+, (last did it [^<]+|first time)<\/p>/.exec(app.html());
   assert.ok(hint && !/approved/.test(hint[0]), 'a suggestion is a hint, in what it knows: ' + (hint && hint[0]));
-  app.set('run-title', 'Kept title');
+  app.set('run-title', 'Kept title'); app.set('detail-ticket', 'ABC-1'); app.set('detail-environment', 'UAT');
   app.submitForm('start-form'); await app.tick(80);
   assert.strictEqual(runsOf(app, 'release').length, before, 'nothing started');
   assert.ok(/id="ferr-role-release-lead" role="alert">Choose who approves &quot;Ready to deploy&quot;\.|id="ferr-role-release-lead" role="alert">Choose who approves "Ready to deploy"\./.test(app.html()), 'refused next to the select');
@@ -9616,6 +9617,69 @@ rule('App: a renamed draft shows its new title in the editor, the checklist page
   app.set('change-note', 'New name'); app.click('publish', 'release'); await app.tick(80);
   app.click('nav', 'processes'); await app.tick();
   assert.ok(/<span class="t">Ship to production<\/span>/.test(app.html()) && !/renamed to/.test(app.html()), 'after publishing, the new name is the name');
+});
+
+/* ---------- clear the first time (4.4) ---------- */
+rule('Start (4.4): a run doesn\'t start while a needed box is empty; the refusal is next to that box, and nothing typed is lost', async () => {
+  const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const before = releaseRuns(app).length;
+  app.click('start', 'release'); await app.tick();
+  assert.ok(/id="ask-detail-ticket"><b class="need">Needed to start<\/b>/.test(app.html()) && /id="ask-detail-commit">Can wait until /.test(app.html()), 'which boxes are needed, and which can wait');
+  app.chooseApprovers(); app.set('run-title', 'Kept title'); app.set('detail-ticket', '');
+  app.submitForm('start-form'); await app.tick(80);
+  assert.strictEqual(releaseRuns(app).length, before, 'nothing started');
+  assert.strictEqual(app.focused(), '#detail-ticket'); assert.strictEqual(app.el('run-title').value, 'Kept title');
+  app.set('detail-ticket', 'ABC-7'); app.submitForm('start-form'); await app.tick(120);
+  assert.strictEqual(releaseRuns(app).length, before + 1, 'started once it was filled in');
+});
+
+rule('Taking over (4.4): a teammate can take over a run handed to someone who can\'t pick it up, after a confirmation, and the log keeps who', async () => {
+  const app = await recordingRelease();
+  app.click('pick', 'recorder', { kind: 'handoff' }); app.set('handoff-to', 'person-blake'); app.click('handoff'); await app.tick(40);
+  app.choose('person-morgan'); await app.tick();
+  assert.ok(/Waiting for <b>Blake Ortiz<\/b> to pick up this run/.test(app.html()) && /data-act="pick" data-kind="takeover" data-id="recorder">Take over from Blake</.test(app.html()), 'whose it is, and the way in');
+  app.click('pick', 'recorder', { kind: 'takeover' }); await app.tick();
+  assert.strictEqual(app.run().json.recorder.person, 'person-blake', 'asking changes nothing');
+  assert.ok(/Take over only if Blake can't continue/.test(app.html()));
+  app.click('takeover'); await app.tick(60);
+  assert.strictEqual(app.run().json.recorder.person, 'person-morgan');
+  assert.ok(/data-act="record"/.test(app.html()), 'and steps can be checked off here');
+  assert.ok(app.run().json.log.some(l => /took over/i.test(JSON.stringify(l)) && /person-morgan/.test(JSON.stringify(l))), 'the log keeps it: ' + JSON.stringify(app.run().json.log.slice(-2)));
+});
+
+rule('Linked start (4.4): an older carry: step asks for what the linked checklist needs, instead of starting without it', async () => {
+  const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const t = app.fs.files['maps/drafts/check-in.md'].t, want = t.replace('ask-branch: Branch with your change | feature/abc-123', '$& | needed');
+  assert.ok(want !== t, 'set-up: branch is needed');
+  await app.fs.write('maps/drafts/check-in.md', want); app.click('refresh'); await app.tick(80);
+  app.click('open-process', 'check-in'); await app.tick(); app.set('change-note', 'Branch needed'); app.click('publish', 'check-in'); await app.tick(100);
+  const had = releaseRuns(app);
+  app.click('start', 'release'); await app.tick(); app.chooseApprovers(); app.set('detail-commit', 'd9d8514'); app.submitForm('start-form'); await app.tick(120);
+  const run = JSON.parse(app.fs.files[releaseRuns(app).filter(p => had.indexOf(p) < 0)[0]].t);
+  const kids = () => runsOf(app, 'check-in').length, before = kids();
+  app.click('open-run', 'release/' + run.id); await app.tick(20);
+  app.click('start-child', 'notes'); await app.tick(120);
+  assert.strictEqual(kids(), before, 'nothing started yet');
+  assert.ok(/id="cs-branch"/.test(app.overlay()) && /Needed to start\./.test(app.overlay()) && /<dt>commit<\/dt><dd>d9d8514/.test(app.overlay()), 'it asks for branch, and shows what is passed');
+  app.submitForm('child-start-form'); await app.tick(60);
+  assert.ok(/Branch with your change is needed to start\./.test(app.overlay()), 'left empty, it says so'); assert.strictEqual(kids(), before);
+  app.set('cs-branch', 'feature/abc-9'); app.submitForm('child-start-form'); await app.tick(150);
+  assert.strictEqual(kids(), before + 1, 'then it starts: ' + app.live());
+  const kid = runsOf(app, 'check-in').map(p => JSON.parse(app.fs.files[p].t)).filter(r => r.parent && r.parent.id === run.id)[0];
+  assert.strictEqual(kid.details.branch, 'feature/abc-9'); assert.strictEqual(kid.details.commit, 'd9d8514');
+});
+
+rule('How to ask (4.4): a tick on Needed that isn\'t saved is unsaved typing: it holds the form and survives a redraw, and Save applies it', async () => {
+  const app = await builderOn();
+  app.click('ob-sel-details'); await app.tick(); app.click('ob-askd', 'commit'); await app.tick();
+  const box = () => (/<input type="checkbox" id="ob-askd-need"[^>]*>/.exec(app.html()) || [''])[0];
+  assert.ok(box() && !/checked/.test(box()), 'set-up: commit can wait');
+  app.el('ob-askd-need').type = 'checkbox'; app.el('ob-askd-need').checked = true; app.input('ob-askd-need', 'on'); await app.tick();
+  app.click('ob-sel', 'flags'); await app.tick();
+  assert.ok(/checked/.test(box()), 'choosing a step waits until it is saved or cancelled, and the redraw keeps the tick'); assert.ok(/Apply or clear[^<]*\(Save applies it\)/.test(app.live() + app.html()));
+  app.click('ob-askd-go', 'commit'); await app.tick();
+  assert.ok(!box() && /Changed how a run asks for \^commit\./.test(app.live()), app.live());
+  app.click('ob-askd', 'commit'); await app.tick(); assert.ok(/checked/.test(box()), 'saved');
 });
 
 run();

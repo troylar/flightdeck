@@ -502,9 +502,9 @@ rule('Rotation offers a person named constructor who has never done the role, ah
   const app = await fresh({ files, facts: fx.facts });
   app.click('nav', 'processes'); await app.tick(8); app.click('open-process', 'release'); await app.tick(10); app.click('start', 'release'); await app.tick(10);
   const h = app.html();
-  const said = (h.match(/suggestion: [^<]*/g) || []).map(un);
+  const said = (h.match(/Suggested: [^<]*/g) || []).map(un);
   assert.ok(said.length, 'a role is suggested');
-  said.forEach(t => assert.strictEqual(t, 'suggestion: Aardvark Never (hasn\'t done it yet)'));
+  said.forEach(t => assert.strictEqual(t, 'Suggested: Aardvark Never, first time'));
 }));
 rule('A participant named __proto__ makes the run a team run, as any other second person does', () => {
   const R = load().run, recorder = { person: 'person-avery' };

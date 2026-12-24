@@ -39,7 +39,7 @@ PF.todos = (function () {
   function requestFile(name, id) { return typeof name === 'string' && name.length <= 240 && name.indexOf(id) === 0 && /\.json$/i.test(name) && copyMark(name.slice(id.length, -5) || undefined); }
   var UID = /^[a-z][a-z0-9.-]{0,19}:(key:)?[A-Za-z0-9_-]{1,40}$/, TICKET = /^[A-Za-z][A-Za-z0-9_]{0,19}-[1-9][0-9]{0,8}$/;
   var ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/, CONTROL = /[\u0000-\u001f\u007f\u2028\u2029]/;
-  var WORDS = { waiting: 'Waiting for approval', queued: 'Queued for the recorder', applied: 'Applied', declined: 'Declined', held: 'Held', disputed: 'Disputed' };
+  var WORDS = { waiting: 'Waiting for approval', queued: 'Waiting for the person checking off steps', applied: 'Applied', declined: 'Declined', held: 'Held', disputed: 'Disputed' };
   var STATE_WORDS = { open: 'Open', done: 'Done', wont: 'Won\'t do', moved: 'Moved' };
 
   function isMap(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -1350,7 +1350,7 @@ PF.todos = (function () {
   }
   function thenWords(r, q) {
     var rec = r.recorder && r.recorder.person || '';
-    return q.status === 'queued' ? 'Queued for the recorder' + (rec ? ' (' + rec + ')' : '') + ': it is applied when their window is open.' : q.status === 'waiting' ? 'Waiting for approval: ' + q.why : WORDS[q.status] + (q.why ? ': ' + q.why : '.');
+    return q.status === 'queued' ? 'Waiting for the person checking off steps' + (rec ? ' (' + rec + ')' : '') + ': it is applied when their window is open.' : q.status === 'waiting' ? 'Waiting for approval: ' + q.why : WORDS[q.status] + (q.why ? ': ' + q.why : '.');
   }
   /* people.json as asking and deciding may use it: none while it can't be read (an unread entry names it), so no one vouches. */
   function peopleOf(o) { return (o.unread || []).some(function (u) { return u && u.file === 'people.json'; }) ? null : o.people; }

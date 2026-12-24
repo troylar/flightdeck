@@ -64,7 +64,7 @@
   function peopleStep(ctx, su) {
     var st = ctx.state, ids = previewIds(su), named = su.team.filter(function (x) { return String(x.name || '').trim(); });
     var idLine = function (k) { return '<span class="small su-id" id="su-id-' + k + '">' + (ids[k] ? 'Saved as <code>' + esc(ids[k]) + '</code>' : '&nbsp;') + '</span>'; };
-    var h = '<h2 id="su-h" tabindex="-1">Who\'s on the team?</h2><p>Everyone who runs or follows checklists. Each person gets an ID made from their name; it never changes, so runs always know who did what. You can add people later in Settings.</p>';
+    var h = '<h2 id="su-h" tabindex="-1">Who\'s on the team?</h2><p>Everyone who runs or follows checklists. Each person gets an ID made from their name; it never changes, so runs always know who did what. You can add people later under More, then People.</p>';
     h += '<form id="setup-people-form" class="stack" data-scope="setup-people" novalidate><fieldset class="su-mine"><legend>You <span class="pill passed">Folder owner</span></legend><div class="grid2">' +
       input(st, 'su-me-name', 'Your name', su.me.name, ' maxlength="60" autocomplete="name"') + input(st, 'su-me-email', 'Email (optional)', su.me.email, ' maxlength="120" type="email" autocomplete="email"') + '</div>' + idLine('me') + '</fieldset>';
     h += '<fieldset class="su-team"><legend>Your teammates</legend><ul class="su-rows">' + su.team.map(function (x, i) {
@@ -121,7 +121,7 @@
       : su.hasApp === false ? '<p>Teammates open Flightdeck from the team folder. Copy this file (<code>flightdeck.html</code>) into <b>' + esc(fs ? fs.name : '') + '</b>, or run <code>flightdeck install &lt;team folder&gt;</code> in a terminal.</p><button class="btn" data-act="setup-app-check">Check again</button>'
       : '<p class="small">Checking the team folder…</p>') + '</li>';
     h += '<li><h3>Send a teammate the way in</h3>';
-    if (!to) h += '<p>Add a teammate in Settings, People first.</p><button class="btn" data-act="nav" data-id="settings">Settings</button>';
+    if (!to) h += '<p>Add a teammate first.</p><button class="btn" data-act="more-people">People</button>';
     else {
       var nmTo = PP.labeler(ctx.data.people);
       h += (others.length > 1 ? '<label class="field su-to" for="su-to">Who\'s opening it<select id="su-to">' + others.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === to ? ' selected' : '') + '>' + esc(nmTo(p)) + '</option>'; }).join('') + '</select></label>' : '') +
@@ -166,7 +166,7 @@
        list of 50 or fewer never takes away the box or its filtering (code review round 19). */
     var q = K.findQ(st, 'su-who'), hit = K.finds(q), shown = q ? people.filter(function (p) { return hit([p.name, p.email, p.id]); }) : people;
     var who1 = function (p) { return '<li><button type="button" class="su-pers" data-act="setup-who" data-id="' + esc(p.id) + '"' + (p.id === st.me ? ' aria-current="true"' : '') + '>' + K.avatar(ctx, p.id, true) + '<span class="su-pt"><b>' + esc(p.name) + '</b><span class="small">' + esc(p.email || p.id) + '</span></span>' + arrow() + '</button></li>'; };
-    h += '<p>Choose your name in <b>' + esc(fs.name) + '</b>. Everything you record or note is stamped with it.</p>' + (K.findOn(st, 'su-who', people.length > 50) ? K.findBox(st, 'su-who', 'Find your name', shown.length, people.length, 'name') : '') +
+    h += '<p>Choose your name in <b>' + esc(fs.name) + '</b>. It goes on everything you check off or note.</p>' + (K.findOn(st, 'su-who', people.length > 50) ? K.findBox(st, 'su-who', 'Find your name', shown.length, people.length, 'name') : '') +
       K.list(st, 'su-who', shown, { keyOf: function (p) { return p.id; }, focusOf: function (k) { return K.byAct('setup-who', k); }, draw: function (list) { return '<ul class="su-who">' + list.map(who1).join('') + '</ul>'; } });
     var who = owner && !owner.inactive ? owner.name : 'whoever set up the team folder', rq = su.request || {};
     h += '<details class="su-notme"' + (su.askOpen ? ' open' : '') + ' data-disc="su-notme"><summary>Not on the list?</summary><p>Ask ' + esc(who) + ' to add you. Only the folder owner and backup owner change the people list, so nothing here writes to it.</p><div class="grid2">' +
@@ -198,7 +198,7 @@
   function peoplePanel(ctx) {
     var st = ctx.state, people = ctx.data.people, me = st.me, can = PP.canManage(people, me), allowed = PP.permits(people, me), r = PP.roles(people), pick = st.pick && st.pick.kind === 'people-owner' ? st.pick.id : null;
     var role = function (p) { return p.folderRole === 'owner' ? '<span class="pill passed">Folder owner</span>' : p.folderRole === 'backup' ? '<span class="pill waived">Backup owner</span>' : ''; };
-    var h = '<section class="panel" aria-labelledby="set-people"><h2 id="set-people">' + I('people') + 'People · ' + people.length + '</h2>';
+    var h = '<section class="panel" aria-labelledby="set-people"><h2 id="set-people" tabindex="-1">' + I('people') + 'People · ' + people.length + '</h2>';
     if (st.peopleErr) h += '<div class="notice warn" role="alert"><span>' + esc(st.peopleErr) + '</span><button class="mini" data-act="people-err-dismiss">Dismiss</button></div>';
     /* By name, 50 at a time, with Find a person (2.11): people.json keeps its own order. The person whose owner change is
        being confirmed, and the one just added, are drawn whatever the page or the Find text. */

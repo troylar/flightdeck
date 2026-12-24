@@ -25,7 +25,7 @@ rule('Home\'s headline counts what needs you, and a page that is its own place d
   const h = app.html(), n = +(/<h1[^>]*>(\d+) things? needs? you<\/h1>/.exec(h) || [])[1];
   assert.ok(n > 0 && /<section class="panel needs"/.test(h), 'counted, and listed in the solid block');
   app.click('nav', 'runs'); await app.tick();
-  assert.ok(/<h1[^>]*>Runs<\/h1>/.test(app.html()) && !/class="eyebrow">Runs</.test(app.html()));
+  assert.ok(/<div class="eyebrow">Runs<\/div><h1[^>]*>(\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()));
 });
 
 rule('Ask your assistant copies the question, the team folder and the open run or checklist by name and key', () => {

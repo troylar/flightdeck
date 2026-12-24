@@ -64,7 +64,7 @@
     var rd = ctx.state.reading; if (!rd) return '';
     var n = function (x) { return Number(x).toLocaleString('en-US'); };
     return '<div class="notice" role="status" id="reading"><span><b>Still reading runs' + (rd.total != null ? ' (' + n(rd.done) + ' of ' + n(rd.total) + ')' : '') + '.</b>' +
-      (home ? ' Runs you\'re recording may not be listed yet.' : ' Runs not read yet aren\'t listed.') + '</span></div>';
+      (home ? ' Runs you\'re checking off may not be listed yet.' : ' Runs not read yet aren\'t listed.') + '</span></div>';
   }
 
   /* ---------- Home: only what needs this person, each with one obvious next step ---------- */
@@ -83,8 +83,8 @@
     if (me) d.runs.filter(function (r) { return r.state === 'running'; }).forEach(function (r) {
       var mine = r.recorder.person === me, map = R.mapOf(r), nx = mine ? null : R.myNext(r, map, me), nr = Object.prototype.hasOwnProperty.call(repWait, runKey(r)) ? repWait[runKey(r)] : 0;
       var tt = R.isTest(r) ? 'Test run · ' : '';
-      if (mine) add('run', function () { return [tt + esc(r.title) + ': you\'re recording', esc(K.headline(r, map).text)]; }, 'open-run', runKey(r), 'Open the run');
-      else if (nx) add('run', function () { return [tt + esc(r.title) + ': you\'re up', K.stepHtml(nx.step, K.refValue(r, map), false) + ' · ' + esc(nameOf(ctx, r.recorder.person)) + ' is recording']; }, 'open-run', runKey(r), 'Open the run');
+      if (mine) add('run', function () { return [tt + esc(r.title) + ': you\'re checking off steps', esc(K.headline(r, map).text)]; }, 'open-run', runKey(r), 'Open the run');
+      else if (nx) add('run', function () { return [tt + esc(r.title) + ': you\'re up', K.stepHtml(nx.step, K.refValue(r, map), false) + ' · ' + esc(nameOf(ctx, r.recorder.person)) + ' is checking off steps']; }, 'open-run', runKey(r), 'Open the run');
       if (mine && nr) add('run', function () { return [nr + ' report' + (nr === 1 ? '' : 's') + ' to review on ' + esc(r.title), 'A tool says it did ' + (nr === 1 ? 'a step' : 'steps') + '. Accept or decline ' + (nr === 1 ? 'it' : 'each') + ' on the step.']; }, 'open-run', runKey(r), 'Review');
     });
     /* Living runs (4.0): to-do requests waiting for this person's decision, one row for all of them; it opens exactly that list. */
@@ -175,19 +175,19 @@
         return '<button class="chipbtn" data-act="' + act + '" data-id="' + f[0] + '" aria-pressed="' + (current === f[0]) + '">' + f[1] + '</button>';
       }).join('') + '</div>';
     };
-    var h = V.slab(V.backRow(V.backc('go-back', '#/runs', 'Runs')) +
+    var h = V.slab(V.backRow((function (o) { return V.backc('go-back', o.hash, o.place); })(ctx.libOrigin ? ctx.libOrigin('followups') : { hash: '#/runs', place: 'Runs' })) +
       pageHead('Runs', 'Follow-ups', 'Work runs turned up that outlives them. Anyone on the team can say what became of one: done, moved to a ticket or another run, or won\'t do.', '', 'page-h')) + notices(ctx);
     h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 id="fu-list-h" tabindex="-1" style="margin:0">' + label + ' · ' + shown.length + '</h2><div class="row">' +
       chips('Follow-up status', 'fu-filter', [['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All statuses']], filter) +
       chips('Follow-up owner', 'fu-owner', [['everyone', 'Everyone'], ['mine', 'Yours']], mine ? 'mine' : 'everyone') + '</div></div>';
-    if (!me && shown.length) h += '<p class="small">Choose who you are at the top right to say what became of a follow-up.</p>';
+    if (!me && shown.length) h += '<p class="small">Choose your name at the top to say what became of a follow-up.</p>';
     /* Find a follow-up (2.11): by its text, its run, its owner and its step, over the chip's whole list; 50 at a time. */
     var q = K.findQ(st, 'fu'), hit = K.finds(q), stepOf = function (x) { if (!x.f.step) return ''; var r = ctx.findRun ? ctx.findRun(x.runKey) : null, y = r ? M.findStep(R.mapOf(r), x.f.step) : null; return y ? K.stepPlain(y.step, null) : x.f.step; };
     var found = q ? shown.filter(function (x) { return hit([x.text, x.runTitle, x.owner ? nameOf(ctx, x.owner) : '', x.f.ticket, stepOf(x)]); }) : shown;
     /* With no match, the count says which chip applies too, and "No other" beside the row kept for its open form. */
     var fuRows = V.fuPaged(ctx, 'fu', found, all);
     if (K.findOn(st, 'fu', shown.length > 0)) h += K.findBox(st, 'fu', 'Find a follow-up', found.length, shown.length, 'follow-up', { by: mine ? 'with Yours on' : filter === 'open' ? 'with Open on' : filter === 'resolved' ? 'with Resolved on' : '', kept: !found.length && !!fuRows });
-    h += fuRows || (shown.length ? '' : '<p class="muted">' + (mine && !me ? 'Choose who you are to see yours.' : 'No follow-ups match these filters.') + '</p>');
+    h += fuRows || (shown.length ? '' : '<p class="muted">' + (mine && !me ? 'Choose your name to see yours.' : 'No follow-ups match these filters.') + '</p>');
     return h + '</section>';
   }
 
@@ -197,10 +197,9 @@
     var found = q ? pubs.filter(function (p) { return hit([p.title, p.id, (p.group || []).join(' / '), p.category]); }) : pubs;
     var h = '<div class="overlay" data-act="close-overlay"><div class="ev-box wc-box" role="dialog" aria-modal="true" aria-labelledby="wc-h"><div class="ev-bar"><h2 id="wc-h" tabindex="-1">Which checklist?</h2><button type="button" class="mini" data-act="close-overlay">Close</button></div>';
     if (!pubs.length) return h + '<p>No published checklists yet.</p><div class="row">' + V.backc('runs-which', '', 'Checklists') + '</div></div></div>';
-    var who = st.me ? '' : '<p class="small" id="wc-why">Choose who you are first. You are is at the top of the page.</p>';
-    h += who + K.findBox(st, 'which', 'Find a checklist', found.length, pubs.length, 'checklist');
+    h += K.findBox(st, 'which', 'Find a checklist', found.length, pubs.length, 'checklist');
     h += K.list(st, 'which', found, { keyOf: function (p) { return p.id; }, focusOf: function (k) { return K.byAct('runs-which', k); }, empty: '',
-      draw: function (shown) { return '<ul class="wc-list">' + shown.map(function (p) { return '<li><button type="button" class="wc-row" data-act="runs-which" data-id="' + esc(p.id) + '"' + (st.me ? '' : ' disabled aria-describedby="wc-why"') + '><b>' + esc(p.title) + '</b> <span class="small">v' + esc(p.latest.info.version) + '</span></button></li>'; }).join('') + '</ul>'; } });
+      draw: function (shown) { return '<ul class="wc-list">' + shown.map(function (p) { return '<li><button type="button" class="wc-row" data-act="runs-which" data-id="' + esc(p.id) + '"><b>' + esc(p.title) + '</b> <span class="small">v' + esc(p.latest.info.version) + '</span></button></li>'; }).join('') + '</ul>'; } });
     return h + '</div></div>';
   }
   V.whichDialog = whichDialog;
@@ -210,9 +209,10 @@
     var running = d.runs.filter(function (r) { return r.state === 'running' && (st.filter === 'all' || (!!st.me && (r.recorder.person === st.me || Object.keys(r.roles).some(function (k) { return r.roles[k] === st.me; })))); });
     var ended = d.runs.filter(function (r) { return r.state !== 'running'; }).sort(function (a, b) { return (b.ended && b.ended.at || '') < (a.ended && a.ended.at || '') ? -1 : 1; });
     var plans = byWhen(d.plans.filter(function (p) { return !p._status; })), now = ctx.now();
+    var going = d.runs.filter(function (r) { return r.state === 'running'; }).length;
     /* The runs behind a number in How runs go: the way back to it, top left (2.16). */
-    var h = V.slab((st.runFilter && st.runFilter.back ? V.backRow(V.backc('ins-back', null, 'How runs go')) : '') + pageHead('Runs', 'Runs', 'Every run of every checklist.', (function () { var n = V.fuList(ctx).filter(PF.followups.isOpen).length; return '<button class="btn" data-act="nav" data-id="followups">' + I('flag') + 'Follow-ups' + (n ? ' · ' + n + ' open' : '') + '</button>'; })() +
-      '<details class="rw-menu" data-disc="runs-more"' + ((st.disc || {})['runs-more'] ? ' open' : '') + '><summary class="mini">More</summary><div class="rw-menu-list"><button class="mini" data-act="ev-range">' + I('doc') + 'Export evidence…</button></div></details><button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button>')) + notices(ctx);
+    var h = V.slab((st.runFilter && st.runFilter.back ? V.backRow(V.backc('ins-back', null, 'How runs go')) : '') + pageHead('Runs', going === 1 ? '1 run in progress' : going ? going.toLocaleString('en-US') + ' runs in progress' : st.reading ? 'Runs' : 'Nothing is running', plans.length ? plans.length.toLocaleString('en-US') + (going ? ' more ' : ' ') + (plans.length === 1 ? 'is planned.' : 'are planned.') : '', (function () { var n = V.fuList(ctx).filter(PF.followups.isOpen).length; return '<button class="btn" data-act="nav" data-id="followups">' + I('flag') + 'Follow-ups' + (n ? ' · ' + n + ' open' : '') + '</button>'; })() +
+      '<button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button>')) + notices(ctx);
     /* A run file that can't be read is listed, never left out: it may still be arriving, or need restoring. */
     h += stillReading(ctx, false);
     var bad = (d.unreadable || []).filter(function (u) { return /^runs\//.test(u.path); });
@@ -224,10 +224,10 @@
     var cardIds = Object.create(null), jp = st.justPlanned ? d.plans.filter(function (p) { return p.id === st.justPlanned.id; })[0] : null;
     if (jp) h += '<section class="panel just-planned" aria-labelledby="jp-h"><h2 id="jp-h">Just planned</h2><div class="cards">' + planCard(jp, '') + '</div></section>';
     var cohort = st.runFilter && st.runFilter.cohort, only = V.runsFiltered(ctx, cards);
-    if (!cohort) h += V.runsFilterBar(ctx);
-    if (only) return h + only;
-    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Running</h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button></div></div>';
-    h += (running.length ? K.paged(st, 'runs-running', running, cards, runKey) : '<div class="cards"><p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : 'Nothing you\'re recording or assigned to. Switch to Everyone to see the rest.') + '</p></div>') + '</section>';
+    /* The filters come after what's running and planned (4.4), and on top once they decide what's listed. */
+    if (only) return h + (cohort ? '' : V.runsFilterBar(ctx)) + only;
+    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Running</h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div></div>';
+    h += (running.length ? K.paged(st, 'runs-running', running, cards, runKey) : '<div class="cards"><p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : (st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.')) + '</p></div>') + '</section>';
     /* 50 at a time, soonest first (2.11). Copies of one plan that differ are each shown; only the first keeps the card's id, so
        ids stay unique, and none does while the plan is in Just planned above. */
     var nth = Object.create(null);
@@ -241,7 +241,8 @@
     /* The newest 8 finished runs, and any run with a warning; the rest one click away, remembered. */
     var warned = function (r) { return (r._conflicts && r._conflicts.length) || (st.missing || {})[runKey(r)]; };
     var flagged = ended.filter(function (r, i) { return i >= 8 && warned(r); }), older = ended.filter(function (r, i) { return i >= 8 && !warned(r); }), allOpen = (st.disc || {})['runs-older'];
-    h += '<section class="panel"><h2>Finished · ' + ended.length + '</h2>' + (ended.length ? cards(ended.slice(0, 8)) + (flagged.length ? K.paged(st, 'runs-flagged', flagged, cards, runKey) : '') + (older.length ? '<details data-disc="runs-older"' + (allOpen ? ' open' : '') + '><summary class="small">Earlier finished runs (' + older.length + ')</summary>' + K.paged(st, 'runs-ended', older, cards, runKey) + '</details>' : '') : '<p class="small">' + (st.reading ? 'None read yet.' : 'No finished runs yet.') + '</p>') +
+    if (!cohort) h += V.runsFilterBar(ctx);
+    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Finished · ' + ended.length + '</h2><button class="mini" data-act="ev-range">' + I('doc') + 'Export evidence…</button></div>' + (ended.length ? cards(ended.slice(0, 8)) + (flagged.length ? K.paged(st, 'runs-flagged', flagged, cards, runKey) : '') + (older.length ? '<details data-disc="runs-older"' + (allOpen ? ' open' : '') + '><summary class="small">Earlier finished runs (' + older.length + ')</summary>' + K.paged(st, 'runs-ended', older, cards, runKey) + '</details>' : '') : '<p class="small">' + (st.reading ? 'None read yet.' : 'No finished runs yet.') + '</p>') +
       (d.legacy.length ? K.joined(st, 'legacy', d.legacy, function (l) { return esc(l.name || l.file) + (l.ended ? ' (' + esc(l.ended.outcome || 'ended') + ')' : ''); }, { lead: 'From Flightdeck v0.1 (read-only files in <code>runs/</code>): ', noun: 'run' }) : '') + '</section>';
     return h;
   }

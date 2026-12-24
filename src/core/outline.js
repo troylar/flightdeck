@@ -489,6 +489,11 @@ PF.outline = (function () {
     /* A line with a pattern is split by the one context splitter (its commas aren't separators); any other keeps its spacing. */
     var swapE = function (e) { var lead = /^\s*/.exec(e)[0], body = e.slice(lead.length), at = body.search(/[:\s]|$/); return body.slice(0, at) === from ? lead + to + body.slice(at) : e; };
     lines[ctx] = cm[1] + (cm[2].indexOf('pattern(') >= 0 ? M.contextEntries(cm[2]).map(swapE).join(', ') : cm[2].split(',').map(swapE).join(',')) + cm[3] + crOf(o, ctx);
+    /* Its ask- line (4.4) follows it; one left over from an earlier detail of the new name goes. */
+    for (var ai = o.front.start + 1; ai < o.front.end - 1; ai++) {
+      if (bare(lines[ai]).indexOf('ask-' + to + ':') === 0) lines[ai] = null;
+      else if (bare(lines[ai]).indexOf('ask-' + from + ':') === 0) lines[ai] = 'ask-' + to + lines[ai].slice(('ask-' + from).length);
+    }
     /* "only when" in any capitals; the name exactly (^tag and ^TAG are two details). */
     var whenLine = function (i) { var wm = /^(\s{2,}only when\s+\^)([\w-]+)/i.exec(lines[i]); if (wm && wm[2] === from) put(i, wm[1] + to + lines[i].slice(wm[0].length)); };
     o.phases.forEach(function (ph) {
@@ -519,6 +524,10 @@ PF.outline = (function () {
     var res = done(o, text, lines, function (A, B) {
       var m = A.meta;
       m.context = m.context.map(named);
+      if (own_(m, 'ask-' + from) || own_(m, 'ask-' + to)) {
+        var nm = Object.create(null); Object.keys(m).forEach(function (k) { if (k === 'ask-' + from) nm['ask-' + to] = m[k]; else if (k !== 'ask-' + to) nm[k] = m[k]; });
+        m = A.meta = nm;
+      }
       if (m.detailTypes && own_(m.detailTypes, from)) { var dt = Object.create(null); Object.keys(m.detailTypes).forEach(function (k) { dt[named(k)] = m.detailTypes[k]; }); m.detailTypes = dt; }
       A.phases.forEach(function (ph) {
         var cond = function (w) { return w.replace(new RegExp('^\\^' + reEsc(from) + '(?![\\w-])'), '^' + to); };
@@ -1098,7 +1107,10 @@ PF.outline = (function () {
       if (v === String(meta[key] == null ? '' : meta[key]) && (v || !hits.length)) return { text: text, at: hits.length ? hits[hits.length - 1] : 0, same: true };
       str = v;
     }
-    var last = hits.length ? hits[hits.length - 1] : -1, at, kept = true;
+    var last = hits.length ? hits[hits.length - 1] : -1, at, kept = true, ask = key === 'context' && !adding ? 'ask-' + name : '';
+    /* A removed run detail takes its ask- line (4.4) with it: the line is blanked here and dropped once the rest is written. */
+    var asked = ask && o.front && own_(meta, ask);
+    if (asked) for (var ai = o.front.start + 1; ai < o.front.end - 1; ai++) if (bare(lines[ai]).indexOf(ask + ':') === 0) lines[ai] = null;
     if (last >= 0) {
       var km = /^([\w-]+:)(\s*)/.exec(bare(lines[last]));
       if (str) lines[last] = km[1] + (km[2] || ' ') + str + crOf(o, last);
@@ -1110,8 +1122,10 @@ PF.outline = (function () {
     else { at = 1; lines.splice(0, 0, '---' + o.cr, key + ': ' + str + o.cr, '---' + o.cr); }
     /* A key added to the front matter comes later in the parsed object than it did before, so both sides are compared in
        one key order. */
+    if (asked) { if (at > 0) at -= lines.slice(0, at).filter(function (l) { return l === null; }).length; lines = lines.filter(function (l) { return l !== null; }); }
     var sorted = function (m) { var c = Object.create(null); Object.keys(m).sort().forEach(function (k) { c[k] = m[k]; }); return c; };
     return done(o, text, lines, function (A, B) {
+      if (asked) delete A.meta[ask];
       if (kind === 'list') {
         A.meta[key] = names;
         if (key === 'context' && !adding && A.meta.detailTypes) delete A.meta.detailTypes[name];
@@ -1119,6 +1133,29 @@ PF.outline = (function () {
       } else if (str) A.meta[key] = str;
       else if (kept) A.meta[key] = '';
       else delete A.meta[key];
+      A.meta = sorted(A.meta); B.meta = sorted(B.meta);
+    }, at);
+  }
+
+  /* How the start form asks for a run detail (4.4): its "ask-<name>: Label | example | needed" line. set: { label, eg, needed };
+     all of them empty takes the line out. */
+  function editAsk(text, name, set) {
+    var g = guard(text); if (g.error) return { error: g.error };
+    var o = g.o, meta = M.parse(text).meta; set = set && typeof set === 'object' ? set : {}; name = String(name == null ? '' : name);
+    if (meta.context.indexOf(name) < 0) return { error: '^' + name + ' isn\'t listed anymore. It may have just changed.' };
+    var label = oneLine(set.label), eg = oneLine(set.eg), key = 'ask-' + name, cur = own_(meta, key) ? meta[key] : null;
+    if (/\|/.test(label + eg)) return { error: 'Leave out | in the label and the example.' };
+    if (label.length > 80) return { error: 'Keep the label to 80 characters.' };
+    if (eg.length > 120) return { error: 'Keep the example to 120 characters.' };
+    var str = (set.needed ? [label, eg, 'needed'] : eg ? [label, eg] : [label]).join(' | ').trim(), lines = o.lines.slice(), hits = [], ctx = o.front.end - 2;
+    for (var i = o.front.start + 1; i < o.front.end - 1; i++) { var l = bare(lines[i]); if (l.indexOf(key + ':') === 0) hits.push(i); if (/^(context|ask-[\w-]+):/.test(l)) ctx = i; }
+    if (str === (cur || '')) return { text: text, at: hits.length ? hits[0] : ctx, same: true };
+    var at = hits.length ? hits[0] : ctx + 1, cr = crOf(o, Math.min(at, ctx));
+    hits.reverse().forEach(function (h) { lines.splice(h, 1); });
+    if (str) lines.splice(at, 0, key + ': ' + str + cr);
+    var sorted = function (m) { var c = Object.create(null); Object.keys(m).sort().forEach(function (k) { c[k] = m[k]; }); return c; };
+    return done(o, text, lines, function (A, B) {
+      if (str) A.meta[key] = str; else delete A.meta[key];
       A.meta = sorted(A.meta); B.meta = sorted(B.meta);
     }, at);
   }
@@ -1261,6 +1298,7 @@ PF.outline = (function () {
       case 'phaseNote': return phaseNote(text, op.phase, op.note);
       case 'gateNote': return gateNote(text, op.phase, op.note);
       case 'meta': return editMeta(text, op.key, op.set);
+      case 'ask': return editAsk(text, op.name, op.set);
       case 'note': return editNote(text, op.step, op.text);
       case 'when': return op.step != null ? editWhen(text, 'step', op.step, op.text) : editWhen(text, 'phase', op.phase, op.text);
       case 'questions': return editQuestions(text, op.text);
@@ -1287,7 +1325,7 @@ PF.outline = (function () {
   function shotKind(op) { return op.step != null ? 'step' : op.gate != null ? 'gate' : 'phase'; }
   function shotKey(op) { return op.step != null ? op.step : op.gate != null ? op.gate : op.phase; }
 
-  return { MODES: MODES, phaseNote: phaseNote, gateNote: gateNote, parse: parse, apply: apply, moveStep: moveStep, moveStepTo: moveStepTo, editStep: editStep, editLink: editLink, editStepText: editStepText, inPlace: inPlace, renameDetail: renameDetail, usesOf: usesOf, addStep: addStep, deleteStep: deleteStep,
+  return { MODES: MODES, phaseNote: phaseNote, gateNote: gateNote, parse: parse, apply: apply, editAsk: editAsk, moveStep: moveStep, moveStepTo: moveStepTo, editStep: editStep, editLink: editLink, editStepText: editStepText, inPlace: inPlace, renameDetail: renameDetail, usesOf: usesOf, addStep: addStep, deleteStep: deleteStep,
     addPhase: addPhase, editPhase: editPhase, movePhase: movePhase, setGate: setGate, removeGate: removeGate, deletePhase: deletePhase,
     addTrack: addTrack, editTrack: editTrack, deleteTrack: deleteTrack, caption: caption, editShots: editShots, places: places, nearest: nearest, diff: diff, keyAt: keyAt, follow: follow, nextPlace: nextPlace,
     checkName: checkName, mapStep: mapStep, personOk: function (id) { return typeof id === 'string' && PERSON_RE.test(id) && !reserved(id); } };

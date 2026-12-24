@@ -591,13 +591,13 @@ rule('A run with no to-dos reads and saves exactly as before', () => {
 
 /* ---------- Asking (slice 2): the one rule the run screen and `flightdeck todo` share ---------- */
 const ask = (r, body, by, recs, key) => T.prepare(r, { body, by, key: key || 'k-1', records: recs || [], people: PEOPLE, at: AT, app: '4.0.0' });
-rule('Asking for a person who may decide is one gesture: a compound whose preview says Queued for the recorder, never Done', () => {
+rule('Asking for a person who may decide is one gesture: a compound whose preview says who it waits for, never Done', () => {
   const { r } = newRun(); r.recorder = { person: 'person-avery' };
   const a = ask(r, { op: 'add', text: '  Check the screenshots ', target: { phase: 'draft' } }, { person: 'person-avery' });
   assert.ok(!a.why, a.why);
   same([a.kind, a.record.text, a.record.target, a.preview.placement, a.preview.status], ['compound', 'Check the screenshots', { phase: 'draft' }, { beforeGate: 'draft-confirm' }, 'queued']);
   same(a.preview.gate, T.gateTitle(R.mapOf(r), 'draft-confirm'));
-  assert.ok(/^Add "Check the screenshots" before /.test(a.preview.words) && /Queued for the recorder \(person-avery\)/.test(a.preview.words) && !/\bDone\b/.test(a.preview.words), a.preview.words);
+  assert.ok(/^Add "Check the screenshots" before /.test(a.preview.words) && /Waiting for the person checking off steps \(person-avery\)/.test(a.preview.words) && !/\bDone\b/.test(a.preview.words), a.preview.words);
   same(a.name, a.id + '.json');
   same(V(r, [a.record]).requests[a.id].status, 'queued', 'the preview is what every window reads');
   same(ask(r, { op: 'add', text: 'Check the screenshots', target: { phase: 'draft' } }, { person: 'person-avery' }).id, a.id, 'the same retry key is the same request');
@@ -682,7 +682,7 @@ rule('Deciding binds what was shown: a consequence that changed since needs cons
   const d = clean(ok.file, ok.name);
   same([d.kind, d.op, d.by.person, d.consequence, d.seen.indexOf(q.id) >= 0], ['decision', 'accept', 'person-avery', now, true]);
   same(V(r, [q, d]).requests[q.id].status, 'queued');
-  assert.ok(/Queued for the recorder/.test(ok.words), ok.words);
+  assert.ok(/Waiting for the person checking off steps/.test(ok.words), ok.words);
 });
 rule('Deciding refuses whoever may not, a request that isn\'t waiting, and an unknown op; a decline needs no reason but keeps one', () => {
   const { r } = newRun(), map = R.mapOf(r), q = prop('k1', add('X', { phase: 'draft' }), [], 'person-casey'), C = T.consequenceOf(r, map, q, V(r, [q])).fingerprint;

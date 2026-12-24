@@ -785,6 +785,7 @@ const callsAny = (body, names) => [...names].filter(h => new RegExp('(^|[^\\w$.]
 /* Every hit, with why it's allowed: covered by a bound, a person picker (D6), or a list that doesn't grow with the folder. */
 const PERSON = 'a person picker, a native select by name (D6)';
 const D10_OK = [
+  { file: 'process.js', has: 'askBox(ctx, pub.map', why: 'the start, plan and test forms\' run detail boxes, at most 40 (core/map.js); one refusal at a time, beside its box' },
   { file: 'run.js', has: 'id="edit-impact"', why: 'one preview for the detail named by state.edit, even when other details are listed' },
   { file: 'builder.js', has: 'esc(x) + \'"\' + (x === v', why: 'a step type\'s own choices, set by the type' },
   { file: 'common.js', has: 'is marked started, but', why: 'this window\'s own unsaved starts, not the folder\'s' },
@@ -858,6 +859,7 @@ const FILE = 'text written to a file (front matter, a step\'s lines), never draw
 const FIXED = 'a fixed set of parts, at most a handful';
 const GROUP = 'one group path (Group / Subgroup), as deep as its author wrote it';
 const D10_JOIN_OK = [
+  { file: 'process.js', has: "bad ? 'ferr-' + id : '', hint ? 'ask-' + id", why: ARIA + ': at most two' },
   { file: 'run.js', has: 'names.slice(0, 6).map(esc).join', why: 'a run detail preview names at most six steps or gates and counts the rest' },
   { file: 'run.js', has: 'id="rw-missing-details"', why: 'the missing details for one selected step are drawn only from the checklist’s at most 40 declared run details (core/map.js)' },
   { file: 'run.js', has: "esc('Counted now, after the end: ' + out.join(' · '))", why: 'an ended living run\'s counts now: at most the four progress counts (gates, steps, items, to-dos), said apart from the frozen lines' },
@@ -1223,7 +1225,7 @@ rule('Round 10: a checklist with 300 approvals one role owns names 50 in that ro
   app.click('nav', 'processes'); await app.tick(5); app.click('open-process', 'gates300'); await app.tick(10);
   app.click('start', 'gates300'); await app.tick(10);
   let h = app.html();
-  const label = (/<span class="small">approves ([^<]*)<\/span>/.exec(h) || [])[1] || '';
+  const label = (/<span class="small">Approves ([^<]*)<\/span>/.exec(h) || [])[1] || '';
   assert.strictEqual((label.match(/Approval \d+/g) || []).length, 50, 'the role\'s label names 50');
   assert.ok(/Approval 50&quot; and 250 more$/.test(label), 'and says how many more: ' + label.slice(-40));
   app.click('start-mode', 'solo', { process: 'gates300' }); await app.tick(10);

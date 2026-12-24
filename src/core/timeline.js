@@ -20,6 +20,7 @@ PF.timeline = (function () {
     addShot: ['new screenshot', 'Added a screenshot to {s}'], editShot: ['caption change', 'Changed a screenshot caption of {s}'],
     moveShot: ['screenshot move', 'Moved a screenshot of {s}'], removeShot: ['screenshot removal', 'Removed a screenshot from {s}'],
     meta: ['checklist details change', 'Changed the checklist details'], note: ['note change', 'Changed the note of {s}'], when: ['condition change', 'Changed when {s} applies'],
+    ask: ['run detail question', 'Changed how a run detail is asked for'],
     renameDetail: ['run detail rename', 'Renamed a run detail'],
     editLink: ['linked step edit', 'Changed what a linked step runs or passes'],
     questions: ['Questions change', 'Changed the Questions section'], removeQuestions: ['Questions removal', 'Removed the Questions section']

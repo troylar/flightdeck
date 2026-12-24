@@ -55,7 +55,7 @@ PF.vk = (function () {
     var failed = Object.keys(ctx.data.failed || {});
     if (failed.length && !ctx.state.folderErr) h += '<div class="notice warn" role="status"><span><b>Part of the team folder couldn\'t be read</b> (' + esc(failed.join(', ')) + '). You\'re seeing what was read before for ' + (failed.length === 1 ? 'it' : 'them') + '.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="health">Folder health</button></span></div>';
     if (PF.vk.connBanner) h += PF.vk.connBanner(ctx);
-    if (!ctx.state.me && !(opts && opts.noMe)) h += '<div class="notice warn"><span>Choose who you are at the top right. Everything you record or note is stamped with your name.</span></div>';
+    if (!ctx.state.me && !(opts && opts.noMe)) h += '<div class="notice who-ask"><span><b>Which one is you?</b> Choose your name to check off steps. You can look around without it.</span><button type="button" class="btn" data-act="me" data-id="ask" aria-haspopup="dialog">Choose your name</button></div>';
     return h;
   }
   function ago(iso, now) {
@@ -525,14 +525,14 @@ PF.vk = (function () {
 })();
 (function () {
   'use strict';
-  var THEMES = { system: { label: 'Match this computer', icon: 'contrast', next: 'light' }, light: { label: 'Light', icon: 'sun', next: 'dark' }, dark: { label: 'Dark', icon: 'moon', next: 'system' } };
+  var THEMES = { system: { label: 'System', icon: 'contrast', next: 'light' }, light: { label: 'Light', icon: 'sun', next: 'dark' }, dark: { label: 'Dark', icon: 'moon', next: 'system' } };
   var K = PF.vk, V = PF.views, U = PF.util, R = PF.run, M = PF.map, T = PF.types, I = PF.icons.icon, esc = U.esc;
   var person = K.person, nameOf = K.nameOf, avatar = K.avatar, notices = K.notices, ago = K.ago, runKey = K.runKey, freshness = K.freshness;
   /* ---------- top bar ---------- */
   /* The sections, always in the top bar. Every screen belongs to one, so where you are is always lit. */
-  /* Skills and Step types belong to Processes: its page links to them, and so do Settings and search. */
-  var NAV = [['home', 'Home'], ['runs', 'Runs'], ['processes', 'Checklists'], ['settings', 'Settings']];
-  var SECTION = { setup: 'home', health: 'settings', connection: 'settings', recovery: 'settings', home: 'home', runs: 'runs', followups: 'runs', run: 'runs', receipt: 'runs', mission: 'runs', finish: 'runs', processes: 'processes', process: 'processes', start: 'processes', 'new-process': 'processes', skills: 'processes', skill: 'processes', types: 'processes', settings: 'settings' };
+  /* More (4.4) holds what isn't one of the three: every other page is a row on it, and so belongs to it. */
+  var NAV = [['home', 'Home'], ['runs', 'Runs'], ['processes', 'Checklists'], ['more', 'More']];
+  var SECTION = { setup: 'home', health: 'more', connection: 'more', recovery: 'more', home: 'home', runs: 'runs', followups: 'runs', run: 'runs', receipt: 'runs', mission: 'runs', finish: 'runs', processes: 'processes', process: 'processes', start: 'processes', 'new-process': 'processes', skills: 'more', skill: 'more', types: 'more', more: 'more', settings: 'more' };
   function sectionOf(view) { return SECTION[view] || 'home'; }
   /* The same marks, in the same order, in all three tools. */
   var MARKS = { sightline: ['Sightline', '<path d="M4 15a8 8 0 0 1 16 0z"/><path d="M2 17.5h20v3H2z"/>'], flightdeck: ['Flightdeck', '<path d="M3 16h18v4H3zM9 10h12v4H9zM15 4h6v4h-6z"/>'], dailies: ['Dailies', '<path d="M3 9h4v11H3zM10 3h4v17h-4zM17 12h4v8h-4z"/>'] };
@@ -565,21 +565,19 @@ PF.vk = (function () {
   function top(ctx) {
     var st = ctx.state, fs = st.fs, cur = sectionOf(st.view), rel = ctx.releases;
     /* The first-run welcome has its own three choices: only the name and What's new above them. */
-    if (ctx.welcome && ctx.welcome()) return '<span class="brand">' + MARK + 'Flightdeck</span>' + whatsNew(rel);
+    if (ctx.welcome && ctx.welcome()) return '<span class="brand">' + MARK + 'Flightdeck</span>' + (rel.version === 'dev' ? '' : '<button class="mini wn" data-act="whats-new">What\'s new</button>');
     var h = '<button class="brand" data-act="nav" data-id="home" aria-label="Flightdeck home">' + MARK + 'Flightdeck</button>';
-    h += '<nav class="mainnav" aria-label="Sections">' + NAV.map(function (n) { return '<button data-act="nav" data-id="' + n[0] + '"' + (cur === n[0] ? ' aria-current="page"' : '') + '>' + n[1] + '</button>'; }).join('') + '</nav>';
+    h += '<nav class="mainnav" aria-label="Sections">' + NAV.map(function (n) { return '<button data-act="nav" data-id="' + n[0] + '"' + (cur === n[0] ? ' aria-current="page"' : '') + '>' + n[1] + (n[0] === 'more' && rel.fresh ? '<span class="wn-dot" aria-hidden="true"></span><span class="sr">, has something new</span>' : '') + '</button>'; }).join('') + '</nav>';
+    var sx = '';
     /* Search is one button and one shortcut everywhere: Ctrl+K (Cmd+K on a Mac). */
-    if (fs) h += '<button class="mini sx-btn" data-act="search" aria-keyshortcuts="' + (ctx.mac ? 'Meta+K' : 'Control+K') + '" aria-label="Search the team folder (' + (ctx.mac ? 'Cmd+K' : 'Ctrl+K') + ')">' + I('search') + '<span class="sx-lbl">Search</span><kbd>' + (ctx.mac ? '⌘K' : 'Ctrl K') + '</kbd></button>';
-    h += '<div class="folder">';
-    if (fs && fs.kind === 'folder') h += '<span class="dotlive' + (st.folderErr ? ' off' : '') + '" aria-hidden="true"></span><span title="Team folder ' + esc(fs.name) + '"><b>' + esc(fs.name) + '</b> · ' + (st.folderErr ? 'can\'t read it' : U.hm(st.runReadAt && st.runReadAt > ctx.data.readAt ? st.runReadAt : ctx.data.readAt)) + '</span><button class="mini" data-act="refresh" aria-label="Refresh the team folder">Refresh</button>' + (st.folderErr ? '<button class="mini" data-act="recovery" data-id="onedrive-isnt-syncing">What to do</button>' : '');
+    if (fs) sx = '<button class="mini sx-btn" data-act="search" aria-keyshortcuts="' + (ctx.mac ? 'Meta+K' : 'Control+K') + '" aria-label="Search the team folder (' + (ctx.mac ? 'Cmd+K' : 'Ctrl+K') + ')">' + I('search') + '<span class="sx-lbl">Search</span><kbd>' + (ctx.mac ? '⌘K' : 'Ctrl K') + '</kbd></button>';
+    /* The folder, and what's wrong with it when something is: a phone shows it only then. */
+    h += '<div class="folder' + (st.folderErr || st.needsReconnect ? ' bad' : '') + '">';
+    if (fs && fs.kind === 'folder') h += '<span class="dotlive' + (st.folderErr ? ' off' : '') + '" aria-hidden="true"></span><span title="Team folder ' + esc(fs.name) + '"><b>' + esc(fs.name) + '</b> · ' + (st.folderErr ? 'can\'t read it' : U.hm(st.runReadAt && st.runReadAt > ctx.data.readAt ? st.runReadAt : ctx.data.readAt)) + '</span>' + (st.folderErr ? '<button class="mini" data-act="refresh" aria-label="Refresh the team folder">Try again</button><button class="mini" data-act="recovery" data-id="onedrive-isnt-syncing">What to do</button>' : '');
     else if (st.needsReconnect) h += '<span class="dotlive off" aria-hidden="true"></span><span>The team folder needs your OK again</span><button class="mini" data-act="reconnect">Reconnect "' + esc(st.needsReconnect.dir.name) + '"</button><button class="mini" data-act="recovery" data-id="flightdeck-lost-access-to-the-folder">What to do</button>';
     else h += '<span class="dotlive off" aria-hidden="true"></span><span>Examples</span>';
-    h += '</div>';
+    h += '</div>' + sx;
     if (rel.newer) h += '<span class="pill newer" title="Open flightdeck.html from the team folder to use it">Flightdeck ' + esc(rel.newer) + ' is in the team folder</span>';
-    h += whatsNew(rel);
-    /* Appearance: follow the computer, or always light or dark. One button steps through the three. */
-    var th = THEMES[st.theme] ? st.theme : 'system';
-    h += '<button class="mini icon-btn" data-act="theme" data-id="' + THEMES[th].next + '" aria-label="Appearance: ' + THEMES[th].label + '. Switch to ' + THEMES[THEMES[th].next].label + '" title="Appearance: ' + THEMES[th].label + '">' + I(THEMES[th].icon) + '</button>';
     h += '<label class="me" for="me">You are ';
     var people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; });
     var nmMe = PF.people.labeler(ctx.data.people);
@@ -594,12 +592,6 @@ PF.vk = (function () {
         '<span class="rs-sub">' + esc(map.meta.title) + ' · v' + esc(r.version) + '</span><span class="rs-now">' + esc(K.hlText(r, hl)) + '</span><span class="rs-count">' + tot.done + '/' + tot.total + '</span></div>';
     }
     return h;
-  }
-
-  function whatsNew(rel) {
-    return rel.version === 'dev'
-      ? '<button class="mini wn" disabled title="This is the unbuilt source. Open dist/flightdeck.html to read the release history.">What\'s new · source</button>'
-      : '<button class="mini wn" data-act="whats-new" aria-label="' + (rel.fresh ? 'What\'s new: Flightdeck ' + esc(rel.version) + ', not seen yet' : 'What\'s new in Flightdeck ' + esc(rel.version)) + '"><span class="wn-l">What\'s new<span class="ver">&nbsp;·&nbsp;v' + esc(rel.version) + '</span></span>' + (rel.fresh ? '<span class="wn-dot" aria-hidden="true"></span>' : '') + '</button>';
   }
 
   /* ---------- Undo, Redo and History: the same three controls on every editor ---------- */
@@ -740,26 +732,46 @@ PF.vk = (function () {
      text on a run and its pages), Search, Appearance, Check the folder now and Keyboard shortcuts. o: { readOnlyMe, pr }. */
   function appGroup(ctx, o) {
     o = o || {};
-    var st = ctx.state, a = function (x) { return o.pr ? 'pr-' + x : x; }, th = THEMES[st.theme] ? st.theme : 'system', nx = THEMES[th].next;
+    var st = ctx.state, a = function (x) { return o.pr ? 'pr-' + x : x; };
     var who = st.me ? nameOf(ctx, st.me) : '';
     var me = o.readOnlyMe ? (who ? '<div class="ro">You: <b>' + esc(who) + '</b></div>' : '')
       : '<button type="button" class="mini" data-act="' + a('me') + '" aria-haspopup="dialog">' + (who ? 'You are <b>' + esc(who) + '</b> · Change…' : 'Choose who you are…') + '</button>';
-    return moreGroup('You and this app', me +
-      '<button type="button" class="mini" data-act="' + a('search') + '" aria-keyshortcuts="' + (ctx.mac ? 'Meta+K' : 'Control+K') + '">' + I('search') + 'Search <span class="val">' + (ctx.mac ? '⌘K' : 'Ctrl+K') + '</span></button>' +
+    return moreGroup('You and this app', me + appItems(ctx, o));
+  }
+  /* Search, Appearance, Check the folder now, Folder health (o.health, on a run) and Keyboard shortcuts. */
+  function appItems(ctx, o) {
+    var st = ctx.state, a = function (x) { return o.pr ? 'pr-' + x : x; }, th = THEMES[st.theme] ? st.theme : 'system', nx = THEMES[th].next;
+    return '<button type="button" class="mini" data-act="' + a('search') + '" aria-keyshortcuts="' + (ctx.mac ? 'Meta+K' : 'Control+K') + '">' + I('search') + 'Search <span class="val">' + (ctx.mac ? '⌘K' : 'Ctrl+K') + '</span></button>' +
       '<button type="button" class="mini" data-act="' + a('theme') + '" data-id="' + nx + '">' + I(THEMES[th].icon) + 'Appearance <span class="val">' + esc(THEMES[th].label) + '</span></button>' +
       '<button type="button" class="mini" data-act="' + (o.pr ? 'pr-folder' : 'refresh') + '">Check the folder now' + (st.lastCheck ? ' <span class="val">' + esc(U.hm(st.lastCheck)) + '</span>' : '') + '</button>' +
-      '<button type="button" class="mini" data-act="help">Keyboard shortcuts</button>');
+      (o.health ? '<button type="button" class="mini" data-act="health">Folder health</button>' : '') +
+      '<button type="button" class="mini" data-act="help">Keyboard shortcuts</button>';
   }
-  /* Who are you? The one dialog that changes who you are from a work screen, drawn through openOverlay. */
-  function meDialog(ctx) {
-    var st = ctx.state, people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; }), nmMe = PF.people.labeler(ctx.data.people);
-    var field = people.length ? '<select id="me-pick"><option value="">Choose…</option>' + people.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === st.me ? ' selected' : '') + '>' + esc(nmMe(p)) + '</option>'; }).join('') + '</select>'
-      : '<input id="me-pick" maxlength="40" placeholder="Your name" value="' + esc(st.me || '') + '">';
-    return '<div class="overlay" data-act="close-overlay"><div class="help me-box" role="dialog" aria-modal="true" aria-labelledby="me-t"><h2 id="me-t">Who are you?</h2>' +
-      '<p class="small">Everything you do is stamped with this name.</p><label class="field" for="me-pick">' + (people.length ? 'You are' : 'Your name') + field + '</label>' +
-      '<div class="row"><button type="button" class="btn go" data-act="me-use">Use this name</button><button type="button" class="mini" data-act="close-overlay">Cancel</button></div></div></div>';
+  /* A fold inside More (4.4): what's rarely needed, named with what is in it. */
+  function moreFold(ctx, id, title, what, html) {
+    var k = 'more-' + id;
+    return html ? '<details class="more-fold" data-disc="' + k + '"' + ((ctx.state.disc || {})['more-' + id] ? ' open' : '') + '><summary><span>' + esc(title) + '<small>' + esc(what) + '</small></span></summary>' + html + '</details>' : '';
   }
-  V.dots = dots; V.workHead = workHead; V.toolRow = toolRow; V.progress = progress; V.moreMenu = moreMenu; V.moreGroup = moreGroup; V.appGroup = appGroup; V.meDialog = meDialog;
+  /* Who are you? The one dialog that says who you are (4.4): a button for each name on a small team, a box to choose from on a
+     larger one. ov.why: what was pressed ('start', 'plan'), which goes on once a name is chosen; ov.missing: how a name gets
+     on the list. */
+  var ME_BUTTONS = 8;
+  function meDialog(ctx, ov) {
+    ov = ov || {};
+    var st = ctx.state, people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; }), nmMe = PF.people.labeler(ctx.data.people), few = people.length > 0 && people.length <= ME_BUTTONS;
+    var h = '<div class="overlay" data-act="close-overlay"><div class="help me-box" role="dialog" aria-modal="true" aria-labelledby="me-t"><h2 id="me-t" tabindex="-1">' + (ov.missing ? 'Not on the list?' : ov.why === 'start' ? 'Who is starting this run?' : ov.why === 'plan' ? 'Who is planning this run?' : 'Which one is you?') + '</h2>';
+    if (ov.missing) {
+      var can = people.filter(function (p) { return PF.people.canManage(ctx.data.people, p.id); });
+      return h + '<p>' + (can.length ? 'Ask ' + (can.length === 1 ? '<b>' + esc(nmMe(can[0])) + '</b>' : 'one of these people') + ' to add you.' : 'Ask whoever looks after the team folder to add you.') + ' They do it under <b>More</b>, then <b>People</b>.</p>' +
+        (can.length > 1 ? '<p>' + K.capJoin(can, function (p) { return esc(nmMe(p)); }, ', ') + '</p>' : '') + '<div class="row"><button type="button" class="btn" data-act="me-missing">Back to the names</button><button type="button" class="mini" data-act="close-overlay">Close</button></div></div></div>';
+    }
+    h += '<p class="small">Your name goes on every step you check off. This computer remembers it.</p>';
+    if (few) h += '<div class="me-names" role="group" aria-labelledby="me-t">' + people.map(function (p) { return '<button type="button" class="btn" data-act="me-use" data-id="' + esc(p.id) + '"' + (p.id === st.me ? ' aria-pressed="true"' : '') + '>' + esc(nmMe(p)) + (p.id === st.me ? '<span class="small">You now</span>' : '') + '</button>'; }).join('') + '</div>';
+    else h += '<label class="field" for="me-pick">' + (people.length ? 'Your name' + '<select id="me-pick"><option value="">Choose…</option>' + people.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === st.me ? ' selected' : '') + '>' + esc(nmMe(p)) + '</option>'; }).join('') + '</select>'
+      : 'Your name<input id="me-pick" maxlength="40" placeholder="Your name" value="' + esc(st.me || '') + '">') + '</label>';
+    return h + '<div class="row">' + (few ? '' : '<button type="button" class="btn go" data-act="me-use">Use this name</button>') + (people.length ? '<button type="button" class="mini" data-act="me-missing">I\'m not on the list</button>' : '') + '<button type="button" class="mini" data-act="close-overlay">Cancel</button></div></div></div>';
+  }
+  V.dots = dots; V.workHead = workHead; V.toolRow = toolRow; V.progress = progress; V.moreMenu = moreMenu; V.moreGroup = moreGroup; V.appGroup = appGroup; V.appItems = appItems; V.moreFold = moreFold; V.meDialog = meDialog;
   /* On a page under the top bar, the way back has its own row above the page's header. */
   function backRow(html) { return html ? '<div class="backrow">' + html + '</div>' : ''; }
   /* The top block (4.3, docs/design.md section 46): the way back and the headline on the tool's color, ending in the stripes.

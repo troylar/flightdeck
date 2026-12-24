@@ -360,7 +360,7 @@ rule('7: a ^detail chip goes in only where a value goes; a refused place is unde
   const app2 = await editorOn(jmd(jstep('jira.search', 's', 'query: summary ~ ^tag')), 's');
   assert.ok(/<code>summary ~ <u class="bad">\^tag<\/u><\/code>/.test(formOf(app2)), 'underlined in place');
   assert.ok(/No link: The Jira address team:jira-base-url isn&#39;t set\.|is a text search/.test(formOf(app2)));
-  assert.ok(/data-act="ob-jsite">Set in Settings</.test(formOf(app2)), 'Set in Settings when the address is missing');
+  assert.ok(/data-act="ob-jsite">Set in Folder settings</.test(formOf(app2)), 'Set in Folder settings when the address is missing');
   app2.set('ob-text', 'Typed, not applied'); app2.input('ob-text', 'Typed, not applied');
   app2.click('ob-jsite'); await app2.tick();
   assert.ok(/Apply or clear what you typed in the box first/.test(app2.html()) && formOf(app2), 'unsaved typing: it asks before leaving');

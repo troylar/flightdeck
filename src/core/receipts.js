@@ -25,7 +25,7 @@ PF.receipts = (function () {
   var TD = /^td-[0-9a-f]{24}$/, SP = /^sp-[0-9a-f]{24}$/, FP = /^[0-9a-f]{16}$/, PLAN = /^plan-ev-[0-9a-f]{24}$/;
   var PROC = /^[a-z0-9][a-z0-9-]{0,59}$/, RUN = /^[a-z0-9-]{1,40}$/i, PERSON = /^[A-Za-z0-9_.-]{1,80}$/;
   var ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/, CONTROL = /[\u0000-\u001f\u007f\u2028\u2029]/;
-  var REQ_WORDS = { queued: 'queued for the recorder', waiting: 'waiting for approval', held: 'held', disputed: 'disputed', declined: 'declined' };
+  var REQ_WORDS = { queued: 'waiting for the person checking off steps', waiting: 'waiting for approval', held: 'held', disputed: 'disputed', declined: 'declined' };
 
   function isMap(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function own(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }

@@ -349,7 +349,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--ink); text-d
 table.grid { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 table.grid th, table.grid td { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; white-space: nowrap; }
 table.grid td.cold { color: var(--muted); }
-.bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--plan); vertical-align: middle; }
 .timer.due { background: var(--stop); color: var(--card); font-weight: 600; }
 /* Insights (How runs go) and the Runs page's filters: inline SVG charts drawn with the chart tokens. */
 .ins-head { flex-wrap: wrap; gap: 8px; }
@@ -1134,7 +1133,6 @@ pre.source { white-space: pre-wrap; word-break: break-word; max-height: 70vh; ov
 .fu-all { margin: 0 0 16px; }
 /* What's new: the release history. Two panes on a wide screen; on a phone, the list, then the chosen release. */
 .wn { position: relative; }
-.wn .ver { color: var(--muted); }
 .wn-dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--go); border: 2px solid var(--card); }
 .pill.newer { background: var(--amber-soft); color: var(--ink); }
 .rn-box { background: var(--card); color: var(--ink); border-radius: 14px; width: min(1400px, calc(100vw - 48px)); height: min(960px, calc(100vh - 48px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--rn-shadow); }
@@ -1695,12 +1693,7 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
 .cx-foot-in { max-width: 1480px; margin: 0 auto; display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .cx-foot-in .small { flex: 1 1 260px; }
 .cx-ask { background: var(--plan-soft); border: 1px solid var(--plan); }
-.rv-intro { max-width: 72ch; margin-bottom: 12px; }
-.rv-intro p { margin: 0 0 8px; }
-.rv-toc ul { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.rv-toc .chipbtn[aria-current="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
 .rv-sec { margin-bottom: 14px; scroll-margin-top: 90px; max-width: 900px; }
-.rv-sec.on { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
 .rv-sec h2:focus { outline: none; } .rv-sec h2:focus-visible { outline: 2px solid var(--focus); }
 .rv-sec p, .rv-sec ol, .rv-sec ul { margin: 0 0 10px; max-width: 72ch; }
 .rv-sec li { margin-bottom: 4px; }
@@ -1717,7 +1710,7 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
   .cx-leg::after { left: 16px; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 2px dashed var(--line); }
   .cx-foot-in .btn { width: 100%; justify-content: center; min-height: 44px; }
   .cx-spacer { height: 130px; }
-  .rv-toc .chipbtn, .cx-ask .btn, .cx-ask .mini { min-height: 44px; }
+  .cx-ask .btn, .cx-ask .mini { min-height: 44px; }
 }
 /* Practice (2.2): calm, never alarming. "Try it again" is soft amber, not an error. */
 .pr-note { margin: 0; }
@@ -2184,6 +2177,8 @@ html.work-on .top { display: none; }
   .small, .muted, .eyebrow { text-wrap: pretty; }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+  /* The page's own colors, kept under names that don't change inside the gold top block, for a menu that opens out of it. */
+  :root { --pg-paper: var(--paper); --pg-card: var(--card); --pg-ink: var(--ink); --pg-muted: var(--muted); --pg-line: var(--line); --pg-field: var(--field); --pg-chip: var(--chip); --pg-amber-soft: var(--amber-soft); --pg-go-soft: var(--go-soft); --pg-stop-soft: var(--stop-soft); --pg-plan-soft: var(--plan-soft); --pg-go: var(--go); --pg-stop: var(--stop); --pg-plan: var(--plan); --pg-amber: var(--amber); --pg-focus: var(--focus); --pg-link: var(--link); --pg-stripe: var(--stripe); --pg-edge-strong: var(--edge-strong); --pg-hov: var(--hov); --pg-prs: var(--prs); --pg-hov-fill: var(--hov-fill); --pg-track: var(--track); --pg-ring: var(--ring); --pg-ctl-edge: var(--ctl-edge); --pg-ctl-edge-hi: var(--ctl-edge-hi); --pg-sel-bg: var(--sel-bg); --pg-sel-ring: var(--sel-ring); }
   /* On gold, the shared controls read their colors from here, so none of them needs a rule of its own. */
   .top, .slab, .hd, .su-hero {
     --paper: var(--tool); --card: var(--tool); --ink: #1A2E1A; --muted: #3D4A24; --line: rgba(26,46,26,.35); --field: #1A2E1A; --chip: rgba(26,46,26,.12);
@@ -2193,13 +2188,15 @@ html.work-on .top { display: none; }
     --ctl-edge: #1A2E1A; --ctl-edge-hi: #1A2E1A; --sel-bg: transparent; --sel-ring: #1A2E1A;
     color: var(--ink); }
   :is(.top, .slab, .hd, .su-hero) :is(.btn.go, .btn.primary):not([aria-disabled="true"]) { color: var(--cream); }
+  .hd :is(.more-list, .rw-menu-list) { --paper: var(--pg-paper); --card: var(--pg-card); --ink: var(--pg-ink); --muted: var(--pg-muted); --line: var(--pg-line); --field: var(--pg-field); --chip: var(--pg-chip); --amber-soft: var(--pg-amber-soft); --go-soft: var(--pg-go-soft); --stop-soft: var(--pg-stop-soft); --plan-soft: var(--pg-plan-soft); --go: var(--pg-go); --stop: var(--pg-stop); --plan: var(--pg-plan); --amber: var(--pg-amber); --focus: var(--pg-focus); --link: var(--pg-link); --stripe: var(--pg-stripe); --edge-strong: var(--pg-edge-strong); --hov: var(--pg-hov); --prs: var(--pg-prs); --hov-fill: var(--pg-hov-fill); --track: var(--pg-track); --ring: var(--pg-ring); --ctl-edge: var(--pg-ctl-edge); --ctl-edge-hi: var(--pg-ctl-edge-hi); --sel-bg: var(--pg-sel-bg); --sel-ring: var(--pg-sel-ring); background: var(--card); color: var(--ink); }
+  .hd :is(.more-list, .rw-menu-list) :is(button, .mini, summary) { color: var(--ink); }
 
   .top { background: var(--tool); border-bottom: 0; }
   .top-in { max-width: none; gap: 8px 22px; padding-block: 12px; min-height: 68px; }
   main { max-width: none; }
   .brand { font-size: 24px; gap: 12px; }
   /* A real folder adds its name, the time and Refresh: under 1600px the bar drops the shortcut and the version to stay one row. */
-  @media (max-width: 1600px) { .top-in { gap: 8px 14px; } .mainnav { gap: 0 18px; } .top :is(.sx-btn kbd, .wn .ver) { display: none; } .me { margin-left: auto; } .folder { gap: 6px; }
+  @media (max-width: 1600px) { .top-in { gap: 8px 14px; } .mainnav { gap: 0 18px; } .top .sx-btn kbd { display: none; } .folder { gap: 6px; }
     .top:has(.tools) .sx-lbl { display: none; } .top:has(.tools) .me { font-size: 0; gap: 0; } .top:has(.tools) .me :is(select, input) { font-size: 14px; max-width: 130px; } }
   .mainnav { gap: 0 22px; }
   .mainnav button { padding: 9px 0 6px; border-radius: 0; color: var(--ink); font-size: 16px; font-weight: 500; border-bottom: 3px solid transparent; min-height: 44px; }
@@ -2296,6 +2293,15 @@ html.work-on .top { display: none; }
   .rw .rw-as > summary::after, .rw .rw-else > summary::after, .rw-more > summary::after, .td-fold > summary::after { content: ""; flex: none; box-sizing: content-box; width: 7px; height: 7px; margin: -4px 4px 0 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .rw :is(.rw-as, .rw-else, .rw-more, .td-fold)[open] > summary::after { content: ""; margin-top: 4px; transform: rotate(-135deg); }
   .rw-as .rw-menu-list { left: 0; right: auto; }
+  .as-n { display: none; }
+  .rw-head .more-list { width: min(320px, calc(100vw - 24px)); }
+  .more-fold { flex: none; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+  .more-fold > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  .more-fold > summary::-webkit-details-marker { display: none; }
+  .more-fold > summary small { display: block; font-weight: 500; font-size: 14px; color: var(--muted); }
+  .more-fold > summary::after { content: ""; margin-left: auto; flex: none; width: 8px; height: 8px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); }
+  .more-fold[open] > summary::after { transform: rotate(-135deg); }
+  .more-fold > :is(button, .mini) { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
   .track-head .avatar { margin-right: 6px; }
   .fpe.rw .rw-menu-list .mini { border-color: transparent; border-radius: 10px; min-height: 44px; }
   .rw-ins { padding: 26px 0; background: none; border: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -2317,7 +2323,42 @@ html.work-on .top { display: none; }
   .rw-ins .note { font-size: 17px; max-width: 68ch; }
   .rw-box { border: 0; padding: 0; }
   .rw-box .pick.record { background: none; border: 0; padding: 0; }
-  .rw-act { position: sticky; bottom: 0; z-index: 2; margin: 0 -24px; padding: 12px 24px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); }
+  /* The boxes to fill in sit two to a row where there's room; a long one, a warning or a row of buttons takes the whole row. */
+  .rw-box .pick.record { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px 18px; align-items: start; }
+  .rw-box .pick.record > :not(.rf), .rw-box .pick.record > .rf:has(textarea) { grid-column: 1 / -1; }
+  .need { font-weight: 700; color: var(--ink); }
+  /* More and What went wrong? (4.4): rows in two columns, each a whole target with what's behind it. */
+  .lk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 48px; align-items: start; }
+  .lk-cols section + section { margin-top: 28px; }
+  .lk-cols.flow { display: block; columns: 2; column-gap: 48px; }
+  .lk-cols.flow section { break-inside: avoid; margin: 0 0 28px; }
+  .rv-all { margin-left: 16px; min-height: 44px; }
+  @media (min-width: 801px) and (max-width: 960px) { .top .me { font-size: 0; gap: 0; } .top .me :is(select, input) { font-size: 14px; } }
+  .lk-cols h2 { margin: 0 0 6px; }
+  .lk-list { list-style: none; margin: 0; padding: 0; }
+  .lk { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left; font: inherit; }
+  .lk b { display: block; font-weight: 700; font-size: 17px; }
+  .lk .lk-what { display: block; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+  .lk > span:first-child { min-width: 0; }
+  .lk .pill, .lk .seg { margin-left: auto; }
+  button.lk { cursor: pointer; }
+  button.lk::after { content: ""; margin-left: auto; flex: none; width: 9px; height: 9px; border-right: 2px solid; border-top: 2px solid; transform: rotate(45deg); }
+  button.lk .pill + *, button.lk:has(.pill)::after { margin-left: 0; }
+  @media (hover: hover) { button.lk:hover { background-image: linear-gradient(var(--hov), var(--hov)); } }
+  .lk-by { margin: 26px 0; }
+  .rv-find { max-width: 620px; margin-bottom: 26px; }
+  .mainnav button { position: relative; }
+  .mainnav .wn-dot { top: 6px; right: -10px; }
+  @media (max-width: 800px) { .lk-cols { grid-template-columns: minmax(0, 1fr); } .lk-cols.flow { columns: 1; } .lk.no { flex-wrap: wrap; } .lk.no .seg { margin-left: 0; } }
+  .askbox { display: flex; flex-direction: column; gap: 4px; }
+  .askbox > p { margin: 0; }
+  .me-names { display: grid; gap: 8px; margin: 14px 0; }
+  .me-names .btn { width: 100%; justify-content: space-between; min-height: 48px; }
+  .notice.who-ask { justify-content: space-between; }
+  /* Someone else is checking off this run: who, and the two ways on. */
+  .rw-other { display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--ink); border-radius: 16px; padding: 16px 18px; }
+  .rw-other p { margin: 0; } .rw-other .row { gap: 12px; }
+  .rw-act { padding: 4px 0; display: flex; flex-direction: column; gap: 10px; }
   .rw-act .row { gap: 12px; }
   .rw-act > .row > .btn.go { min-width: 148px; min-height: 50px; border-radius: 25px; justify-content: center; font-size: 18px; }
   .rw-else > summary { min-height: 50px; border-radius: 25px; }
@@ -2400,7 +2441,7 @@ html.work-on .top { display: none; }
   .recent .t { font-size: 19px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .recent .small { font-size: 15px; flex: 1; } .recent .row { margin-top: 12px; gap: 8px 16px; }
 
-  /* Stacked: a phone, a small window or a short one. The page scrolls, and Done stays in reach at the bottom. */
+  /* Stacked: a phone, a small window or a short one. The page scrolls. */
   @media (max-width: 1024px), (max-height: 700px) {
     html.rw-on, html.rw-on body { overflow: visible; }
     .fpe.rw { position: static; display: block; min-height: 100vh; }
@@ -2415,9 +2456,10 @@ html.work-on .top { display: none; }
   @media (max-width: 800px) {
     .rw-act .mini, .rw-ins .mini, .rw-list .mini, .rw-strip .mini, .rw-strip .btn { min-height: 44px; }
     .rw-ins > .rw-card { padding: 12px 16px 6px; }
-    .rw-act { margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
     .rw-act > .row { flex-wrap: nowrap; } .rw-act > .row > .btn.go { min-width: 0; flex: 1; } .rw-act > .row:has(> :nth-child(3)) { flex-wrap: wrap; } .rw-act > .row:has(> :nth-child(3)) > :is(.btn, .rw-else) { flex: 1 1 40%; min-width: 0; justify-content: center; padding-inline: 10px; white-space: nowrap; } .rw-act > .row:has(> :nth-child(3)) > .rw-else { padding: 0; } .rw-act > .row:has(> :nth-child(3)) > .btn.go { flex: 1 1 100%; } .rw-act > .row > .rw-else { flex: 1; } .rw-else > summary { width: 100%; justify-content: center; padding-inline: 10px; font-size: 15px; white-space: nowrap; }
     .rw .rw-else > summary::after { margin-left: 6px; }
+    .as-w { display: none; } .as-n { display: inline; white-space: pre; }
+    .rw-other .btn { flex: 1 1 100%; justify-content: center; }
     .rw-ins .gate > .row { flex-wrap: nowrap; } .rw-ins .gate > .row:has(input) { flex-wrap: wrap; }
     .rw .step .s-meta { display: none; }
     .rw .hd-prog .rw-bar { display: none; }
@@ -2457,7 +2499,9 @@ html.work-on .top { display: none; }
     .top { position: static; }
     /* Who you are sits beside the name, so the bar is three rows and not four. */
     .top .me { order: 1; margin-left: auto; font-size: 0; gap: 0; } .top .me :is(select, input) { font-size: 14px; }
-    .top .mainnav { order: 2; } .top .sx-btn { order: 3; } .top :is(.folder, .newer, .wn, .icon-btn, .tools, .runstrip) { order: 4; } .top .folder { margin-left: 0; }
+    .top .mainnav { order: 2; } .top .sx-btn { order: 3; } .top :is(.folder, .newer, .wn, .tools, .runstrip) { order: 4; } .top .folder { margin-left: 0; }
+    /* A phone's bar says how the folder is only when something is wrong with it; More says it otherwise. */
+    .top .folder:not(.bad) { display: none; } .top .sx-btn { margin-left: auto; }
     .slab .runhead, .su-hero { padding-right: 0; min-height: 0; }
     .slab, .su-hero { padding-bottom: 84px; }
     .slab::after, .su-hero::after { width: 100px; height: 50px; }

@@ -4,11 +4,11 @@ Use the examples to finish your first run, or jump straight to the decision in f
 
 **First time here?** [Try a two-step checklist](#your-first-run) · [Choose what gets recorded](#what-gets-recorded)
 
-**Working with a team?** [Join a run](#join-a-run) · [Review a plan](#review-a-plan) · [Record a step](#record-a-step) · [Change a detail](#change-a-detail) · [Check a gate](#check-a-gate) · [Hand off](#hand-off-recording)
+**Working with a team?** [Join a run](#join-a-run) · [Review a plan](#review-a-plan) · [Record a step](#record-a-step) · [Change a detail](#change-a-detail) · [Check a gate](#check-a-gate) · [Hand off](#hand-off-a-run)
 
 **Wrapping up?** [Finish and use the receipt](#finish-and-use-the-receipt) · [Find a follow-up](#find-a-follow-up) · [Fix the checklist](#fix-the-checklist)
 
-> **Something looks wrong?** [Find the warning and the next safe step](#when-something-looks-wrong). If two screens disagree, confirm the run, commit and environment with the recorder before acting.
+> **Something looks wrong?** [Find the warning and the next safe step](#when-something-looks-wrong). If two screens disagree, confirm the run, commit and environment with the person checking off its steps before acting.
 
 ## Your first run
 
@@ -62,12 +62,12 @@ For a team rehearsal, see [staging, clean test runs and sign-off](../README.md#2
 
 **First, look for work already in progress.** In the examples, choose Casey and open **Checklists → Production release**. Look under **Active run**. The run title opens the existing record. **Start a separate run** opens a form for a different record.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/join-dark.png"><img src="images/join-light.png" alt="The active release is waiting for Casey Nguyen to pick up recording." width="1000"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/join-dark.png"><img src="images/join-light.png" alt="The active release is waiting for Casey Nguyen to pick it up." width="1000"></picture>
 
 - **Know the name?** Open **Search** with Ctrl+K or Cmd+K. Try `incident` in the examples. Matching active runs appear first for name or category matches. Open **Chat replies timing out** to follow the incident.
-- **Can't find it?** Open **Runs → Everyone**. Check the run name and version with the recorder. The checklist overview shows up to three active runs and leaves out test runs. Wait for the folder to finish loading before assuming a run is missing.
-- **Someone else is recording?** Select a step, enter a note and choose **Add note**. Say what you saw and when. The recorder answers the step. A note leaves the step's answer unchanged.
-- **Waiting for you?** Open the run and use **Pick up recording** when it appears. Check for **Recording as** with your name. [If the handoff is delayed](#hand-off-recording), wait for the named revision to arrive.
+- **Can't find it?** Open **Runs** and choose **Everyone**. Check the run name and version with the person who started it. The checklist overview shows up to three active runs and leaves out test runs. Wait for the folder to finish loading before assuming a run is missing.
+- **Someone else is checking off the steps?** Select a step, enter a note and choose **Add note**. Say what you saw and when. They answer the step. A note leaves the step's answer unchanged.
+- **Waiting for you?** Open the run and use **Pick up this run** when it appears. Check for **You're checking off steps as** with your name. [If the handoff is delayed](#hand-off-a-run), wait for the named revision to arrive.
 
 ## Review a plan
 
@@ -88,22 +88,22 @@ To make a plan, open a published checklist, choose **Plan a run**, fill in what 
 
 ## Record a step
 
-Open the example **Release 2026.10.16** as Casey and choose **Pick up recording**. Read the screen in this order.
+Open the example **Release 2026.10.16** as Casey and choose **Pick up this run**. Read the screen in this order.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/run-dark.png"><img src="images/run-light.png" alt="Casey is recording Production release v1. The step to do now is the production deploy job for tag v2026.10.16, with one Done button. The checklist beside it shows the finished phase on one line." width="1000"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/run-dark.png"><img src="images/run-light.png" alt="Casey is checking off Production release v1. The step to do now is the production deploy job for tag v2026.10.16, with one Done button. The checklist beside it shows the finished phase on one line." width="1000"></picture>
 
-1. **Who is recording?** Check the name at the top. Open **More → Details** and confirm the version, ticket, commit, tag and environment with the team.
+1. **Who is checking off the steps?** Check the name at the top. Open **More → Details** and confirm the version, ticket, commit, tag and environment with the team.
 2. **What needs attention?** The step marked **Now** is the one the run needs. Selecting another row lets you inspect it. **Back to it** takes you back.
 3. **What happened?** Read the step and its required evidence. In the example, Avery owns the Jenkins job and Casey records the outcome. Flightdeck never launches Jenkins. Leave the example job alone.
 
-| Situation | Recorder's action |
+| Situation | What to do |
 |---|---|
 | You verified the result | Enter any required evidence and choose **Done**. If **Fill in** is open, save or cancel it first. |
 | The work happened another way | Choose **Something else → Done differently** and describe what happened. Use **Fix the checklist too** if future runs need the change. |
 | A check failed or the result is uncertain | Choose **Something else → Blocked** and give the reason. Once resolved, choose **Unblock** and check the result. |
 | An optional step doesn't apply | Choose **Something else → N/A**. Must-do steps don't offer it. |
 | You checked the wrong step | Choose **Undo** above the next step, or select the step and choose **Uncheck**. |
-| Everyone is waiting | Open **Recording as** at the top, choose **Pause** and give a reason. Steps, gates and timers stop until **Resume**. |
+| Everyone is waiting | Open **You're checking off steps as** at the top, choose **Pause** and give a reason. Steps, gates and timers stop until **Resume**. |
 
 **On a narrow screen**, the step comes first and **Done** stays at the bottom. Scroll down for the checklist. If the browser can't open a team folder, use Edge or Chrome on a computer for shared work.
 
@@ -130,17 +130,17 @@ Choose a gate in the checklist to read it. When every step in its phase is answe
 - **Needs review** — Something the gate relied on changed. Check the affected work, then **Review and pass again**. Rechecking a step alone leaves the gate under review.
 - **Failed** — Stop and investigate. Reopening a phase does nothing to undo work in outside systems. Use your team's recovery procedure.
 
-## Hand off recording
+## Hand off a run
 
-1. **Outgoing recorder** — Confirm the run name, last completed step and any blockers together. Open **Recording as** and choose **Hand off** (**Hand to someone** in a solo run), select the next person and choose **Hand off**. Your window stops recording.
-2. **Incoming recorder** — Open the same run. If the last change hasn't arrived, wait for OneDrive. Choose **Pick up recording** when available. Check your name and read the next step back to the team.
+1. **The person leaving** — Confirm the run name, last completed step and any blockers together. Open **You're checking off steps as** and choose **Hand off** (**Hand to someone** in a solo run), select the next person and choose **Hand off**. You can't check off steps from then on.
+2. **The person taking it on** — Open the same run. If the last change hasn't arrived, wait for OneDrive. Choose **Pick up this run** when available. Check your name and read the next step back to the team.
 3. **Both people** — Compare the last answer and the current details. If they differ, pause the work and [check sync](onedrive.md#what-it-cant-promise).
 
-**Record here** moves your own recording to this window. Reserve **Take over recording** for an emergency when the other recorder can't continue. Undelivered changes can arrive later as a conflict copy.
+**Check off steps here** moves your own run to this window. Choose **Take over from** and their name only when the other person can't continue. It also works on a run that is waiting for someone who can't pick it up. Undelivered changes can arrive later as a conflict copy.
 
 ## Finish and use the receipt
 
-The recorder chooses **Finish the run**, which appears when every gate has passed. To stop sooner, choose **More → End this run**. Review corrections, add any follow-ups and check their owners before choosing an outcome. **End as Completed** requires the applicable gates to have passed or been waived. If work ended early or was canceled, choose the outcome that describes what happened. The receipt opens next.
+The person checking off the steps chooses **Finish the run**, which appears when every gate has passed. To stop sooner, choose **More → End this run**. Review corrections, add any follow-ups and check their owners before choosing an outcome. **End as Completed** requires the applicable gates to have passed or been waived. If work ended early or was canceled, choose the outcome that describes what happened. The receipt opens next.
 
 | From the receipt | What happens |
 |---|---|
@@ -183,8 +183,8 @@ For example, Morgan can try the revised **New pods stay up** check on **Producti
 | **Your last change isn't saved** | Keep the tab open. Check folder access and choose **Try again**. **Discard my change** gives up the local change. |
 | Flightdeck stops a save after the people list changes | [Confirm who can continue](recovery.md#a-save-stops-after-the-people-list-changes), then return to the same work. |
 | The plan says started but you see no run | Use **Try again** in the original window if offered. [Locate the original run](recovery.md#a-started-plans-run-isnt-in-the-folder) before starting anything else. |
-| Another copy of the run | Choose **Compare** and review the differences with the recorder. [Resolve the copies](recovery.md#a-run-has-conflict-copies) in Flightdeck. |
+| Another copy of the run | Choose **Compare** and review the differences with the person checking off the steps. [Resolve the copies](recovery.md#a-run-has-conflict-copies) in Flightdeck. |
 | Someone sees older details | Confirm the same run and version. Check OneDrive on both computers, then **Refresh**. [Check folder sync](recovery.md#onedrive-isnt-syncing). |
 | The folder needs permission | Choose **Reconnect** and verify the folder. [Restore access](recovery.md#flightdeck-lost-access-to-the-folder). |
 
-For other warnings, open **Settings → When something goes wrong** in the app or use the [recovery guide](recovery.md). For a team setup check, see [Flightdeck and OneDrive](onedrive.md).
+For other warnings, open **More → When something goes wrong** in the app or use the [recovery guide](recovery.md). For a team setup check, see [Flightdeck and OneDrive](onedrive.md).
