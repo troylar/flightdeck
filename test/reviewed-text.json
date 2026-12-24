@@ -453,8 +453,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "18d9bf19ef5a00318ab0f275b3024f3566d70b7d273861e27583b3d50271409b",
-      "reviewed": "4.4: a linked checklist asks for what it needs on every start; checked for direct writes and unconditional deletes"
+      "sha256": "3d4fcfccb0667d9cfe0bfc9a8943d6527bca1db9158353173156c4b48ed001fd",
+      "reviewed": "4.4: pages opened from More go back to More; checked for direct writes and unconditional deletes"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",

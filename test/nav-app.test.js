@@ -554,8 +554,8 @@ rule('Run screen: Finish the run waits until the run is complete; until then the
   const f = buttons(rhead(app)).filter(b => b.act === 'finish');
   assert.deepStrictEqual(f.map(b => b.text), ['End this run…'], 'one way to end it, in More');
   const items = menu(app).filter(t => t !== 'Plan another like this');
-  assert.deepStrictEqual(items.filter(t => !/^(Search|Appearance) /.test(t)), ['Screen share M', 'Details v1', 'Day timeline 1', 'Follow-ups 0', 'Receipt', 'Delegate to-dos…', 'Copy run key', 'Export evidence…', 'Folder health', 'End this run…', 'Check the folder now', 'Keyboard shortcuts'], 'the static items, exactly (4.0: the recorder may delegate to-dos on any run, before a tool first asks)');
-  assert.deepStrictEqual(items.filter(t => /^(Search|Appearance) /.test(t)), ['Search Ctrl+K', 'Appearance Match this computer'], 'Search and Appearance with their current values');
+  assert.deepStrictEqual(items.filter(t => !/^(Search|Appearance) /.test(t)), ['Screen share M', 'Details v1', 'Day timeline 1', 'Follow-ups 0', 'Delegate to-dos…', 'End this run…', 'Receipt', 'Export evidence…', 'Copy run key', 'Check the folder now', 'Folder health', 'Keyboard shortcuts'], 'the static items, exactly (4.0: the recorder may delegate to-dos on any run, before a tool first asks)');
+  assert.deepStrictEqual(items.filter(t => /^(Search|Appearance) /.test(t)), ['Search Ctrl+K', 'Appearance System'], 'Search and Appearance with their current values');
   assert.strictEqual(items.length, 14, 'and nothing else: ' + JSON.stringify(items));
   assert.match(rhead(app), /<div class="ro">You: <b>/, 'who you are is text in More, not a control');
   app.click('finish'); await app.tick();
@@ -593,8 +593,8 @@ rule('Folder health opened from a run comes back to it with ‹ The run', async 
   assert.strictEqual(b.text, 'The run');
   app.click(b.act, b.id); await app.settle();
   assert.ok(onRun(app) && app.hash() === '#/run/' + k, 'back on the run');
-  app.click('nav', 'settings'); await app.tick(); app.click('health'); await app.tick(100);
-  assert.strictEqual(back1(app).text, 'Settings', 'from Settings: ‹ Settings');
+  app.click('nav', 'more'); await app.tick(); app.click('health'); await app.tick(100);
+  assert.strictEqual(back1(app).text, 'More', 'from More: ‹ More');
 });
 
 /* ---------- 2.4 the run's own pages ---------- */
@@ -792,8 +792,11 @@ rule('Runs: Start a run asks Which checklist? with its own Find box; choosing on
   assert.strictEqual(back1(app).text, 'Runs');
   const nobody = await start({ nobody: true });
   nobody.click('nav', 'runs'); await nobody.tick(); nobody.click('runs-start'); await nobody.tick();
-  assert.ok(buttons(nobody.overlay()).filter(x => x.act === 'runs-which').every(x => /disabled/.test(x.attrs) && /aria-describedby="wc-why"/.test(x.attrs)), 'nobody chosen: rows held');
-  assert.match(nobody.overlay(), /id="wc-why">Choose who you are first/);
+  assert.ok(buttons(nobody.overlay()).filter(x => x.act === 'runs-which').every(x => !/disabled/.test(x.attrs)), 'nobody chosen: rows to choose too');
+  nobody.fire('click', { target: { closest: () => b } }); await nobody.tick();
+  assert.match(nobody.overlay(), /Who is starting this run\?/, 'and then it asks who you are');
+  nobody.click('me-use', 'person-casey'); await nobody.tick();
+  assert.match(nobody.html(), /<h1 id="page-h" tabindex="-1">Start a run<\/h1>/, 'and goes on');
 });
 
 rule('Follow-ups: ‹ Runs top left, no breadcrumb', async () => {
@@ -816,8 +819,8 @@ rule('Home: a changed draft says Publish vN… and opens the checklist page at W
   assert.strictEqual(app.focused(), 'change-note');
 });
 
-rule('Skills and Step types: ‹ Checklists or ‹ Settings, whichever opened them, else Checklists', async () => {
-  for (const [page2, from, place] of [['skills', 'processes', 'Checklists'], ['skills', 'settings', 'Settings'], ['types', 'settings', 'Settings'], ['types', 'home', 'Checklists']]) {
+rule('Skills and Step types: ‹ Checklists or ‹ More, whichever opened them, else More', async () => {
+  for (const [page2, from, place] of [['skills', 'processes', 'Checklists'], ['skills', 'more', 'More'], ['types', 'more', 'More'], ['types', 'home', 'More']]) {
     const app = await start();
     if (from !== 'home') { app.click('nav', from); await app.tick(); }
     app.click('nav', page2); await app.tick();
@@ -856,17 +859,17 @@ rule('Step-type editor: ‹ Step types; opened from the workspace, ‹ Productio
 rule('Connection check, Folder health and When something goes wrong: the way back top left, and Escape goes there', async () => {
   for (const v of ['connection', 'health']) {
     const app = await start();
-    app.click('nav', 'settings'); await app.tick(); app.click(v); await app.tick(80);
+    app.click('nav', 'more'); await app.tick(); app.click(v); await app.tick(80);
     const b = back1(app);
-    assert.strictEqual(b.text, 'Settings', v);
-    assert.ok(!/>Open team folder</.test(app.html()), v + ': no second way to Settings');
+    assert.strictEqual(b.text, 'More', v);
+    assert.ok(!/>Open team folder</.test(app.html()), v + ': no second way out');
     const i = app.index(), n = app.entries().length;
     esc0(app); await app.settle();
-    assert.strictEqual(app.hash(), '#/settings', v + ': Escape');
-    assert.deepStrictEqual([app.index(), app.entries().length], [i, n], v + ': Escape goes to Settings in the entry\'s place');
+    assert.strictEqual(app.hash(), '#/more', v + ': Escape');
+    assert.deepStrictEqual([app.index(), app.entries().length], [i, n], v + ': Escape goes to More in the entry\'s place');
     app.click(v); await app.tick(80);
     const j = app.index(), m = app.entries().length, c = back1(app); app.click(c.act, c.id); await app.settle();
-    assert.deepStrictEqual([app.hash(), app.index(), app.entries().length], ['#/settings', j, m], v + ': ‹ Settings in the entry\'s place');
+    assert.deepStrictEqual([app.hash(), app.index(), app.entries().length], ['#/more', j, m], v + ': ‹ More in the entry\'s place');
   }
 });
 
@@ -1327,19 +1330,19 @@ rule('One header: You are in More opens Who are you?; Use this name sets you, sa
   const app = await edit({ domFocus: true });
   app.click('ws-more'); await app.tick();
   app.click('me'); await app.tick();
-  assert.match(app.overlay(), /role="dialog" aria-modal="true" aria-labelledby="me-t"><h2 id="me-t">Who are you\?<\/h2>/, 'the dialog');
-  assert.match(app.overlay(), /<select id="me-pick">/, 'a person picker');
+  assert.match(app.overlay(), /role="dialog" aria-modal="true" aria-labelledby="me-t"><h2 id="me-t" tabindex="-1">Which one is you\?<\/h2>/, 'the dialog');
+  assert.match(app.overlay(), /data-act="me-use" data-id="person-avery"/, 'a button for each name');
   assert.match(head(app), /data-act="ws-more"[^>]*aria-expanded="false"/, 'More closed behind it');
-  app.set('me-pick', 'person-avery'); app.click('me-use'); await app.tick();
-  assert.ok(!/Who are you/.test(app.overlay()), 'closed');
+  app.click('me-use', 'person-avery'); await app.tick();
+  assert.ok(!/Which one is you/.test(app.overlay()), 'closed');
   assert.match(app.live(), /You are Avery/, 'says so');
   assert.strictEqual(app.activeId(), 'ws-more-btn', 'focus back on More');
   assert.match(head(app), /data-act="me"[^>]*>You are <b>Avery/, 'More says who you are');
   const held = await changed({ domFocus: true }); await into(held, 'edit');
   held.choose(''); await held.tick();
   held.click('ws-me', 'why'); await held.tick();
-  assert.match(held.overlay(), /Who are you\?/, 'the reason\'s button opens it too');
-  held.set('me-pick', 'person-casey'); held.click('me-use'); await held.tick();
+  assert.match(held.overlay(), /Which one is you\?/, 'the reason\'s button opens it too');
+  held.click('me-use', 'person-casey'); await held.tick();
   assert.match(held.activeId(), /^\[data-act="publish-open"\]/, 'focus goes to the primary, now Publish');
 });
 
@@ -1849,7 +1852,7 @@ rule('R8 1: a second after a refused Back and ‹: the checklist, its URL, and n
 rule('R8 1: a refused Back issues no traversal, so none can be lost: the URL is right at once and the next moves go on', async () => {
   const { app, n } = await helpRefused();
   app.click('nav', 'settings'); await app.tick(20);
-  assert.strictEqual(app.hash(), '#/settings', 'the next move goes on'); assert.ok(/Settings/.test(app.html()));
+  assert.strictEqual(app.hash(), '#/settings', 'the next move goes on'); assert.ok(/Folder settings/.test(app.html()));
   assert.strictEqual(app.appTraversals(), 0, 'no traversal issued');
 });
 rule('R8 1: on to Runs after a refused Back: Runs and its URL at once, and a second later', async () => {
@@ -1954,7 +1957,7 @@ rule('R9 A: a refused Back can\'t leave a traversal to arrive: nothing draws, th
   app.click('nav', 'runs'); await app.tick(20);
   assert.strictEqual(app.hash(), '#/runs');
   await onePop(app, a => a.back());
-  assert.strictEqual(app.hash(), '#/settings', 'a normal Back'); assert.ok(/Settings/.test(app.html()), 'draws Settings');
+  assert.strictEqual(app.hash(), '#/settings', 'a normal Back'); assert.ok(/Folder settings/.test(app.html()), 'draws Folder settings');
   assert.strictEqual(app.appTraversals(), 0);
 });
 rule('R9 A: a refused Back, then the typing discarded: a normal Back goes back', async () => {
@@ -2057,7 +2060,7 @@ rule('R10 A: Help open in Edit, Back closes it in place, then Settings and Runs:
   assert.ok(!app.overlay(), 'Help closed');
   atRest(app, 'Back closed Help', { hash: '#/process/release/edit', drawn: inEditor, n, b: '#/process/release' });
   app.click('nav', 'settings'); await app.tick(20);
-  assert.strictEqual(app.hash(), '#/settings', 'Settings, its URL at once'); assert.ok(/Settings/.test(app.html()));
+  assert.strictEqual(app.hash(), '#/settings', 'Settings, its URL at once'); assert.ok(/Folder settings/.test(app.html()));
   app.click('nav', 'runs'); await app.tick(20);
   assert.strictEqual(app.hash(), '#/runs', 'Runs, its URL at once');
   await wait(1200); await app.settle();

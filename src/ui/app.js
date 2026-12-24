@@ -8506,7 +8506,7 @@
     }
     return null;
   }
-  var ORIGIN_PAGES = { runs: 'Runs', followups: 'Follow-ups', processes: 'Checklists', skills: 'Skills', settings: 'Settings' };
+  var ORIGIN_PAGES = { runs: 'Runs', followups: 'Follow-ups', processes: 'Checklists', skills: 'Skills', more: 'More', settings: 'Folder settings' };
   /* What a ‹ control says for a location: its place and, in the workspace, the view; null when it isn't a screen one names. */
   function originLabel(loc) {
     var v = loc && loc.view, p, r;
