@@ -153,6 +153,13 @@ function holdsAgents(PF) {
   } catch (e) { return false; }
 }
 
+/* Reads the label, example and "needed" of an ask- line, and says what a start still needs (4.4). */
+function readsStartAsk(PF) {
+  if (!fn(PF.map, 'askOf') || !fn(PF.map, 'needs')) return false;
+  const m = PF.map.parse('---\nprocess: p\ntitle: P\ncontext: env\nask-env: Environment | staging | needed\n---\n\n## One {#one}\n- [ ] {confirm} A {#a}\n'), k = PF.map.askOf(m, 'env');
+  return k.label === 'Environment' && k.eg === 'staging' && k.needed && PF.map.needs(m, {}).join() === 'env' && !PF.map.needs(m, { env: 'x' }).length;
+}
+
 const ROWS = [
   // Writers
   { id: 'drafts', what: 'Drafts (repo.saveDraft)', from: '1.10.0', has: repoHas('saveDraft'), writes: ['maps/drafts/<process>.md'] },
@@ -200,6 +207,7 @@ const ROWS = [
   { id: 'link-forms', what: 'Publish refuses a run detail in a link\'s host, a parameter\'s name or a query part with no = (Appendix B)', from: '2.16.0', has: refusesLinkForms, writes: [] },
   { id: 'report-sets', what: 'A report may set the run details its step sets (Appendix A.4)', from: '2.16.0', has: acceptsReportSets, writes: ['runs/<process>/<id>/run.json (details set by an accepted report)', 'report-decisions/<process>/<run>.<hash>.<writer>.<rev>.json'] },
   { id: 'agents-hold', what: 'An update holds AGENTS.md while a file it points to lacks a section it cites (PF.contract.hold)', from: '2.16.0', has: holdsAgents, writes: ['.flightdeck/updates/<version>/AGENTS.md (held) and .flightdeck/updates/<version>/README.md, by flightdeck install and the app\'s update'] },
+  { id: 'start-asks', what: 'How the start form asks for a run detail (ask-<name>:, PF.map.askOf); older copies ignore the line', from: '4.4.0', has: readsStartAsk, writes: ['maps/drafts/<process>.md (an ask-<name>: line at the top)', 'publications/<process>/<folder>/map.md'] },
   // Readers that refuse what they don't know
   { id: 'publication-format', what: 'A publication in another format is unusable (P.verify)', from: '1.11.1', has: refusesNewerPublication, writes: [] },
   { id: 'run-format', what: 'A preflight-run/3 is kept by name only (R.newerFormat)', from: '1.11.1', has: namesNewerRun, writes: [] },
