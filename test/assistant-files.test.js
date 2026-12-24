@@ -1021,7 +1021,7 @@ rule('Round 2, 5: a contract file that can\'t be read is said to be unreadable, 
 rule('Round 2, 4: the writer inventory names what Settings writes on an established folder', () => {
   const d = fs.readFileSync(path.join(__dirname, '..', 'docs', 'design.md'), 'utf8');
   const row = (p) => d.split('\n').find(l => l.startsWith('  ' + p));
-  ['AGENTS.md', '.flightdeck/skills/...', '.flightdeck/installed.json', '.flightdeck/updates/<version>/'].forEach(p => { assert.ok(row(p), p + ' has a row'); assert.ok(/Settings › AI assistant files/.test(row(p)), p + ': names Settings'); });
+  ['AGENTS.md', '.flightdeck/skills/...', '.flightdeck/installed.json', '.flightdeck/updates/<version>/'].forEach(p => { assert.ok(row(p), p + ' has a row'); assert.ok(/Folder settings › AI assistant files/.test(row(p)), p + ': names Settings'); });
   assert.ok(/I merged it/.test(row('.flightdeck/updates/<version>/')) && /replaced\//.test(row('.flightdeck/updates/<version>/')), 'I merged it archives and removes');
 });
 

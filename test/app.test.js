@@ -1781,13 +1781,14 @@ rule('App: a step type that can\'t be read says so instead of doing nothing', as
 
 rule('App: appearance steps through match-this-computer, light and dark, and is remembered in this browser', async () => {
   const app = boot(); await app.tick(80);
-  assert.ok(/data-act="theme" data-id="light"/.test(app.top()), 'starts on match this computer');
+  const on = (a, k) => new RegExp('data-act="theme" data-id="' + k + '" aria-pressed="true"').test(a.html());
+  app.click('nav', 'more'); await app.tick();
+  assert.ok(on(app, 'system'), 'starts on match this computer');
   app.click('theme', 'dark'); await app.tick();
-  assert.ok(/data-act="theme" data-id="system"/.test(app.top()) && /Appearance: Dark/.test(app.top()));
+  assert.ok(on(app, 'dark') && !on(app, 'system'));
   const again = boot({ localStore: app.store }); await again.tick(60);
-  assert.ok(/Appearance: Dark/.test(again.top()), 'remembered');
-  again.click('nav', 'settings'); await again.tick();
-  assert.ok(/data-act="theme" data-id="dark" aria-pressed="true"/.test(again.html()), 'Settings shows the choice');
+  again.click('nav', 'more'); await again.tick();
+  assert.ok(on(again, 'dark'), 'remembered, and More shows the choice');
 });
 
 rule('App: a new process starts a draft and opens it for editing', async () => {
@@ -4195,7 +4196,7 @@ rule('App: a version this copy doesn\'t understand says why, can\'t be picked or
   const text = app.fs.files[rpath].t, files = app.files('runs/release/newer1/');
   app.click('open-run', 'release/newer1'); await app.tick();
   assert.ok(/<b>Read-only in this copy\.<\/b> This version uses checklist features/.test(app.html()), 'the run says why it is read-only');
-  assert.ok(/This copy shows the parts it understands, and can't record it or save over it\./.test(app.html()), 'and that it shows only what it understands');
+  assert.ok(/This copy shows the parts it understands, and can't check off its steps or save over it\./.test(app.html()), 'and that it shows only what it understands');
   assert.ok(!/data-act="(pickup|takeover)"/.test(app.html()), 'no way to record it is offered');
   assert.ok(!/data-act="plan-from-run"/.test(app.html()), 'nor to plan another like it');
   const plans = app.files('proposals/').length;
@@ -8343,7 +8344,7 @@ rule('Back and Forward: Add a person typed in one folder is empty in the next, b
   assert.ok(!/Folder A Person|a@example\.com/.test(app.html()), 'by click: empty');
   app.click('nav', 'runs'); await app.tick();
   await back(app);
-  assert.ok(onPage(app, 'Settings') && !/Folder A Person|a@example\.com/.test(app.html()), 'by Back: empty');
+  assert.ok(onPage(app, 'Folder settings') && !/Folder A Person|a@example\.com/.test(app.html()), 'by Back: empty');
   app.submit('people-add-form'); await app.tick(200);
   assert.ok(!/Folder A Person/.test(b['people.json']), 'nothing of A\'s submitted to B');
 });
