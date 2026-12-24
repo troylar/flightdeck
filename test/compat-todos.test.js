@@ -76,9 +76,11 @@ TAGS.forEach((TAG) => {
 
   function cli(bin, ...a) { const r = cp.spawnSync(process.execPath, [bin, ...a], { encoding: 'utf8' }); let j = null; try { j = JSON.parse(r.stdout || r.stderr); } catch (e) { j = { raw: r.stdout + r.stderr }; } return { code: r.status, json: j }; }
   const bare = (j) => { const o = JSON.parse(JSON.stringify(j)); delete o.app; delete o.readAt; return o; };
-  /* Fields this version added since that release (a contract only gains fields): next's waitingOn (4.1). Taken from this
-     version's output only, after checking it's there, so everything else still has to match exactly. */
-  const added = (j) => { const o = bare(j), n = o.data && o.data.next; if (n && o.data.run && typeof o.data.run === 'string') { assert.ok(Array.isArray(n.waitingOn), 'next says what the run waits on'); delete n.waitingOn; } return o; };
+  /* Fields this version added since that release (a contract only gains fields): next's waitingOn (4.1), and a step's wording and
+     note (4.5). Taken from this version's output only, after checking they're there, so everything else still has to match exactly. */
+  const added = (j) => { const o = bare(j), n = o.data && o.data.next; if (n && o.data.run && typeof o.data.run === 'string') { assert.ok(Array.isArray(n.waitingOn), 'next says what the run waits on'); delete n.waitingOn; }
+    (o.data && o.data.run && o.data.run.steps || []).concat(n && n.step || []).forEach((st) => { assert.ok(typeof st.wording === 'string' && typeof st.note === 'string', 'a step says its wording and note'); delete st.wording; delete st.note; });
+    return o; };
   rule(TAG + '\'s command and checker name the run with to-dos and its records as newer and write nothing; run, next and runs print the same for the run without to-dos', async () => {
     const b = H.bundles.get(TAG); assert.ok(b, TAG + ' is recorded');
     const { files, records } = await folder(), root = fs.mkdtempSync(path.join(os.tmpdir(), 'flightdeck-compat-todos-'));

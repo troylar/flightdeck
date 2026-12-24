@@ -31797,7 +31797,8 @@ PF.vk = (function () {
      answered: what was registered then is on the record. Reports ask it again in Accept (reports.js). */
   function skillBehind(ctx, r, s) {
     if (s.type !== 'run.skill' || R.answered(r, s)) return '';
-    var proc = ctx.procOf ? ctx.procOf(r.process) : null, sp = proc && R.isTest(r) ? ((ctx.data.stages || {}).procs || {})[r.process] : null;
+    var proc = ctx.procOf ? ctx.procOf(r.process) : null, procs = (ctx.data.stages || {}).procs;
+    var sp = proc && procs && R.isTest(r) && Object.prototype.hasOwnProperty.call(procs, r.process) ? procs[r.process] : null;
     return PF.skills.runWarning(PF.skills.named(ctx.data.skills, R.fieldsOf(r, s).skill, r.process), sp ? Object.assign({}, proc, { stages: sp.stages }) : proc, r.folder, s.id);
   }
   V.skillBehind = skillBehind;

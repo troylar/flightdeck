@@ -529,8 +529,8 @@
       "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "src/ui/views/run.js": {
-      "sha256": "5e127a0b8e07022e9ee96eabfff8fa5439f8604557209b073dd71802822d1932",
-      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
+      "sha256": "d161adb87905fa75b997a8913e4d9ef332a2001b43aafb54245471d34fa00e76",
+      "reviewed": "run.js: the linked process's stages are read with an own-property test (4.5); checked for direct writes and unconditional deletes: none"
     },
     "src/ui/views/setup.js": {
       "sha256": "04524a8d363fb1caca048c56351f2c736042fe58d17045f2bde506187a6bb534",
