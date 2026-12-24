@@ -9646,4 +9646,39 @@ rule('Taking over (4.4): a teammate can take over a run handed to someone who ca
   assert.ok(app.run().json.log.some(l => /took over/i.test(JSON.stringify(l)) && /person-morgan/.test(JSON.stringify(l))), 'the log keeps it: ' + JSON.stringify(app.run().json.log.slice(-2)));
 });
 
+rule('Linked start (4.4): an older carry: step asks for what the linked checklist needs, instead of starting without it', async () => {
+  const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const t = app.fs.files['maps/drafts/check-in.md'].t, want = t.replace('ask-branch: Branch with your change | feature/abc-123', '$& | needed');
+  assert.ok(want !== t, 'set-up: branch is needed');
+  await app.fs.write('maps/drafts/check-in.md', want); app.click('refresh'); await app.tick(80);
+  app.click('open-process', 'check-in'); await app.tick(); app.set('change-note', 'Branch needed'); app.click('publish', 'check-in'); await app.tick(100);
+  const had = releaseRuns(app);
+  app.click('start', 'release'); await app.tick(); app.chooseApprovers(); app.set('detail-commit', 'd9d8514'); app.submitForm('start-form'); await app.tick(120);
+  const run = JSON.parse(app.fs.files[releaseRuns(app).filter(p => had.indexOf(p) < 0)[0]].t);
+  const kids = () => runsOf(app, 'check-in').length, before = kids();
+  app.click('open-run', 'release/' + run.id); await app.tick(20);
+  app.click('start-child', 'notes'); await app.tick(120);
+  assert.strictEqual(kids(), before, 'nothing started yet');
+  assert.ok(/id="cs-branch"/.test(app.overlay()) && /Needed to start\./.test(app.overlay()) && /<dt>commit<\/dt><dd>d9d8514/.test(app.overlay()), 'it asks for branch, and shows what is passed');
+  app.submitForm('child-start-form'); await app.tick(60);
+  assert.ok(/Branch with your change is needed to start\./.test(app.overlay()), 'left empty, it says so'); assert.strictEqual(kids(), before);
+  app.set('cs-branch', 'feature/abc-9'); app.submitForm('child-start-form'); await app.tick(150);
+  assert.strictEqual(kids(), before + 1, 'then it starts: ' + app.live());
+  const kid = runsOf(app, 'check-in').map(p => JSON.parse(app.fs.files[p].t)).filter(r => r.parent && r.parent.id === run.id)[0];
+  assert.strictEqual(kid.details.branch, 'feature/abc-9'); assert.strictEqual(kid.details.commit, 'd9d8514');
+});
+
+rule('How to ask (4.4): a tick on Needed that isn\'t saved is unsaved typing: it holds the form and survives a redraw, and Save applies it', async () => {
+  const app = await builderOn();
+  app.click('ob-sel-details'); await app.tick(); app.click('ob-askd', 'commit'); await app.tick();
+  const box = () => (/<input type="checkbox" id="ob-askd-need"[^>]*>/.exec(app.html()) || [''])[0];
+  assert.ok(box() && !/checked/.test(box()), 'set-up: commit can wait');
+  app.el('ob-askd-need').type = 'checkbox'; app.el('ob-askd-need').checked = true; app.input('ob-askd-need', 'on'); await app.tick();
+  app.click('ob-sel', 'flags'); await app.tick();
+  assert.ok(/checked/.test(box()), 'choosing a step waits until it is saved or cancelled, and the redraw keeps the tick'); assert.ok(/Apply or clear[^<]*\(Save applies it\)/.test(app.live() + app.html()));
+  app.click('ob-askd-go', 'commit'); await app.tick();
+  assert.ok(!box() && /Changed how a run asks for \^commit\./.test(app.live()), app.live());
+  app.click('ob-askd', 'commit'); await app.tick(); assert.ok(/checked/.test(box()), 'saved');
+});
+
 run();

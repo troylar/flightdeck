@@ -996,7 +996,7 @@ const G7 = it15(['Reading runs', 'Editing drafts', 'Reporting work', 'Skills bui
 const AGL = '- `AGENTS.md` — only the part between the flightdeck markers. ';
 /* The --check reason line: printed before "Files marked..." (round 8). */
 const reasonOf = (out) => { const ls = out.split('\n'), n = ls.findIndex(l => l.startsWith('Files marked "needs merge"')); return n > 0 && !ls[n - 1].startsWith('  ') ? ls[n - 1] : null; };
-const DEL = 'press I merged it in Settings → AI assistant files, which keeps each copy under `replaced/`, or delete AGENTS.md from each version folder in `.flightdeck/updates/` (`.flightdeck/updates/<version>/AGENTS.md`, never anything under `replaced/`) only if nobody changed those copies. A copy someone changed is a merge: merge what it adds into AGENTS.md first. Then run install again; Flightdeck writes AGENTS.md itself.';
+const DEL = 'press I merged it in More → Folder settings → AI assistant files, which keeps each copy under `replaced/`, or delete AGENTS.md from each version folder in `.flightdeck/updates/` (`.flightdeck/updates/<version>/AGENTS.md`, never anything under `replaced/`) only if nobody changed those copies. A copy someone changed is a merge: merge what it adds into AGENTS.md first. Then run install again; Flightdeck writes AGENTS.md itself.';
 
 /* A later release, 9.1.0 (always later than this one), stood up as a package of its own: this command and this page, with a guide that adds ## Runner and
    an AGENTS.md that cites it. */

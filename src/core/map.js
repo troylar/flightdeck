@@ -538,6 +538,12 @@ PF.map = (function () {
     var p = raw.split('|').map(function (x) { return x.trim(); });
     return { label: (p[0] || '').slice(0, 80) || tidy(name), eg: (p[1] || '').slice(0, 120), needed: /^needed$/i.test(p[2] || ''), own: !!p[0] };
   }
+  /* The run details a run of this checklist can't start without that details leaves empty (4.4), in the checklist's order. One a
+     step fills in is never needed at the start. Every way to start a run asks this. */
+  function needs(map, details) {
+    var by = setBy(map), d = details || {};
+    return map.meta.context.filter(function (n) { return !Object.prototype.hasOwnProperty.call(by, n) && askOf(map, n).needed && !String(Object.prototype.hasOwnProperty.call(d, n) && d[n] != null ? d[n] : '').trim(); });
+  }
   /* The first step that uses a run detail, or null: until then it can stay blank. */
   function firstUse(map, name) {
     var re = new RegExp('\\^' + String(name).replace(/[^\w-]/g, '') + '(?![\\w-])');
@@ -618,5 +624,5 @@ PF.map = (function () {
     return { name: name, options: d.options.slice(), step: by.length === 1 ? by[0].step : null };
   }
 
-  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, askOf: askOf, firstUse: firstUse, tidy: tidy, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
+  return { needs: needs, setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, askOf: askOf, firstUse: firstUse, tidy: tidy, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
 })();

@@ -858,6 +858,7 @@ const FILE = 'text written to a file (front matter, a step\'s lines), never draw
 const FIXED = 'a fixed set of parts, at most a handful';
 const GROUP = 'one group path (Group / Subgroup), as deep as its author wrote it';
 const D10_JOIN_OK = [
+  { file: 'process.js', has: "bad ? 'ferr-' + id : '', hint ? 'ask-' + id", why: ARIA + ': at most two' },
   { file: 'run.js', has: 'names.slice(0, 6).map(esc).join', why: 'a run detail preview names at most six steps or gates and counts the rest' },
   { file: 'run.js', has: 'id="rw-missing-details"', why: 'the missing details for one selected step are drawn only from the checklist’s at most 40 declared run details (core/map.js)' },
   { file: 'run.js', has: "esc('Counted now, after the end: ' + out.join(' · '))", why: 'an ended living run\'s counts now: at most the four progress counts (gates, steps, items, to-dos), said apart from the frozen lines' },

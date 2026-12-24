@@ -264,6 +264,8 @@
     var own = function (o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }, teamSrc = prep.teamSrc || {}, teamOf = {};
     (prep.team || []).forEach(function (e) { teamOf[e.name] = e.team; });
     var passed = prep.rows.filter(function (x) { return x.source !== 'ask' && prep.open.indexOf(x.name) < 0 && (x.source !== 'team' || own(teamSrc, x.name)); });
+    /* An older step's carry: has no rows of its own: what it passes, by the same names. */
+    if (!prep.link2) passed = Object.keys(prep.details).filter(function (k) { return prep.open.indexOf(k) < 0; }).map(function (k) { return { name: k, source: 'detail', from: k }; });
     /* A team value (2.9) is shown as the child gets it: converted to its kind when the child's detail has one. */
     var shown = function (x) {
       if (x.source !== 'team') return own(prep.details, x.name) ? prep.details[x.name] : '';
@@ -277,12 +279,13 @@
     Object.keys(prep.replaced || {}).forEach(function (k) { h += '<p class="notice warn" role="status">You typed ' + esc(prep.replaced[k]) + '; the team value ' + esc(teamOf[k] || k) + ' is now ' + esc(teamSrc[k]) + ', and that\'s what will be used.</p>'; });
     var boxes = prep.open.concat(prep.ask);
     if (boxes.length) {
-      h += '<h3>' + (prep.ask.length ? 'What ' + esc(meta.title) + ' needs from you' : 'Check these') + '</h3><div class="grid2">';
+      h += '<h3>' + (prep.ask.length || (prep.needs || []).length ? 'What ' + esc(meta.title) + ' needs from you' : 'Check these') + '</h3><div class="grid2">';
       boxes.forEach(function (f) {
         var ask = PF.map.askOf(pub.map, f);
         var def = R.typedDef({ snapshot: '' }, pub.map, 'details.' + f), opened = prep.open.indexOf(f) >= 0, g = opened ? (own(teamSrc, f) ? teamSrc[f] : prep.details[f] || '') : '';
         /* What the box is for, under it: a team value that isn't set, a team value that doesn't convert, a refill's note. */
-        var note = own(prep.notes, f) ? prep.notes[f] : (prep.teamAsk || []).indexOf(f) >= 0 ? 'The team value ' + (teamOf[f] || f) + ' isn\'t set; type it for this run.' : opened && own(teamSrc, f) ? 'From the team value ' + teamOf[f] + '. ' + PF.values.ask(def, g) : opened ? PF.values.ask(def, g) : '';
+        var note = own(prep.notes, f) ? prep.notes[f] : (prep.teamAsk || []).indexOf(f) >= 0 ? 'The team value ' + (teamOf[f] || f) + ' isn\'t set; type it for this run.' : opened && own(teamSrc, f) ? 'From the team value ' + teamOf[f] + '. ' + PF.values.ask(def, g) : opened && (prep.needs || []).indexOf(f) < 0 ? PF.values.ask(def, g) : '';
+        if (!note && ask.needed) note = 'Needed to start.';
         if (!def) { var box = '<label class="field" for="cs-' + esc(f) + '">' + esc(ask.label) + '<input id="cs-' + esc(f) + '" data-detail="' + esc(f) + '"' + (ask.eg ? ' placeholder="For example ' + esc(ask.eg) + '"' : '') + ' maxlength="120" value="' + esc(kept(f)) + '"></label>'; h += note ? '<div>' + box + '<p class="small">' + esc(note) + '</p></div>' : box; return; }
         h += '<div>' + K.typedField('cs-' + f, ask.label, def, kept(f), 'data-detail="' + esc(f) + '"') + (note ? '<p class="small">' + esc(note) + '</p>' : '') + '</div>';
       });

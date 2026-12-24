@@ -9,7 +9,7 @@ function element(id) {
     id, value: '', checked: false, dataset: {}, _html: '',
     get innerHTML() { return this._html; }, set innerHTML(v) { this._html = String(v); },
     setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; }, hasAttribute(k) { return k in attrs; },
-    querySelector() { return null; }, querySelectorAll() { return []; }, contains() { return false; }, focus() {}, closest() { return null; }
+    remove() {}, querySelector() { return null; }, querySelectorAll() { return []; }, contains() { return false; }, focus() {}, closest() { return null; }
   };
 }
 

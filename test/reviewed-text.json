@@ -305,8 +305,8 @@
       "reviewed": "release 4.0.0 fold of slice 3 (b365f237): its reviewed write gate merged with facts', slice 5's and slice 6's guards; every record and run write keeps its 4.0 guard (fresh, still) and asks slice 3's fresh guard last for its token (keeps, receipts and the end included); facts' raw writes moved to putFile; checked for direct writes and unconditional deletes"
     },
     "src/core/map.js": {
-      "sha256": "78651f06d54286c73456e075be767be06b0ca026fb2d94870908e14bc667afaf",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "7cdb1a622339c77a19671932384340372d6827e6587adbcd5de5a6c6ea5b0ba6",
+      "reviewed": "4.4: a linked checklist asks for what it needs on every start; checked for direct writes and unconditional deletes"
     },
     "src/core/nav.js": {
       "sha256": "b92bc93e409833b554d8be0fab14462126e5db74af7e1c25081fa62de777a3e6",
@@ -453,8 +453,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "475e3bb1739bcf0e57ab34bcb82bc293ca3c86c14fbacd778e6bde6758656c93",
-      "reviewed": "4.4: a phone brings the box you're editing into view; checked for direct writes and unconditional deletes"
+      "sha256": "18d9bf19ef5a00318ab0f275b3024f3566d70b7d273861e27583b3d50271409b",
+      "reviewed": "4.4: a linked checklist asks for what it needs on every start; checked for direct writes and unconditional deletes"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
@@ -473,8 +473,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
     },
     "src/ui/views/builder.js": {
-      "sha256": "65c80ff1f4848a3ef9cfaa04a360c7ecc4d8096d88317bf4566480c3e2cce643",
-      "reviewed": "4.4: a phone brings the box you're editing into view; checked for direct writes and unconditional deletes"
+      "sha256": "d70a8768c7a0f9a0177202d02772abd7b52c5beac7a93284fa59fe06c4effba3",
+      "reviewed": "4.4: a linked checklist asks for what it needs on every start; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/common.js": {
       "sha256": "7bc542806d7697ab21e2ad03509a9b31b9ea1e88f67d41adabbe6e350de71589",
@@ -509,8 +509,8 @@
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/overlays.js": {
-      "sha256": "ab32ed5d4999e0ddda39cb453a0cbd39f4d130978eb25b4b6573357143fc95b5",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "08028850e3a94bfb2a310f304013fb9b0fe3860034a1b3a095e4db98d0a390c0",
+      "reviewed": "4.4: a linked checklist asks for what it needs on every start; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/pages.js": {
       "sha256": "d15ef3ba2c246a89655b312828e7900e25fa52703225b3de0ba43b22818e60d6",

@@ -3010,7 +3010,11 @@
       var m = def && v !== '' ? R.migrateDetail(def, v) : null;
       if (m && m.verdict !== 'exact' && m.verdict !== 'converted') open.push(r.name);
     });
-    return { stepId: stepId, rkey: rkey, key: state.runKey, gen: gen, me: state.me, step: x.step, f: f, target: target, pub: pub, link2: link2, details: details, inputs: inputs, rows: rows, ask: ask, open: open,
+    /* What that checklist needs to start (4.4) and this step passes empty, or not at all, is asked too: also on an older step
+       with carry:, which has no form otherwise. */
+    var needs = M.needs(pub.map, Object.assign({}, details, teamSrc)).filter(function (n) { return ask.indexOf(n) < 0 && open.indexOf(n) < 0; });
+    open = open.concat(needs);
+    return { needs: needs, form: link2 || !!needs.length, stepId: stepId, rkey: rkey, key: state.runKey, gen: gen, me: state.me, step: x.step, f: f, target: target, pub: pub, link2: link2, details: details, inputs: inputs, rows: rows, ask: ask, open: open,
       team: team, teamSrc: teamSrc, teamAsk: teamAsk, epoch: childEpoch,
       linked: a0 && a0.child ? a0.child.process + '/' + a0.child.id + (a0.child.failed ? ' failed' : '') : '' };
   }
@@ -3031,8 +3035,8 @@
     if ((a && a.child ? a.child.process + '/' + a.child.id + (a.child.failed ? ' failed' : '') : '') !== prep.linked) return 'Another ' + title + ' run was linked to this step while you were filling this in. Check the step, then start again if it still needs one.';
     var cp = R.childProblem(cur, x.step, t.pub.map.meta.context);
     if (cp) return cp;
-    var now = PF.links.inputs(cur, R.effStep(cur, x.step), Object.keys(cur.details), t.pub.map), was = prep.inputs;
-    if (Object.keys(now).length !== Object.keys(was).length || Object.keys(was).some(function (k) { return !Object.prototype.hasOwnProperty.call(now, k) || now[k] !== was[k]; }) || JSON.stringify(R.childDetails(cur, x.step, t.pub.map)) !== JSON.stringify(prep.details))
+    var now = prep.link2 ? PF.links.inputs(cur, R.effStep(cur, x.step), Object.keys(cur.details), t.pub.map) : prep.inputs, was = prep.inputs;
+    if (Object.keys(now).length !== Object.keys(was).length || Object.keys(was).some(function (k) { return !Object.prototype.hasOwnProperty.call(now, k) || now[k] !== was[k]; }) || JSON.stringify(R.childDetails(cur, x.step, prep.link2 ? t.pub.map : t.pub.map.meta.context)) !== JSON.stringify(prep.details))
       return 'A detail this run passes changed while you were filling this in. Check the form, then start again.';
     return '';
   }
@@ -3090,9 +3094,9 @@
     /* 2.8: a pass: step opens its start dialog only when something needs asking or converting (Q2); otherwise it starts now. */
     /* What a start that couldn't be saved was given comes back once, in the same folder: in the form, even when nothing needs
        asking now, so the roles chosen then are shown before it starts. */
-    var kept = prep.link2 && state.childKept && state.childKept[prep.rkey];
+    var kept = prep.form && state.childKept && state.childKept[prep.rkey];
     if (kept) { delete state.childKept[prep.rkey]; if (kept.gen !== gen) kept = null; }
-    if (prep.link2 && (prep.ask.length || prep.open.length || kept)) {
+    if (prep.form && (prep.ask.length || prep.open.length || kept)) {
       prep.token = ++childToken;
       if (kept) { if (kept.teamWas) childRefill(prep, kept); else { prep.values = kept.values; prep.roleVals = kept.roles; } }
       openOverlay({ childStart: prep, html: function () { return V.childStart(ctx, this.childStart); }, held: function () { return csHeld(this.childStart); } });
@@ -3880,6 +3884,8 @@
     if (!pub || target.legacy) return { err: new Error(target.why || 'The checklist this loop starts isn\'t in the folder.') };
     var got = PF.loop.inputsFor(r, V.fields, x);
     if (got.missing.length) return { err: new Error(key + '\'s run needs ' + got.missing.join(', ') + ' first.') };
+    var need = M.needs(pub.map, got.inputs);
+    if (need.length) return { err: new Error(key + '\'s run needs ' + M.askOf(pub.map, need[0]).label + (need.length > 1 ? ' and ' + (need.length - 1) + ' more' : '') + ' to start. This loop\'s pass: line has to give it.') };
     var attempt = S.start[0].attempt, roles = {}; pub.map.meta.roles.forEach(function (ro) { roles[ro] = r.roles[ro] || ''; });
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (err) { tz = ''; }
     try {
@@ -5488,7 +5494,7 @@
     var done = function () { endBusy(); delete state.startingChild[rkey]; };
     /* A pass: step's guard runs in the queued check and again after saveRun's reads, right before it writes (D4). */
     var saveOpts = { writer: WRITER, lock: LOCKS ? lock : null, create: createGuard(child.process + '/' + child.id, [parent.process + '/' + parent.id]) };
-    if (prep.link2) saveOpts.still = function () { stale = childStale(prep) || teamStale(prep, data.teamValues); return !stale; };
+    if (prep.form) saveOpts.still = function () { stale = childStale(prep) || teamStale(prep, data.teamValues); return !stale; };
     /* A child whose own checklist has a loop is guarded like every loop write (round 10): the folder and person as clicked. */
     if (loopy(child)) { var cxc = loopGuard(), inner = saveOpts.still; saveOpts.still = function () { if (!guardOk(cxc)) { stale = stale || 'The folder or the person changed, so nothing was started.'; return false; } return inner ? inner() : true; }; }
     /* A start that passes a team value reads team-values.json again right before it writes; a read another folder's or a
@@ -5503,10 +5509,10 @@
       var cur = findRun(key), why = cur ? R.canStartChild(cur, R.mapOf(cur), stepId) : 'The run isn\'t in the folder anymore.';
       /* A start refused in the queue (the parent paused, say) comes back through childRetry, its answers kept with where each
          came from. */
-      if (why && prep.link2) { stale = why; throw Object.assign(new Error(why), { dropped: true }); }
+      if (why && prep.form) { stale = why; throw Object.assign(new Error(why), { dropped: true }); }
       if (why) throw new Error(why);
       /* A guard refused in the queue comes back the way a refusal at the write does: through childRetry. */
-      if (prep.link2) { stale = childStale(prep) || teamStale(prep, data.teamValues); if (stale) throw Object.assign(new Error(stale), { dropped: true }); }
+      if (prep.form) { stale = childStale(prep) || teamStale(prep, data.teamValues); if (stale) throw Object.assign(new Error(stale), { dropped: true }); }
       child.recorder.session = SESSION; return repo.saveRun(sfs, child, SESSION, saveOpts);
     }).then(function () {
       if (sg !== gen) { done(); return; }
@@ -5518,10 +5524,10 @@
       });
     }, function (err) {
       done(); if (sg !== gen) return;
-      if (err && err.dropped && stale && prep.link2) { childRetry(prep, stale, asked, roles); return; }
+      if (err && err.dropped && stale && prep.form) { childRetry(prep, stale, asked, roles); return; }
       /* A pass: step's start comes back in its form next time, with what it was given (startChild); an older step's has no form. */
-      if (prep.link2) (state.childKept = state.childKept || {})[rkey] = keep;
-      var again = prep.link2 ? ' What you filled in is kept for when you start it again.' : '';
+      if (prep.form) (state.childKept = state.childKept || {})[rkey] = keep;
+      var again = prep.form ? ' What you filled in is kept for when you start it again.' : '';
       if (err && err.dropped && stale) { say(stale + again, 'warn'); render(); return; }
       say('Couldn\'t start the run: ' + err.message + again, 'bad'); render();
     });
@@ -7726,7 +7732,7 @@
     var p = currentProcess(), s = state.obSel; if (!p || !s || /^ob-new-/.test(id)) return '';
     var o = PF.outline.parse(edText(p)), st = s.kind === 'step' && o.steps.filter(function (x) { return x.key === s.key; })[0], ph = s.kind !== 'step' && o.phases.filter(function (x) { return x.key === s.key; })[0];
     if (id === 'ob-ren-ctx') return state.obRename && state.obRename.pid === p.id ? state.obRename.name : '';
-    if (/^ob-askd-(label|eg)$/.test(id)) { if (!state.obRename || state.obRename.pid !== p.id) return ''; var ask = M.askOf(M.parse(edText(p)), state.obRename.name); return id === 'ob-askd-eg' ? ask.eg : ask.own ? ask.label : ''; }
+    if (/^ob-askd-(label|eg|need)$/.test(id)) { if (!state.obRename || state.obRename.pid !== p.id) return ''; var ask = M.askOf(M.parse(edText(p)), state.obRename.name); return id === 'ob-askd-need' ? ask.needed ? '1' : '' : id === 'ob-askd-eg' ? ask.eg : ask.own ? ask.label : ''; }
     if (id === 'ob-text') return st ? PF.outline.inPlace(st.parts.rest) : '';
     if (id === 'ob-note') return st ? st.note : '';
     if (id === 'ob-q-text') return s.kind === 'questions' && o.questions >= 0 ? o.qText : '';
@@ -7749,7 +7755,7 @@
   var MULTI = /^ob-(note|ph-note|q-text|when|ph-when)$/;
   function boxNorm(id, v) { return MULTI.test(id) ? String(v == null ? '' : v).replace(/\r/g, '') : norm(v); }
   /* Enter applies a one-line box; a box of several lines is applied when you leave it. */
-  function applyHint(id) { return MULTI.test(id || '') ? '(leaving the box applies it)' : '(Enter applies it)'; }
+  function applyHint(id) { return /^ob-askd-/.test(id || '') ? '(Save applies it)' : MULTI.test(id || '') ? '(leaving the box applies it)' : '(Enter applies it)'; }
   /* Selections that are about the whole checklist rather than one of its steps or phases. */
   function isWhole(s) { return !!s && (s.kind === 'details' || s.kind === 'questions'); }
   /* A box that still holds typing once the form is redrawn stays pending (obRepend), so clearing a message never unprotects it. */
@@ -8102,9 +8108,11 @@
   var OB_CHANGE = /^ob-(text|type|jres-n|fld-[\w-]+|ph-title|ph-note|ph-mode|g-title|g-owner|g-approves|tr-title|tr-role|shot-cap-\d+|note|q-text|owner|backup|add-role|add-ctx|when|ph-when)$/;
   /* The Add step and Add phase boxes, whose typing Undo, Redo and closing the form keep (a new role's name isn't kept). */
   var OB_KEPT = /^ob-new-(text|title)$/;
-  var OB_TYPED = /^ob-(ren-ctx|askd-label|askd-eg|jres-n|pat-name|pat-src|pat-test|new-role|text|ph-title|ph-note|tr-title|g-title|g-approves|fld-[\w-]+|new-text|new-title|shot-cap-\d+|note|q-text|add-role|add-ctx|when|ph-when|link-proc-other|link-val-[\w-]+)$/;
+  var OB_TYPED = /^ob-(ren-ctx|askd-label|askd-eg|askd-need|jres-n|pat-name|pat-src|pat-test|new-role|text|ph-title|ph-note|tr-title|g-title|g-approves|fld-[\w-]+|new-text|new-title|shot-cap-\d+|note|q-text|add-role|add-ctx|when|ph-when|link-proc-other|link-val-[\w-]+)$/;
   /* The pattern form's boxes as typed, for the folder and checklist they're typed in (V.patternField draws them only there). */
   function patTyped() { return { fk: fsKey(), pid: state.processId, name: val('ob-pat-name'), src: val('ob-pat-src'), test: val('ob-pat-test') }; }
+  /* What a builder box holds: a tick box holds 1 or nothing. */
+  function boxVal(el) { return el.type === 'checkbox' ? el.checked ? '1' : '' : el.value; }
   /* A builder box on the page, other than except, whose text differs from what the draft says (an Add box: holds anything).
      Several can hold typing at once (one refused, another being typed in), so every box is looked at, not just the last. */
   function obTyped(except, skipNew) {
@@ -8112,7 +8120,7 @@
     for (var i = 0; i < list.length; i++) {
       var el = list[i], id = el.id || '';
       if (id === except || !OB_TYPED.test(id) || (skipNew && OB_KEPT.test(id))) continue;
-      if (boxNorm(id, el.value) !== boxNorm(id, /^ob-(new|add|pat)-/.test(id) ? '' : fieldApplied(id))) return id;
+      if (boxNorm(id, boxVal(el)) !== boxNorm(id, /^ob-(new|add|pat)-/.test(id) ? '' : fieldApplied(id))) return id;
     }
     return null;
   }
@@ -9568,9 +9576,10 @@
       /* Both boxes go in one change, so neither holds the other; a refusal puts back what was typed. */
       var need = document.getElementById('ob-askd-need'), ids = ['ob-askd-label', 'ob-askd-eg'], typed = ids.map(function (x) { return val(x); });
       var set = { label: typed[0], eg: typed[1], needed: !!(need && need.checked) };
+      if (need) need.checked = !!fieldApplied('ob-askd-need'); if (state.obPendingField === 'ob-askd-need') dropPending();
       ids.forEach(function (x) { var bx = document.getElementById(x); if (bx) bx.value = fieldApplied(x); if (state.obPendingField === x) dropPending(); });
       var res = builderEdit({ op: 'ask', name: n, set: set }, /example/.test((PF.outline.editAsk(edText(cp), n, set) || {}).error || '') ? 'ob-askd-eg' : 'ob-askd-label', 'how to ask for ^' + n);
-      if (!res) { ids.forEach(function (x, i) { var bx = document.getElementById(x); if (bx) bx.value = typed[i]; }); return; }
+      if (!res) { ids.forEach(function (x, i) { var bx = document.getElementById(x); if (bx) bx.value = typed[i]; }); if (need) need.checked = set.needed; return; }
       state.obRename = null; state.fieldErr = null;
       if (!res.same) sayUndo('Changed how a run asks for ^' + n + '.');
       state.obRenamed = { pid: cp.id, name: n }; state.focus = '[data-act="ob-askd"][data-id="' + cssEsc(n) + '"]'; render();
@@ -9579,6 +9588,7 @@
       /* Cancel is the one way to drop what's typed for a new name. */
       var ask = !!(b && b.dataset && b.dataset.ask);
       ['ob-ren-ctx', 'ob-askd-label', 'ob-askd-eg'].forEach(function (x) { var bx = document.getElementById(x); if (bx) bx.value = ''; if (state.obPendingField === x) dropPending(); });
+      if (state.obPendingField === 'ob-askd-need') dropPending();
       state.obRename = null; state.obRenamed = null; state.fieldErr = null; state.focus = '[data-act="' + (ask ? 'ob-askd' : 'ob-ren') + '"][data-id="' + cssEsc(String(id)) + '"]'; render();
     },
     'ob-ren-go': function (id) {
@@ -11796,7 +11806,7 @@
     if (why) { closeOverlay(); prep.epoch = childEpoch; childRetry(prep, why, asked, roles); return; }
     /* A value that doesn't fit keeps the dialog open with everything typed, and says which box. */
     /* A box that checklist needs to start (4.4), still empty: said the same way, and nothing starts. */
-    var gap = prep.open.concat(prep.ask).filter(function (f) { return M.askOf(prep.pub.map, f).needed && !String(asked[f] || '').trim(); })[0];
+    var gap = M.needs(prep.pub.map, Object.assign({}, prep.details, prep.teamSrc, asked))[0];
     if (gap) { prep.values = asked; prep.roleVals = roles; prep.error = M.askOf(prep.pub.map, gap).label + ' is needed to start.'; state.overlayFocus = '#cs-' + cssEsc(gap); render(); return; }
     launchChild(prep, asked, roles, function (err) {
       prep.values = asked; prep.roleVals = roles; prep.error = err.message;
@@ -12032,9 +12042,9 @@
   }
   /* A box the checklist says a run can't start without (4.4), still empty: named under the box, and nothing starts. */
   function detailMissing(form, pub, details) {
-    var gap = [].filter.call(form.querySelectorAll('[data-detail]'), function (el) { return M.askOf(pub.map, el.dataset.detail).needed && !String(details[el.dataset.detail] || '').trim(); })[0];
-    if (!gap) { if (state.fieldErr && state.fieldErr.id === 'start-detail') state.fieldErr = null; return false; }
-    var f = gap.dataset.detail, a = M.askOf(pub.map, f);
+    var f = M.needs(pub.map, details)[0];
+    if (!f) { if (state.fieldErr && state.fieldErr.id === 'start-detail') state.fieldErr = null; return false; }
+    var a = M.askOf(pub.map, f);
     state.fieldErr = { id: 'start-detail', field: 'detail-' + f, msg: a.label + ' is needed to start.' + (a.eg ? ' For example ' + a.eg + '.' : '') };
     state.focus = '#' + cssEsc('detail-' + f); say(null); render(); return true;
   }
@@ -12139,7 +12149,8 @@
     if (/^ob-pat-(name|src|test)$/.test(e.target.id || '') && state.processId) state.obPat = patTyped();
     if (OB_TYPED.test(e.target.id || '') && state.processId) {
       /* Pending only while the box differs from what the draft says (or, for a new item, holds anything). */
-      var differs = boxNorm(e.target.id, e.target.value) !== boxNorm(e.target.id, /^ob-pat-/.test(e.target.id) ? '' : fieldApplied(e.target.id)), was = !!state.obPending;
+      if (e.target.id === 'ob-askd-need' && state.obRename) state.obRename.need = !!e.target.checked;
+      var differs = boxNorm(e.target.id, boxVal(e.target)) !== boxNorm(e.target.id, /^ob-pat-/.test(e.target.id) ? '' : fieldApplied(e.target.id)), was = !!state.obPending;
       markUnapplied(e.target.id, differs);
       if (differs) { state.obPending = state.processId; state.obPendingField = e.target.id; } else if (state.obPendingField === e.target.id) { dropPending(); obRepend(); }
       if (was !== !!state.obPending) scheduleRender();
