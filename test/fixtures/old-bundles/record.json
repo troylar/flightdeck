@@ -556,6 +556,18 @@
         "run_verdict.py": "a4c0467f3703f5efeeba4cadb1053287216ff0d1d320e4d2851d8bec36622634",
         "storage.js": "edaaec418f63281150951cfedacb6ae67d8a59e5bca0753a7d6a8f27df9e0116"
       }
+    },
+    "v4.4.0": {
+      "commit": "f8b774bf1c06988bc7304d6b46ae78569f0756c0",
+      "sha256": {
+        "check_folder.py": "90c5b6167dd9f8def0c8ff809b1638d7a5f1f7c3ba4a161b7ae9bdb87cbf94c3",
+        "core.js": "bbaaa62e0537fcef568cd49995814563ba7c84c3f6e50f62dbb6b5d0149a9d38",
+        "flightdeck.html": "bb816b9f7062c10cfe587bb6a0a70988ab8aab8ed60f1ef70f6da910fada1e80",
+        "flightdeck.js": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
+        "fs.js": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
+        "run_verdict.py": "a4c0467f3703f5efeeba4cadb1053287216ff0d1d320e4d2851d8bec36622634",
+        "storage.js": "edaaec418f63281150951cfedacb6ae67d8a59e5bca0753a7d6a8f27df9e0116"
+      }
     }
   }
 }
