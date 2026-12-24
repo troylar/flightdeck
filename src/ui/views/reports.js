@@ -119,8 +119,8 @@
   /* What the person accepting should know first about the skill behind a {run.skill} step's report. Never a block. */
   function skillWords(ctx, r, step, rep) {
     if (!step || step.type !== 'run.skill') return '';
-    return [V.skillBehind(ctx, r, step), PF.skills.reportWarning(PF.skills.named(ctx.data.skills, R.fieldsOf(r, step).skill, r.process), rep)].filter(Boolean)
-      .map(function (w) { return '<div class="notice warn"><span>' + esc(w) + '</span></div>'; }).join('');
+    var behind = V.skillBehind(ctx, r, step), other = PF.skills.reportWarning(PF.skills.named(ctx.data.skills, R.fieldsOf(r, step).skill, r.process), rep);
+    return (behind ? '<div class="notice warn"><span>' + esc(behind) + '</span></div>' : '') + (other ? '<div class="notice warn"><span>' + esc(other) + '</span></div>' : '');
   }
 
   /* Accept, Decline and Reopen, for the recorder; disabled with the reason beside it when a report can't be accepted. */
