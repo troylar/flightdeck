@@ -785,6 +785,7 @@ const callsAny = (body, names) => [...names].filter(h => new RegExp('(^|[^\\w$.]
 /* Every hit, with why it's allowed: covered by a bound, a person picker (D6), or a list that doesn't grow with the folder. */
 const PERSON = 'a person picker, a native select by name (D6)';
 const D10_OK = [
+  { file: 'process.js', has: 'askBox(ctx, pub.map', why: 'the start, plan and test forms\' run detail boxes, at most 40 (core/map.js); one refusal at a time, beside its box' },
   { file: 'run.js', has: 'id="edit-impact"', why: 'one preview for the detail named by state.edit, even when other details are listed' },
   { file: 'builder.js', has: 'esc(x) + \'"\' + (x === v', why: 'a step type\'s own choices, set by the type' },
   { file: 'common.js', has: 'is marked started, but', why: 'this window\'s own unsaved starts, not the folder\'s' },

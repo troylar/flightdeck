@@ -178,7 +178,7 @@ rule('Start all under my recording: a preview names what starts and what is skip
   app.set('loop-add-each', 'ABC-101, ABC-102, ABC-103'); app.click('loop-add', 'each'); await app.tick(150);
   app.click('loop-start', 'each', { item: 'ABC-101' }); await app.tick(150);
   app.set('loop-why-each', 'Docs-only change'); app.click('loop-exception', 'each', { item: 'ABC-102' }); await app.tick(150);
-  assert.ok(/Start mine|Start its run/.test(txt(app)) && /Start all under my recording…/.test(txt(app)));
+  assert.ok(/Start mine|Start its run/.test(txt(app)) && /Start all, with me checking them off…/.test(txt(app)));
   app.click('loop-start-all', 'each'); await app.tick(50);
   const t = txt(app);
   assert.ok(/Start 1 run: ABC-103/.test(t), t.slice(t.indexOf('Start 1'), t.indexOf('Start 1') + 200));
@@ -255,10 +255,10 @@ rule('Review round 2 (1, 9): a request from someone not in people.json, without 
 rule('Review round 2 (6): Start all isn\'t offered for a story whose run can\'t start (the pinned checklist is gone)', async () => {
   const app = await setup();
   app.set('loop-add-each', 'ABC-101'); app.click('loop-add', 'each'); await app.tick(150);
-  assert.ok(/Start all under my recording…/.test(txt(app)), 'set-up: offered');
+  assert.ok(/Start all, with me checking them off…/.test(txt(app)), 'set-up: offered');
   app.files('publications/validate-story/').forEach(p => { delete app.fs.files[p]; });
   app.click('refresh'); await app.tick(200);
-  assert.ok(!/Start all under my recording…/.test(txt(app)), 'not offered when nothing can start');
+  assert.ok(!/Start all, with me checking them off…/.test(txt(app)), 'not offered when nothing can start');
 });
 
 rule('Review round 2 (5): an approve or send-back whose outcome couldn\'t be written is recognized from the run on the next read, never applied twice', async () => {

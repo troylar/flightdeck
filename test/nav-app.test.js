@@ -557,7 +557,7 @@ rule('Run screen: Finish the run waits until the run is complete; until then the
   assert.deepStrictEqual(items.filter(t => !/^(Search|Appearance) /.test(t)), ['Screen share M', 'Details v1', 'Day timeline 1', 'Follow-ups 0', 'Delegate to-dos…', 'End this run…', 'Receipt', 'Export evidence…', 'Copy run key', 'Check the folder now', 'Folder health', 'Keyboard shortcuts'], 'the static items, exactly (4.0: the recorder may delegate to-dos on any run, before a tool first asks)');
   assert.deepStrictEqual(items.filter(t => /^(Search|Appearance) /.test(t)), ['Search Ctrl+K', 'Appearance System'], 'Search and Appearance with their current values');
   assert.strictEqual(items.length, 14, 'and nothing else: ' + JSON.stringify(items));
-  assert.match(rhead(app), /<div class="ro">You: <b>/, 'who you are is text in More, not a control');
+  assert.match(rhead(app), /<span class="as-n">You: <\/span><b>/, 'who you are is on the page, not in More');
   app.click('finish'); await app.tick();
   assert.match(app.html(), /Finish /, 'it opens the Finish page');
   /* Someone who doesn't record it sees no Finish. */
@@ -1820,12 +1820,12 @@ rule('R7 2: back to a run from its own pages, the run\'s way back still names wh
 });
 rule('R7 2: Settings › Step types › New step type › ‹ Step types: the list still goes back to Settings', async () => {
   const t = await start(); t.click('nav', 'settings'); await t.tick(); t.click('open-types'); await t.tick();
-  assert.strictEqual(back1(t).text, 'Settings', 'set-up');
+  assert.strictEqual(back1(t).text, 'Folder settings', 'set-up');
   await typeOpen(t);
   const b = back1(t); t.click(b.act, b.id); await t.settle();
   assert.strictEqual(t.hash(), '#/types');
   const now = back1(t);
-  assert.strictEqual(now.text, 'Settings', 'the list\'s way back');
+  assert.strictEqual(now.text, 'Folder settings', 'the list\'s way back');
   t.click(now.act, now.id); await t.settle();
   assert.strictEqual(t.hash(), '#/settings');
 });
@@ -1889,7 +1889,7 @@ rule('R8 2: the step type\'s prompt from browser Back, Leave without saving or S
     t.click(choice); await t.tick(200); await t.settle(); await t.tick(40);
     assert.strictEqual(t.hash(), '#/types', choice + ': the list');
     const b = back1(t);
-    assert.strictEqual(b.text, 'Settings', choice + ': the list\'s way back names Settings');
+    assert.strictEqual(b.text, 'Folder settings', choice + ': the list\'s way back names Settings');
     t.click(b.act, b.id); await t.settle();
     assert.strictEqual(t.hash(), '#/settings', choice + ': and opens it');
   }
