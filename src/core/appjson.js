@@ -46,18 +46,18 @@ PF.appjson = (function () {
     processes: { processes: [{ id: 'string', title: 'string', category: 'string', group: ['string'], tags: ['string'], owner: opt('string'), latest: opt({ version: 'number', folder: 'string' }), versions: [VERSION] }] },
     process: { process: ABOUT, version: VERSION, usable: 'boolean', evidenceFrom: 'string', context: ['string'], roles: ['string'], types: [{ id: 'string', label: 'string' }],
       phases: [{ id: 'string', title: 'string', mode: 'string', tracks: [{ id: 'string', title: 'string', roles: ['string'] }],
-        steps: [{ id: 'string', text: 'string', type: 'string', must: 'boolean', planned: 'boolean', roles: ['string'], binds: ['string'], sets: ['string'], fields: map('string'), track: opt('string'), timing: TIMING, evidence: [EVIDENCE] }],
+        steps: [{ id: 'string', text: 'string', wording: 'string', note: 'string', type: 'string', must: 'boolean', planned: 'boolean', roles: ['string'], binds: ['string'], sets: ['string'], fields: map('string'), track: opt('string'), timing: TIMING, evidence: [EVIDENCE] }],
         gate: { id: 'string', title: 'string', implicit: 'boolean', owner: opt('string'), approves: 'string', binds: ['string'], note: 'string', timing: TIMING } }] },
     runs: { runs: [SUMMARY], planned: [{ id: 'string', process: 'string', title: 'string', version: opt('number'), when: opt('string'), by: 'string', created: opt('string'), note: 'string',
       details: map('string'), roles: map('string'), status: 'string', run: opt('string'), startsOn: opt({ version: 'number', folder: 'string' }), versionMissing: opt('boolean'),
       copies: 'number', copiesDiffer: 'boolean', requestedBy: opt({ name: 'string', version: 'string' }), held: opt({ why: 'string', files: [{ file: 'string', kind: 'string' }] }) }] },
     run: { run: opt(extend(SUMMARY, { roles: [ROLE],
-      steps: [{ id: 'string', phase: 'string', text: 'string', type: 'string', must: 'boolean', roles: ['string'], state: 'string', by: opt(PERSON), at: opt('string'), reason: opt('string'),
+      steps: [{ id: 'string', phase: 'string', text: 'string', wording: 'string', note: 'string', type: 'string', must: 'boolean', roles: ['string'], state: 'string', by: opt(PERSON), at: opt('string'), reason: opt('string'),
         values: map('string'), differently: opt({ note: 'string', by: opt(PERSON), at: opt('string') }), marks: ['string'], child: opt({ process: 'string', id: 'string' }), evidence: [EVIDENCE] }],
       gates: [{ id: 'string', phase: 'string', title: 'string', status: 'string', by: opt(PERSON), at: opt('string'), reason: opt('string'), approved: map('string') }],
       followUps: [FOLLOWUP] })) },
     next: { run: 'string', person: opt(PERSON),
-      next: opt({ kind: 'string', headline: HEADLINE, phase: opt({ index: 'number', id: 'string', title: 'string' }), step: opt(orSearch({ id: 'string', text: 'string', roles: [ROLE] }, 'run')),
+      next: opt({ kind: 'string', headline: HEADLINE, phase: opt({ index: 'number', id: 'string', title: 'string' }), step: opt(orSearch({ id: 'string', text: 'string', wording: 'string', note: 'string', roles: [ROLE] }, 'run')),
         gate: opt({ id: 'string', title: 'string', status: 'string', owner: opt('string') }),
         tracks: [{ id: 'string', title: 'string', left: 'number', step: opt({ id: 'string', text: 'string' }), people: [PERSON] }], waitingOn: [WAIT] }),
       mine: opt({ phase: { index: 'number', id: 'string', title: 'string' }, step: { id: 'string', text: 'string' } }) },
@@ -70,7 +70,7 @@ PF.appjson = (function () {
       created: 'string', applies: opt('string'), warnings: ['string'] } },
     /* flightdeck report targets (2.0, flightdeck-read/2): running runs and the steps a report can be written for. */
     targets: { runs: [{ key: 'string', title: 'string', folder: 'string', version: 'number', recorder: opt(PERSON), details: map('string'),
-      steps: [orSearch({ id: 'string', phase: 'string', text: 'string', type: 'string', state: 'string', binds: ['string'], evidence: [EVIDENCE], accepts: 'boolean', why: opt('string') }, 'run')] }] }
+      steps: [orSearch({ id: 'string', phase: 'string', text: 'string', wording: 'string', note: 'string', type: 'string', state: 'string', binds: ['string'], evidence: [EVIDENCE], accepts: 'boolean', why: opt('string') }, 'run')] }] }
   };
   /* ---- contract 2 (Flightdeck 2.0): the same commands; 2.0 versions and run/3 runs are data, and values are typed ----
      A detail or evidence value: its kind, the stored text, the value (a string for numbers, a boolean for yes/no, null when
@@ -111,7 +111,7 @@ PF.appjson = (function () {
   /* Who asked: a person, or a tool and its version, as the record says (and flightdeck todo list prints). */
   var TODO_BY = { $or: [{ person: 'string' }, { tool: 'string', version: 'string' }] };
   var TODO_REQ = { id: 'string', op: 'string', todo: opt('string'), status: 'string', why: opt('string'), by: opt(TODO_BY), requester: opt('string') };
-  var NEXT2 = extend(SCHEMA.next, { next: opt(extend(SCHEMA.next.next.$or[0], { step: opt(orResult(orSearch({ id: 'string', text: 'string', roles: [ROLE] }, 'run'), { heldBy: opt(HELD_BY), awaiting: opt(AWAITING) })) })) });
+  var NEXT2 = extend(SCHEMA.next, { next: opt(extend(SCHEMA.next.next.$or[0], { step: opt(orResult(orSearch({ id: 'string', text: 'string', wording: 'string', note: 'string', roles: [ROLE] }, 'run'), { heldBy: opt(HELD_BY), awaiting: opt(AWAITING) })) })) });
   var SCHEMA2 = {
     envelope: SCHEMA.envelope, error: SCHEMA.error, processes: SCHEMA.processes,
     next: orResult(NEXT2, { todos: { open: 'number', holds: ['string'] } }), followups: { followUps: [FOLLOWUP2] }, request: SCHEMA.request,
@@ -205,6 +205,9 @@ PF.appjson = (function () {
   /* Text from a file's value: a string, number or boolean as text, anything else (an object, even one with its own
      toString) as empty, so a value in the wrong shape can never throw or show up as code. */
   function s(v) { return typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''; }
+  /* A step in full (4.5), as a skill or tool must follow it: text leaves its ^details out ("published to npm" for "^version
+     published to npm"), wording has each one's stored value, or its name in ‹ › while it has none (or with no run). */
+  function wording(step, r) { return s(M.shownText(step, r ? M.valuesOf(r) : null)); }
   function orNull(v) { var t = s(v); return t === '' ? null : t; }
   function strMap(o) { var c = Object.create(null); Object.keys(o || {}).forEach(function (k) { c[k] = s(o[k]); }); return c; }
   function list(v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
@@ -362,7 +365,7 @@ PF.appjson = (function () {
       return { id: s(ph.id), title: s(ph.title), mode: s(ph.mode), tracks: (ph.tracks || []).map(function (t) { return { id: s(t.id), title: s(t.title), roles: t.roles.map(s) }; }),
         steps: ph.steps.map(function (st) {
           var t = T.get(st.type, types);
-          return { id: s(st.id), text: s(st.text), type: s(st.type), must: !!st.must, planned: !!st.planned, roles: st.roles.map(s), binds: st.binds.map(s), sets: M.setNames(st.fields.sets).map(s),
+          return { id: s(st.id), text: s(st.text), wording: wording(st), note: s(st.note), type: s(st.type), must: !!st.must, planned: !!st.planned, roles: st.roles.map(s), binds: st.binds.map(s), sets: M.setNames(st.fields.sets).map(s),
             fields: strMap(st.fields), track: orNull(st.track), timing: timing(st.fields), evidence: evidence(t ? T.recordFields(t, st.fields) : []) };
         }),
         gate: { id: s(ph.gate.id), title: s(ph.gate.title), implicit: !!ph.gate.implicit, owner: orNull(ph.gate.owner), approves: s(ph.gate.approves), binds: ph.gate.binds.map(s), note: s(ph.gate.note), timing: timing(ph.gate.fields) } };
@@ -434,7 +437,7 @@ PF.appjson = (function () {
     mp.phases.forEach(function (ph) {
       ph.steps.forEach(function (st) {
         var a = r.steps[st.id] || null, ev = R.evidenceFor(r, st).list;
-        out.steps.push({ id: s(st.id), phase: s(ph.id), text: s(st.text), type: s(st.type), must: !!st.must, roles: st.roles.map(s), state: a ? s(a.s) : 'open',
+        out.steps.push({ id: s(st.id), phase: s(ph.id), text: s(st.text), wording: wording(st, r), note: s(st.note), type: s(st.type), must: !!st.must, roles: st.roles.map(s), state: a ? s(a.s) : 'open',
           by: a ? nameOf(a.by) : null, at: a ? orNull(a.at) : null, reason: a ? orNull(a.reason) : null, values: strMap(a && a.values),
           differently: a && a.differently ? { note: s(a.differently.note), by: nameOf(a.differently.by), at: orNull(a.differently.at) } : null,
           marks: marksOf(r, st.id),
@@ -487,7 +490,7 @@ PF.appjson = (function () {
   function next(r, nameOf, personId) {
     var mp = R.mapOf(r), nu = R.nextUp(r, mp), ph = nu.phaseIndex != null && mp.phases[nu.phaseIndex] ? mp.phases[nu.phaseIndex] : null;
     var out = { kind: s(nu.kind), headline: headline(nu.hl), phase: ph && (nu.kind === 'step' || nu.kind === 'gate' || nu.kind === 'blocked') ? { index: nu.phaseIndex, id: s(ph.id), title: s(ph.title) } : null,
-      step: nu.step ? { id: s(nu.step.id), text: s(nu.step.text), roles: rolePeople(r, nu.step.roles, nameOf) } : null,
+      step: nu.step ? { id: s(nu.step.id), text: s(nu.step.text), wording: wording(nu.step, r), note: s(nu.step.note), roles: rolePeople(r, nu.step.roles, nameOf) } : null,
       gate: nu.gate ? { id: s(nu.gate.id), title: s(nu.gate.title), status: s(nu.status), owner: orNull(nu.gate.owner) } : null,
       tracks: (nu.tracks || []).map(function (t) { return { id: s(t.track.id), title: s(t.track.title), left: t.left, step: t.step ? { id: s(t.step.id), text: s(t.step.text) } : null, people: t.people.map(nameOf).filter(Boolean) }; }) };
     if (nu.step && R.isSearchStep(nu.step)) out.step.search = searchRun(r, mp, nu.step);
@@ -569,7 +572,7 @@ PF.appjson = (function () {
     var later = function (kind, stepId, pi) { return kind === 'complete' || ((kind === 'step' || kind === 'blocked') && stepId != null && at(stepId) > wait.pos) || (kind === 'gate' && pi != null && pi * 10000 + 9999 > wait.pos); };
     if (wait && n && later(n.kind, n.step && n.step.id, n.phase && n.phase.index)) {
       n.kind = 'step'; n.phase = { index: wait.pi, id: s(ph.id), title: s(ph.title) }; n.gate = null; n.tracks = [];
-      n.step = { id: s(wait.step.id), text: s(wait.step.text), roles: rolePeople(r, wait.step.roles, nameOf) };
+      n.step = { id: s(wait.step.id), text: s(wait.step.text), wording: wording(wait.step, r), note: s(wait.step.note), roles: rolePeople(r, wait.step.roles, nameOf) };
     }
     if (wait && out.mine && later('step', out.mine.step.id)) out.mine = { phase: { index: wait.pi, id: s(ph.id), title: s(ph.title) }, step: { id: s(wait.step.id), text: s(wait.step.text) } };
     var st = out.next && out.next.step, x = st ? M.findStep(mp, st.id) : null;
@@ -696,7 +699,7 @@ PF.appjson = (function () {
       mp.phases.forEach(function (ph) { ph.steps.forEach(function (st) {
         var a = r.steps && Object.prototype.hasOwnProperty.call(r.steps, st.id) ? r.steps[st.id] : null;
         var why = st.type === 'run.process' ? 'Checked by its linked run, never by a report.' : R.isSearchStep(st) && /^This step sets /.test(R.searchProblem(r, mp, st)) ? s(R.searchProblem(r, mp, st)) : !PF.reports.parseName(r.id + '.' + st.id + '.x.aaaaaaaa.json') ? 'Its step ID can\'t be part of a report\'s file name.' : null;
-        var o = { id: s(st.id), phase: s(ph.id), text: s(st.text), type: s(st.type), state: s(a && a.s || 'open'), binds: (st.binds || []).map(s), evidence: evidence(R.evidenceFor(r, st).list), accepts: !why, why: why };
+        var o = { id: s(st.id), phase: s(ph.id), text: s(st.text), wording: wording(st, r), note: s(st.note), type: s(st.type), state: s(a && a.s || 'open'), binds: (st.binds || []).map(s), evidence: evidence(R.evidenceFor(r, st).list), accepts: !why, why: why };
         if (R.isSearchStep(st)) o.search = searchRun(r, mp, st);
         steps.push(o);
       }); });

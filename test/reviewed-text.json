@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "ffe07a873eb42929f4e3d35894ae2cfdbbec9fe0fc991e3753a44baf33793b50",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "0af1148e000a7976c516647cd2053cf6fdddc0f53f667cde37efe45cda31a8ce",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "7c70533fa0d35c26a834fc3efe1d28b406abfdac9b83637fa9c7d383a549aa76",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "2a858eb9f30cf93ffd569b136a4180a39c3cb65c0b861b3a64f43b7f2e5dce08",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -21,16 +21,16 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "docs/apps.md": {
-      "sha256": "05da4e3a4d475b172fa5ac03d1868690a754f7321c2a283bb002b9d806b6a627",
-      "reviewed": "4.1.1 #123: apps.md's opening table and On this page reach the 4.0 command families; docs only; checked for direct writes and unconditional deletes"
+      "sha256": "aefee724d7a7d11d76b3273d27e8a250e284348d4cb4df77b8bc433e91e9fbdd",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "docs/commands.md": {
       "sha256": "f33bc80d24e4336b12ae8c76b8fcad652f3d3c39c43155554c0988872f8318ef",
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "1c26bfd9ca82884fdcfef0509449d976987864b9b0c2ad9cd364f4973eaf6597",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "0ef04cfec974dc34be26aec048340b14ec14caf05b1595761ebb614e0c64a800",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -69,8 +69,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "example-folder/.flightdeck/skills/_flightdeck/command-guide.md": {
-      "sha256": "8e284adf5ba57a75d4941e911b6768231187c16e3b31818d9be8b7189e5c2d32",
-      "reviewed": "release 4.0.0 fold of slice 3 (b365f237): its reviewed write gate merged with facts', slice 5's and slice 6's guards; every record and run write keeps its 4.0 guard (fresh, still) and asks slice 3's fresh guard last for its token (keeps, receipts and the end included); facts' raw writes moved to putFile; checked for direct writes and unconditional deletes"
+      "sha256": "4dcfcfa7f361109af2f62993696459a30fc70d2841c013ecf06afd130fe8e2c5",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "example-folder/.flightdeck/skills/_flightdeck/file-formats.md": {
       "sha256": "3e696299bc5971a578831ad4c25330bcb87a4036c10666469e39b794a9a1bba3",
@@ -209,8 +209,8 @@
       "reviewed": "Round 20, at 64e1c01: the file list npm packs (npm pack --dry-run on a mirror of the tree), read in full: CHANGELOG.md, LICENSE, README.md, bin/flightdeck.js, the two dist files, package.json. Each is pinned whole or checked by parity. No new text."
     },
     "package.json": {
-      "sha256": "22ec8adfc778d2e271ce08c706f7cd1d3298aa277eef5b54b63fb97a694d11f1",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "beff1502d550b6cd38edc6b1541fadeb3304f8bed93875d8ad61db582c89efaa",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "rendered: the merge README, AGENTS.md held": {
       "sha256": "ca61341e8d4461ada03912261431c19ced334404bf4b9483fb1bbad84ef1bde7",
@@ -229,12 +229,12 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as rendered as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 2 sentences here, each read by hand: a description of the staged copies, or a delete that says only if nobody changed the copy, never a direct write for an assistant."
     },
     "src/baselines.json": {
-      "sha256": "8cbde052e4d6dc81436dddcc71f608d794c85e6615a0acfa174e23ed4f21d799",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "d649d02c344043a559a89f83a68d071df402007f37aedeba6bbd086900b16f2b",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "src/core/appjson.js": {
-      "sha256": "11e34bc4fac1219d75104336f0eae278fd0b4b942707c753a4c3867f4a8c33ec",
-      "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
+      "sha256": "45b86d08e512cea0fd9957fc139bdceeccd4e20e02e7ad24ba95c56f85695a95",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "src/core/attach.js": {
       "sha256": "0e75bc0c0d748fe10aaf5657662e4ce8679c27f9d10d85c1e34891b1c9d58df0",
@@ -381,8 +381,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
     },
     "src/core/skills.js": {
-      "sha256": "5e1af9c4de6a72b31f41b318f7900733c09854995ca8c74c366a28520963879d",
-      "reviewed": "2.16.2: JSON-reachable messages back to 2.16.1, run hint via hintOf, autocomplete dots, mirror exempt"
+      "sha256": "ba1e15b95207ca0b1d661e92ba7e5b7f707a67612eb480dfe7325f13db3cdf8c",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "src/core/spreads.js": {
       "sha256": "bdafddd2c90350578add916b242441239b3b55addffa6a2060d631d7a959d1fb",
@@ -441,8 +441,8 @@
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "c6b6f9f8542e56503c2c89c496802aa4e6ea689281e5ea4897949506e006a963",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "edbf1f47c29b88c3ffddeea3363782a465ff8bb7c41d9a717f83d51d80a6be23",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -525,12 +525,12 @@
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/reports.js": {
-      "sha256": "dd706c0cf915cab515466baaa1a202d38ea7496552167b72e86d7088b99ce9a8",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "22f5fc6dff8075259c94f2b729fa3bf3447258fc7981dd481c115bc8db69d0bd",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "src/ui/views/run.js": {
-      "sha256": "b822a5ad364060c3adee67958287ba02bc11899a33c317231d7068a1bf07f716",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "5e127a0b8e07022e9ee96eabfff8fa5439f8604557209b073dd71802822d1932",
+      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
     },
     "src/ui/views/setup.js": {
       "sha256": "04524a8d363fb1caca048c56351f2c736042fe58d17045f2bde506187a6bb534",

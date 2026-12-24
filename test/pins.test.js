@@ -273,6 +273,58 @@ rule('Done on a {run.skill} step in a run/3 records the registration as observed
   assert.ok(!('skill' in r2.steps.report));
 });
 
+/* ---------- A skill built from another version than the run's (4.5) ---------- */
+const NOTES = (o) => ['---', 'process: notes', 'title: Notes', 'context: ' + (o.context || 'ticket'), '---', '', '## Write {#w}', '- [ ] {confirm} ' + (o.other || 'Read it') + ' {#read}']
+  .concat(o.noStep ? [] : ['- [ ] {run.skill} Write the notes {#write}', '  skill: notes-writer', '  > ' + (o.note || 'Say what changed.')]).concat(['']).join('\n');
+function versions(list) { let existing = []; return list.map((o) => { const v = publish(NOTES(o), { existing }); existing = existing.concat([{ version: v.info.version }]); return v; }); }
+const regOn = (v, extra) => ({ skill: Object.assign({ name: 'notes-writer', version: '1.0.0', process: 'notes', implements: v.info.version, steps: ['write'], exact: { process: 'notes', folder: v.info.folder, mapHash: v.info.mapHash, typesHash: v.info.typesHash } }, extra || {}), errors: [] });
+const notesProc = (pubs) => Object.assign({ id: 'notes' }, proc(pubs));
+const warnOn = (x, pubs, v) => PF.skills.runWarning(x, notesProc(pubs), v.info.folder, 'write');
+
+rule('A run\'s skill step warns when the skill was built from a version where the step is different, older or newer than the run\'s, whatever the latest is', () => {
+  const pubs = versions([{}, { note: 'Say what changed, and who asked.' }, { other: 'Read all of it', note: 'Say what changed, and who asked.' }]), [v1, v2, v3] = pubs;
+  assert.strictEqual(warnOn(regOn(v1), pubs, v2), 'notes-writer was built from v1 of this checklist. This run follows v2, where this step is different. Compare its result with the step yourself.');
+  assert.ok(/built from v2 .* follows v1, where this step is different/.test(warnOn(regOn(v2), pubs, v1)), 'a skill that kept up is wrong for a run still on v1');
+  assert.strictEqual(warnOn(regOn(v1), pubs, v1), '', 'a run on the version it was built from says nothing, though v3 is out');
+  assert.strictEqual(warnOn(regOn(v2), pubs, v3), '', 'only another step changed, so nothing to say');
+  assert.strictEqual(PF.skills.status(regOn(v1).skill, pubs, v3, notesProc(pubs)).s, 'update', 'while the Skills page still says it needs an update');
+});
+
+rule('A skill\'s warning says when its version didn\'t have the step, when the run details differ, and when it can\'t be matched', () => {
+  const pubs = versions([{ noStep: true }, {}, { context: 'ticket, env' }]), [v1, v2, v3] = pubs;
+  assert.ok(/v1 of this checklist, which doesn't have this step\./.test(warnOn(regOn(v1, { steps: ['read'] }), pubs, v2)));
+  assert.ok(/follows v3, where the details a run takes are different\./.test(warnOn(regOn(v2), pubs, v3)));
+  const can = 'Flightdeck can\'t match notes-writer to a version of this checklist. Compare its result with the step yourself.';
+  assert.strictEqual(warnOn(Object.assign(regOn(v2), { unmatched: true, errors: ['two'] }), pubs, v2), can);
+  assert.strictEqual(warnOn(regOn(v2), [v1, v3], v3), can, 'the version it was built from isn\'t here');
+});
+
+rule('A skill\'s warning stays quiet when there\'s nothing to compare: no registration, another checklist\'s skill, or a run whose version isn\'t here', () => {
+  const pubs = versions([{}, { note: 'Changed.' }]), [v1, v2] = pubs;
+  assert.strictEqual(warnOn(null, pubs, v2), '');
+  assert.strictEqual(warnOn(regOn(v1, { process: 'release' }), pubs, v2), '');
+  assert.strictEqual(warnOn(regOn(v1), [v1], v2), '');
+  assert.strictEqual(PF.skills.runWarning(regOn(v1), null, v2.info.folder, 'write'), '');
+  const mine = regOn(v1), theirs = regOn(v1, { process: 'release' });
+  assert.strictEqual(PF.skills.named([theirs, mine], 'notes-writer', 'notes'), mine, 'this checklist\'s own registration first');
+  assert.strictEqual(PF.skills.named([{ skill: null, errors: ['bad'] }], 'notes-writer', 'notes'), null);
+});
+
+rule('A report from the step\'s own skill in another version than the one registered is named; any other tool\'s isn\'t', () => {
+  const [v1] = versions([{}]), x = regOn(v1, { version: '1.1.0' }), from = (name, version) => PF.skills.reportWarning(x, { producer: { name, version } });
+  assert.strictEqual(from('notes-writer', '1.0.0'), 'This report is from notes-writer 1.0.0. The team folder registers 1.1.0.');
+  assert.deepStrictEqual([from('notes-writer', '1.1.0'), from('notes-writer', ''), from('ci-check', '1.0.0'), PF.skills.reportWarning(null, null)], ['', '', '', '']);
+});
+
+rule('A tool reads a step\'s note and its full wording: a run detail left out of text is there as its value, or by name while it has none', () => {
+  const A = PF.appjson, v = publish(['---', 'process: ship', 'title: Ship', 'context: version, commit', '---', '', '## One {#one}', '- [ ] {confirm} ^version published from ^commit {#pub}', '  > Say **where**.', ''].join('\n'));
+  const st = A.process({ process: 'ship', index: proc([v]), pubs: [v] }, v).phases[0].steps[0];
+  assert.deepStrictEqual([st.text, st.wording, st.note], ['published from', '\u2039version\u203a published from \u2039commit\u203a', 'Say **where**.']);
+  const r = R.create(v, { details: { version: '4.5.0' }, by: 'person-avery', session: 'w', now: AT, id: 'run1' }), name = (id) => ({ id, name: null });
+  const all = [A.targets([r], name).runs[0].steps[0], A.run(r, [], name).run.steps[0], A.next(r, name, null).next.step];
+  all.forEach((x) => assert.deepStrictEqual([x.text, x.wording, x.note], ['published from', '4.5.0 published from \u2039commit\u203a', 'Say **where**.']));
+});
+
 
 /* ---------- Skill registrations (skill-registrations/<name>/<id>.<rev>.<window>.json) ---------- */
 const SK = PF.skills;

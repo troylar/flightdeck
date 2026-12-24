@@ -1,5 +1,36 @@
 [
   {
+    "version": "4.5.0",
+    "date": "2026-12-24",
+    "headline": "Skills and checklists stay in step: a run says when a skill is behind, and a waiting report comes first",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "A step says when its skill is out of date",
+        "now": "When a step's skill was built from another version of the checklist and that step is different in this run, the step says so, and so does Accept. You can still accept.",
+        "before": "Only Home, Checklists and Skills said a skill needs an update. A run accepted its report without a word.",
+        "where": "A step that runs a skill"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "A report waiting for you comes first",
+        "now": "A report nobody has decided on is at the top of its step, with Accept and Decline. Once it's decided, it goes back below.",
+        "before": "It was under the boxes for doing the step by hand.",
+        "where": "A step with a report"
+      },
+      {
+        "kind": "improved",
+        "area": "AI assistants",
+        "title": "Skills can read the whole step",
+        "now": "The flightdeck command gives each step's instructions, and its full wording with the run's details filled in.",
+        "before": "It left out the instructions, and dropped run details from the step's words.",
+        "where": "flightdeck process, run, next and report targets, with --json"
+      }
+    ]
+  },
+  {
     "version": "4.4.0",
     "date": "2026-12-24",
     "headline": "Easier the first time: plain words, a menu of four, and every box says what goes in it",
