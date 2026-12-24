@@ -301,7 +301,7 @@ PF.map = (function () {
          caller that doesn't give it (older ones) gets no team check here. */
       if (opts.teamValues) L.teams(s).forEach(function (n) {
         var lk = PF.teamValues.lookup(opts.teamValues, n);
-        if (lk.missing) blockers.push('"' + n + '" isn\'t a team value in this folder. Add it in Settings › Team values, or pass something else.');
+        if (lk.missing) blockers.push('"' + n + '" isn\'t a team value in this folder. Add it in Folder settings › Team values, or pass something else.');
         else if (!Object.prototype.hasOwnProperty.call(lk, 'value')) blockers.push(String(lk.why || 'team-values.json can\'t be read.').replace(/\.?$/, '.') + ' So the team value "' + n + '" can\'t be checked.');
       });
       var got = typeof opts.children === 'function' ? opts.children(s.fields.process, s.fields.version || '') : null;
@@ -525,6 +525,25 @@ PF.map = (function () {
     steps(map).forEach(function (x) { setNames(x.step.fields.sets).forEach(function (f) { (out[f] = out[f] || []).push(x.step); }); });
     return out;
   }
+  /* How the start form asks for a run detail (4.4): an optional "ask-<name>: Label | example | needed" line at the top. Any
+     other key there is kept and ignored, so an older copy still runs the checklist and shows the detail's own name.
+     { label, eg, needed, own }: own says the checklist wrote the label; without one the name is tidied (release-lead: Release
+     lead; qa: QA). */
+  function tidy(name) {
+    var t = String(name == null ? '' : name).replace(/[-_]+/g, ' ').trim();
+    return t.length <= 2 ? t.toUpperCase() : t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function askOf(map, name) {
+    var m = map && map.meta, k = 'ask-' + name, raw = m && Object.prototype.hasOwnProperty.call(m, k) && typeof m[k] === 'string' ? m[k] : '';
+    var p = raw.split('|').map(function (x) { return x.trim(); });
+    return { label: (p[0] || '').slice(0, 80) || tidy(name), eg: (p[1] || '').slice(0, 120), needed: /^needed$/i.test(p[2] || ''), own: !!p[0] };
+  }
+  /* The first step that uses a run detail, or null: until then it can stay blank. */
+  function firstUse(map, name) {
+    var re = new RegExp('\\^' + String(name).replace(/[^\w-]/g, '') + '(?![\\w-])');
+    var hit = steps(map).filter(function (x) { return x.step.binds.indexOf(name) >= 0 || re.test(x.step.note || '') || Object.keys(x.step.fields).some(function (f) { return f !== 'sets' && (re.test(x.step.fields[f]) || (f === 'carry' && list(x.step.fields[f]).indexOf(name) >= 0)); }); })[0];
+    return hit ? hit.step : null;
+  }
   /* The 2.0 features a checklist's own lines use, in the frozen order: what makes its version preflight-publication/2. A gate
      note isn't one (every copy since 1.10 publishes it). A version: or skillVersion: line on another step type is an error,
      not a feature. */
@@ -599,5 +618,5 @@ PF.map = (function () {
     return { name: name, options: d.options.slice(), step: by.length === 1 ? by[0].step : null };
   }
 
-  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
+  return { setsOf: setsOf, setNames: setNames, boundFrom: boundFrom, resultDef: resultDef, PROCESS_ID: PROCESS_ID, MARK: MARK, contextEntries: contextEntries, sameDetail: sameDetail, marked: marked, shownText: shownText, valuesOf: valuesOf, parse: parse, check: check, features: features, shotSources: shotSources, steps: steps, askOf: askOf, firstUse: firstUse, tidy: tidy, setBy: setBy, findStep: findStep, usedTypes: usedTypes, withMeta: withMeta };
 })();

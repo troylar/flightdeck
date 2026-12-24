@@ -2106,14 +2106,14 @@ rule('R10b: Help on the run, Back closes it on the run\'s own entry, the next Ba
   atRest(app, 'Back closed Help', Object.assign(runAt(app), { n: n + 1 }));
   assert.strictEqual(app.index(), n - 1, 'on the run\'s own entry');
   await onePop(app, a => a.back());
-  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
+  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>\d+ runs? in progress<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });
 rule('R10b: choosing a step on a phone adds no entry (it is part of the page, 4.3): the next Back is Runs', async () => {
   const app = await runFromRuns({ narrow: true, domFocus: true }); const n = app.entries().length;
   app.click('pickup'); await app.settle(); app.click('select', app.nextStep()); await app.settle();
   assert.strictEqual(app.entries().length, n, 'nothing pushed'); assert.ok(!app.topInert(), 'nothing modal');
   await onePop(app, a => a.back());
-  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n, b: '#/' });
+  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>\d+ runs? in progress<\/h1>|id="rf-h"/.test(a.html()), n, b: '#/' });
 });
 rule('R10b: Help closed by its own control: the next Back is a silent no-op on the same screen, the one after is Runs', async () => {
   const app = await runFromRuns({ domFocus: true }); const n = app.entries().length;
@@ -2127,7 +2127,7 @@ rule('R10b: Help closed by its own control: the next Back is a silent no-op on t
   atRest(app, 'the same screen', Object.assign(runAt(app), { n: n + 1 }));
   assert.strictEqual(app.html(), html, 'nothing redrawn'); assert.strictEqual(app.activeId(), focus, 'focus unchanged');
   await onePop(app, a => a.back());
-  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
+  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>\d+ runs? in progress<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });
 rule('R10b: Forward onto a stale layer entry draws the screen without the layer and drops the mark', async () => {
   const app = await runFromRuns(); const n = app.entries().length;
@@ -2167,7 +2167,7 @@ rule('R10b: Help over a chosen step on a phone has one entry: Back closes it ont
   assert.ok(!app.overlay() && app.selected() === step, 'Help closed, the step still on show');
   atRest(app, 'Help closed', Object.assign(runAt(app), { n: n + 1 }));
   await onePop(app, a => a.back());
-  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>Runs<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
+  atRest(app, 'the opener', { hash: '#/runs', drawn: a => /class="eyebrow">Runs|<h1[^>]*>\d+ runs? in progress<\/h1>|id="rf-h"/.test(a.html()), n: n + 1, b: '#/' });
 });
 
 /* ---------- Build round 11 ---------- */

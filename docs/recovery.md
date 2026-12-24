@@ -4,7 +4,7 @@ What to do when a team folder looks wrong. Each section says what you see, what 
 
 Before you change anything by hand, back up the folder: `flightdeck backup <team folder>` (see [Updating Flightdeck](updating.md#4-back-up)).
 
-Flightdeck has this guide too: **Settings → When something goes wrong**. **Settings → Folder health** checks the whole team folder and links each problem it finds to its section here, and the **What to do** links on a run's conflict copies and on the top bar's "can't read it" open the right section.
+Flightdeck has this guide too: **More → When something goes wrong**. **More → Folder health** checks the whole team folder and links each problem it finds to its section here, and the **What to do** links on a run's conflict copies and on the top bar's "can't read it" open the right section.
 
 **On this page:**
 
@@ -19,12 +19,12 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 
 **What you see:** a run shows a panel listing other versions, with **Compare copies**. In the folder, the run has files like `run.conflict-<window>-<time>.json`, `run-<COMPUTER>.json` or `candidate-*.json` next to `run.json`.
 
-**What it means:** two windows saved the run without seeing each other's change, usually because OneDrive was paused, offline or slow on one computer, or someone used **Take over recording**. Flightdeck refused to overwrite and kept the other version beside it. Right after a team moves to Flightdeck 2.1, a run that was already open in a browser tab makes one conflict copy on its first save (see [Updating Flightdeck](updating.md#what-to-know-when-moving-to-21)); compare it as below.
+**What it means:** two windows saved the run without seeing each other's change, usually because OneDrive was paused, offline or slow on one computer, or someone took over a run that wasn't stuck. Flightdeck refused to overwrite and kept the other version beside it. Right after a team moves to Flightdeck 2.1, a run that was already open in a browser tab makes one conflict copy on its first save (see [Updating Flightdeck](updating.md#what-to-know-when-moving-to-21)); compare it as below.
 
 **What to do:**
 
 1. Open the run and choose **Compare** on each copy. It lists what differs: answers, evidence, filled-in values, gates, details, roles, follow-ups and the outcome.
-2. The recorder chooses **Keep this one** on the right copy. The current version is saved beside it first as `replaced-*.json`, so it can still be read.
+2. The person checking off the run's steps chooses **Keep this one** on the right copy. The current version is saved beside it first as `replaced-*.json`, so it can still be read.
 3. Anything only the other copy has (a step checked there, a note) has to be redone by hand in the kept version. Then **Delete** the copy you didn't keep.
 
 **If there's no `run.json`:** Folder health lists copies of a run that didn't load when the run's own `run.json` is missing or can't be read. Wait a few minutes for OneDrive; if it doesn't arrive, restore `run.json` from a backup or OneDrive's version history (see [A file can't be read](#a-file-cant-be-read)), then compare the copies in the run as above.
@@ -53,7 +53,7 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 
 1. Wait a minute and choose **Refresh**. If OneDrive was only replacing the file, the run comes back on its own.
 2. Ask the team whether it was deleted on purpose. If it was, leave it gone; reload Flightdeck and it's no longer listed.
-3. To bring it back from a window that still has it open, the recorder (or, for an ended run, whoever recorded or ended it) chooses **Restore it here**. That writes this window's version back as a new save and notes it in the run's log.
+3. To bring it back from a window that still has it open, the person checking off its steps (or, for an ended run, whoever checked them off or ended it) chooses **Restore it here**. That writes this window's version back as a new save and notes it in the run's log.
 4. No window has it: restore `run.json` from OneDrive's version history or a backup (see [Restoring from a backup](#restoring-from-a-backup)). If only save receipts are left (`candidate-<window>-<save>.json`), each is a whole copy of the run as of that save: copy the newest one to `run.json`, then open the run and check it.
 
 **What not to do:** don't restore a run someone deleted on purpose without asking them. Don't delete the save receipts or conflict copies until the run is back.
@@ -97,7 +97,7 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 
 1. Keep the original window open, with the same person selected and the same folder connected. Choose **Try again** when it's offered. Flightdeck tries to save the reserved run on the same checklist version. Switching people or folders clears this retry.
 2. Flightdeck can retry if the run folder is empty or contains only the unchanged save receipt from that attempt. If it finds other files or the receipt has changed, it tells you to restore the run file from a backup. See [Restoring from a backup](#restoring-from-a-backup).
-3. From another window, wait for OneDrive to sync and choose **Refresh**. If the run never arrives, check with the recorder before starting fresh.
+3. From another window, wait for OneDrive to sync and choose **Refresh**. If the run never arrives, check with the person who started it before starting fresh.
 
 **What not to do:** don't delete the plan's decision file to start it again. The original run could still arrive later.
 
@@ -132,12 +132,12 @@ Flightdeck has this guide too: **Settings → When something goes wrong**. **Set
 **What to do:**
 
 - **Needs your OK again:** choose **Reconnect** and allow access.
-- **Moved or renamed folder, or a new computer:** go to **Settings → Open team folder** and pick the folder where it is now.
+- **Moved or renamed folder, or a new computer:** go to **More → Open your team folder** and pick the folder where it is now.
 - **Browser data cleared:** open the folder again the same way. Changes that hadn't reached the folder yet were kept in the browser; if the browser's data was cleared, they're gone, but everything saved to the folder is safe.
 
 Changes Flightdeck kept in this browser while it couldn't write are filed under their folder's name. Open the same folder again and they're offered back to you.
 
-**What not to do:** don't pick a different copy of the folder (a download, an older backup) to get going again. You'd be recording into a folder nobody else sees.
+**What not to do:** don't pick a different copy of the folder (a download, an older backup) to get going again. You'd be checking off steps in a folder nobody else sees.
 
 ## OneDrive isn't syncing
 
@@ -154,7 +154,7 @@ First, choose **Refresh**. A big folder checks older runs a share at a time: a n
 3. If it still doesn't move, pause syncing and resume it once.
 4. Wait for OneDrive to say it's up to date, then choose **Refresh** in Flightdeck's top bar.
 
-**What not to do:** don't keep recording a run on two computers while one isn't syncing. Hand off or wait; otherwise you'll get conflict copies.
+**What not to do:** don't keep checking off one run on two computers while one isn't syncing. Hand off or wait; otherwise you'll get conflict copies.
 
 ## Restoring from a backup
 
@@ -162,11 +162,11 @@ First, choose **Refresh**. A big folder checks older runs a share at a time: a n
 
 **What to do:**
 
-- **The whole folder:** ask everyone to close Flightdeck first. Then restore the backup over the team folder (or OneDrive's own **Restore your OneDrive** for a point in time), wait for OneDrive to finish syncing on every computer, and reopen Flightdeck. Open **Settings → Folder health** and deal with what it lists before anyone starts recording.
+- **The whole folder:** ask everyone to close Flightdeck first. Then restore the backup over the team folder (or OneDrive's own **Restore your OneDrive** for a point in time), wait for OneDrive to finish syncing on every computer, and reopen Flightdeck. Open **More → Folder health** and deal with what it lists before anyone starts recording.
 - **One draft or `people.json`:** copying a single file back from a backup is fine. Tell the team, since it replaces any change made since.
-- **One run's `run.json`:** don't copy it over the current one. Put the backup copy next to it as `run.conflict-restored.json`; the run then shows it under **Compare copies**, and the recorder chooses with **Keep this one**. That way the current version is kept as `replaced-*.json`.
+- **One run's `run.json`:** don't copy it over the current one. Put the backup copy next to it as `run.conflict-restored.json`; the run then shows it under **Compare copies**, and the person checking off its steps chooses with **Keep this one**. That way the current version is kept as `replaced-*.json`.
 
-**What not to do:** never restore part of `publications/`. A published version is a whole folder that's checked as a unit; restore all of a version's folder or none of it. Don't restore while anyone is recording a run.
+**What not to do:** never restore part of `publications/`. A published version is a whole folder that's checked as a unit; restore all of a version's folder or none of it. Don't restore while anyone is checking off steps.
 
 ## A file can't be read
 
@@ -220,7 +220,7 @@ Other JSON in `validations/` or `proposals/` that isn't a sign-off or a plan is 
 
 **What to do:**
 
-- **Many runs:** start a new team folder for new runs (**Settings → Start a new team folder**), copy the drafts and step types into it, and keep the old folder as the record.
+- **Many runs:** start a new team folder for new runs (**More → Folder settings → Start a new team**), copy the drafts and step types into it, and keep the old folder as the record.
 - **Big attachments:** keep large logs and recordings elsewhere and attach a link or a short excerpt. A `.zip` of many small files is one file instead of many.
 - **Long paths:** use shorter process IDs and file names in new checklists.
 - **Slow refreshing on one computer:** check that OneDrive has the folder's files on this computer (**Always keep on this device**), and close other Flightdeck windows on the same folder. If every computer is slow, the folder is too big: start a new one.
@@ -247,9 +247,9 @@ Other JSON in `validations/` or `proposals/` that isn't a sign-off or a plan is 
 
 **What to do:**
 
-1. The folder owner or backup owner opens **Settings → People** and chooses **Mark inactive** for them: their entry stays (runs and sign-offs refer to it), and they're no longer offered for roles. Never delete or reuse their ID. If they were the folder owner, the backup owner marks them inactive, then chooses **Make folder owner** on themselves and picks a new backup.
+1. The folder owner or backup owner opens **More → People** and chooses **Mark inactive** for them: their entry stays (runs and sign-offs refer to it), and they're no longer offered for roles. Never delete or reuse their ID. If they were the folder owner, the backup owner marks them inactive, then chooses **Make folder owner** on themselves and picks a new backup.
 2. Give their checklists a new owner: change `owner:` in each draft and publish a new version. Until then, a checklist's `backup:` owner can sign off its versions. Sign-offs from before stay with the versions they were for.
-3. If they were recording a run, someone uses **Take over recording** on it, and checks the run for conflict copies afterward.
+3. If they were checking off a run, someone opens it and chooses **Take over**, and checks the run for conflict copies afterward.
 4. If they updated Flightdeck for the team, choose who does now, and give them [Updating Flightdeck](updating.md).
 
 **What not to do:** don't edit their old runs or sign-offs to show the new owner. History stays as it happened.
@@ -286,7 +286,7 @@ Other JSON in `validations/` or `proposals/` that isn't a sign-off or a plan is 
 
 **What to do:** open the team folder's own `flightdeck.html` (the newest one), not a copy you saved elsewhere. If the team folder's copy is the older one, whoever updates Flightdeck installs the newer version there (see [Updating Flightdeck](updating.md)).
 
-**What not to do:** don't go back to an older copy to "fix" the run. It can't record on files a newer copy wrote.
+**What not to do:** don't go back to an older copy to "fix" the run. It can't save to files a newer copy wrote.
 
 ## A teammate can't run a version
 
@@ -318,7 +318,7 @@ Other JSON in `validations/` or `proposals/` that isn't a sign-off or a plan is 
 
 **What it means:** some computers still run an older copy. Copies from 1.11.1 on refuse files they can't read and show them by name. Copies older than 1.11.1 (1.10.0 and 1.11.0) can't tell: they may hide runs made with Flightdeck 2.0 and offer a 2.0 version as if they could run it. Copies before 3.0 show a version that uses results or loops, and its runs, by name only and can't run them. Copies before 4.0 open a run that has taken on to-dos read-only and show its to-do records by name only.
 
-**What to do:** move every computer to the newest Flightdeck in the team folder before anyone records on a Flightdeck 2.0 version, publishes one that uses results or loops, or adds a to-do to a run (see [Updating Flightdeck](updating.md), [Moving a team to Flightdeck 3.0](updating.md#moving-a-team-to-flightdeck-30) and [Moving a team to Flightdeck 4.0](updating.md#moving-a-team-to-flightdeck-40)). If an older window said it couldn't save, re-enter that change (see [An older Flightdeck said it couldn't save](#an-older-flightdeck-said-it-couldnt-save)).
+**What to do:** move every computer to the newest Flightdeck in the team folder before anyone starts a run on a Flightdeck 2.0 version, publishes one that uses results or loops, or adds a to-do to a run (see [Updating Flightdeck](updating.md), [Moving a team to Flightdeck 3.0](updating.md#moving-a-team-to-flightdeck-30) and [Moving a team to Flightdeck 4.0](updating.md#moving-a-team-to-flightdeck-40)). If an older window said it couldn't save, re-enter that change (see [An older Flightdeck said it couldn't save](#an-older-flightdeck-said-it-couldnt-save)).
 
 ## A skill can't be matched
 

@@ -4,7 +4,7 @@ A skill is reusable instructions for an AI assistant. Flightdeck ships ten: writ
 
 ## Start the assistant
 
-Open the team folder itself as the workspace, in Agent mode, or start a command-line tool in that folder. Then, in **Settings → AI assistant files**, choose **Copy instructions for your assistant** and paste it. The text is:
+Open the team folder itself as the workspace, in Agent mode, or start a command-line tool in that folder. Then, in **More → Folder settings → AI assistant files**, choose **Copy instructions for your assistant** and paste it. The text is:
 
 ```text
 Read AGENTS.md in this folder, to the end, and follow it. If this folder has no AGENTS.md, stop and tell me to open the team folder itself.

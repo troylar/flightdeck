@@ -6,6 +6,8 @@ group: Delivery / Sprints
 tags: jira, planning
 owner: person-blake
 context: sprint, capacity
+ask-sprint: Sprint name | Sprint 42
+ask-capacity: Person-days available | 38
 roles: scrum-lead
 ---
 

@@ -6,6 +6,8 @@ group: Engineering / Code
 tags: git, review, github
 owner: person-avery
 context: branch, pull
+ask-branch: Branch with your change | feature/abc-123
+ask-pull: Pull request link | https://github.com/acme/web/pull/412
 roles: author, reviewer
 ---
 

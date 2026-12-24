@@ -391,7 +391,7 @@
   }
   function recordsSection(def, ev) {
     if (!ev || !ev.list.length) return '';
-    return '<section class="ob-records" aria-labelledby="ob-rec-h"><h3 class="ob-sec" id="ob-rec-h">When it\'s checked, they record</h3><ul>' + ev.list.map(function (d) {
+    return '<section class="ob-records" aria-labelledby="ob-rec-h"><h3 class="ob-sec" id="ob-rec-h">When it\'s checked, they add</h3><ul>' + ev.list.map(function (d) {
       var g = G.record(def, d, ev.fields);
       return '<li><b>' + esc(g.q) + '</b>' + (d.required ? ' <span class="small">needed to check it</span>' : '') + '<span class="small hint">' + esc(g.why) + '</span></li>';
     }).join('') + '</ul></section>';
@@ -505,7 +505,7 @@
   /* A team value's row says what it is now; what's wrong with it is said once for the whole step (teamProblems). */
   function teamNote(ctx, name, t) {
     var l = PF.teamValues.lookup(ctx.data.teamValues, name);
-    return l.value != null ? '<p class="small">Now <code>' + esc(l.value) + '</code>. It\'s read when ' + esc(t) + ' starts, so a later change in Settings › Team values is what new runs get.</p>' : '';
+    return l.value != null ? '<p class="small">Now <code>' + esc(l.value) + '</code>. It\'s read when ' + esc(t) + ' starts, so a later change in Folder settings › Team values is what new runs get.</p>' : '';
   }
   /* Team values this step passes that can't be read or aren't in the folder: one notice for the step, never one per run detail
      (code review round 12, D10), with the names 20 at a time in its fold past one. The file's own problem is the same for
@@ -515,9 +515,9 @@
     if (!bad.length) return '';
     var l = PF.teamValues.lookup(tv, bad[0].team);
     if (!l.missing) return '<div class="notice warn ob-team-bad" role="status"><span>' + esc(l.why) + '</span></div>';
-    if (bad.length === 1) return '<div class="notice warn ob-team-bad" role="status"><span>' + esc(bad[0].team) + ' isn\'t a team value in this folder. Add it in Settings › Team values, or pass something else.</span></div>';
+    if (bad.length === 1) return '<div class="notice warn ob-team-bad" role="status"><span>' + esc(bad[0].team) + ' isn\'t a team value in this folder. Add it in Folder settings › Team values, or pass something else.</span></div>';
     var sk = 'ob-team-miss:' + s.key, tid = function (n) { return 'ob-team-miss-' + s.key + '-' + n; };
-    return '<div class="notice warn ob-team-bad" role="status"><div><b>' + bad.length.toLocaleString('en-US') + ' run details this step passes take a team value that isn\'t in this folder.</b> Add each in Settings › Team values, or pass something else.' +
+    return '<div class="notice warn ob-team-bad" role="status"><div><b>' + bad.length.toLocaleString('en-US') + ' run details this step passes take a team value that isn\'t in this folder.</b> Add each in Folder settings › Team values, or pass something else.' +
       '<details data-disc="' + esc(sk) + '"' + ((ctx.state.disc || {})[sk] ? ' open' : '') + '><summary class="small">Which ones</summary>' +
       K.list(ctx.state, sk, bad, { page: 20, keyOf: function (r) { return r.name; }, focusOf: function (k) { return K.byId(tid(k)); },
         draw: function (shown) { return '<ul class="small ob-team-list">' + shown.map(function (r) { return '<li id="' + esc(tid(r.name)) + '" tabindex="-1"><code>^' + esc(r.name) + '</code> takes team value <code>' + esc(r.team) + '</code></li>'; }).join('') + '</ul>'; } }) + '</details></div></div>';
@@ -667,7 +667,7 @@
     h += fieldRow(ctx, def, s, 'what');
     var name = J.siteName(f), lk = name ? PF.teamValues.lookup(ctx.data.teamValues, name) : null;
     h += '<div class="field"><span id="ob-jsite-l">Jira address</span>' + (f.site ? '' : '<span class="small">The team value team:' + esc(J.SITE_DEFAULT) + '.</span>') +
-      (lk && lk.value != null ? '<span class="small">Now <code>' + esc(lk.value) + '</code>.</span>' : '<span class="small" id="ob-jsite-why">' + esc(name ? 'The team value ' + name + ' isn\'t set, so there\'s no link yet.' : '"site" should be team:<name>.') + '</span> <button type="button" class="linkish" data-act="ob-jsite">Set in Settings</button>') +
+      (lk && lk.value != null ? '<span class="small">Now <code>' + esc(lk.value) + '</code>.</span>' : '<span class="small" id="ob-jsite-why">' + esc(name ? 'The team value ' + name + ' isn\'t set, so there\'s no link yet.' : '"site" should be team:<name>.') + '</span> <button type="button" class="linkish" data-act="ob-jsite">Set in Folder settings</button>') +
       '</div>' + (f.site ? fieldRow(ctx, def, s, 'site') : '');
     var pv = J.preview(f, { context: meta.context, detailTypes: meta.detailTypes || {}, teamValues: ctx.data.teamValues });
     var samples = Object.keys(pv.samples);
@@ -817,7 +817,7 @@
     if (!gt) return f + formBox(ctx, 'ob-g-title', 'g-title', 'input', ' maxlength="120" data-enter="ob-commit" value=""') + '<p class="small">Name it to add it. Without one, the phase ends with a check that it\'s done.</p></section>';
     var roles = meta.roles.concat(gt.owner && meta.roles.indexOf(gt.owner) < 0 ? [gt.owner] : []);
     return f + formBox(ctx, 'ob-g-title', 'g-title', 'input', ' maxlength="120" data-enter="ob-commit" value="' + esc(gt.title) + '"') +
-      roleSelect(ctx, 'ob-g-owner', 'g-owner', roles, gt.owner || '', gt.owner ? null : 'No approval role is named. Whoever is recording records the approval.') + addRole(ctx, 'gate') +
+      roleSelect(ctx, 'ob-g-owner', 'g-owner', roles, gt.owner || '', gt.owner ? null : 'No approval role is named. Whoever checks off the steps records the approval.') + addRole(ctx, 'gate') +
       '<details class="ob-more-ap"' + (gt.approves ? ' open' : '') + '><summary>More approval options</summary>' + gateApproves(ctx, p, text, ph, gt) + source(ctx, gt.id, 'approval', U.slug(gt.title, 24)) + '</details>' +
       '<div class="row"><button type="button" class="mini" data-act="ob-gate-remove" data-id="' + esc(ph.key) + '">Remove this approval</button><span class="small">The phase then ends with a check that it\'s done.</span></div></section>';
   }
@@ -852,11 +852,12 @@
     var any = found.length || (out || []).some(function (n) { return n === js || keep.indexOf(n) >= 0; });
     var box = K.findOn(st, fid, list.length > P) ? K.findBox(st, fid, 'Find a ' + noun, found.length, list.length, noun, { kept: !found.length && any }) : '';
     return '<div class="field"><span id="' + lid + '">' + label + '</span><span class="small">' + hint + '</span>' + box +
-      (any ? K.list(st, fid, found, { page: P, keep: keep, outside: out, keptLabel: list.some(renaming) ? 'Being renamed' : 'Just renamed', keyOf: function (n) { return n; },
+      (any ? K.list(st, fid, found, { page: P, keep: keep, outside: out, keptLabel: list.some(renaming) ? (rn.ask ? 'Being changed' : 'Being renamed') : 'Just renamed', keyOf: function (n) { return n; },
         focusOf: function (n) { return '[data-act="ob-meta-del"][data-key="' + key + '"][data-id="' + K.cssStr(n) + '"]'; }, draw: function (shown) { return '<ul class="ob-metalist" aria-labelledby="' + lid + '">' + shown.map(function (n) {
-        if (renaming(n)) return renameRow(ctx, ren, n);
+        if (renaming(n)) return rn.ask ? askRow(ctx, ren, n) : renameRow(ctx, ren, n);
         var used = key === 'context' && ren && ren.o ? O.usesOf(ren.o, 'context', n).length : -1;
         return '<li><span class="' + cls + '">' + mark + esc(n) + '</span>' + (used >= 0 ? '<span class="small">' + (used ? 'used in ' + used + ' place' + (used === 1 ? '' : 's') : 'not used yet') + '</span>' : '') +
+          (used >= 0 ? '<button type="button" class="mini" data-act="ob-askd" data-id="' + esc(n) + '" aria-label="How to ask for ' + mark + esc(n) + '">How to ask</button>' : '') +
           (used >= 0 ? '<button type="button" class="mini" data-act="ob-ren" data-id="' + esc(n) + '" aria-label="Rename ' + mark + esc(n) + '">Rename</button>' : '') +
           '<button type="button" class="mini" data-act="ob-meta-del" data-key="' + key + '" data-id="' + esc(n) + '" aria-label="Remove ' + mark + esc(n) + '">Remove</button></li>';
       }).join('') + '</ul>'; } }) : '<span class="small">' + (q ? 'No ' + noun + ' matches.' : 'None yet.') + '</span>') +
@@ -881,6 +882,15 @@
       '<button type="button" class="mini primary" data-act="ob-ren-go" data-id="' + esc(n) + '">Rename</button><button type="button" class="mini" data-act="ob-ren-cancel" data-id="' + esc(n) + '">Cancel</button></div>' +
       errMsg(ctx, id) +
       '<p class="small" id="ob-ren-note">' + esc(note) + (used.length ? ' Used in ' + esc(K.capJoin(used)) + '.' : '') + '</p>' + depsList(ctx, deps) + '</li>';
+  }
+  /* How the start form asks for one run detail (4.4): its label, an example, and whether a run can start without it. */
+  function askRow(ctx, ren, n) {
+    var a = M.askOf(ren.map, n);
+    return '<li class="ob-ren stack" role="group" aria-label="How to ask for ^' + esc(n) + '"><b>^' + esc(n) + '</b>' +
+      formBox(ctx, 'ob-askd-label', 'ask-label', 'input', ' maxlength="80" autocomplete="off" data-enter="ob-askd-go" data-id="' + esc(n) + '" value="' + esc(a.own ? a.label : '') + '"', '') +
+      formBox(ctx, 'ob-askd-eg', 'ask-eg', 'input', ' maxlength="120" autocomplete="off" data-enter="ob-askd-go" data-id="' + esc(n) + '" value="' + esc(a.eg) + '"', '') +
+      '<label class="row"><input type="checkbox" id="ob-askd-need"' + (a.needed ? ' checked' : '') + '> Needed to start a run</label>' +
+      '<div class="row"><button type="button" class="mini primary" data-act="ob-askd-go" data-id="' + esc(n) + '">Save</button><button type="button" class="mini" data-act="ob-ren-cancel" data-id="' + esc(n) + '" data-ask="1">Cancel</button></div></li>';
   }
   function detailsForm(ctx, o, meta, text) {
     var ren = { o: o, map: null }; try { ren.map = M.parse(text); } catch (e) { ren = null; }

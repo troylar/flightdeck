@@ -178,7 +178,7 @@ rule('Only the recorder, a pass, the run\'s version, a step a report can check, 
   const { r, map } = makeRun();
   const ok = (o, extra) => X.eligible(groupOf(o), r, map, Object.assign({ recording: true }, extra || {}));
   assert.ok(ok(report()).ok);
-  assert.ok(/recorder/.test(ok(report(), { recording: false }).why));
+  assert.ok(/Only the person checking off steps/.test(ok(report(), { recording: false }).why));
   assert.ok(/read-only/.test(ok(report(), { readOnly: 'This run is read-only.' }).why));
   assert.ok(/says fail/.test(ok(report({ verdict: 'fail', blockers: ['x'] })).why));
   assert.ok(/v2-zzzz/.test(ok(report({ publication: { folder: 'v2-zzzz' } })).why));

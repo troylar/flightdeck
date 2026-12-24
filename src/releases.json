@@ -1,5 +1,90 @@
 [
   {
+    "version": "4.4.0",
+    "date": "2026-12-24",
+    "headline": "Easier the first time: plain words, a menu of four, and every box says what goes in it",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Everywhere",
+        "title": "A menu of four: Home, Runs, Checklists, More",
+        "now": "More lists everything else and says what each one is for: follow-ups, skills, step types, people, your team folder, light and dark, What's new and shortcuts.",
+        "before": "The top bar held Settings, What's new, Refresh and appearance, and other pages were found from Settings.",
+        "where": "The top of every page"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "\"Checking off steps\" replaces \"recording\"",
+        "now": "The app says who is checking off steps. The buttons are Pick up this run, Check off steps here and Take over. Runs and files are the same.",
+        "before": "Recording, recorder, Record here and Pick up recording.",
+        "where": "Any run"
+      },
+      {
+        "kind": "new",
+        "area": "Runs",
+        "title": "Take over a run that waits for someone else",
+        "now": "On a run that isn't yours, the step says whose it is. Choose Take over from, and their name, when they can't continue. It also works on a run that waits for someone who can't pick it up, and the run's log keeps who took it over.",
+        "before": "A run waiting for one person could only be picked up by that person.",
+        "where": "Beside the step, on a run that isn't yours"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Start a run says what each box is for",
+        "now": "Each box has a plain name and an example, and says Needed to start or which step it can wait for. A run doesn't start while a needed box is empty.",
+        "before": "A box showed only the detail's short name, like ticket.",
+        "where": "Start a run"
+      },
+      {
+        "kind": "new",
+        "area": "Checklists",
+        "title": "Choose how your checklist asks",
+        "now": "For each run detail, How to ask sets a plain name, an example and whether a run needs it to start. The checklist's file keeps it in one line, and an older Flightdeck ignores that line.",
+        "where": "Edit a checklist, in Checklist details"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Start works before you choose your name",
+        "now": "Press Start a run and Flightdeck asks which one is you, then goes on. You can look around without a name.",
+        "before": "Start a run was gray until a name was chosen at the top.",
+        "where": "Any checklist, and Runs"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Runs opens on everyone's work",
+        "now": "The page says how many runs are in progress and planned, and starts with Everyone. Filters and Export evidence are with the finished runs.",
+        "before": "It opened on Mine, which is empty until you choose a name.",
+        "where": "Runs"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "What to fill in before Done",
+        "now": "The boxes sit side by side under Before you press Done, each with an example and whether it's needed.",
+        "where": "The step to do now"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "A shorter More menu on a run",
+        "now": "What you use during a run comes first. Export and copy, and App, open when you need them.",
+        "before": "One list of 15 choices.",
+        "where": "More, on a run"
+      },
+      {
+        "kind": "improved",
+        "area": "Help",
+        "title": "What went wrong? is a page of problems to pick from",
+        "now": "Pick what you see, or type a word from the screen in Find a problem. Each problem has a page of its own.",
+        "before": "One long page with every problem on it.",
+        "where": "More, When something goes wrong"
+      }
+    ]
+  },
+  {
     "version": "4.3.0",
     "date": "2026-12-23",
     "headline": "A warmer look on every page, and a run that shows the one step to do now",

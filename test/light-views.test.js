@@ -194,10 +194,10 @@ rule('Home, the examples: skills that need attention go to the process\'s owner 
   assert.deepStrictEqual([await has('person-casey'), await has('person-avery'), await has('person-morgan'), await has('person-blake')], [true, true, false, false]);
 });
 
-rule('Home: a run you record is one item, "you\'re recording", never also "you\'re up"', async () => {
+rule('Home: a run you\'re checking off is one item, "you\'re checking off steps", never also "you\'re up"', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); app.click('nav', 'home'); await app.tick();
   const runs = todos(app.html()).filter(t => /^run: Release 2026\.10\.16/.test(t));
-  assert.deepStrictEqual(runs, ['run: Release 2026.10.16: you\'re recording']);
+  assert.deepStrictEqual(runs, ['run: Release 2026.10.16: you\'re checking off steps']);
 });
 
 rule('Home: At a glance is running and processes', async () => {
@@ -207,28 +207,28 @@ rule('Home: At a glance is running and processes', async () => {
 });
 
 /* ---------- Top bar: four sections; Skills and Step types stay a click away ---------- */
-rule('Top bar: Home, Runs, Processes, Settings', async () => {
+rule('Top bar: Home, Runs, Checklists, More', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   const nav = app.top().slice(app.top().indexOf('class="mainnav"'), app.top().indexOf('</nav>'));
-  assert.deepStrictEqual([...nav.matchAll(/data-id="(\w+)"/g)].map(m => m[1]), ['home', 'runs', 'processes', 'settings']);
+  assert.deepStrictEqual([...nav.matchAll(/data-id="(\w+)"/g)].map(m => m[1]), ['home', 'runs', 'processes', 'more']);
 });
 
-rule('Top bar: Skills and Step types open from Processes and Settings, light Processes, and keep their links, Back and Forward', async () => {
+rule('Top bar: Skills and Step types open from Checklists and More, light More, and keep their links, Back and Forward', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.click('nav', 'processes'); await app.tick();
   assert.ok(/data-act="nav" data-id="skills"/.test(app.html()) && /data-act="nav" data-id="types"/.test(app.html()), 'Processes links to both');
   app.click('nav', 'skills'); await app.tick();
-  assert.ok(/<h1 id="page-h" tabindex="-1">Skills<\/h1>/.test(app.html()) && /data-id="processes" aria-current="page"/.test(app.top()), 'Skills, under Processes');
+  assert.ok(/<h1 id="page-h" tabindex="-1">Skills<\/h1>/.test(app.html()) && /data-id="more" aria-current="page"/.test(app.top()), 'Skills, under More');
   assert.strictEqual(app.focused(), 'page-h', 'focus on the page');
   assert.strictEqual(app.hash(), '#/skills');
-  app.click('nav', 'settings'); await app.tick();
-  const lib = app.html().slice(app.html().indexOf('id="set-lib"'));
-  assert.ok(/Library/.test(lib) && /data-act="nav" data-id="skills"/.test(lib) && /data-act="nav" data-id="types"/.test(lib), 'Settings has a Library');
+  app.click('nav', 'more'); await app.tick();
+  const lib = app.html().slice(app.html().indexOf('id="mo-team"'));
+  assert.ok(/How your team works/.test(lib) && /data-act="nav" data-id="skills"/.test(lib) && /data-act="nav" data-id="types"/.test(lib), 'More has both');
   app.click('nav', 'types'); await app.tick();
-  assert.ok(/<h1 id="page-h" tabindex="-1">Step types<\/h1>/.test(app.html()) && /data-id="processes" aria-current="page"/.test(app.top()));
+  assert.ok(/<h1 id="page-h" tabindex="-1">Step types<\/h1>/.test(app.html()) && /data-id="more" aria-current="page"/.test(app.top()));
   assert.strictEqual(app.hash(), '#/types');
   app.back(); await app.settle();
-  assert.ok(/aria-current="page">Settings</.test(app.top()), 'Back to Settings');
+  assert.ok(/aria-current="page">More</.test(app.top()), 'Back to More');
   app.back(); await app.settle();
   assert.ok(/<h1 id="page-h" tabindex="-1">Skills<\/h1>/.test(app.html()), 'Back to Skills');
   app.forward(); await app.settle(); app.forward(); await app.settle();
@@ -270,7 +270,7 @@ rule('Run: the start is announced, not drawn as a notice; the keyboard isn\'t me
 
 rule('Run: the header keeps who records, with Pause and Hand off; what\'s saved and the revision are in Details', async () => {
   const app = await startRelease(), head = between(app.html(), 'class="hd rw-head"', '</header>');
-  assert.ok(/Recording as <b>/.test(head) && /data-kind="pause"/.test(head) && /data-kind="handoff"/.test(head), 'who, with Pause and Hand off');
+  assert.ok(/checking off steps as <\/span>/.test(head) && /data-kind="pause"/.test(head) && /data-kind="handoff"/.test(head), 'who, with Pause and Hand off');
   assert.ok(!/revision/.test(head) && !/id="fresh"/.test(app.html()), 'neither is on screen until asked for');
   app.click('run-details'); await app.tick();
   assert.ok(/id="fresh"/.test(between(app.html(), 'id="rw-details"', '</section>')), 'what\'s saved is in Details');
@@ -336,9 +336,9 @@ rule('Finish: End as Canceled on screen, while the run file keeps Cancelled; the
 rule('Home and Runs: each thing said once', async () => {
   const app = boot(); await app.tick(60);
   app.click('nav', 'home'); await app.tick();
-  assert.strictEqual((visible(app.html()).match(/Choose who you are at the top right/g) || []).length, 1, 'Home, before choosing who you are');
+  assert.strictEqual((visible(app.html()).match(/Which one is you\?/g) || []).length, 1, 'Home, before choosing who you are');
   app.choose('person-casey'); await app.tick(); app.click('nav', 'runs'); await app.tick();
-  assert.ok(/<div class="small">Every run of every checklist\.<\/div>/.test(app.html()), 'Runs');
+  assert.ok(/<h1[^>]*>\d+ runs in progress<\/h1><div class="small">\d+ more are planned\.<\/div>/.test(app.html()), 'Runs says how many');
 });
 
 /* ---------- Part 3: a flatter Processes list ---------- */
@@ -432,7 +432,7 @@ rule('New process: a publish that finishes after the person left the form says w
   app.set('np-title', 'Left weekly'); app.click('np-publish'); await app.tick(300);
   app.PF.repo.publish = orig;
   assert.strictEqual(app.files('publications/left-weekly/').filter(f => /map\.md$/.test(f)).length, 1, 'published');
-  assert.ok(/<h1 id="page-h"[^>]*>Runs/.test(app.html()), 'still on Runs');
+  assert.ok(/<h1 id="page-h"[^>]*>\d+ runs? in progress/.test(app.html()), 'still on Runs');
   assert.ok(/Published Left weekly v1\. Open it from Checklists\./.test(app.html() + app.live()), 'says where it is');
 });
 
@@ -551,10 +551,10 @@ rule('Finish: no follow-ups is one Add a follow-up that opens the form; no corre
 });
 
 /* ---------- Part 3: Runs, Step types and Settings fold what's rarely needed ---------- */
-rule('Runs: Export evidence is under More, finished runs show the newest 8 with the rest one click away, and cards drop the version', async () => {
+rule('Runs: Export evidence is with the finished runs, finished runs show the newest 8 with the rest one click away, and cards drop the version', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); app.click('nav', 'runs'); await app.tick();
   const html = app.html(), head = between(html, 'class="runhead"', 'class="panel rf"');
-  assert.ok(!shown(head, /data-act="ev-range"/) && /<details class="rw-menu" data-disc="runs-more"><summary class="mini">More<\/summary>[\s\S]*?data-act="ev-range"/.test(head), 'Export evidence under More');
+  assert.ok(!/data-act="ev-range"/.test(head) && /Finished<span class="dot">&nbsp;·&nbsp;<\/span>\d+<\/h2><button class="mini" data-act="ev-range"/.test(html), 'Export evidence beside Finished');
   const fin = between(html, 'Finished<span class="dot">&nbsp;·&nbsp;</span>', '</section>'), n = +/Finished<span class="dot">&nbsp;·&nbsp;<\/span>(\d+)/.exec(html)[1];
   const shownCards = (visible(fin).match(/class="card"/g) || []).length, all = (fin.match(/class="card"/g) || []).length;
   assert.ok(n > 8 ? shownCards === 8 && all === n && /Earlier finished runs \(\d+\)/.test(fin) : shownCards === n, 'newest 8: ' + shownCards + ' of ' + n);

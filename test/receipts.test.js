@@ -87,7 +87,7 @@ rule('Plan versus now counts a queued or waiting addition as asked, never as app
   same([C.counts.asked, C.counts.added, C.counts.queued, C.counts.waiting, C.counts.todos], [3, 1, 1, 1, 1]);
   same([C.counts.applied, C.counts.pending], [1, 2], 'only the landed request is applied');
   const add = C.chips.filter((c) => c.id === 'additions')[0].words;
-  assert.strictEqual(add, 'Additions: 1 of 3 asked applied · 1 queued for the recorder · 1 waiting for approval');
+  assert.strictEqual(add, 'Additions: 1 of 3 asked applied · 1 waiting for the person checking off steps · 1 waiting for approval');
   assert.strictEqual(C.chips.filter((c) => c.id === 'changes')[0].words, 'Changes: 1 of 3 requests applied · 2 not applied yet');
 });
 

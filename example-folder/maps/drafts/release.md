@@ -7,6 +7,10 @@ tags: production, deploy
 owner: person-casey
 backup: person-avery
 context: ticket, commit, environment, tag
+ask-ticket: Release ticket | ABC-123 | needed
+ask-commit: Commit to release | d9d8514
+ask-environment: Where it goes | production | needed
+ask-tag: Version tag | v2.4.0
 roles: release-lead, qa, backend
 ---
 

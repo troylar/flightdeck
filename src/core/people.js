@@ -152,7 +152,7 @@ PF.people = (function () {
     return ['Hi ' + (o.owner || 'there') + ',', '',
       'Could you add me to Flightdeck for the team folder "' + o.folder + '"?', '',
       'Name: ' + (String(o.name || '').trim() || '(your name)'), 'Email: ' + (String(o.email || '').trim() || '(optional)'), '',
-      'In Flightdeck: Settings, People, Add a person. Then I can choose my name when I open the folder.', '', 'Thanks!'].join('\n');
+      'In Flightdeck: More, People, Add a person. Then I can choose my name when I open the folder.', '', 'Thanks!'].join('\n');
   }
 
   return { FILE: FILE, ROLES: ROLES, initials: initials, checkName: checkName, checkEmail: checkEmail, allowed: allowed, permits: permits, label: label, labeler: labeler, byName: byName, sorted: sorted, listOf: listOf, clean: clean, verdict: verdict, idFor: idFor, roles: roles, canManage: canManage, create: create, add: add, setActive: setActive, setRole: setRole, text: text, request: request };

@@ -42,6 +42,7 @@ roles: author, reviewer
 | `group` | no | Where the process sits in the team's hierarchy, separated by `/` (`Engineering / Releases`). Up to 6 levels of 60 characters are kept. Without it, the category. |
 | `tags` | no | Labels to filter by (`production, deploy`). Read in lowercase; up to 20 tags of 40 characters are kept. |
 | `context` | no | Run details filled in when a run starts (`ticket, commit, environment`). At most 40, each a name of letters, numbers, dashes or underscores up to 60 characters. A detail can have a kind (Flightdeck 2.0): see [Typed run details](#typed-run-details). |
+| `ask-<name>` | no | How the start form asks for one run detail (Flightdeck 4.4): a plain label, an example and whether a run needs it to start, separated by bars, like `ask-ticket: Release ticket \| ABC-123 \| needed`. Leave the example or `needed` out when there's none. Without the line the form shows the detail's own name. The line changes only how the box looks and whether a run can start with it empty: steps, `^ticket` and the saved run keep the detail's name, and an older Flightdeck ignores the line. |
 | `roles` | no | Roles people are assigned to in each run. |
 | `result` | no | The run detail this checklist returns to a run that links to it: a choice in `context`, set by one decision. See [Module results](#module-results) (Flightdeck 3.0). |
 | `runs` | no | `solo` if one person usually runs it alone (every role goes to whoever starts it, except a role that approves a gate, which is chosen at start), or `team` (the default). |
@@ -442,7 +443,7 @@ A `{jira.issue}` step with `action: transition` must move to a status the workfl
 
 ## Team values
 
-`team-values.json` at the root of the team folder holds settings the team shares, like a Bitbucket base URL. The folder owner and backup owner change them in Settings › Team values; everyone else reads them. Don't store passwords or tokens here: every teammate and every run that uses it can read it.
+`team-values.json` at the root of the team folder holds settings the team shares, like a Bitbucket base URL. The folder owner and backup owner change them in More › Folder settings › Team values; everyone else reads them. Don't store passwords or tokens here: every teammate and every run that uses it can read it.
 
 ```json
 {

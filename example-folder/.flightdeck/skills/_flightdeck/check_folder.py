@@ -1242,7 +1242,7 @@ def search_errors(f, context):
         errors.append('"filter" should be a saved filter\'s number, like 12345.')
     site = js_trim(get("site")) if get("site") is not None else "team:jira-base-url"
     if not re.match(r"^team:[a-z0-9][a-z0-9-]{0,39}$", site):
-        errors.append('"site" should be team:<name>, a team value holding the Jira address (Settings > Team values).')
+        errors.append('"site" should be team:<name>, a team value holding the Jira address (Folder settings > Team values).')
     loop = [n for n in js_list(get("sets") or "") if n in uses]
     if loop:
         errors.append("sets %s, which its own query uses. A search can't change the detail it searches with; set it in an earlier step." % ", ".join("^" + n for n in loop))

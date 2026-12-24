@@ -6,7 +6,7 @@ PF.nav = (function () {
   'use strict';
   var MAX = 2048, SEGS = 6, HEX = /^[0-9a-f]{8}$/, ANCHOR = /^[a-z0-9-]{1,80}$/, BAD = /[\u0000-\u001f\u007f\/\\<>"']/;
   function set(list) { var o = Object.create(null); list.forEach(function (k) { o[k] = true; }); return o; }
-  var PAGES = set(['runs', 'followups', 'processes', 'skills', 'settings', 'new-process', 'setup', 'health', 'connection']);
+  var PAGES = set(['runs', 'followups', 'processes', 'skills', 'more', 'settings', 'new-process', 'setup', 'health', 'connection']);
   var TABS = set(['edit', 'insights']), RUN_SUBS = set(['share', 'finish', 'receipt']);
 
   function isProcess(s) { return typeof s === 'string' && PF.map.PROCESS_ID.test(s); }

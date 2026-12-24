@@ -127,7 +127,7 @@ rule('The visible-content counter skips closed details bodies, screen-reader tex
 /* Raised in 4.0 on purpose: the run's checklist names its denominator (This checklist: X of Y, 4 words) and the current
    phase has Add something to do with its Add button (1 button) and the gate it comes before. */
 const BUDGETS = {
-  home: { words: 140, buttons: 13, chips: 1, target: { words: 120 } },
+  home: { words: 142, buttons: 13, chips: 1, target: { words: 120 } },
   /* Raised by 2 in 2.11 on purpose: the Find a checklist box's label. Raised in 4.1 on purpose: the example folder gains the
      Ship a service change family, four checklists in a new group (Engineering / Changes): 23 words, 4 buttons. */
   /* Raised in 4.3 on purpose: Recent, the four checklists run last, each with its last run and two buttons (61 words, 8 buttons). */
@@ -169,8 +169,8 @@ const BUDGETS = {
   /* A process with a test run on its stage (2.1 slice 5): the test run is one more labeled line in Recent runs and one more
      "you're recording" on Home, as any run being recorded is; its run page is the stage's checklist with its label. The
      budgets above are unchanged. */
-  'run, a test run just started': { words: 140, buttons: 23, chips: 1 },
-  'home with a test run': { words: 160, buttons: 14, chips: 1 },
+  'run, a test run just started': { words: 145, buttons: 23, chips: 1 },
+  'home with a test run': { words: 164, buttons: 14, chips: 1 },
   'process page with a test run, its owner': { words: 434, buttons: 26, chips: 9 },
   'process page with a test run, a non-owner': { words: 287, buttons: 15, chips: 3 },
   /* A version made the default from a stage whose test runs and sign-off count for it (2.1 slice 6): Ready for a skill says

@@ -25,8 +25,8 @@ PF.insights = (function () {
     { id: 'differently', name: 'Done differently', counts: 'Runs where the step was done differently at least once, from its marks and answers', denominator: SAME },
     { id: 'offScript', name: 'Any off-script', counts: 'Runs with at least one of blocked, redone, N/A or done differently on the step, each run counted once', denominator: SAME },
     { id: 'corrections', name: 'Corrections', counts: 'Runs with a correction on the step, by where its group stands', denominator: 'Readable runs of this publication folder' },
-    { id: 'fuAge', name: 'Follow-up age', counts: 'Open follow-ups by how long since they were added: under 7 days, 7 to 30, over 30, by the recorder\'s clock', denominator: 'Open follow-ups whose own time can be read and isn\'t later than now' },
-    { id: 'fuDecide', name: 'Time to a decision', counts: 'From when a follow-up was added to its current decision (the highest rev), by the recorder\'s and the decider\'s clocks', denominator: 'Decided follow-ups whose times can be read, aren\'t later than now and don\'t go backward' },
+    { id: 'fuAge', name: 'Follow-up age', counts: 'Open follow-ups by how long since they were added: under 7 days, 7 to 30, over 30, by the clock of whoever checked off steps', denominator: 'Open follow-ups whose own time can be read and isn\'t later than now' },
+    { id: 'fuDecide', name: 'Time to a decision', counts: 'From when a follow-up was added to its current decision (the highest rev), by the clocks of whoever checked off steps and whoever decided', denominator: 'Decided follow-ups whose times can be read, aren\'t later than now and don\'t go backward' },
     { id: 'gates', name: 'Gates waived or failed', counts: 'Runs whose gate is waived now, and runs whose gate failed at least once (now, or by the run\'s log when no other gate shares its title)', denominator: 'Runs with a record of the gate, now or in the run\'s log' },
     { id: 'notNeeded', name: 'Not needed', counts: 'A step whose "only when" doesn\'t hold in a run: that run is left out of every step number above for it (skipped, ever, off-script and corrections)', denominator: 'Runs of checklists with "only when" (2.1)' }
   ];
@@ -36,7 +36,7 @@ PF.insights = (function () {
   var EVER_WORDS = { blocked: 'blocked at least once', redone: 'redone at least once', na: 'N/A at least once', differently: 'done differently at least once', offScript: 'off-script at least once' };
   var BUCKETS = [{ id: 'lt7', label: 'Under 7 days' }, { id: 'd7to30', label: '7 to 30 days' }, { id: 'gt30', label: 'Over 30 days' }];
   /* Why something wasn't counted, in words. Clock reasons say whose clock. */
-  var WHOSE = { recorder: 'the recorder\'s clock', decider: 'the decider\'s clock' };
+  var WHOSE = { recorder: 'the clock of whoever checked off steps', decider: 'the clock of whoever decided' };
   var WHY = {
     unread: 'its file couldn\'t be read; its last copy isn\'t counted',
     missing: 'its file is gone from the team folder; its last copy isn\'t counted',
@@ -107,7 +107,7 @@ PF.insights = (function () {
     return { unit: unit, counted: counted, excluded: out, incomplete: inc.length, incompleteKeys: inc,
       cohort: counted + inc.length + out.reduce(function (a, g) { return a + g.n; }, 0) };
   }
-  /* The words every view shows after a number: "Not counted: 1 run, a time is later than now, by the recorder's clock;
+  /* The words every view shows after a number: "Not counted: 1 run, a time is later than now, by the clock of whoever checked off steps;
      2 runs, history incomplete." '' when nothing was left out. hide: reasons a view already says another way. */
   function notCounted(q, hide) {
     if (!q) return '';
@@ -500,8 +500,8 @@ PF.insights = (function () {
     return {
       note: du.followups ? (du.followups === 1 ? '1 decision couldn\'t be read; that follow-up may show the wrong status.' : num(du.followups) + ' decisions couldn\'t be read; those follow-ups may show the wrong status.')
         : failed['follow-ups'] ? 'Decisions on follow-ups couldn\'t be read on the last check; those follow-ups may show the wrong status.' : '',
-      open: { n: openItems.length, clock: 'by the recorder\'s clock', buckets: buckets, excluded: oq.excluded, q: oq },
-      decided: Object.assign({ n: dVals.length, clock: 'by the recorder\'s and the decider\'s clocks', keys: dKeys, values: dVals, excluded: dq.excluded, q: dq }, spread(dVals))
+      open: { n: openItems.length, clock: 'by the clock of whoever checked off steps', buckets: buckets, excluded: oq.excluded, q: oq },
+      decided: Object.assign({ n: dVals.length, clock: 'by the clocks of whoever checked off steps and whoever decided', keys: dKeys, values: dVals, excluded: dq.excluded, q: dq }, spread(dVals))
     };
   }
 

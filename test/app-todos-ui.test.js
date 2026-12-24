@@ -1,6 +1,6 @@
 // Living runs (4.0, docs/design.md 45), slice 2: the run screen's easy actions on to-dos. Add one line under the current
 // phase, check one off, say why it won't be done, move or defer it, reopen it. Each writes exactly one request (the
-// person's compound when they may decide); the acknowledgment says Queued for the recorder, or Waiting for approval, never
+// person's compound when they may decide); the acknowledgment says who it waits for, or Waiting for approval, never
 // Done: only the recorder's window applies it. Progress names each denominator on its own line.
 'use strict';
 const assert = require('assert');
@@ -70,14 +70,14 @@ rule('Add something to do sits under the current phase and names the gate it com
   assert.ok(h.indexOf('Before ' + gateTitle(app)) >= 0, 'Before ' + gateTitle(app));
   assert.ok(/id="td-add"[^>]*data-enter="td-add"|data-enter="td-add"[^>]*id="td-add"/.test(h), 'Enter adds it');
 });
-rule('Adding writes exactly one request, says Queued for the recorder (never Done), and the recorder applies it', async () => {
+rule('Adding writes exactly one request, says who it waits for (never Done), and the recorder applies it', async () => {
   const app = await setup();
   const before = recs(app);
   app.set('td-add', 'Check the screenshots'); app.click('td-add'); await app.tick(60);
   const f = one(app, before);
   assert.deepStrictEqual([f.kind, f.text, f.target, f.by], ['compound', 'Check the screenshots', { phase: 'draft' }, 'person-avery'], 'the recorder asks in one gesture');
   const said = app.html();
-  assert.ok(/Queued for the recorder/.test(said), 'queued');
+  assert.ok(/Waiting for the person checking off steps/.test(said), 'queued');
   assert.ok(!/role="status"><span>[^<]*\bDone\b/.test(said), 'never Done');
   await refresh(app, 400);
   const r = theRun(app);
@@ -101,7 +101,7 @@ rule('Checking one off asks for it; the row shows Done only once it is applied',
   app.click('td-done', id); await app.tick(60);
   const f = one(app, before);
   assert.deepStrictEqual([f.kind, f.op, f.todo], ['compound', 'done', id]);
-  assert.ok(/Queued for the recorder/.test(app.html()));
+  assert.ok(/Waiting for the person checking off steps/.test(app.html()));
   await refresh(app, 400);
   assert.ok(/To-dos: 1 of 1/.test(app.html()), 'applied: counted');
 });
@@ -132,7 +132,7 @@ rule('Won\'t do needs a reason, Move needs a ticket or a run; nothing is written
   app2.set('td-to', 'ABC-123'); app2.click('td-save', id2); await app2.tick(60);
   const m = one(app2, before);
   assert.deepStrictEqual([m.op, m.to], ['move', { ticket: 'ABC-123' }]);
-  assert.ok(/Queued for the recorder/.test(app2.html()));
+  assert.ok(/Waiting for the person checking off steps/.test(app2.html()));
 });
 rule('Defer opens the Move form; a resolved to-do can be reopened', async () => {
   const app = await setup();
@@ -313,6 +313,6 @@ rule('A write that may have happened, asked again, is the same request: never a 
   assert.ok(/may or may not have been saved/.test(app.html()), 'said');
   app.click('td-add'); await app.tick(60);
   one(app, before);
-  assert.ok(/Queued for the recorder/.test(app.html()), 'the second ask finds the first');
+  assert.ok(/Waiting for the person checking off steps/.test(app.html()), 'the second ask finds the first');
 });
 run();

@@ -134,7 +134,7 @@ function surfaces(o, id) {
   out.row = /aria-checked="true"/.test(row);
   const ins = page.slice(page.indexOf('id="rw-ins"'), page.indexOf('id="rw-list"'));
   /* The step on show has its timer in the inspector, not on its row too (4.3). */
-  out.timers = !/class="timer[^"]*"/.test(row + ins);
+  out.timers = !/class="timer[^"]*"|data-words="1"/.test(row + ins);
   out.inspector = /class="badge rw-st s-done">Done</.test(ins);
   const sched = RV.schedule(r, map, Date.parse(SEEN)).filter(x => x.what === 'step' && x.id === id)[0];
   out.timeline = !!sched && /^done/.test(sched.status);

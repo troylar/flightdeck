@@ -145,7 +145,7 @@
   })();
 
   var state = {
-    view: 'home', fs: null, me: lsGet('me', ''), filter: lsGet('filter', 'mine'), processId: null, planId: null, runKey: null,
+    view: 'home', fs: null, me: lsGet('me', ''), filter: lsGet('runs-shown', 'all'), processId: null, planId: null, runKey: null,
     sel: null, pick: null, edit: null, unfold: Object.create(null), diffOf: null, msg: null, justPassed: null,
     pendingFiles: [], pendingStarts: Object.create(null), urls: {}, full: {}, needsReconnect: null, overlay: null, busy: false,
     rel: { q: '', kind: '', area: '', sel: 0, detail: false }, newer: null,
@@ -242,16 +242,17 @@
     receiptOrigin: function (r) { return receiptOrigin(r); },
     /* A form's (Start a run, Plan a run, Start a test run, Review the plan): whichever screen opened it, else its checklist's page. */
     formOrigin: function (pid) { return originOf(function (loc) { return loc.view !== 'plan' && !loc.sub; }, procFind(pid) ? { view: 'process', process: pid } : { view: 'processes' }); },
-    /* Skills and Step types: Checklists or Settings, whichever opened them, else Checklists. A skill: whichever screen opened
+    /* Skills and Step types: More, Checklists or Folder settings, whichever opened them, else More. A skill: whichever screen opened
        it, else Skills. */
     libOrigin: function (kind, pid) {
       var tf = kind === 'types' ? typeFromOk() : null, tp = tf && procFind(tf.pid);
       if (tp) return { hash: PF.nav.format({ view: 'process', process: tp.id, tab: 'edit' }), place: tp.title, view: 'Edit', ws: true };
       /* A skill: whichever screen opened it, but its own checklist's (linked once in About this skill), else Skills. */
       if (kind === 'skill') return originOf(function (loc) { return !loc.sub && loc.view !== 'plan' && !(pid != null && loc.process === pid && (loc.view === 'process' || loc.view === 'practice')); }, { view: 'skills' });
-      return originOf(function (loc) { return loc.view === 'processes' || loc.view === 'settings'; }, { view: 'processes' });
+      if (kind === 'followups') return originOf(function (loc) { return loc.view === 'more'; }, { view: 'runs' });
+      return originOf(function (loc) { return loc.view === 'processes' || loc.view === 'settings' || loc.view === 'more'; }, { view: 'more' });
     },
-    /* Folder health opened from a run goes back to it, The run; else Settings. */
+    /* Folder health opened from a run goes back to it, The run; else More. */
     healthOrigin: function () { var loc = navOrigin(); return loc && loc.view === 'run' && !loc.sub && findRun(loc.process + '/' + loc.run) ? { hash: PF.nav.format(loc), place: 'The run' } : null; },
     procOf: function (id) { return procFind(id); },
     loopLast: function (r, id, V) { return loopLast(r, id, V); },
@@ -2258,7 +2259,7 @@
     state.tags = (state.tagsBy || {})[state.view] || [];
     var v = state.view;
     app.dataset.scope = [v, state.runKey, state.processId, state.fs ? state.fs.id || state.fs.name : '', gen].join('|');
-    var PAGES = { run: V.run, practice: V.practicePage, mission: V.mission, receipt: V.receipt, finish: V.finish, process: V.process, start: V.start, runs: V.runs, followups: V.followUpsPage, processes: V.processesPage, skills: V.skillsPage, skill: V.skill, types: V.types, settings: V.settings, 'new-process': V.newProcess, health: V.health, connection: V.connection, recovery: V.recoveryPage, setup: V.setup };
+    var PAGES = { run: V.run, practice: V.practicePage, mission: V.mission, receipt: V.receipt, finish: V.finish, process: V.process, start: V.start, runs: V.runs, followups: V.followUpsPage, processes: V.processesPage, skills: V.skillsPage, skill: V.skill, types: V.types, more: V.morePage, settings: V.settings, 'new-process': V.newProcess, health: V.health, connection: V.connection, recovery: V.recoveryPage, setup: V.setup };
     tfPreviewFits();
     if (drawn && drawn.key === draftScope() && drawn.sel === V.runSel(ctx) && drawn.kind === (state.pick && state.pick.kind === 'fields' && state.pick.id === drawn.sel ? 'fields' : 'record')) harvest();
     /* The first time, with only the examples to show, Home is the welcome: Start your team, Join, or Look around. */
@@ -2369,7 +2370,7 @@
     watchThumbs();
     announce();
     tick();
-    lsSet('filter', state.filter);
+    lsSet('runs-shown', state.filter);
     var nr = /^(run|finish|receipt)$/.test(state.view) && ctx.run();
     notesSeen = nr ? { run: state.runKey, notes: nr._notes || [], diffs: answersOf(nr) } : null;
   }
@@ -2805,7 +2806,7 @@
     }
     document.querySelectorAll('[data-since]').forEach(function (el) {
       var ms = now - new Date(el.dataset.since) - (+el.dataset.offset || 0), exp = +el.dataset.expect || 0;
-      el.textContent = U.clock(ms); el.classList.toggle('over', !!exp && ms > exp);
+      el.textContent = el.dataset.words ? U.agoWords(now - new Date(el.dataset.since)) : U.clock(ms); el.classList.toggle('over', !!exp && ms > exp);
       if (exp && ms > exp) el.title = 'Longer than usual (' + U.clock(exp) + ')';
     });
     document.querySelectorAll('[data-until]').forEach(function (el) {
@@ -3019,7 +3020,7 @@
     if (gen !== prep.gen) return 'The team folder changed while you were filling this in, so nothing was started.';
     var cur = findRun(prep.key);
     if (!cur) return 'The run isn\'t in the folder anymore.';
-    if (state.me !== prep.me || !ctx.recording(cur)) return 'You aren\'t recording this run anymore, so nothing was started.';
+    if (state.me !== prep.me || !ctx.recording(cur)) return 'You aren\'t checking off steps on this run anymore, so nothing was started.';
     var map = R.mapOf(cur), x = M.findStep(map, prep.stepId);
     if (!x) return 'This step isn\'t in the run anymore.';
     var why = R.canStartChild(cur, map, prep.stepId);
@@ -3358,7 +3359,7 @@
     if (p.inactive) return 'You are marked inactive in people.json now.';
     if (r && r.recorder && r.recorder.person === me) return '';
     if (r && r.ended && r.ended.by === me) return '';
-    return 'Only the run\'s recorder can approve here.';
+    return 'Only the person checking off steps can approve here.';
   }
   /* Why me may not write a record on their own authority now, by people (a checked people.json), or '': in it and active. */
   function memberWhy(people, me) {
@@ -4929,7 +4930,7 @@
     var g = gen, key = state.runKey, r = ctx.run();
     var after = function (ok) { if (ok && g === gen && state.runKey === key && ctx.run() && ctx.run().ended) { backMode(true); setView('receipt'); render(); window.scrollTo(0, 0); } };
     if (!r || !r.living) { mutate(function (rr, map, me, now) { plainEnd(rr, map, outcome, me, now); }).then(after); return; }
-    if (!ctx.recording(r)) { say('Only the recorder\'s window can end the run.', 'warn'); render(); return; }
+    if (!ctx.recording(r)) { say('Only the person checking off steps can end the run, in the window they use for it.', 'warn'); render(); return; }
     if (runUnread(r)) { say(runUnread(r) + ' The run wasn\'t ended.', 'warn'); render(); return; }
     var sig = JSON.stringify([fsKey(), key, state.me, outcome, r.living.head]), kept = state.rcptTry && state.rcptTry.sig === sig ? state.rcptTry.P : null;
     var at = kept ? kept.record.at : new Date().toISOString();
@@ -5118,7 +5119,7 @@
     }, left = [];
     var said = function () {
       if (!here()) return;
-      var t = ok === n && !left.length ? 'Accepted ' + n + ' addition' + (n === 1 ? '' : 's') + '. Each run\'s recorder applies its own.' : 'Accepted ' + ok + ' of ' + n + ' additions.';
+      var t = ok === n && !left.length ? 'Accepted ' + n + ' addition' + (n === 1 ? '' : 's') + '. Each is applied by the person checking off steps on that run.' : 'Accepted ' + ok + ' of ' + n + ' additions.';
       if (failed.length) t += ' ' + failed.length + ' couldn\'t be saved (' + failed.slice(0, 5).map(function (f) { return f.why; }).join(' ') + '); they still need you.';
       if (alone.length) t += ' ' + alone.length + ' need' + (alone.length === 1 ? 's' : '') + ' your decision on ' + (alone.length === 1 ? 'its' : 'their') + ' own: ' + alone.slice(0, 5).map(function (a) { return a.x.run + ' (' + a.x.id + '): ' + a.why; }).join('; ') + (alone.length > 5 ? ' and ' + (alone.length - 5) + ' more' : '') + '.';
       if (changed.length) t += ' ' + changed.length + ' changed since you saw ' + (changed.length === 1 ? 'it and is' : 'them and are') + ' shown again for your decision.';
@@ -5340,7 +5341,7 @@
      The outcome written has seen both, so it settles them. */
   function loopResolve(id, qid, outcome) {
     var r = ctx.run(), V = r && loopView(r, id); if (!V) return;
-    if (!ctx.recording(r)) { say('Only the recorder\'s window resolves a request\'s outcome.', 'warn'); render(); return; }
+    if (!ctx.recording(r)) { say('Only the person checking off steps can settle what a request did.', 'warn'); render(); return; }
     var q = PF.loop.actionsOf(V).filter(function (y) { return y.id === qid; })[0], w = PF.loop.resolveWhy(r, id, q, outcome, data.runs, V.records);
     if (w) { say(w, 'warn'); render(); return; }
     var cx = loopGuard();
@@ -5536,7 +5537,7 @@
   function continueTwo(stepId) {
     var old = ctx.run(), map = old && R.mapOf(old), x = map && M.findStep(map, stepId);
     if (!x || !old || old.format === R.FORMAT3 || !state.me) return;
-    if (!ctx.recording(old)) { say('Only the recorder can start it as a Flightdeck 2.0 run.', 'warn'); render(); return; }
+    if (!ctx.recording(old)) { say('Only the person checking off steps can start it as a Flightdeck 2.0 run.', 'warn'); render(); return; }
     var p = ctx.procOf(old.process), pub = p && (p.all || []).filter(function (v) { return v.info.folder === old.folder; })[0];
     if (!pub) { say('v' + old.version + ' of this checklist can\'t be used here, so it can\'t continue as a Flightdeck 2.0 run.', 'warn'); render(); return; }
     if (state.continuing) return;
@@ -6907,7 +6908,7 @@
      and less) and enabled. */
   function moreItems() {
     var l = document.getElementById('ws-more-list'); if (!l || !l.querySelectorAll) return [];
-    return [].filter.call(l.querySelectorAll('button, select, input'), function (e) { return !(e.disabled || (e.hasAttribute && e.hasAttribute('disabled'))) && e.getClientRects && e.getClientRects().length > 0; });
+    return [].filter.call(l.querySelectorAll('button, select, input, summary'), function (e) { return !(e.tagName !== 'SUMMARY' && e.closest && e.closest('details:not([open])')) && !(e.disabled || (e.hasAttribute && e.hasAttribute('disabled'))) && e.getClientRects && e.getClientRects().length > 0; });
   }
   function moreGo(el) { if (!el) return; el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
   /* Up and Down move through them, wrapping; Home and End go to the first and the last (one-header 2.6). */
@@ -6933,16 +6934,26 @@
      (focus goes to the primary that was held). Choosing sets state.me the same way the top bar's You are does. */
   function meOpen(b, id) {
     var fromWhy = id === 'why';
-    state.wsMore = false; state.overlayFocus = '#me-pick';
-    openOverlay({ me: true, html: function () { return V.meDialog(ctx); } });
-    if (state.overlay) state.overlay.back = fromWhy ? '[data-slot="primary"] .btn' : '#ws-more-btn';
+    state.wsMore = false; state.overlayFocus = '#me-t';
+    openOverlay({ me: true, html: function () { return V.meDialog(ctx, state.overlay || {}); } });
+    if (state.overlay) state.overlay.back = fromWhy ? '[data-slot="primary"] .btn' : id === 'other' || id === 'strip' || id === 'ask' ? '[data-act="me"][data-id="' + cssEsc(id) + '"]' : '#ws-more-btn';
   }
-  function meUse() {
-    var el = document.getElementById('me-pick'), v = el ? String(el.value || '').trim().slice(0, 60) : '';
+  /* Something needs a name first (4.4): ask who it is, then carry on with what was pressed. Says whether it asked. */
+  function askWho(why, act, id) {
+    if (state.me) return false;
+    state.wsMore = false; state.overlayFocus = '#me-t';
+    openOverlay({ me: true, why: why, then: { act: act, id: id, view: state.view, gen: gen }, html: function () { return V.meDialog(ctx, state.overlay || {}); } });
+    return true;
+  }
+  function meUse(id) {
+    var el = document.getElementById('me-pick'), v = String(id || (el && el.value) || '').trim().slice(0, 60), then = state.overlay && state.overlay.then;
     if (!v) { if (el) el.focus(); return; }
     state.me = v; lsSet('me', state.me); forgetStartIfNotMine();
     closeOverlay(); sxSay('You are ' + V.nameOf(ctx, v) + '.');
+    if (then && then.gen === gen && then.view === state.view && ACTIONS[then.act]) ACTIONS[then.act](then.id);
   }
+  /* I'm not on the list: who can add a name, in the same dialog. */
+  function meMissing() { if (!state.overlay || !state.overlay.me) return; state.overlay.missing = !state.overlay.missing; state.overlayFocus = state.overlay.missing ? '#me-t' : '[data-act="me-missing"]'; render(); }
   /* A control inside the phone's closed More can't take focus (it isn't drawn): More itself takes it (2.2). */
   function seenTarget(el) {
     if (!el || state.wsMore || !el.closest || !el.closest('#ws-more-list')) return el;
@@ -7358,7 +7369,7 @@
   function obSnap(ed) { var snap = function (x) { return x ? JSON.parse(JSON.stringify(x)) : null; }; return { obSel: snap(state.obSel), obAdd: snap(state.obAdd), fresh: ed ? freshCopy(ed) : null }; }
   /* The step or phase an outline operation is about, in words and as a History item. */
   function opSubject(text, op) {
-    if (op.op === 'meta' || op.op === 'questions' || op.op === 'removeQuestions') return '';
+    if (op.op === 'meta' || op.op === 'ask' || op.op === 'renameDetail' || op.op === 'questions' || op.op === 'removeQuestions') return '';
     if (op.op === 'add') return String(op.text || '').trim();
     if (op.op === 'addPhase' || op.op === 'addTrack') return String(op.title || '').trim();
     if (op.op === 'editTrack' || op.op === 'deleteTrack') { var ph = PF.outline.parse(text).phases.filter(function (y) { return y.key === String(op.phase); })[0], tr = ph && ph.tracks[+op.track]; return tr ? String(tr.title || '') : ''; }
@@ -7715,6 +7726,7 @@
     var p = currentProcess(), s = state.obSel; if (!p || !s || /^ob-new-/.test(id)) return '';
     var o = PF.outline.parse(edText(p)), st = s.kind === 'step' && o.steps.filter(function (x) { return x.key === s.key; })[0], ph = s.kind !== 'step' && o.phases.filter(function (x) { return x.key === s.key; })[0];
     if (id === 'ob-ren-ctx') return state.obRename && state.obRename.pid === p.id ? state.obRename.name : '';
+    if (/^ob-askd-(label|eg)$/.test(id)) { if (!state.obRename || state.obRename.pid !== p.id) return ''; var ask = M.askOf(M.parse(edText(p)), state.obRename.name); return id === 'ob-askd-eg' ? ask.eg : ask.own ? ask.label : ''; }
     if (id === 'ob-text') return st ? PF.outline.inPlace(st.parts.rest) : '';
     if (id === 'ob-note') return st ? st.note : '';
     if (id === 'ob-q-text') return s.kind === 'questions' && o.questions >= 0 ? o.qText : '';
@@ -8090,7 +8102,7 @@
   var OB_CHANGE = /^ob-(text|type|jres-n|fld-[\w-]+|ph-title|ph-note|ph-mode|g-title|g-owner|g-approves|tr-title|tr-role|shot-cap-\d+|note|q-text|owner|backup|add-role|add-ctx|when|ph-when)$/;
   /* The Add step and Add phase boxes, whose typing Undo, Redo and closing the form keep (a new role's name isn't kept). */
   var OB_KEPT = /^ob-new-(text|title)$/;
-  var OB_TYPED = /^ob-(ren-ctx|jres-n|pat-name|pat-src|pat-test|new-role|text|ph-title|ph-note|tr-title|g-title|g-approves|fld-[\w-]+|new-text|new-title|shot-cap-\d+|note|q-text|add-role|add-ctx|when|ph-when|link-proc-other|link-val-[\w-]+)$/;
+  var OB_TYPED = /^ob-(ren-ctx|askd-label|askd-eg|jres-n|pat-name|pat-src|pat-test|new-role|text|ph-title|ph-note|tr-title|g-title|g-approves|fld-[\w-]+|new-text|new-title|shot-cap-\d+|note|q-text|add-role|add-ctx|when|ph-when|link-proc-other|link-val-[\w-]+)$/;
   /* The pattern form's boxes as typed, for the folder and checklist they're typed in (V.patternField draws them only there). */
   function patTyped() { return { fk: fsKey(), pid: state.processId, name: val('ob-pat-name'), src: val('ob-pat-src'), test: val('ob-pat-test') }; }
   /* A builder box on the page, other than except, whose text differs from what the draft says (an Add box: holds anything).
@@ -8346,7 +8358,7 @@
     /* Recovery applies only to the exact contents it backed up: same object and same contents. */
     if (opts.expect && (r !== opts.expect || (opts.expectText && snapshot(r) !== opts.expectText))) { say('The run changed while the copy was being kept, so nothing was replaced. Compare again, then choose.', 'warn'); render(); return Promise.resolve(false); }
     var allowed = ctx.recording(r) || opts.any || (opts.recovery && ctx.canRecover(r));
-    if (!allowed) { say('Only the recorder\'s window can change the run.', 'warn'); render(); return Promise.resolve(false); }
+    if (!allowed) { say('Only the person checking off steps can change the run.', 'warn'); render(); return Promise.resolve(false); }
     var map = R.mapOf(r), recoveringEnded = !!(opts.recovery && r.ended);
     /* The version the folder had before this window's first unsaved change, so Discard my change can put it back even when
        the folder can't give it back (the file is gone). */
@@ -8533,7 +8545,7 @@
       (document.querySelector && document.querySelector('.rw-menu[open]')));
   }
   /* Native menus (<details>) left open are transient: leaving a screen, or arriving on a layer's old entry, shuts them. */
-  function menusShut() { if (state.disc) { state.disc['rw-menu'] = state.disc['rw-else'] = state.disc['rw-as'] = false; state.disc['runs-more'] = false; } }
+  function menusShut() { if (state.disc) { state.disc['rw-menu'] = state.disc['rw-else'] = state.disc['rw-as'] = false; } }
   /* The workspace an entry's URL is in (a checklist's Edit or Practice), else null. */
   function wsOf(hash) { var l = PF.nav.parse(hash || ''); return l && (l.view === 'practice' || (l.view === 'process' && l.tab === 'edit')) ? l.process : null; }
   function layerB(c) { return PF.nav.origin({ h: c.hash, f: c.f, b: c.b || undefined, l: 1 }); }
@@ -8936,7 +8948,7 @@
   function moveToScreen(loc, fromHist) {
     var v = loc.view;
     if (v === 'home') { home(); return 'moved'; }
-    if (['runs', 'followups', 'processes', 'skills', 'settings'].indexOf(v) >= 0) { ACTIONS.nav(v); return 'moved'; }
+    if (['runs', 'followups', 'processes', 'skills', 'more', 'settings'].indexOf(v) >= 0) { ACTIONS.nav(v); return 'moved'; }
     if (v === 'new-process') { ACTIONS['new-process'](); return 'moved'; }
     if (v === 'health' || v === 'connection') { ACTIONS[v](); return 'moved'; }
     if (v === 'recovery') { var ok = !!loc.section && PF.health.sections(RECOVERY).list.some(function (x) { return x.id === loc.section; }); ACTIONS.recovery(ok ? loc.section : ''); return 'moved'; }
@@ -9099,7 +9111,7 @@
     if (guarded) dispatch(act, id, b); else handler(id, b);
   });
 
-  var BACK = { home: 'Home', runs: 'Runs', run: 'The run', processes: 'Checklists', process: 'The checklist', skills: 'Skills', skill: 'The skill', types: 'Step types', settings: 'Settings', health: 'Folder health', connection: 'Connection check' };
+  var BACK = { home: 'Home', more: 'More', runs: 'Runs', run: 'The run', processes: 'Checklists', process: 'The checklist', skills: 'Skills', skill: 'The skill', types: 'Step types', settings: 'Folder settings', health: 'Folder health', connection: 'Connection check' };
   /* Confirm what was reviewed, then go through the same checked start or decline that runs without a schedule. */
   function confirmPlanChoice(plan, action, folder, title) {
     var still = planStill(gen, state.fs, fsKey(), state.me), hash = plan._sha;
@@ -9178,7 +9190,7 @@
     'restore-missing': function () {
       var key = state.runKey, r = ctx.run(), g = gen;
       if (!r || !(state.missing || {})[key] || runBusy(r)) return;
-      if (!ctx.canRecover(r)) { say(r.ended ? 'Only whoever recorded or ended this run can restore it.' : 'Only the recorder can restore this run. Take over first if they\'re gone.', 'warn'); render(); return; }
+      if (!ctx.canRecover(r)) { say(r.ended ? 'Only whoever recorded or ended this run can restore it.' : 'Only the person checking off steps can restore this run. Take over first if they\'re gone.', 'warn'); render(); return; }
       mutateRun(key, g, function (run, map, me, now) { R.log(run, me, now, 'Restored this run\'s file to the team folder after it went missing'); }, { restoreMissing: true, any: true }).then(function (ok) {
         if (!ok || g !== gen) return;
         runOutcome(key, 'run'); say('Restored. The run\'s file is back in the team folder.', 'good'); render();
@@ -9193,16 +9205,17 @@
       say('Saved. Checks from this browser say "' + ctx.device() + '".', 'good'); render();
     },
     recovery: function (id) {
+      state.recFind = '';
       if (state.view !== 'recovery') state.recBack = { view: state.view, runKey: state.runKey, processId: state.processId, ptab: state.ptab, label: BACK[state.view] || 'Back', h: navHere() };
-      setView('recovery'); state.recoveryAt = id || ''; state.focus = id ? 'rv-h-' + id : 'page-h'; render();
-      var el = id && document.getElementById('rv-' + id);
-      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+      setView('recovery'); state.recoveryAt = id || ''; state.focus = 'page-h'; render(); window.scrollTo(0, 0);
     },
+    /* More's People row: Folder settings, at its people. */
+    'more-people': function () { ACTIONS.nav('settings'); state.focus = 'set-people'; state.focusWins = true; render(); revealAt('set-people', true); },
     'recovery-back': function () {
-      var b = state.recBack || { view: 'settings' };
+      var b = state.recBack || { view: 'more' };
       if (!backInPlace()) return;
       state.recBack = null;
-      setView(b.view); state.runKey = b.runKey || null; state.processId = b.processId || null; state.ptab = b.ptab; render(); window.scrollTo(0, 0);
+      setView(b.view); state.runKey = b.runKey || null; state.processId = b.processId || null; state.ptab = b.ptab; state.focus = headingOf(); render(); window.scrollTo(0, 0);
     },
     dismiss: function () { var cp = currentProcess(), ce = cp && editorOf(cp.id); if (ce) ce.incoming = null; say(null); render(); announceRelease(); },
     /* Settings' AI assistant files are read again too, once they've been looked at, a read that failed included, so what they
@@ -9308,8 +9321,8 @@
     'runs-which': function (id) {
       if (!state.overlay || !state.overlay.which) return;
       if (id === '' || id == null) { closeOverlay(); ACTIONS.nav('processes'); return; }
-      var p = procFind(id); if (!p || !p.latest || !state.me) return;
-      closeOverlay(); ACTIONS.start(p.id);
+      var p = procFind(id); if (!p || !p.latest) return;
+      closeOverlay(); if (!askWho('start', 'start', p.id)) ACTIONS.start(p.id);
     },
     'home-publish': function (id) { if (!procFind(id)) return; state.focus = 'change-note'; ACTIONS['open-process'](id); },
     'home-skills': function (id) { if (!procFind(id)) return; state.disc = Object.assign({}, state.disc); state.disc['sk:' + id] = true; state.focus = 'sk-h'; ACTIONS['open-process'](id); },
@@ -9330,7 +9343,7 @@
     nav: function (id) {
       typeOpens++; state.more = {}; state.justShown = null; state.noteShown = null; state.noteSent = null; state.revealTarget = null; state.justPlanned = null;
       if (id === 'home') { home(); state.focus = '[data-act="nav"][data-id="home"]'; render(); window.scrollTo(0, 0); return; }
-      if (['runs', 'followups', 'processes', 'skills', 'types', 'settings'].indexOf(id) < 0) return;
+      if (['runs', 'followups', 'processes', 'skills', 'types', 'more', 'settings'].indexOf(id) < 0) return;
       releaseUrls(state.urls); setView(id); state.processId = null; state.runKey = null; resetRunUi(); state.fuPick = null;
       /* A step-type form with changes stays for when you come back to Step types; an untouched one closes. */
       if (state.typeForm && !typeFormChanged(state.typeForm)) state.typeForm = null;
@@ -9369,7 +9382,8 @@
     'ws-more': function () { wsMoreToggle(); },
     me: function (id, b) { meOpen(b, id); },
     'ws-me': function (id, b) { meOpen(b, id); },
-    'me-use': function () { meUse(); },
+    'me-use': function (id) { meUse(id); },
+    'me-missing': function () { meMissing(); },
     'go-back': function (hash) {
       var loc = PF.nav.parse(String(hash == null ? '' : hash)); if (!loc) return;
       /* Rule 4: the leave guard, then a move there in this entry's place (backInPlace), the workspace included. */
@@ -9541,10 +9555,29 @@
       state.obRename = { pid: cp.id, name: String(id) }; state.obRenamed = null; state.fieldErr = null; state.more = Object.assign({}, state.more); delete state.more['ob-ren-deps']; state.focus = '#ob-ren-ctx'; render();
       var bx = document.getElementById('ob-ren-ctx'); if (bx && bx.select) bx.select();
     },
-    'ob-ren-cancel': function (id) {
+    /* How the start form asks for this detail (4.4): one row at a time, in the rename's place. */
+    'ob-askd': function (id) {
+      var s = state.obSel, cp = currentProcess(); if (!s || s.kind !== 'details' || !cp || obHeld(cp, 'then change this')) return;
+      ['ob-askd-label', 'ob-askd-eg', 'ob-askd-need'].forEach(function (x) { var was = document.getElementById(x); if (was) was.remove(); });
+      state.obRename = { pid: cp.id, name: String(id), ask: true }; state.obRenamed = null; state.fieldErr = null; state.focus = '#ob-askd-label'; render();
+    },
+    'ob-askd-go': function (id) {
+      var s = state.obSel, cp = currentProcess(), n = String(id), rn = state.obRename; if (!s || s.kind !== 'details' || !cp || !rn || !rn.ask || rn.pid !== cp.id || rn.name !== n) return;
+      /* Both boxes go in one change, so neither holds the other; a refusal puts back what was typed. */
+      var need = document.getElementById('ob-askd-need'), ids = ['ob-askd-label', 'ob-askd-eg'], typed = ids.map(function (x) { return val(x); });
+      var set = { label: typed[0], eg: typed[1], needed: !!(need && need.checked) };
+      ids.forEach(function (x) { var bx = document.getElementById(x); if (bx) bx.value = fieldApplied(x); if (state.obPendingField === x) dropPending(); });
+      var res = builderEdit({ op: 'ask', name: n, set: set }, /example/.test((PF.outline.editAsk(edText(cp), n, set) || {}).error || '') ? 'ob-askd-eg' : 'ob-askd-label', 'how to ask for ^' + n);
+      if (!res) { ids.forEach(function (x, i) { var bx = document.getElementById(x); if (bx) bx.value = typed[i]; }); return; }
+      state.obRename = null; state.fieldErr = null;
+      if (!res.same) sayUndo('Changed how a run asks for ^' + n + '.');
+      state.obRenamed = { pid: cp.id, name: n }; state.focus = '[data-act="ob-askd"][data-id="' + cssEsc(n) + '"]'; render();
+    },
+    'ob-ren-cancel': function (id, b) {
       /* Cancel is the one way to drop what's typed for a new name. */
-      var bx = document.getElementById('ob-ren-ctx'); if (bx) bx.value = ''; if (state.obPendingField === 'ob-ren-ctx') dropPending();
-      state.obRename = null; state.obRenamed = null; state.fieldErr = null; state.focus = '[data-act="ob-ren"][data-id="' + cssEsc(String(id)) + '"]'; render();
+      var ask = !!(b && b.dataset && b.dataset.ask);
+      ['ob-ren-ctx', 'ob-askd-label', 'ob-askd-eg'].forEach(function (x) { var bx = document.getElementById(x); if (bx) bx.value = ''; if (state.obPendingField === x) dropPending(); });
+      state.obRename = null; state.obRenamed = null; state.fieldErr = null; state.focus = '[data-act="' + (ask ? 'ob-askd' : 'ob-ren') + '"][data-id="' + cssEsc(String(id)) + '"]'; render();
     },
     'ob-ren-go': function (id) {
       var s = state.obSel, cp = currentProcess(), from = String(id); if (!s || s.kind !== 'details' || !cp || !state.obRename || state.obRename.pid !== cp.id || state.obRename.name !== from) return;
@@ -9629,6 +9662,8 @@
       if (h.field === 'ob-new-text' || h.field === 'ob-new-title') return ACTIONS['ob-add-go'](null, el);
       if (h.field === 'ob-new-role') return ACTIONS['ob-role-add-go']();
       if (/^ob-pat-/.test(h.field)) return ACTIONS['ob-pat-add']();
+      if (/^ob-askd-/.test(h.field) && state.obRename) return ACTIONS['ob-askd-go'](state.obRename.name);
+      if (h.field === 'ob-ren-ctx' && state.obRename) return ACTIONS['ob-ren-go'](state.obRename.name);
       builderField(h.field, el.value);
     },
     'ob-hold-discard': function () {
@@ -9676,7 +9711,7 @@
       if (el) el.value = r.text;
       builderField('ob-fld-query', r.text, '#ob-fld-query');
     },
-    'ob-jsite': function () { var cp = currentProcess(); if (!cp || obHeld(cp, 'then go to Settings')) return; ACTIONS.nav('settings'); },
+    'ob-jsite': function () { var cp = currentProcess(); if (!cp || obHeld(cp, 'then go to Folder settings')) return; ACTIONS.nav('settings'); },
     'ob-jpreview': function () { state.obJPreview = !state.obJPreview; state.focus = '#ob-jpreview summary'; render(); },
     /* 2.16 (Appendix A.3): Text that matches a pattern. Check tries it; Add writes name:pattern(...) only when it can be read. */
     'ob-pat-check': function () { state.obPat = patTyped(); state.focus = '[data-act="ob-pat-check"]'; render(); },
@@ -9899,11 +9934,11 @@
     'open-run': function (id, b) { var ds = b && b.dataset; loopMem().ret = ds && ds.loop && state.runKey ? { runKey: state.runKey, step: ds.loop, item: ds.item || '', child: id } : ds && ds.parentLoop ? { runKey: id, step: ds.parentLoop, item: ds.item || '', child: null } : null; openRun(id); render(); },
     'review-plan': function (id) { var p = data.plans.filter(function (x) { return x.id === id; })[0]; if (!p) return; setView('start'); state.processId = p.process; state.planId = id; state.planning = null; state.testStage = null; state.planDiff = false; if (!state.planPick || state.planPick.plan !== id) state.planPick = null; state.fieldErr = null; render(); window.scrollTo(0, 0); },
     'start-published': function () { openPublishedStart(); },
-    start: function (id) { setView('start'); state.processId = id; state.planId = null; state.planning = null; state.fieldErr = null; state.testStage = null; render(); window.scrollTo(0, 0); },
+    start: function (id, b) { if (b && askWho('start', 'start', id)) return; setView('start'); state.processId = id; state.planId = null; state.planning = null; state.fieldErr = null; state.testStage = null; render(); window.scrollTo(0, 0); },
     /* A test run (2.1), from a stage's line under All versions on the open process. */
     'start-test': function (folder) { var pid = state.processId; if (!pid || !PF.publish.STAGE.test(String(folder))) return; setView('start'); state.processId = pid; state.planId = null; state.planning = null; state.fieldErr = null; state.testStage = folder; render(); window.scrollTo(0, 0); },
     /* Plan a run for later: the start form, saving a plan instead of starting. */
-    'plan-run': function (id) { openPlanForm({ process: id, from: null }); },
+    'plan-run': function (id, b) { if (b && askWho('plan', 'plan-run', id)) return; openPlanForm({ process: id, from: null }); },
     /* Duplicate a run into a plan: its details and roles, never its answers, notes or gates. Details a step sets during the run
        (sets:) are left out, since the new run produces them again. */
     'plan-from-run': function (key) {
@@ -10504,7 +10539,7 @@
     'rel-clear': function () { state.rel.q = ''; state.rel.kind = ''; state.rel.area = ''; state.overlayFocus = '#rel-detail-title'; render(); },
     /* Appearance is per browser: system follows the computer; light and dark set data-theme, which the colors key off. */
     /* Chosen in More, which closes, focus goes back to More; elsewhere it stays on the control. */
-    theme: function (id, b) { if (['system', 'light', 'dark'].indexOf(id) < 0) return; state.theme = id; lsSet('theme', id); applyTheme(); state.focus = b && b.closest && b.closest('#ws-more-list') ? 'ws-more-btn' : b && b.classList && b.classList.contains('icon-btn') ? '.icon-btn[data-act="theme"]' : '[data-act="theme"][data-id="' + id + '"]'; render(); },
+    theme: function (id, b) { if (['system', 'light', 'dark'].indexOf(id) < 0) return; state.theme = id; lsSet('theme', id); applyTheme(); state.focus = b && b.closest && b.closest('#ws-more-list') ? 'ws-more-btn' : '[data-act="theme"][data-id="' + id + '"]'; render(); },
     search: function () { openSearch(); },
     'sx-open': function (id) { sxOpenResult(id); },
     'toggle-keys': function () { state.keys = !state.keys; lsSet('keys', state.keys); render(); },
@@ -11090,7 +11125,7 @@
     if (!x) return;
     var saving = state.fuSaving || (state.fuSaving = {});
     if (saving[key]) { say('Still saving what became of this one.', 'warn'); render(); return; }
-    if (!state.me) { say('Choose who you are first, at the top right.', 'warn'); render(); return; }
+    if (!state.me) { say('Choose your name first, at the top.', 'warn'); render(); return; }
     var base = PF.followups.formId(key), box = function (k) { return val(base + '-' + k); };
     var rec, o = status === 'open' ? {} : { link: box('link'), note: box('note'), ticket: box('ticket'), to: box('to'), reason: box('reason') };
     try { rec = PF.followups.decision(x, state.me, status, o, new Date().toISOString(), x.decision); }
@@ -11293,7 +11328,7 @@
      saved or can't be read, a decision can't be read), { done } once written, else { why }. */
   function finalizeAccept(key, gkey, want, hint) {
     var X = PF.reports, dfs = state.fs, gg = gen, fk = fsKey(), part = gkey.split('/'), id = { key: gkey, process: part[0], run: part[1], step: part[2], producer: part[3], id: part[4] };
-    var wait = function () { var r = ctx.findRun(key); return runNotSure(r) || repHeld(id) || (!repCanRecord(r) ? 'Only the recorder can record this decision.' : ''); };
+    var wait = function () { var r = ctx.findRun(key); return runNotSure(r) || repHeld(id) || (!repCanRecord(r) ? 'Only the person checking off steps can make this decision.' : ''); };
     if (hint) hint.busy = true;
     return queued(function () {
       if (wait()) return { wait: wait() };
@@ -11356,7 +11391,7 @@
   function decideOnReport(id, status, fixed) {
     var o = repItem(id);
     if (!o.it || state.repSaving) return;
-    if (!ctx.recording(o.r)) { say('Only the recorder can decide on a report.', 'warn'); render(); return; }
+    if (!ctx.recording(o.r)) { say('Only the person checking off steps can decide on a report.', 'warn'); render(); return; }
     if (repHeld(o.it.g)) { say(repHeld(o.it.g), 'warn'); render(); return; }
     var X = PF.reports, g = o.it.g, cur = repCur()[g.key], rid = X.reasonId(g.key), reason = status === 'declined' ? (fixed || val(rid)) : '', rec;
     try { rec = X.decision(g, g.sha256 || (cur ? cur.d.sha256 : ''), status, state.me, new Date().toISOString(), cur ? cur.d : null, { reason: reason }); }
@@ -11758,6 +11793,9 @@
     var why = childStale(prep) || teamStale(prep, data.teamValues);
     if (why) { closeOverlay(); prep.epoch = childEpoch; childRetry(prep, why, asked, roles); return; }
     /* A value that doesn't fit keeps the dialog open with everything typed, and says which box. */
+    /* A box that checklist needs to start (4.4), still empty: said the same way, and nothing starts. */
+    var gap = prep.open.concat(prep.ask).filter(function (f) { return M.askOf(prep.pub.map, f).needed && !String(asked[f] || '').trim(); })[0];
+    if (gap) { prep.values = asked; prep.roleVals = roles; prep.error = M.askOf(prep.pub.map, gap).label + ' is needed to start.'; state.overlayFocus = '#cs-' + cssEsc(gap); render(); return; }
     launchChild(prep, asked, roles, function (err) {
       prep.values = asked; prep.roleVals = roles; prep.error = err.message;
       state.overlayFocus = err.field && prep.ask.concat(prep.open).indexOf(err.field) >= 0 ? '#cs-' + cssEsc(err.field) : '#cs-err'; render();
@@ -11785,6 +11823,7 @@
     if (!pub) { say('This plan\'s version can\'t be used here: ' + pick.ask + '. It won\'t start on another version by itself.', 'warn'); render(); return; }
     if (form.dataset.folder !== pub.info.folder) { say(plan ? 'The version this plan starts on changed while you were filling this in. Check the form, then start again.' : 'A new version was published while you were filling this in. Check the form, then start again.', 'warn'); render(); return; }
     if (val('start-mode') === 'solo') pub.map.meta.roles.forEach(function (ro) { roles[ro] = state.me; });
+    if (detailMissing(form, pub, details)) return;
     if (approverMissing(pub, roles)) return;
     /* A decision on the plan that can't be read could say it was started already: nothing starts until it reads. */
     if (plan && planHeld(plan)) { say(planHeld(plan), 'warn'); render(); return; }
@@ -11870,7 +11909,7 @@
       if (!still()) { releaseNav(held); return load(true).then(function () { return null; }); }
       if (moved()) { releaseNav(held); say('Run started: ' + (r.title || r.process) + '. It\'s in Runs; what you\'re doing now was left as it is.', 'good'); return load(true).then(function () { return null; }); }
       heldOwn(held, function () { state.planId = null; }); state.planPick = null; state.planDiff = false; return load(true).then(function () { return true; });
-    }).then(function (ok) { if (!ok) return; releaseNav(held); if (!still()) { render(); return; } if (moved()) { say('Run started: ' + (r.title || r.process) + '. It\'s in Runs; what you\'re doing now was left as it is.', 'good'); render(); return; } openRun(r.process + '/' + r.id); say(R.solo(r) ? 'Run started.' : 'Run started. You\'re recording.', 'good'); state.msg.quiet = true; render(); },
+    }).then(function (ok) { if (!ok) return; releaseNav(held); if (!still()) { render(); return; } if (moved()) { say('Run started: ' + (r.title || r.process) + '. It\'s in Runs; what you\'re doing now was left as it is.', 'good'); render(); return; } openRun(r.process + '/' + r.id); say(R.solo(r) ? 'Run started.' : 'Run started. You\'re checking off the steps.', 'good'); state.msg.quiet = true; render(); },
       function (err) {
         endBusy(); releaseNav(held);
         if (dec && err && err.pending && still()) {
@@ -11989,6 +12028,14 @@
     var pub = startFormPub();
     return (planning ? 'plan:' + p.id + ':' + (planning.from || '') : 'start:' + p.id + ':' + (plan ? plan.id : '')) + ':' + (pub ? pub.info.folder : '');
   }
+  /* A box the checklist says a run can't start without (4.4), still empty: named under the box, and nothing starts. */
+  function detailMissing(form, pub, details) {
+    var gap = [].filter.call(form.querySelectorAll('[data-detail]'), function (el) { return M.askOf(pub.map, el.dataset.detail).needed && !String(details[el.dataset.detail] || '').trim(); })[0];
+    if (!gap) { if (state.fieldErr && state.fieldErr.id === 'start-detail') state.fieldErr = null; return false; }
+    var f = gap.dataset.detail, a = M.askOf(pub.map, f);
+    state.fieldErr = { id: 'start-detail', field: 'detail-' + f, msg: a.label + ' is needed to start.' + (a.eg ? ' For example ' + a.eg + '.' : '') };
+    state.focus = 'detail-' + f; render(); return true;
+  }
   /* Who approves has to be chosen (2.10): left empty, Start and Save the plan are refused there, and nothing typed is lost. */
   function approverMissing(pub, roles) {
     var gap = V.approvals(pub.map).filter(function (a) { return !roles[a.role]; })[0];
@@ -12067,6 +12114,7 @@
     if (prTypedBox(e.target)) { prHarvest(); return; }
     if (e.target && e.target.id === 'pr-found') { var fpx = currentProcess(); if (fpx) { var fe = prEntry(fpx.id); fe.st = PF.practice.setFound(fe.st, e.target.value).state; prSave(fe); var cm = e.target.closest('.field'); var cnt = cm && cm.querySelector('.small'); if (cnt) cnt.textContent = fe.st.found.length + ' of ' + PF.practice.FOUND_MAX; var cb = document.querySelector('[data-act="pr-copy"]'); if (cb) cb.disabled = !fe.st.found; } return; }
     if (e.target.id === 'rel-search') { state.rel.q = e.target.value; render(); }
+    if (e.target.id === 'rv-find') { state.recFind = e.target.value; render(); }
     var fl = findList(e.target); if (fl) { selBoxKept(fl); setFind(fl, e.target.value); render(); return; }
     if (e.target.id === 'sx-q' && state.sx) { state.sx.q = String(e.target.value || '').slice(0, 200); state.sx.active = null; state.sx.pos = 0; state.sx.err = ''; sxRun(); render(); }
     if (e.target.id === 'ca-edit' && caOv() && caOv().edit) { caOv().edit.text = e.target.value; caOv().err = null; }
@@ -12564,7 +12612,7 @@
      wrong, and a form none of whose fields differs from how it was drawn. Never the editor, the run or the step-type editor. */
   function escBack() {
     var v = state.view;
-    if (v === 'health' || v === 'connection') { var o = v === 'health' && ctx.healthOrigin(); ACTIONS['go-back'](o ? o.hash : '#/settings'); return; }
+    if (v === 'health' || v === 'connection') { var o = v === 'health' && ctx.healthOrigin(); ACTIONS['go-back'](o ? o.hash : '#/more'); return; }
     if (v === 'recovery') { ACTIONS['recovery-back'](); return; }
     if (v !== 'start' && v !== 'new-process') return;
     if (dirtyControl([app]) || pendingBox()) return;

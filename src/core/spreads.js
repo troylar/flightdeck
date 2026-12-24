@@ -8,7 +8,7 @@ PF.spreads = (function () {
   /* What each state of an obligation is called, and whether it is resolved (the only states that release the hold). */
   var STATE = {
     exempt: 'Cleared, unchanged', excepted: 'Approved without a run', done: 'Done', wont: 'Won\'t do', moved: 'Moved', owed: 'Not requested yet', waiting: 'Waiting for approval',
-    queued: 'Waiting for its recorder', open: 'Added', declined: 'Declined', held: 'Held', disputed: 'Disputed', 'no-run': 'Waiting for its run',
+    queued: 'Waiting for the person checking off steps', open: 'Added', declined: 'Declined', held: 'Held', disputed: 'Disputed', 'no-run': 'Waiting for its run',
     competing: 'Needs a run chosen', rebind: 'Needs binding', placement: 'Needs placement', unread: 'Can\'t be read', ended: 'Its run ended first'
   };
   var RESOLVED = { done: true, wont: true, moved: true, excepted: true };
@@ -304,7 +304,7 @@ PF.spreads = (function () {
     if (added) parts.push(added + ' added');
     if (n.by.excepted) parts.push(n.by.excepted + ' ' + STATE.excepted.toLowerCase());
     if (n.by.waiting) parts.push(n.by.waiting + ' waiting for approval');
-    if (n.by.queued) parts.push(n.by.queued + ' waiting for ' + (n.by.queued === 1 ? 'its recorder' : 'recorders'));
+    if (n.by.queued) parts.push(n.by.queued + ' waiting for ' + (n.by.queued === 1 ? 'the person checking off its steps' : 'the people checking off their steps'));
     if (n.by.owed) parts.push(n.by.owed + ' not requested yet');
     if (n.by['no-run']) parts.push(n.by['no-run'] + ' waiting for a run');
     if (n.by.placement) parts.push(n.by.placement + ' needs placement');

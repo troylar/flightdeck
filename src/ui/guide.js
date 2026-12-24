@@ -138,7 +138,7 @@ PF.guide = (function () {
     'ph-note': e('Anything to know before this stage?', 'Bring the signed offer letter', 'Shown at the top of the stage in runs. Left empty, nothing is shown.', true),
     'ph-when': e('Only when…?', '^hotfix is yes', 'When it isn\'t true, the whole stage is Not needed. Left empty, the stage adds no condition of its own; it\'s still Not needed when every step in it is.', true),
     'g-title': e('Approval name', 'Manager sign-off', 'Shown on the approval in runs. Needed: an empty name is refused.', true),
-    'g-owner': e('Who approves?', '', 'You pick the person for this role when the checklist starts. Whoever is recording it records the approval.', true),
+    'g-owner': e('Who approves?', '', 'You pick the person for this role when the checklist starts. Whoever checks off the steps records the approval.', true),
     'g-approves': e('What does passing it approve?', 'release ^tag to production', 'Asked as "Approve …?" when it\'s passed; ^details are filled in. Left empty, it asks "Pass …?" with the gate\'s name.', true),
     'tr-title': e('What\'s this lane called?', 'Database', 'Shown as the lane\'s heading. Needed: an empty name is refused.', true),
     'tr-role': e('Who works it?', '', 'Its steps without a role of their own go to them. Left empty, they go to nobody in particular.', true),
@@ -160,6 +160,9 @@ PF.guide = (function () {
     'jira-find': e('How do you find them?', '', 'A JQL query, written here, or a saved filter\'s number. A search uses one, not both.', true),
     'jira-results': e('What should it find?', '', 'The step passes when the count found matches. Any number, including zero, always passes.', true),
     'jira-results-n': e('How many?', '0', 'A whole number, 0 to 999999.', true),
+    /* How the start form asks for a run detail (4.4). */
+    'ask-label': e('What should the box say?', 'Release ticket', 'Shown above the box when a run starts. Left empty, it shows the detail\'s own name.', true),
+    'ask-eg': e('An example of a good answer', 'ABC-123', 'Shown in the empty box, after "For example". Left empty, the box shows none.', true),
     'pat-name': e('Name of the run detail', 'tag', 'Asked when a run starts, like any run detail; the value typed must match the pattern.', true),
     'pat-src': e('The pattern', '\\d{4}\\.\\d{1,2}\\.\\d{1,2}', 'Letters, [...] classes, \\d, and repeats ? * + {n} {n,} {n,m}. Write ( ) and , as \\( \\) \\, everywhere. Nothing is written until it can be read.', true),
     'pat-test': e('Try a value', '2026.11.0', 'Only checked here, never saved.', true),
@@ -204,7 +207,7 @@ PF.guide = (function () {
   function step(name) { var x = own(STEP, name); return x ? out(x, x.why) : null; }
   function form(name) { var x = own(FORMS, name); return x ? out(x, x.why) : null; }
 
-  return { field: field, record: record, step: step, form: form, usual: usual, chip: chip,
+  return { SAVED: R, field: field, record: record, step: step, form: form, usual: usual, chip: chip,
     /* The tables as written, for the tests that check every box is covered and every example is accepted. */
     FIELDS: FIELDS, RECORD: RECORD, COMMON: COMMON, EVIDENCE: EVIDENCE, STEP: STEP, FORMS: FORMS,
     TAILS: { usual: USUAL, optional: OPTIONAL, needed: NEEDED, maybe: MAYBE } };

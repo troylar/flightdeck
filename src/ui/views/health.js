@@ -5,10 +5,10 @@
   var notices = K.notices, nameOf = K.nameOf;
   var SEV = { stop: 'Needs action', warn: 'Worth a look', info: 'For your information' };
 
-  /* The way back, top left (2.16): Settings, or for Folder health opened from a run, The run. */
+  /* The way back, top left (2.16): More, or for Folder health opened from a run, The run. */
   function back(ctx, kind) {
     var o = kind === 'health' && ctx.healthOrigin ? ctx.healthOrigin() : null;
-    return V.backRow(o ? V.backc('go-back', o.hash, o.place) : V.backc('go-back', '#/settings', 'Settings'));
+    return V.backRow(o ? V.backc('go-back', o.hash, o.place) : V.backc('go-back', '#/more', 'More'));
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 
@@ -25,7 +25,7 @@
   function health(ctx) {
     var st = ctx.state, hs = st.healthScan, busy = st.healthBusy, fs = st.fs;
     var rep = ctx.health ? ctx.health(true) : null, n = rep ? rep.counts : { stop: 0, warn: 0, info: 0 };
-    var h = V.slab(back(ctx, 'health') + V.pageHead('Settings', 'Folder health', 'What in the team folder needs a person, and what\'s fine. Flightdeck never fixes files by itself; each problem says what you can do.',
+    var h = V.slab(back(ctx, 'health') + V.pageHead('Folder health', 'Folder health', 'What in the team folder needs a person, and what\'s fine. Flightdeck never fixes files by itself; each problem says what you can do.',
       '<button type="button" class="btn" data-act="health-again"' + (busy ? ' disabled' : '') + '>' + I('swap') + 'Check again</button><button type="button" class="btn" data-act="health-copy"' + (rep && rep.scanned && !busy ? '' : ' disabled') + '>' + I('copy') + 'Copy details</button><span class="small" id="copy-msg" role="status"></span>', 'page-h')) + notices(ctx);
     var kind = busy && !(rep && rep.scanned) ? 'busy' : n.stop ? 'stop' : n.warn ? 'warn' : 'ok';
     var head = kind === 'busy' ? 'Checking every file…' : n.stop ? plural(n.stop, 'thing needs', 'things need') + ' action' : n.warn ? plural(n.warn, 'thing is', 'things are') + ' worth a look' : 'All clear';
@@ -70,10 +70,10 @@
   function connection(ctx) {
     var st = ctx.state, me = st.me, list = st.conn || { probes: [], acks: [] }, now = ctx.now(), dev = ctx.device ? ctx.device() : '';
     var rows = CN.results(st.connSent || [], list, st.connSeen || {}, now), title = function (k) { var r = ctx.findRun(k); return r ? r.title : k; };
-    var h = V.slab(back(ctx, 'connection') + V.pageHead('Settings', 'Connection check', 'Check that files travel between this computer and another one through the team folder, in both directions, and how long it takes.', '', 'page-h')) + notices(ctx);
+    var h = V.slab(back(ctx, 'connection') + V.pageHead('Connection check', 'Connection check', 'Check that files travel between this computer and another one through the team folder, in both directions, and how long it takes.', '', 'page-h')) + notices(ctx);
     if (st.fs && st.fs.kind !== 'folder') h += '<div class="notice warn"><span><b>You\'re looking at the examples</b>, kept in this browser only, so only another tab of this browser can answer. Open your team folder from Settings to check a real connection.</span></div>';
     h += '<div class="cx-grid"><section class="panel stack" aria-labelledby="cx-how"><h2 id="cx-how">How it works</h2><ol class="howto">' +
-      '<li><b>Open this page on the other computer too.</b><span>Settings, then Connection check. While it\'s open there, it answers checks by itself.</span></li>' +
+      '<li><b>Open this page on the other computer too.</b><span>More, then Connection check. While it\'s open there, it answers checks by itself.</span></li>' +
       '<li><b>Send a check from here.</b><span>It\'s a small file in <code>connection/</code>. Nothing else in the folder changes.</span></li>' +
       '<li><b>Watch the answer come back.</b><span>Each leg is timed. Then send one from the other computer, so both directions are proven.</span></li></ol></section>';
     h += '<section class="panel stack" aria-labelledby="cx-me"><h2 id="cx-me">This computer</h2><p><b>' + esc(me ? nameOf(ctx, me) : 'Nobody chosen yet') + '</b> · ' + esc(dev) + '</p>' +
@@ -101,12 +101,12 @@
     else h += '<ul class="cx-from">' + theirs.map(function (p) {
       var ans = mine.filter(function (x) { return x.probe === p.id; })[0], seen = ans && CN.confirmed(list, ans.file);
       return '<li><span><b>' + esc(nameOf(ctx, p.by)) + '</b> · ' + esc(p.device) + ' sent check ' + p.n + ' at ' + esc(CN.hms(Date.parse(p.at))) + ' on their clock.</span><span class="small">' +
-        (ans ? 'You answered at ' + esc(CN.hms(ans.at)) + '. ' + (seen ? 'Their computer has your answer.' : 'Their next check will say whether your answer reached them.') : (me ? 'Answering…' : 'Choose who you are at the top right to answer.')) + '</span></li>';
+        (ans ? 'You answered at ' + esc(CN.hms(ans.at)) + '. ' + (seen ? 'Their computer has your answer.' : 'Their next check will say whether your answer reached them.') : (me ? 'Answering…' : 'Choose your name at the top to answer.')) + '</span></li>';
     }).join('') + '</ul>';
     h += '</section>';
     h += '<div class="cx-spacer" aria-hidden="true"></div>';
     var can = !!me && !st.connSending;
-    h += '<div class="cx-foot" role="region" aria-label="Send a check"><div class="cx-foot-in"><span class="small">' + (me ? 'This page looks for answers every 5 seconds and answers checks from other computers while it\'s open.' : 'Choose who you are at the top right first; checks say who sent them.') + '</span>' +
+    h += '<div class="cx-foot" role="region" aria-label="Send a check"><div class="cx-foot-in"><span class="small">' + (me ? 'This page looks for answers every 5 seconds and answers checks from other computers while it\'s open.' : 'Choose your name at the top first; checks say who sent them.') + '</span>' +
       '<button type="button" class="btn go" data-act="conn-send"' + (can ? '' : ' disabled') + '>' + I('swap') + (st.connSending ? 'Sending…' : rows.length ? 'Send another check' : 'Send a check') + '</button></div></div>';
     return h;
   }
@@ -147,15 +147,38 @@
     flushP(); flushL();
     return out.join('');
   }
+  /* The guide's own list of its problems ("- **Runs:** [A run has conflict copies](#…) · …"), as groups of sections; one it
+     leaves out is in a last group, so every problem can be reached. */
+  function problemGroups(doc) {
+    var by = Object.create(null), used = Object.create(null), out = [];
+    doc.list.forEach(function (s) { by[s.id] = s; });
+    doc.intro.split('\n').forEach(function (line) {
+      var m = /^-\s+\*\*(.+?):?\*\*:?\s*(.+)$/.exec(line), list = [];
+      if (m) m[2].replace(/\]\(#([\w-]+)\)/g, function (x, id) { if (by[id] && !used[id]) { used[id] = true; list.push(by[id]); } return x; });
+      if (list.length) out.push({ name: m[1].replace(/:$/, ''), list: list });
+    });
+    var rest = doc.list.filter(function (s) { return !used[s.id]; });
+    if (rest.length) out.push({ name: out.length ? 'Other' : 'Problems', list: rest });
+    return out;
+  }
+  /* What went wrong? (4.4): the problems by where they show up, with a Find box, then one problem to a page. */
   function recoveryPage(ctx) {
-    var st = ctx.state, doc = H.sections(ctx.recovery || ''), cur = st.recoveryAt || '';
-    var backTo = st.recBack && st.recBack.label ? st.recBack.label : 'Settings';
-    var h = V.slab(V.backRow(V.backc('recovery-back', null, backTo, '', ' id="rv-back"')) + V.pageHead('Settings', esc(doc.title || 'When something goes wrong'), '', '', 'page-h')) + notices(ctx);
-    if (doc.intro) h += '<div class="rv-intro">' + block(doc.intro) + '</div>';
+    var st = ctx.state, doc = H.sections(ctx.recovery || ''), cur = doc.list.filter(function (s) { return s.id === st.recoveryAt; })[0];
+    var label = st.recBack && st.recBack.label ? st.recBack.label : 'More', out = V.backc('recovery-back', null, label, '', ' id="rv-back"');
+    if (cur) return V.slab(V.backRow(out + '<button type="button" class="linkish rv-all" data-act="recovery" data-id="">All problems</button>') + V.pageHead(esc(cur.title), esc(cur.title), '', '', 'page-h')) + notices(ctx) +
+      '<section class="panel rv-sec" id="rv-' + esc(cur.id) + '" aria-labelledby="page-h">' + block(cur.body) + '</section>';
+    var h = V.slab(V.backRow(out) + V.pageHead('What went wrong?', 'What went wrong?', 'Pick what you see. Nothing is lost yet in almost every case.', '', 'page-h')) + notices(ctx);
     if (!doc.list.length) return h + '<p class="muted">This copy of Flightdeck doesn\'t include the guide. It\'s in <code>docs/recovery.md</code>.</p>';
-    h += '<nav class="rv-toc" aria-label="Problems"><ul>' + doc.list.map(function (s) { return '<li><button type="button" class="chipbtn" data-act="recovery" data-id="' + esc(s.id) + '"' + (s.id === cur ? ' aria-current="true"' : '') + '>' + esc(s.title) + '</button></li>'; }).join('') + '</ul></nav>';
-    h += doc.list.map(function (s) { return '<section class="panel rv-sec' + (s.id === cur ? ' on' : '') + '" id="rv-' + esc(s.id) + '" aria-labelledby="rv-h-' + esc(s.id) + '"><h2 id="rv-h-' + esc(s.id) + '" tabindex="-1">' + esc(s.title) + '</h2>' + block(s.body) + '</section>'; }).join('');
-    return h;
+    /* Find looks in the whole text of each problem, so a word on screen finds it when the title doesn't have it. */
+    var q = st.recFind || '', words = q.toLowerCase().split(/\s+/).filter(Boolean), hits = 0;
+    var groups = problemGroups(doc).map(function (g) {
+      var list = g.list.filter(function (s) { var t = (s.title + ' ' + s.body).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); });
+      hits += list.length; return { name: g.name, list: list };
+    }).filter(function (g) { return g.list.length; });
+    h += '<div class="rv-find"><label class="field" for="rv-find">Find a problem<input id="rv-find" type="search" maxlength="80" autocomplete="off" placeholder="For example OneDrive" value="' + esc(q) + '"></label><p class="small" role="status">' + (q ? (hits ? plural(hits, 'problem') + ' found' : 'Nothing found. Try one word you see on the screen.') : '') + '</p></div>';
+    return h + '<div class="lk-cols flow">' + groups.map(function (g, i) {
+      return '<section aria-labelledby="rv-g' + i + '"><h2 id="rv-g' + i + '">' + esc(g.name) + '</h2><ul class="lk-list">' + g.list.map(function (s) { return '<li><button type="button" class="lk" data-act="recovery" data-id="' + esc(s.id) + '"><b>' + esc(s.title) + '</b></button></li>'; }).join('') + '</ul></section>';
+    }).join('') + '</div>';
   }
 
   V.health = health; V.connection = connection; V.recoveryPage = recoveryPage; V.recoveryBlock = block; K.connBanner = connBanner;

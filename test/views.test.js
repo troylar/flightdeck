@@ -169,17 +169,17 @@ rule('Navigation: every section has a page, and the top bar lights the one you\'
   ctx.processes = () => [{ id: 'release', title: 'Production release', category: 'Releases', group: ['Engineering'], tags: [], latest: ctx.data.processes[0].index.latest, all: [ctx.data.processes[0].index.latest], clashes: [], broken: [], skills: [], draft: null, staleSkills: 0 }];
   ctx.orphanSkills = () => []; ctx.data.validations = []; ctx.data.stepTypes = { types: {}, errors: [] }; ctx.data.jira = { workflows: {}, errors: [] };
   ctx.releases = { list: [], version: '1.9.1', lastSeen: '1.9.1', fresh: false, newer: null };
-  for (const [view, page, h1] of [['home', 'home', /Hi, Casey/], ['runs', 'runs', /Runs/], ['processes', 'processesPage', /Processes/], ['skills', 'skillsPage', /Skills/], ['types', 'types', /Step types/], ['settings', 'settings', /Settings/]]) {
+  for (const [view, page, h1] of [['home', 'home', /Hi, Casey/], ['runs', 'runs', /Runs/], ['processes', 'processesPage', /Checklists/], ['skills', 'skillsPage', /Skills/], ['types', 'types', /Step types/], ['settings', 'settings', /Folder settings/], ['more', 'morePage', /Everything else in Flightdeck/]]) {
     state.view = view;
     assert.ok(h1.test(V[page](ctx)), view);
-    const section = view === 'skills' || view === 'types' ? 'processes' : view;
+    const section = view === 'skills' || view === 'types' || view === 'settings' ? 'more' : view;
     assert.ok(new RegExp('data-id="' + section + '" aria-current="page"').test(V.top(ctx)), view + ' lights ' + section);
   }
   state.view = 'process';
   assert.ok(/data-id="processes" aria-current="page"/.test(V.top(ctx)), 'a process page belongs to Processes');
   state.view = 'home';
   const home = V.home(ctx);
-  assert.ok(/Needs you/.test(home) && /you&#39;re recording|you're recording/.test(home) && !/data-act="start-step"/.test(home), 'Home lists what needs you and never opens a run on its own');
+  assert.ok(/Needs you/.test(home) && /you&#39;re checking off steps|you're checking off steps/.test(home) && !/data-act="start-step"/.test(home), 'Home lists what needs you and never opens a run on its own');
 });
 
 rule('Run: the top bar keeps the run in view (name, process and version, progress)', () => {
@@ -197,7 +197,7 @@ rule('While a folder\'s first read is under way, Home and Runs say so with count
   ctx.processes = () => []; ctx.data.runs = []; ctx.data.plans = []; ctx.data.legacy = []; state.filter = 'all';
   state.reading = { done: 640, total: 2000 };
   const home = V.home(ctx), runs = V.runs(ctx);
-  assert.ok(/<b>Still reading runs \(640 of 2,000\)\.<\/b> Runs you(&#39;|')re recording may not be listed yet\./.test(home), 'Home');
+  assert.ok(/<b>Still reading runs \(640 of 2,000\)\.<\/b> Runs you(&#39;|')re checking off may not be listed yet\./.test(home), 'Home');
   assert.ok(!/Nothing needs you/.test(home) && />Still reading the team folder</.test(home));
   assert.ok(/<span class="big">…<\/span><span>checklists<\/span>/.test(home), 'counts not known yet aren\'t shown as 0');
   assert.ok(/Still reading runs \(640 of 2,000\)/.test(runs) && !/Nothing is running|No finished runs yet/.test(runs), 'Runs');
@@ -748,10 +748,10 @@ rule('Compare versions and the flight plan say what each number left out, throug
   ctx.data.runs = [ahead, a, b, fut]; ctx.findRun = () => null; ctx.followUps = () => []; ctx.corrections = () => [];
   p.all = [latest, older]; state.ptab = 'insights';
   const html = V.insightsPage(ctx, p), cmp = html.slice(html.indexOf('Compare versions'));
-  assert.ok(/<th scope="row"[^>]*>v0<\/th><td>1<\/td><td>0<\/td><td>—<\/td><td><span class="small ins-q">Not counted: 1 run, a time is later than now, by the recorder&#39;s clock\./.test(cmp), cmp.slice(0, 1200));
+  assert.ok(/<th scope="row"[^>]*>v0<\/th><td>1<\/td><td>0<\/td><td>—<\/td><td><span class="small ins-q">Not counted: 1 run, a time is later than now, by the clock of whoever checked off steps\./.test(cmp), cmp.slice(0, 1200));
   state.ptab = 'checklist';
   const fp = V.checklistPanel(ctx, p);
-  assert.ok(/A completed run typically takes [^<]+<\/span> <span class="small ins-q">Not counted: 1 run, a time is later than now, by the recorder&#39;s clock\./.test(fp), 'the landed time says what it left out');
+  assert.ok(/A completed run typically takes [^<]+<\/span> <span class="small ins-q">Not counted: 1 run, a time is later than now, by the clock of whoever checked off steps\./.test(fp), 'the landed time says what it left out');
   assert.ok(/went off-script in 1 of 2 runs <span class="small ins-q">Not counted: 1 run, history incomplete\./.test(fp), fp.slice(fp.indexOf('Turbulence'), fp.indexOf('Turbulence') + 400));
   const joined = fp.match(/.{0,40}[^ ]<span class="small ins-q">/g) || [];
   assert.deepStrictEqual(joined, [], 'a Not counted line inside a sentence is a word apart from it, never "(3 of 5 runs)Not counted"');
@@ -1596,7 +1596,7 @@ function playPhase(r, pi) { const map = R.mapOf(r), dn = sampleDone(PF); map.pha
 rule('Run workspace: the strip says who records, with the control that goes with it, and what this window saved, in every state', () => {
   const { r, ctx, state } = setup(r => { r.roles.qa = 'person-blake'; });
   let h = hdOf(V.run(ctx));
-  assert.ok(/<summary>Recording as <b>Casey Nguyen<\/b><\/summary>/.test(h) && !/revision 0/.test(h) && /data-act="pick" data-kind="pause"/.test(h) && /data-act="pick" data-kind="handoff"[^>]*>.*Hand off/.test(h), 'recording here: Pause and Hand off open from it');
+  assert.ok(/<summary><span class="as-w">You(&#39;|')re checking off steps as <\/span>.*<b>Casey Nguyen<\/b><\/summary>/.test(h) && !/revision 0/.test(h) && /data-act="pick" data-kind="pause"/.test(h) && /data-act="pick" data-kind="handoff"[^>]*>.*Hand off/.test(h), 'recording here: Pause and Hand off open from it');
   assert.strictEqual(trOf(V.run(ctx)), '', 'recording and saved: no strip');
   state.runDetails = true;
   assert.ok(/<p class="small" id="fresh" data-k="strip"><span class="small">Folder checked /.test(V.run(ctx)), 'Details says when the folder was checked');
@@ -1612,18 +1612,18 @@ rule('Run workspace: the strip says who records, with the control that goes with
   assert.ok(/data-act="goto" data-id="rec-t">1 other version · Compare copies/.test(stripOf(V.run(ctx))) && /<h3 id="rec-t" tabindex="-1"/.test(V.run(ctx)), 'a persistent way to the comparison');
   r._conflicts = [];
   state.me = 'person-blake'; h = stripOf(V.run(ctx));
-  assert.ok(/data-k="follow"/.test(h) && /Casey Nguyen is recording\.<\/b> You can add notes\./.test(h) && /data-act="pick" data-kind="takeover" data-id="recorder">Take over recording/.test(h), 'following, with take over second');
+  assert.ok(/data-k="follow"/.test(h) && /data-act="me" data-id="strip"[^>]*>Change</.test(h) && /<section class="rw-other"[^>]*><p><b>Casey Nguyen is the one checking off steps on this run\.<\/b><\/p><p>You can read along and add notes\./.test(V.run(ctx)) && /data-act="pick" data-kind="takeover" data-id="recorder">Take over from Casey</.test(V.run(ctx)), 'following, with take over second');
   state.pick = { kind: 'takeover', id: 'recorder' };
-  assert.ok(/Take over from Casey Nguyen\? Only if they can't continue\./.test(stripOf(V.run(ctx))) && /data-act="takeover">Take over/.test(stripOf(V.run(ctx))), 'with the emergency confirmation');
+  assert.ok(/Take over only if Casey can't continue\. If Casey has changes OneDrive hasn't delivered yet/.test(V.run(ctx)) && /data-act="takeover">Yes, take over</.test(V.run(ctx)), 'with the emergency confirmation');
   state.pick = null; state.me = 'person-casey'; r.recorder.session = 'other';
   h = stripOf(V.run(ctx));
-  assert.ok(/You're recording in another window\.<\/b> This window is following\./.test(h) && /class="btn go" data-act="takeover">Record here/.test(V.run(ctx).slice(0, V.run(ctx).indexOf('<div class="tr '))), 'the same person in another window: Record here is the primary');
+  assert.ok(/You're checking off steps in another window\.<\/b> This window is following\./.test(h) && /class="btn go" data-act="takeover">Check off steps here/.test(V.run(ctx).slice(0, V.run(ctx).indexOf('<div class="tr '))), 'the same person in another window: Check off steps here is the primary');
   r.recorder.session = 'me'; R.handOff(r, 'person-blake', 'person-casey', NOW); state.me = 'person-blake';
   h = stripOf(V.run(ctx));
-  assert.ok(/handed recording to you\.<\/b> Their last change hasn't reached this computer yet/.test(h) && !/data-act="pickup"/.test(h), 'a handoff still syncing can\'t be picked up');
+  assert.ok(/handed this run to you\.<\/b> Their last change hasn't reached this computer yet/.test(h) && !/data-act="pickup"/.test(h), 'a handoff still syncing can\'t be picked up');
   r.rev = r.recorder.handoff.rev;
   h = stripOf(V.run(ctx));
-  assert.ok(/data-k="ready"/.test(h) && /Recording is waiting for you<\/b>/.test(h) && !/revision 1/.test(h) && /class="btn go" data-act="pickup">Pick up recording/.test(V.run(ctx).slice(0, V.run(ctx).indexOf('<div class="tr '))), 'then it can: Pick up recording is the primary');
+  assert.ok(/data-k="ready"/.test(h) && /This run is waiting for you\.<\/b>/.test(h) && !/revision 1/.test(h) && /class="btn go" data-act="pickup">Pick up this run/.test(V.run(ctx).slice(0, V.run(ctx).indexOf('<div class="tr '))), 'then it can: Pick up this run is the primary');
 });
 
 rule('Run workspace: paused, ended, read-only and no-identity strips', () => {
@@ -1633,7 +1633,7 @@ rule('Run workspace: paused, ended, read-only and no-identity strips', () => {
   let h = stripOf(V.run(ctx));
   assert.ok(/data-k="paused"/.test(h) && /Paused<\/b> by Casey Nguyen at .*: Waiting for the change board\. Steps, gates and timers wait until it's resumed; deadlines from other tools keep counting\./.test(h) && /data-act="resume"/.test(V.run(ctx).slice(0, V.run(ctx).indexOf('<div class="tr '))), 'reason, who, when, and Resume for the recorder (in the primary slot)');
   state.me = 'person-blake'; h = stripOf(V.run(ctx));
-  assert.ok(!/data-act="resume"/.test(h) && /data-act="pick" data-kind="takeover"/.test(h), 'others keep their way to take over');
+  assert.ok(!/data-act="resume"/.test(h) && /data-act="pick" data-kind="takeover"/.test(V.run(ctx)), 'others keep their way to take over');
   state.me = 'person-casey'; R.resume(r, 'person-casey', NOW); R.end(r, map, 'Cancelled', 'person-casey', 'Casey Nguyen', NOW);
   h = V.run(ctx);
   assert.ok(/data-k="ended"/.test(stripOf(h)) && /<b>Ended: Canceled<\/b> by Casey Nguyen at/.test(h) && /class="btn go" data-act="receipt"/.test(h.slice(0, h.indexOf('<div class="tr '))), 'ended: who, when, and the Receipt as the primary');
@@ -1643,7 +1643,7 @@ rule('Run workspace: paused, ended, read-only and no-identity strips', () => {
   assert.ok(/data-k="ro"/.test(h) && /<b>Read-only in this copy\.<\/b> This version uses/.test(h) && !/data-act="(pickup|takeover|plan-from-run)"/.test(h), 'read-only: the reason, and no way to record');
   const nobody = setup(null, { me: '' });
   h = stripOf(V.run(nobody.ctx));
-  assert.ok(/data-k="who"/.test(h) && /<b>Choose who you are<\/b>/.test(h) && /<select id="me-run"><option value="">Choose…<\/option><option value="person-avery">/.test(h), 'choosing who you are, inside the page');
+  assert.ok(/data-k="who"/.test(h) && /<b>Which one is you\?<\/b>/.test(h) && /<select id="me-run"><option value="">Choose…<\/option><option value="person-avery">/.test(h), 'choosing who you are, inside the page');
 });
 
 rule('Run workspace: a slim header with progress in words, two named panes, and nothing from the old top-of-page layout', () => {
@@ -1653,7 +1653,7 @@ rule('Run workspace: a slim header with progress in words, two named panes, and 
   assert.ok(/^<div class="fpe rw" id="rw"><header class="hd rw-head" role="region" aria-labelledby="run-h">/.test(html), 'the run is the page');
   assert.ok(/class="btn backc" data-act="go-back" data-id="#\/runs" aria-label="Back to Runs">.*Runs<\/span><\/button>/.test(html) && /<h1 id="run-h" tabindex="-1"><span class="hd-t" title="Release">Release<\/span><\/h1><p class="hd-st"><span class="d">Production release<\/span><\/p><div class="hd-un"><details class="rw-menu rw-as"/.test(html));
   assert.ok(/role="progressbar" aria-label="Steps answered" aria-valuemin="0" aria-valuemax="15" aria-valuenow="6" aria-valuetext="6 of 15 steps answered"><i style="width:40%"><\/i><\/span><b aria-hidden="true">6\/15<\/b><span class="small w" aria-hidden="true">answered<\/span>/.test(html), '6/14 answered, said in full for screen readers');
-  assert.ok(/data-act="run-details" aria-expanded="false"/.test(html) && /data-act="receipt"/.test(html) && /<button type="button" class="mini more-btn ws-more-btn" id="ws-more-btn" data-act="ws-more"[^>]*>More<\/button>/.test(html) && !/End run…/.test(html) && /<div class="ro">You: <b>Casey Nguyen<\/b><\/div>/.test(html));
+  assert.ok(/data-act="run-details" aria-expanded="false"/.test(html) && /data-act="receipt"/.test(html) && /<button type="button" class="mini more-btn ws-more-btn" id="ws-more-btn" data-act="ws-more"[^>]*>More<\/button>/.test(html) && !/End run…/.test(html) && !/<div class="ro">/.test(html), 'who you are is in the header once');
   assert.ok(/<section class="fpe-pane rw-ins" id="rw-ins"[^>]* aria-label="Current step">/.test(html) && html.indexOf('id="rw-ins"') < html.indexOf('<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">'), 'two named regions, what to do now first');
   assert.ok(!/rw-rail|rw-picker|id="rw-phase"/.test(html), 'no list of phases beside the checklist, which already is one');
   assert.ok(/id="phase-prep" data-s="done" data-folded="true"/.test(html) && /id="phase-deploy" data-s="open" data-cur="true"/.test(html) && /id="phase-verify" data-s="locked" data-folded="true"/.test(html), 'the checklist marks the current phase; the others are one line each');
@@ -1711,7 +1711,7 @@ rule('Run workspace: choosing a step changes the whole inspector, and the select
   state.sel = 'jenkins'; let ins = insOf(V.run(ctx));
   assert.ok(/data-scope="ref:jenkins"/.test(ins) && /<li>Deploy<\/li><li>Step 2 of 4<\/li>/.test(ins) && /<h2 id="ins-h" class="rw-ins-h" tabindex="-1">Start the production deploy job <span class="ref-empty">‹tag›<\/span><\/h2>/.test(ins));
   assert.ok(/<b>Job:<\/b> web-app-deploy-prod/.test(ins) && /<code>TICKET=ABC-1 TAG=\(tag not set\)<\/code><button class="mini" data-act="copy"/.test(ins) && /Usually takes 25m\./.test(ins), 'instructions, values with Copy, timing');
-  assert.ok(/<h3 class="rw-h3" id="ins-rec">Record the result<\/h3>/.test(ins) && /id="rec-build"/.test(ins) && /data-act="pick" data-kind="fields" data-id="jenkins">/.test(ins), 'evidence and Fill in');
+  assert.ok(/<h3 class="rw-h3" id="ins-rec">Before you press Done<\/h3>/.test(ins) && /id="rec-build"/.test(ins) && /data-act="pick" data-kind="fields" data-id="jenkins">/.test(ins), 'evidence and Fill in');
   assert.ok(/data-act="set-from-step" data-id="tag">Set tag<\/button>/.test(ins));
   assert.ok(/data-act="record" data-id="jenkins" aria-describedby="rw-missing-details">.*Check without tag<\/button>/.test(ins) && !/data-act="toggle" data-id="jenkins">/.test(ins), 'the named action still collects the evidence boxes showing');
   assert.ok(/Notes · 1/.test(ins) && /Queue is busy/.test(ins) && /<textarea id="note-text"/.test(ins), 'notes');
@@ -1724,7 +1724,7 @@ rule('Run workspace: choosing a step changes the whole inspector, and the select
   assert.ok(!/data-act="(toggle|record|na|clear)" data-id="announce"/.test(ins) && !/data-mode="differently"/.test(ins), 'a step in a passed phase can\'t be changed');
   const two = setup(); two.state.sel = 'announce';
   ins = insOf(V.run(two.ctx));
-  assert.ok(/class="btn go" data-act="record" data-id="announce">.*Done/.test(ins) && /id="rec-sent"/.test(ins) && /Link to the message you posted \(optional\)/.test(ins), 'optional evidence showing is collected by Done (2.6.0: labeled by its question)');
+  assert.ok(/class="btn go" data-act="record" data-id="announce">.*Done/.test(ins) && /id="rec-sent"/.test(ins) && /Link to the message you posted<\/label>/.test(ins) && /Add it if you have it\./.test(ins), 'optional evidence showing is collected by Done (2.6.0: labeled by its question)');
   assert.ok(/data-act="pick" data-kind="block" data-id="announce">Blocked, I can't do it yet/.test(ins) && /data-act="na" data-id="announce">N\/A, not needed this time/.test(ins), 'then Blocked, then N/A on a step that isn\'t a must-do');
   two.state.sel = 'flags';
   assert.ok(/class="btn go" data-act="toggle" data-id="flags">.*Done/.test(insOf(V.run(two.ctx))), 'a plain confirm is one click');
@@ -1792,7 +1792,7 @@ rule('Screen share keeps who records, a pause, and each blocked or re-check reas
   R.block(r, R.mapOf(r), 'jenkins', 'Waiting on someone', 'person-casey', NOW);
   state.view = 'mission';
   let m = V.mission(ctx);
-  assert.ok(/<span class="m-rec">Casey Nguyen is recording \(you, in this window\)<\/span>/.test(m) && /<li data-a="blocked">.*<span class="m-why">Blocked: Waiting on someone<\/span>/.test(m) && /data-act="exit-mission"/.test(m));
+  assert.ok(/<span class="m-rec">Casey Nguyen is checking off steps \(you, in this window\)<\/span>/.test(m) && /<li data-a="blocked">.*<span class="m-why">Blocked: Waiting on someone<\/span>/.test(m) && /data-act="exit-mission"/.test(m));
   R.clear(r, R.mapOf(r), 'jenkins', 'person-casey', NOW); R.pause(r, 'Lunch', 'person-casey', NOW);
   assert.ok(/Paused by Casey Nguyen: Lunch/.test(V.mission(ctx)));
 });
@@ -1863,12 +1863,12 @@ rule('Home says when the team folder needs attention, with one way to see it all
   assert.ok(!/needs attention/.test(V.home(calm.ctx)));
 });
 
-rule('Settings links to Folder health, the connection check and the guide; the top bar\'s can\'t-read state says what to do', () => {
-  const { ctx, state } = healthCtx(); state.view = 'settings';
-  const set = V.settings(ctx);
-  assert.ok(/data-act="health">Check folder health/.test(set) && /data-act="connection"/.test(set) && /data-act="recovery" data-id="">When something goes wrong/.test(set));
+rule('More links to Folder health, the connection check and the guide; the top bar\'s can\'t-read state says what to do', () => {
+  const { ctx, state } = healthCtx(); state.view = 'more';
+  const set = V.morePage(ctx);
+  assert.ok(/data-act="health"><span><b>Folder health/.test(set) && /data-act="connection"/.test(set) && /data-act="recovery" data-id=""><span><b>When something goes wrong/.test(set));
   state.folderErr = 'NotReadableError';
-  assert.ok(/can't read it<\/span><button[^>]*data-act="refresh"[^>]*>Refresh<\/button><button class="mini" data-act="recovery" data-id="onedrive-isnt-syncing">What to do/.test(V.top(ctx)));
+  assert.ok(/can't read it<\/span><button[^>]*data-act="refresh"[^>]*>Try again<\/button><button class="mini" data-act="recovery" data-id="onedrive-isnt-syncing">What to do/.test(V.top(ctx)));
   state.folderErr = null; state.fs = null; state.needsReconnect = { dir: { name: 'Ops' } };
   assert.ok(/data-id="flightdeck-lost-access-to-the-folder">What to do/.test(V.top(ctx)));
 });
@@ -1903,7 +1903,7 @@ rule('Connection check: waiting, answered with a timed route, hints after 3 minu
   assert.ok(/sent check 5 at/.test(html) && /Checks from other computers · 1/.test(html), 'checks from others listed');
   assert.ok(!/synced|everyone/i.test(html.replace(/<[^>]+>/g, ' ')), 'never "synced" or "everyone"');
   state.me = '';
-  assert.ok(/data-act="conn-send" disabled/.test(V.connection(ctx)) && /Choose who you are at the top right first/.test(V.connection(ctx)));
+  assert.ok(/data-act="conn-send" disabled/.test(V.connection(ctx)) && /Choose your name at the top first/.test(V.connection(ctx)));
   state.fs = { kind: 'memory', name: 'Examples' };
   assert.ok(/only another tab of this browser can answer/.test(V.connection(ctx)));
 });
@@ -1925,10 +1925,16 @@ rule('Another computer\'s check offers one-click Answer on other pages, never on
 rule('When something goes wrong shows every section of docs/recovery.md with its anchor, and links stay inside the app', () => {
   const { ctx, state } = healthCtx((c, st) => { st.view = 'recovery'; st.recoveryAt = 'a-run-has-conflict-copies'; st.recBack = { label: 'Back to the run' }; });
   const html = V.recoveryPage(ctx), doc = H.sections(RECOVERY);
-  doc.list.forEach(s => assert.ok(html.indexOf('id="rv-' + s.id + '"') >= 0 && html.indexOf('id="rv-h-' + s.id + '"') >= 0, s.id));
-  assert.ok(/class="panel rv-sec on" id="rv-a-run-has-conflict-copies"/.test(html), 'the section asked for is marked');
+  doc.list.forEach(s => { state.recoveryAt = s.id; const one = V.recoveryPage(ctx); assert.ok(one.indexOf('id="rv-' + s.id + '"') >= 0 && (one.match(/class="panel rv-sec"/g) || []).length === 1, s.id + ': its own page'); });
+  state.recoveryAt = ''; const all = V.recoveryPage(ctx);
+  doc.list.forEach(s => assert.strictEqual(all.split('data-act="recovery" data-id="' + s.id + '"').length, 2, s.id + ': listed once'));
+  assert.ok(!/>Other<\/h2>/.test(all), 'the guide\'s own list names every problem');
+  state.recFind = 'onedrive paused'; const few = V.recoveryPage(ctx);
+  assert.ok(/a-run-has-conflict-copies/.test(few) && !/data-id="someone-left-the-team"/.test(few) && /problems? found/.test(few), 'Find looks in the whole text');
+  state.recFind = 'zzz'; assert.ok(/Nothing found\./.test(V.recoveryPage(ctx)), 'and says when nothing matches');
+  state.recFind = ''; state.recoveryAt = 'a-run-has-conflict-copies';
   assert.ok(/<ol><li>Open the run and choose <strong>Compare<\/strong>/.test(html), 'numbered steps are a list');
-  assert.ok(/<button type="button" class="linkish" data-act="recovery" data-id="onedrive-isnt-syncing">OneDrive isn&#39;t syncing<\/button>/.test(html), 'a link to another section stays in the app');
+  assert.ok(/<button type="button" class="linkish" data-act="recovery" data-id="a-file-cant-be-read">A file can&#39;t be read<\/button>/.test(html), 'a link to another section stays in the app');
   assert.ok(/Updating Flightdeck \(<code>docs\/updating\.md<\/code>\)/.test(html), 'a link to another document names it');
   assert.ok(/id="rv-back"[^>]*>[\s\S]*Back to the run</.test(html));
   assert.ok(!/<a href="updating/.test(html));
@@ -2109,7 +2115,7 @@ rule('Follow-up actions are named for their follow-up, and the open form labels 
   assert.ok(/<label class="field" for="fud-to">The run or plan it moved to<select id="fud-to" data-kselect data-cur="">/.test(html) && /for="fud-link">Or a link \(optional\)/.test(html));
   assert.ok(!/<option value="release\/run1">/.test(html), 'never the run it came from');
   state.me = null;
-  assert.ok(!/data-act="fu-pick"/.test(V.followUpsPage(ctx)) && /Choose who you are/.test(V.followUpsPage(ctx)), 'deciding needs to know who you are');
+  assert.ok(!/data-act="fu-pick"/.test(V.followUpsPage(ctx)) && /Choose your name/.test(V.followUpsPage(ctx)), 'deciding needs to know who you are');
 });
 
 rule('Follow-ups page: Open, Yours and All; a resolved one shows what became of it with safe links, and Reopen', () => {
@@ -2762,9 +2768,9 @@ rule('Typed values: the start form gives a typed detail its kind\'s box, says wh
   ctx.data.plans = [{ id: 'plan-t', process: 'release', version: pub.info.version, title: 'Planned', details: { ticket: 'ABC-9', rows: '1,234', ok: 'Y', due: '03/04/2026' }, roles: {}, by: 'person-blake', _hash: 'h1' }];
   state.view = 'start'; state.processId = 'release'; state.planId = 'plan-t';
   const html = V.start(ctx);
-  assert.ok(/<label class="field" for="detail-ticket">ticket<input id="detail-ticket" data-detail="ticket" maxlength="120" value="ABC-9"><\/label>/.test(html), 'a text detail keeps its box exactly');
+  assert.ok(/<label class="field" for="detail-ticket">Release ticket<input id="detail-ticket" maxlength="120" value="ABC-9" data-detail="ticket" aria-describedby="ask-detail-ticket" placeholder="For example ABC-123"><\/label><p class="small" id="ask-detail-ticket"><b class="need">Needed to start<\/b>/.test(html), 'a text detail keeps its box exactly');
   assert.ok(/<input id="detail-rows" inputmode="decimal" maxlength="30" value=""/.test(html) && /Before: &quot;1,234&quot; \(text\)\. Type the number it means\./.test(html), 'a number that didn\'t convert starts empty, with what it was');
-  assert.ok(/<fieldset class="field typed" id="detail-ok" data-detail="ok"><legend>ok<\/legend>/.test(html) && /value="yes" checked/.test(html), 'yes/no: a fieldset with a legend; Y converted to yes');
+  assert.ok(/<fieldset class="field typed" id="detail-ok" data-detail="ok"[^>]*><legend>OK<\/legend>/.test(html) && /value="yes" checked/.test(html), 'yes/no: a fieldset with a legend; Y converted to yes');
   assert.ok(/<input type="date" id="detail-due"[^>]*value=""/.test(html) && /Pick the date it means/.test(html));
   assert.ok(/name="detail-env" value="dev"/.test(html), 'a short choice is radios');
   ctx.data.plans = []; state.planId = null;
@@ -2899,13 +2905,13 @@ rule('Builder: the approval form, in order, with its help line; the phase form o
   const at = re => { const m = re.exec(form); assert.ok(m, String(re)); return m.index; };
   const order = [/<h2 id="ob-form-h">[^]*?Approval<\/h2>/, /Approval after these steps, after <b>Before production changes<\/b>/, /for="ob-g-title">Approval name</, /for="ob-g-owner">Who approves\?</, /id="why-ob-g-owner"/, /<details class="ob-more-ap"[^>]* open><summary>More approval options<\/summary>/, /data-act="ob-gate-remove" data-id="prep">Remove this approval</].map(at);
   assert.deepStrictEqual(order.slice().sort((a, b) => a - b), order, 'name, who approves, the help line, more options, remove');
-  assert.ok(/id="why-ob-g-owner">You pick the person for this role when the checklist starts\. Whoever is recording it records the approval\.</.test(form), 'with a role');
+  assert.ok(/id="why-ob-g-owner">You pick the person for this role when the checklist starts\. Whoever checks off the steps records the approval\.</.test(form), 'with a role');
   assert.ok(!/only the owner|only that person|can pass it/i.test(form), 'shown, not enforced');
   assert.ok(/<input id="ob-g-title"[^>]*placeholder="Manager sign-off"/.test(form), 'the neutral example');
   assert.ok(!/id="ob-ph-title"/.test(form), 'no phase fields in the approval form');
   state.editor.text = state.editor.base.replace('## Gate: Ready to deploy · owner @release-lead {#ready}', '## Gate: Ready to deploy {#ready}');
   html = V.process(ctx);
-  assert.ok(/id="why-ob-g-owner">No approval role is named\. Whoever is recording records the approval\.</.test(html), 'Nobody in particular');
+  assert.ok(/id="why-ob-g-owner">No approval role is named\. Whoever checks off the steps records the approval\.</.test(html), 'Nobody in particular');
   assert.ok(/<details class="ob-more-ap"[^>]* open>/.test(html), 'opens by itself while it says what passing approves');
   state.editor.text = state.editor.base.replace(/\n\s*approves: .*\n/, '\n');
   assert.notStrictEqual(state.editor.text, state.editor.base);
@@ -3036,14 +3042,14 @@ rule('One header: the run tool row starts with who you are, on its own, then the
   const { ctx, state, r } = setup();
   const hd = hdOf(V.run(ctx));
   assert.strictEqual(trOf(V.run(ctx)), '', 'the recorder has no tool row while everything is saved (4.3)');
-  assert.ok(/<summary>Recording as <b>Casey Nguyen<\/b><\/summary>/.test(hd), 'Recording as the recorder, in the header');
-  assert.ok(hd.indexOf('Recording as') < hd.indexOf('data-act="pick" data-kind="pause"'), 'identity before Pause');
+  assert.ok(/<summary><span class="as-w">You(&#39;|')re checking off steps as <\/span>.*<b>Casey Nguyen<\/b><\/summary>/.test(hd), 'who checks off the steps, in the header');
+  assert.ok(hd.indexOf('checking off steps as') < hd.indexOf('data-act="pick" data-kind="pause"'), 'identity before Pause');
   assert.ok(btnsOf(hd).some(b => b.act === 'run-details') && (R.solo(r) || btnsOf(hd).some(b => b.act === 'mission')), 'Details and Screen share are in More');
   state.me = 'person-avery';
   const tr = trOf(V.run(ctx));
   assert.ok(/class="tr rw-strip"/.test(tr), 'the tool row keeps rw-strip');
   assert.ok(/<span class="me-id">You: <b>Avery Lee<\/b><\/span>/.test(tr), 'You: for a viewer');
-  assert.ok(/Casey Nguyen is recording/.test(tr), 'the sentence names the recorder');
+  assert.ok(/<b>Casey Nguyen is the one checking off steps on this run\.<\/b>/.test(V.run(ctx)) && !/Casey Nguyen/.test(tr), 'the step\'s own card names who checks off the steps');
 });
 rule('One header: the run primary slot follows the ladder, exclusions first, completion from allGatesOk not the headline', () => {
   const done = sampleDone(PF);
@@ -3079,15 +3085,15 @@ rule('One header: the run primary slot follows the ladder, exclusions first, com
   // E2: nobody chosen: none, and the tool row asks.
   x = look(null, { me: '' });
   assert.deepStrictEqual(fills(x), [], 'E2'); assert.ok(/id="me-run"/.test(x.tr), 'E2 asks who you are in the tool row');
-  // A5: waiting for you: Pick up recording is the primary.
+  // A5: waiting for you: Pick up this run is the primary.
   x = look(r => { r.recorder.session = null; });
-  assert.deepStrictEqual(fills(x), ['pickup'], 'A5 Pick up recording');
+  assert.deepStrictEqual(fills(x), ['pickup'], 'A5 Pick up this run');
   // A6: a viewer; with Take over's confirmation open the tool row holds the one fill, its stop.
   x = look(null, { me: 'person-avery' });
   assert.deepStrictEqual(fills(x), [], 'A6 viewer');
   x = look(null, { me: 'person-avery', pick: { kind: 'takeover', id: 'recorder' } });
   assert.deepStrictEqual(filled(x.hd).map(b => b.act), [], 'A6 confirming: row 1 holds no fill');
-  assert.deepStrictEqual(filled(x.tr).map(b => b.cls), ['btn stop'], 'A6 confirming: the tool row holds only the stop');
+  assert.deepStrictEqual(filled(x.tr).map(b => b.cls), [], 'A6 confirming: the tool row holds no fill; Yes, take over is in the step\'s card (4.4)');
 });
 rule('One header: Edit and Practice share row 1 (‹ Overview, a visible title) and the tool row starts with Undo', () => {
   const { ctx } = partsSetup();

@@ -6,6 +6,7 @@ group: Engineering / AI
 tags: ai, skills
 owner: person-morgan
 context: name
+ask-name: Name of the skill or checklist | Weekly report
 roles: owner
 ---
 

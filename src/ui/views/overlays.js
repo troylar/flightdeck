@@ -56,7 +56,7 @@
     var on = ctx.state.keys;
     return '<div class="overlay" data-act="close-overlay"><div class="help" role="dialog" aria-modal="true" aria-labelledby="help-t"><h2 id="help-t">Keyboard</h2>' +
       '<p class="small">Single-key shortcuts are <b>' + (on ? 'on' : 'off') + '</b>. They only work outside text fields. <button class="mini" data-act="toggle-keys">' + (on ? 'Turn them off' : 'Turn them on') + '</button></p><dl>' +
-      '<dt>Ctrl+K · Cmd+K</dt><dd>Search, from anywhere (also while typing)</dd><dt>/</dt><dd>Search</dd><dt>J / K</dt><dd>Next or previous step</dd><dt>Space or X</dt><dd>Check the selected step, or open the evidence it needs (recorder). Then the next step in the phase is selected.</dd><dt>B</dt><dd>Blocked</dd><dt>N</dt><dd>Write a note on the selected step</dd><dt>C</dt><dd>Correct the selected step</dd><dt>M</dt><dd>Screen share mode</dd><dt>Esc</dt><dd>Close or cancel</dd><dt>?</dt><dd>This help</dd><dt>Alt+Left / Alt+Right</dt><dd>Back and Forward move between screens. Back closes an open dialog first.</dd></dl>' +
+      '<dt>Ctrl+K · Cmd+K</dt><dd>Search, from anywhere (also while typing)</dd><dt>/</dt><dd>Search</dd><dt>J / K</dt><dd>Next or previous step</dd><dt>Space or X</dt><dd>Check the selected step, or open the evidence it needs (when you\'re checking off steps). Then the next step in the phase is selected.</dd><dt>B</dt><dd>Blocked</dd><dt>N</dt><dd>Write a note on the selected step</dd><dt>C</dt><dd>Correct the selected step</dd><dt>M</dt><dd>Screen share mode</dd><dt>Esc</dt><dd>Close or cancel</dd><dt>?</dt><dd>This help</dd><dt>Alt+Left / Alt+Right</dt><dd>Back and Forward move between screens. Back closes an open dialog first.</dd></dl>' +
       '<p class="small">On a focused button, Space presses that button.</p>' +
       '<h3>In the draft editor and the step-type form</h3><p class="small">These work in text fields too. A builder box with typing not yet applied undoes that typing first.</p><dl>' +
       '<dt>Ctrl+Z · Cmd+Z</dt><dd>Undo, and say what was undone</dd><dt>Ctrl+Shift+Z · Cmd+Shift+Z · Ctrl+Y</dt><dd>Redo</dd><dt>Alt+Up / Alt+Down</dt><dd>Move the focused step or phase (builder)</dd><dt>Enter in Add a step</dt><dd>Add it and type the next one (Enter on an empty box closes it)</dd><dt>Escape in Add a step</dt><dd>Close the box</dd></dl>' +
@@ -279,16 +279,17 @@
     if (boxes.length) {
       h += '<h3>' + (prep.ask.length ? 'What ' + esc(meta.title) + ' needs from you' : 'Check these') + '</h3><div class="grid2">';
       boxes.forEach(function (f) {
+        var ask = PF.map.askOf(pub.map, f);
         var def = R.typedDef({ snapshot: '' }, pub.map, 'details.' + f), opened = prep.open.indexOf(f) >= 0, g = opened ? (own(teamSrc, f) ? teamSrc[f] : prep.details[f] || '') : '';
         /* What the box is for, under it: a team value that isn't set, a team value that doesn't convert, a refill's note. */
         var note = own(prep.notes, f) ? prep.notes[f] : (prep.teamAsk || []).indexOf(f) >= 0 ? 'The team value ' + (teamOf[f] || f) + ' isn\'t set; type it for this run.' : opened && own(teamSrc, f) ? 'From the team value ' + teamOf[f] + '. ' + PF.values.ask(def, g) : opened ? PF.values.ask(def, g) : '';
-        if (!def) { var box = '<label class="field" for="cs-' + esc(f) + '">' + esc(f) + '<input id="cs-' + esc(f) + '" data-detail="' + esc(f) + '" maxlength="120" value="' + esc(kept(f)) + '"></label>'; h += note ? '<div>' + box + '<p class="small">' + esc(note) + '</p></div>' : box; return; }
-        h += '<div>' + K.typedField('cs-' + f, f, def, kept(f), 'data-detail="' + esc(f) + '"') + (note ? '<p class="small">' + esc(note) + '</p>' : '') + '</div>';
+        if (!def) { var box = '<label class="field" for="cs-' + esc(f) + '">' + esc(ask.label) + '<input id="cs-' + esc(f) + '" data-detail="' + esc(f) + '"' + (ask.eg ? ' placeholder="For example ' + esc(ask.eg) + '"' : '') + ' maxlength="120" value="' + esc(kept(f)) + '"></label>'; h += note ? '<div>' + box + '<p class="small">' + esc(note) + '</p></div>' : box; return; }
+        h += '<div>' + K.typedField('cs-' + f, ask.label, def, kept(f), 'data-detail="' + esc(f) + '"') + (note ? '<p class="small">' + esc(note) + '</p>' : '') + '</div>';
       });
       h += '</div>';
     }
     var later = prep.rows.filter(function (x) { return x.source === 'ask' && Object.prototype.hasOwnProperty.call(setBy, x.name); });
-    if (later.length) h += '<p class="small">' + K.capJoin(later, function (x) { return '<b>' + esc(x.name) + '</b> is filled in by "' + esc(setBy[x.name][0].text) + '"'; }, '; ') + '.</p>';
+    if (later.length) h += '<p class="small">' + K.capJoin(later, function (x) { return '<b>' + esc(PF.map.askOf(pub.map, x.name).label) + '</b> is filled in for you at the step "' + esc(setBy[x.name][0].text) + '"'; }, '; ') + '.</p>';
     if (meta.roles.length) {
       /* A hidden role holds what its box would: the person chosen, when they're on the team, else nobody. */
       var onTeam = Object.create(null); people.forEach(function (x) { onTeam[x.id] = true; });
@@ -346,7 +347,7 @@
     var batched = Object.create(null); groups.forEach(function (g) { g.list.slice(0, 50).forEach(function (x) { batched[x.run.process + '/' + x.run.id + '|' + x.id] = true; }); });
     var dec = mem.tdDec, rows = items.map(function (x) { return { x: x, key: x.run.process + '/' + x.run.id + '|' + x.id }; }).filter(function (y) { return !batched[y.key]; });
     var h = '<div class="overlay" data-act="close-overlay"><div class="help tdi" role="dialog" aria-modal="true" aria-labelledby="tdi-h"><h2 id="tdi-h" tabindex="-1">To-do requests that need you</h2>';
-    h += '<p class="small">' + (items.length ? items.length + ' request' + (items.length === 1 ? '' : 's') + ' wait' + (items.length === 1 ? 's' : '') + ' for your decision' + (only ? ' on this run' : '') + '. Accepting queues it for the run\'s recorder; their window applies it.' : 'Nothing waits for your decision' + (only ? ' on this run' : '') + '.') + '</p>';
+    h += '<p class="small">' + (items.length ? items.length + ' request' + (items.length === 1 ? '' : 's') + ' wait' + (items.length === 1 ? 's' : '') + ' for your decision' + (only ? ' on this run' : '') + '. It waits for the person checking off steps on that run; their window applies it.' : 'Nothing waits for your decision' + (only ? ' on this run' : '') + '.') + '</p>';
     if (mem.tdSaid) h += '<p class="small" role="status">' + esc(mem.tdSaid) + '</p>';
     /* A decline reason typed and not sent whose form isn't open (its request decided elsewhere, or another one open):
        shown until it is sent or discarded, and the dialog doesn't close over it (held). */

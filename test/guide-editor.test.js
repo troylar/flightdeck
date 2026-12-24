@@ -255,7 +255,7 @@ rule('Editor: the other forms ask their questions: phase, gate, lane, checklist 
   asks([['ob-ph-title', 'ph-title'], ['ob-ph-note', 'ph-note']]);
   /* 2.10: the approval has its own form; with no role named, Who approves? says so. */
   app.click('ob-sel-gate', 'build'); await app.tick(); h = formOf(app);
-  asks([['ob-g-title', 'g-title'], ['ob-g-owner', 'g-owner', 'No approval role is named. Whoever is recording records the approval.'], ['ob-g-approves', 'g-approves']]);
+  asks([['ob-g-title', 'g-title'], ['ob-g-owner', 'g-owner', 'No approval role is named. Whoever checks off the steps records the approval.'], ['ob-g-approves', 'g-approves']]);
   app.click('ob-sel-track', 'build', { track: '0' }); await app.tick(); h = formOf(app);
   assert.strictEqual(labelOf(h, 'ob-tr-title'), G.form('tr-title').q); assert.strictEqual(labelOf(h, 'ob-tr-role'), G.form('tr-role').q);
   app.click('ob-sel-details'); await app.tick(); h = formOf(app);

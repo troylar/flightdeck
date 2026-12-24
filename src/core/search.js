@@ -317,7 +317,7 @@ PF.search = (function () {
     return all.filter(function (t) { return t && typeof t.id === 'string'; });
   }
   var PAGES = [['home', 'Home', 'start what needs me'], ['runs', 'Runs', 'running finished history'], ['followups', 'Follow-ups', 'after the run'], ['processes', 'Checklists', 'processes checklists'],
-    ['skills', 'Skills', 'ai assistant'], ['types', 'Step types', 'kinds of steps'], ['settings', 'Settings', 'keyboard shortcuts appearance theme people'],
+    ['skills', 'Skills', 'ai assistant'], ['types', 'Step types', 'kinds of steps'], ['more', 'More', 'everything else appearance theme light dark keyboard shortcuts switch folder'], ['settings', 'Folder settings', 'settings people team values assistant files your other tools'],
     ['health', 'Folder health', 'conflicts copies problems capacity'], ['connection', 'Connection check', 'sync onedrive computers'], ['recovery', 'When something goes wrong', 'help recovery guide']];
 
   /* Signatures of objects the app never changes in place (a follow-up as read, a decision, a publication record) are worked

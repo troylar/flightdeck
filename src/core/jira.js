@@ -293,10 +293,10 @@ PF.jsearch = (function () {
     if (hasF && !/^[1-9]\d{0,9}$/.test(String(f.filter).trim())) errors.push('"filter" should be a saved filter\'s number, like 12345.');
     if (hasF && f.what == null) tips.push('a saved filter can change in Jira without the checklist changing; say what it finds with "what:".');
     var site = siteName(f), siteError = null;
-    if (!site) errors.push('"site" should be team:<name>, a team value holding the Jira address (Settings > Team values).');
+    if (!site) errors.push('"site" should be team:<name>, a team value holding the Jira address (Folder settings > Team values).');
     else if (ctx.teamValues) {
       var lk = PF.teamValues.lookup(ctx.teamValues, site);
-      if (lk.missing) siteError = 'the team value "' + site + '" isn\'t in team-values.json; add the Jira address there (Settings > Team values).';
+      if (lk.missing) siteError = 'the team value "' + site + '" isn\'t in team-values.json; add the Jira address there (Folder settings > Team values).';
       else if (!own(lk, 'value')) siteError = String(lk.why || 'team-values.json can\'t be read.').replace(/\.?$/, '.') + ' So the Jira address "' + site + '" can\'t be checked.';
       else { var b = checkBase(lk.value); if (!b.ok) siteError = 'the team value "' + site + '" ' + b.why.replace(/\.$/, '') + ', so it isn\'t a Jira address Flightdeck can link to.'; }
       if (siteError) errors.push(siteError);

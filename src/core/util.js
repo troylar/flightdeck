@@ -136,6 +136,12 @@ PF.util = (function () {
     var txt = (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
     return (neg ? '-' : '') + txt;
   }
+  /* How long ago, in words for a step in progress: "Started just now", "Started 14 min ago", "Started 2 hr 5 min ago". */
+  function agoWords(ms) {
+    var m = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    if (!m) return 'Started just now';
+    return 'Started ' + (d ? d + (d === 1 ? ' day' : ' days') + (h % 24 ? ' ' + h % 24 + ' hr' : '') : h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min') + ' ago';
+  }
   /* "20m", "1h30m", "45s" → milliseconds, or null. */
   function duration(s) {
     var m = /^\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?\s*$/i.exec(String(s || ''));
@@ -241,7 +247,7 @@ PF.util = (function () {
   }
 
   return { JSON_DEPTH: JSON_DEPTH, jsonTooDeep: jsonTooDeep, DEEP_WHY: DEEP_WHY, DRAFT_BYTES: DRAFT_BYTES, utf8Bytes: utf8Bytes, draftTooBig: draftTooBig, draftSize: draftSize, drift: drift, esc: esc, timeOnDayIn: timeOnDayIn, safeUrl: safeUrl, mdInline: mdInline, mdBlock: mdBlock, excerpt: excerpt, stepLabel: stepLabel, stepName: stepName, stepRef: stepRef, slug: slug, randomId: randomId, hash: hash, nthKey: nthKey, nthOf: nthOf,
-    hm: hm, when: when, full: full, day: day, dueWords: dueWords, localDateTime: localDateTime, clock: clock, duration: duration, timeToday: timeToday };
+    hm: hm, when: when, full: full, day: day, dueWords: dueWords, localDateTime: localDateTime, clock: clock, agoWords: agoWords, duration: duration, timeToday: timeToday };
 })();
 /* Name order for the lists people scan by name (2.11): numbers in a name compare as numbers, so Process 2 comes before
    Process 10, and case and accents don't count. Names that still compare equal fall back to their exact text, so equal-looking

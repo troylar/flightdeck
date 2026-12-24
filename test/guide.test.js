@@ -41,13 +41,13 @@ const BOX = {
   'ob-shot-new': ['form', 'caption'], 'ob-shot-cap-': ['form', 'caption'], 'ob-ph-title': ['form', 'ph-title'], 'ob-new-title': ['form', 'ph-title'], 'ob-ph-mode': ['form', 'ph-mode'],
   'ob-new-mode': ['form', 'ph-mode'], 'ob-ph-note': ['form', 'ph-note'], 'ob-g-title': ['form', 'g-title'], 'ob-g-owner': ['form', 'g-owner'], 'ob-g-approves': ['form', 'g-approves'],
   'ob-tr-title': ['form', 'tr-title'], 'ob-tr-role': ['form', 'tr-role'], 'ob-owner': ['form', 'owner'], 'ob-backup': ['form', 'backup'], 'ob-add-role': ['form', 'role'], 'ob-new-role': ['form', 'role'],
-  'ob-add-ctx': ['form', 'context'], 'ob-q-text': ['form', 'questions'], 'ob-fld-': ['field', null], 'ob-host': ['form', 'pr-host'],
+  'ob-add-ctx': ['form', 'context'], 'ob-q-text': ['form', 'questions'], 'ob-fld-': ['field', null], 'ob-host': ['form', 'pr-host'], 'ob-askd-label': ['form', 'ask-label'], 'ob-askd-eg': ['form', 'ask-eg'],
   'ob-jira': ['form', 'jira-action'], 'ob-jfind': ['form', 'jira-find'], 'ob-jres': ['form', 'jira-results'], 'ob-jres-n': ['form', 'jira-results-n'], 'ob-pat-name': ['form', 'pat-name'], 'ob-pat-src': ['form', 'pat-src'], 'ob-pat-test': ['form', 'pat-test'],
   'ob-result': ['form', 'result'], 'ob-res-import': ['form', 'res-import'], 'ob-link-proc': ['form', 'link-proc'], 'ob-link-proc-other': ['form', 'link-proc-other'], 'ob-link-vn': ['form', 'link-vn'], 'ob-link-src-': ['form', 'link-src'], 'ob-link-val-': ['form', 'link-val']
 };
 /* Not entry boxes: finding a part, choosing a type, Must be done and Automation planned (checkboxes with their own
    descriptions, 2.10), choosing files. */
-const NOT_BOXES = { 'ob-part-q': 1, 'ob-part-q2': 1, 'ob-type': 1, 'ob-new-type': 1, 'ob-shot-file': 1, 'ob-must': 1, 'ob-planned': 1, 'ob-link-ver-': 1 };
+const NOT_BOXES = { 'ob-part-q': 1, 'ob-part-q2': 1, 'ob-type': 1, 'ob-new-type': 1, 'ob-shot-file': 1, 'ob-must': 1, 'ob-planned': 1, 'ob-askd-need': 1, 'ob-link-ver-': 1 };
 rule('Guide: every input, textarea and select the editor draws has its guide entry, the Questions box included', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'views', 'builder.js'), 'utf8');
   const ids = new Set();
@@ -210,7 +210,7 @@ rule('Guide: whys claim only what the code does: receipts print evidence, briefs
   const brief = PF.skills.createBrief(pub, null, PF.skills.readiness([], pub, null), []);
   assert.ok(/release\/build-and-test/.test(brief), 'the brief prints checklist fields');
   /* The approval's owner is shown, not enforced (2.10: the builder's help line under Who approves? says so, views.test.js). */
-  assert.ok(/Whoever is recording it records the approval/.test(G.form('g-owner').why) && !/only the owner|can pass it/i.test(G.form('g-owner').why), 'shown, not enforced');
+  assert.ok(/Whoever checks off the steps records the approval/.test(G.form('g-owner').why) && !/only the owner|can pass it/i.test(G.form('g-owner').why), 'shown, not enforced');
   assert.strictEqual(G.form('g-owner').q, 'Who approves?');
 });
 
@@ -277,19 +277,19 @@ const labelOf = (html, id) => { const m = new RegExp('<label[^>]*for="' + id + '
 rule('Run screen: the record form asks the guide\'s question, shows its example and why, and keeps "(optional)"; ids are unchanged', () => {
   const r = runOf(BUILD), html = screen(r, { sel: 'b' });
   assert.strictEqual(labelOf(html, 'rec-build'), 'Which build number?', 'question as the label');
-  assert.strictEqual(labelOf(html, 'rec-buildLink'), 'Link to the build (optional)', 'with its suffix');
-  assert.ok(/id="rec-build"[^>]*placeholder="412"/.test(html), 'example as the placeholder');
-  assert.ok(/id="rec-buildLink"[^>]*placeholder="https:\/\/jenkins\.acme\.com\/job\/release\/412"/.test(html), 'a link\'s example replaces "https://"');
-  const why = /<span class="small hint" id="hint-rec-build">([^<]*)<\/span>/.exec(html);
-  assert.ok(why && why[1] === 'Saved in the run and on its receipt. Needed to check the step.', 'why under the box: ' + (why && why[1]));
+  assert.strictEqual(labelOf(html, 'rec-buildLink'), 'Link to the build', 'its question; the line under it says it can be left out (4.4)');
+  assert.ok(/id="rec-build"[^>]*placeholder="For example 412"/.test(html), 'example as the placeholder');
+  assert.ok(/id="rec-buildLink"[^>]*placeholder="For example https:\/\/jenkins\.acme\.com\/job\/release\/412"/.test(html), 'a link\'s example replaces "https://"');
+  const why = /<span class="small hint" id="hint-rec-build">(.*?)<\/span>/.exec(html);
+  assert.ok(why && why[1] === '<b class="need">Needed.</b> It goes on the receipt.', 'why under the box: ' + (why && why[1]));
   assert.ok(/id="rec-build"[^>]*aria-describedby="hint-rec-build"/.test(html), 'tied to its box');
 });
 rule('Run screen: a typed record box shows its example too: a number as its placeholder, a date (which shows none) in its why', () => {
-  const box = k => { const html = screen(runOf('---\nprocess: ev\ntitle: Ev\n---\n\n## One · READ-DO {#one}\n- [ ] {confirm} Look {#l}\n  evidence: ' + k + '\n'), { sel: 'l' }); const m = /<input[^>]*id="(rec-[^"]+)"[^>]*>/.exec(html); assert.ok(m, k + ': its box'); return { tag: m[0], hint: (new RegExp('id="hint-' + m[1] + '">([^<]*)<').exec(html) || [])[1] || '' }; };
+  const box = k => { const html = screen(runOf('---\nprocess: ev\ntitle: Ev\n---\n\n## One · READ-DO {#one}\n- [ ] {confirm} Look {#l}\n  evidence: ' + k + '\n'), { sel: 'l' }); const m = /<input[^>]*id="(rec-[^"]+)"[^>]*>/.exec(html); assert.ok(m, k + ': its box'); return { tag: m[0], hint: (new RegExp('id="hint-' + m[1] + '">(.*?)</span>').exec(html) || [])[1] || '' }; };
   const n = box('number'), d = box('date');
-  assert.ok(/inputmode="decimal"/.test(n.tag) && new RegExp('placeholder="' + G.EVIDENCE.number.eg + '"').test(n.tag), n.tag);
+  assert.ok(/inputmode="decimal"/.test(n.tag) && new RegExp('placeholder="For example ' + G.EVIDENCE.number.eg + '"').test(n.tag), n.tag);
   assert.ok(/type="date"/.test(d.tag) && !/placeholder=/.test(d.tag), d.tag);
-  assert.ok(d.hint.indexOf('For example, ' + G.EVIDENCE.date.eg + '.') === 0, d.hint);
+  assert.ok(d.hint.indexOf('For example, ' + G.EVIDENCE.date.eg + '.') >= 0, d.hint);
 });
 rule('Run screen: Fill in asks each field\'s question with its example and why, and keeps "(checklist says: X)"', () => {
   const r = runOf(BUILD), map = R.mapOf(r);
@@ -297,9 +297,9 @@ rule('Run screen: Fill in asks each field\'s question with its example and why, 
   const html = screen(r, { sel: 'b', pick: { kind: 'fields', id: 'b' } });
   assert.strictEqual(labelOf(html, 'fld-job'), 'Which job? (checklist says: release/build-and-test)');
   assert.strictEqual(labelOf(html, 'fld-stage'), 'Which stage do you watch?');
-  assert.ok(new RegExp('id="fld-parameters"[^>]*placeholder="' + G.FIELDS['jenkins.job'].parameters.eg.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '"').test(html), 'parameters, with its example');
+  assert.ok(new RegExp('id="fld-parameters"[^>]*placeholder="For example ' + G.FIELDS['jenkins.job'].parameters.eg.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '"').test(html), 'parameters, with its example');
   assert.ok(/<span class="small hint" id="hint-fld-stage">Shown with the step to whoever does it, and to an assistant doing it\. Optional\. Left empty, it isn(?:'|&#39;)t shown\.<\/span>/.test(html), 'why line');
-  assert.ok(/id="fld-stage"[^>]*placeholder="Integration tests"/.test(html), 'example');
+  assert.ok(/id="fld-stage"[^>]*placeholder="For example Integration tests"/.test(html), 'example');
 });
 rule('Run screen: a Jira workflow\'s hint stays, with the why after it; a team type keeps its own labels', () => {
   const b = P.build(example('maps/drafts/release.md'), { people, ...EX, by: 'person-avery', changes: 'First', existing: [], now: NOW, rand: 'view0002' });

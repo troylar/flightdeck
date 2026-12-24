@@ -235,7 +235,7 @@ rule('Follow-up ages are by the recorder\'s clock in buckets, and time to a deci
   same([res.followUps.open.n, res.followUps.open.buckets.map(b => b.keys.length)], [3, [1, 1, 1]]);
   assert.ok(res.followUps.open.excluded.some(e => e.keys.length === 1), 'a time that can\'t be read is left out, and said');
   same([res.followUps.decided.n, res.followUps.decided.median], [1, 4 * 86400000]);
-  assert.ok(/recorder's clock/.test(res.followUps.open.clock) && /decider's clock/.test(res.followUps.decided.clock));
+  assert.ok(/clock of whoever checked off steps/.test(res.followUps.open.clock) && /clocks of whoever checked off steps and whoever decided/.test(res.followUps.decided.clock));
   const later = forX({ runs, followUps: F.list(runs, [d1, d2]) }, { now: NOW_MS + 30 * 86400000 });
   same(later.followUps.open.buckets.map(b => b.keys.length), [0, 0, 3], 'now moves only the ages');
 });
@@ -265,7 +265,7 @@ rule('Times later than now, by the clock of the computer that wrote them, are le
   const gate = play(); gate.gates.ready.at = new Date(NOW_MS + 86400000).toISOString();
   const res = forX({ runs: [ahead, absurd, gate, play()] });
   same([res.duration.n, res.duration.of], [1, 4], 'a gate later than now leaves the whole time out too');
-  assert.ok(res.duration.excluded.some(e => /later than now, by the recorder's clock/.test(e.text) && e.keys.length === 3), JSON.stringify(res.duration.excluded));
+  assert.ok(res.duration.excluded.some(e => /later than now, by the clock of whoever checked off steps/.test(e.text) && e.keys.length === 3), JSON.stringify(res.duration.excluded));
   assert.ok(res.duration.max < 86400000, 'the scale isn\'t stretched by them');
   assert.ok(res.phases[0].excluded.some(e => /later than now/.test(e.text) && e.keys[0] === 'x/' + gate.id), JSON.stringify(res.phases[0].excluded));
 });
@@ -402,7 +402,7 @@ rule('A follow-up whose own time can\'t be read is left out with that reason, ne
   assert.ok(/1 follow-up, a time couldn't be read/.test(I.notCounted(res.followUps.decided.q)), I.notCounted(res.followUps.decided.q));
   const late = F.decision({ process: 'x', run: r.id, id: 'd1' }, 'a', 'done', {}, new Date(NOW_MS + 86400000).toISOString()); late._file = 'e';
   const r2 = play(); R.addFollowUp(r2, { id: 'd1', text: 'x' }, 'a', at(5)); late.run = r2.id;
-  assert.ok(/later than now, by the decider's clock/.test(I.notCounted(forX({ runs: [r2], followUps: F.list([r2], [late]) }).followUps.decided.q)), 'whose clock');
+  assert.ok(/later than now, by the clock of whoever decided/.test(I.notCounted(forX({ runs: [r2], followUps: F.list([r2], [late]) }).followUps.decided.q)), 'whose clock');
 });
 
 rule('Pauses that overlap (the clock went back) leave the run out of its times instead of subtracting twice', () => {
