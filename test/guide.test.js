@@ -256,6 +256,9 @@ rule('Guide: the type definitions, the fields every type accepts and the pins ar
 });
 rule('Guide: the example folder\'s publication files, signatures, brief, read contract, receipt and run log are byte for byte 2.4.0\'s', () => {
   const was = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'entry-boxes', 'golden-2.4.0.json'), 'utf8')), now = golden(H);
+  // The read contract only gains fields: a step's wording and note (4.5) are taken from this version's output, once each is there.
+  const gained = st => { assert.ok(typeof st.wording === 'string' && typeof st.note === 'string', 'a step says its wording and note'); delete st.wording; delete st.note; };
+  Object.keys(was).forEach(id => { now[id].process.phases.forEach(ph => ph.steps.forEach(gained)); now[id].run.run.steps.forEach(gained); });
   Object.keys(was).forEach(id => Object.keys(was[id]).forEach(k => same(now[id][k], was[id][k], id + ' · ' + k)));
   same(Object.keys(now).sort(), Object.keys(was).sort());
 });

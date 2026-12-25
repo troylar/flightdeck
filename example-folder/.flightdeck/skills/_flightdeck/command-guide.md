@@ -81,6 +81,8 @@ Three commands, in the order a report needs them:
 
 `flightdeck report targets <team folder> --run <process>/<id>` lists the step IDs and the evidence each records; `flightdeck report check <report.json> --folder <team folder>` checks a report without writing; `flightdeck report write <team folder> <report.json>` writes it once.
 
+`report targets` also gives what each step asks: `wording`, with the run's details filled in, and `note`, its instructions. Follow these, not `text`.
+
 The report's fields are in docs/apps.md of the Flightdeck repository.
 
 ### Reporting a Jira search

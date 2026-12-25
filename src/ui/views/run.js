@@ -158,12 +158,21 @@
     var d = R.childDetails(r, s, pub.map.meta.context), keys = Object.keys(d);
     return keys.length ? 'Passes on ' + K.capJoin(keys, function (k) { return k + (d[k] ? ' ' + d[k] : ' (empty)'); }) : 'Passes on no details';
   }
+  /* What a {run.skill} step's skill is behind on, for this run (PF.skills.runWarning), or ''. Nothing once the step is
+     answered: what was registered then is on the record. Reports ask it again in Accept (reports.js). */
+  function skillBehind(ctx, r, s) {
+    if (s.type !== 'run.skill' || R.answered(r, s)) return '';
+    var proc = ctx.procOf ? ctx.procOf(r.process) : null, procs = (ctx.data.stages || {}).procs;
+    var sp = proc && procs && R.isTest(r) && Object.prototype.hasOwnProperty.call(procs, r.process) ? procs[r.process] : null;
+    return PF.skills.runWarning(PF.skills.named(ctx.data.skills, R.fieldsOf(r, s).skill, r.process), sp ? Object.assign({}, proc, { stages: sp.stages }) : proc, r.folder, s.id);
+  }
+  V.skillBehind = skillBehind;
   /* A step that runs a skill: what was registered when it was checked (run/3), and a warning, never a block, when the team
-     folder registers another version than skillVersion: expects. */
+     folder registers another version than skillVersion: expects, or the skill was built for a different wording of the step. */
   function skillBox(ctx, r, s, a) {
-    var name = R.fieldsOf(r, s).skill, reg = (ctx.data.skills || []).filter(function (x) { return x.skill && x.skill.name === name && !x.unmatched; })[0];
+    var name = R.fieldsOf(r, s).skill, reg = (ctx.data.skills || []).filter(function (x) { return x.skill && x.skill.name === name && !x.unmatched; })[0], behind = skillBehind(ctx, r, s);
     var warn = R.skillWarning(r, s, reg ? reg.skill : null), seen = a && a.skill ? PF.skills.observedWords(a.skill) : '';
-    return (seen ? '<p class="small">' + esc(seen) + '.</p>' : '') + (warn ? '<div class="notice warn" role="status"><span>' + esc(warn) + '</span></div>' : '');
+    return (seen ? '<p class="small">' + esc(seen) + '.</p>' : '') + (warn ? '<div class="notice warn" role="status"><span>' + esc(warn) + '</span></div>' : '') + (behind ? '<div class="notice warn" role="status"><span>' + esc(behind) + '</span></div>' : '');
   }
   function childBox(ctx, r, s, a, canStart) {
     var proc = R.fieldsOf(r, s).process, child = a && a.child, key = child && child.process + '/' + child.id, cr = child && ctx.findRun(key);
@@ -946,6 +955,11 @@
       (missing.length === 1 ? ' is' : ' are') + ' still blank. If you check this step now, it will need another check after you fill in ' + (missing.length === 1 ? 'that detail' : 'those details') + '.</span><span class="row">' +
       missing.map(function (field) { return '<button type="button" class="mini" data-act="set-from-step" data-id="' + esc(field) + '">Set ' + esc(field) + '</button>'; }).join('') + '</span></div>';
 
+    /* A report nobody has decided on comes first (4.5): deciding it can check the step, so the boxes for doing it by hand
+       come after. Once decided, or on a step already answered, reports go back below. */
+    var reps = V.reportSection && !P ? V.reportSection(ctx, r, map, st.id) : '', repsFirst = !!reps && V.reportWaits(ctx, r, map, st);
+    if (repsFirst) h += reps;
+
     /* What to do */
     /* The plain type's generic hint says nothing the step doesn't; What to do shows only when it has something (2.3.1). */
     var how = (st.note ? '<div class="note">' + U.mdBlock(st.note) + '</div>' : '');
@@ -1004,7 +1018,7 @@
     if (recBody) h += '<section class="rw-box" aria-labelledby="ins-rec"><h3 class="rw-h3" id="ins-rec">' + (showRec && !(s.pick && s.pick.id === st.id && s.pick.kind === 'fields') ? (recFields.some(function (d) { return d.required; }) ? 'Before you press Done' : 'If you have it') : s.pick && s.pick.id === st.id && s.pick.kind === 'fields' ? 'Fill in' : 'Added to this step') + '</h3>' + recBody + '</section>';
     timeActs += fillIn;
     if (timeActs) more += '<div class="row">' + timeActs + '</div>';
-    if (V.reportSection && !P) h += V.reportSection(ctx, r, map, st.id);
+    if (!repsFirst) h += reps;
 
     /* The actions: Done is the one primary action, kept in reach while long instructions scroll. */
     var acts = '', pick = '', other = '';

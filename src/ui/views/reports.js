@@ -116,6 +116,13 @@
       '<div class="row"><button class="btn" data-act="rep-copy-reason" data-id="' + esc(x.key) + '">Copy my text</button><button class="btn" data-act="rep-cancel" data-id="' + esc(x.key) + '">Cancel</button></div></div></section>';
   }
 
+  /* What the person accepting should know first about the skill behind a {run.skill} step's report. Never a block. */
+  function skillWords(ctx, r, step, rep) {
+    if (!step || step.type !== 'run.skill') return '';
+    var behind = V.skillBehind(ctx, r, step), other = PF.skills.reportWarning(PF.skills.named(ctx.data.skills, R.fieldsOf(r, step).skill, r.process), rep);
+    return (behind ? '<div class="notice warn"><span>' + esc(behind) + '</span></div>' : '') + (other ? '<div class="notice warn"><span>' + esc(other) + '</span></div>' : '');
+  }
+
   /* Accept, Decline and Reopen, for the recorder; disabled with the reason beside it when a report can't be accepted. */
   function actions(ctx, r, map, g, dec, id) {
     var st = ctx.state, b = bundle(ctx, r), busy0 = st.repSaving === g.key, pick = st.repPick && st.repPick.key === g.key ? st.repPick : null;
@@ -140,7 +147,7 @@
     if (pick && pick.mode === 'accept' && el.ok) {
       var labels = el.step ? R.evidenceFor(r, el.step).list : [], vals = labels.filter(function (d) { return el.values[d.name]; }).map(function (d) { return d.label + ' ' + el.values[d.name]; });
       h += '<div class="rep-confirm" role="group" aria-labelledby="' + id + '-cf"><h4 id="' + id + '-cf" tabindex="-1">Accept this report?</h4>' +
-        '<p>Checks "' + esc(K.stepPlain(el.step, K.refValue(r, R.mapOf(r)))) + '"' + (vals.length ? ' with: ' + esc(vals.join(', ')) : ' with no evidence') + '.</p>' +
+        '<p>Checks "' + esc(K.stepPlain(el.step, K.refValue(r, R.mapOf(r)))) + '"' + (vals.length ? ' with: ' + esc(vals.join(', ').replace(/\.$/, '')) : ' with no evidence') + '.</p>' + skillWords(ctx, r, el.step, g.report) +
         el.replaces.map(function (x) { return '<p class="small">Replaces ' + esc(x.label) + ' ' + esc(x.was) + '.</p>'; }).join('') +
         (el.sets || []).map(function (x) { return '<p class="small">' + esc(x.text) + '.</p>'; }).join('') +
         (el.applies.result === 'unknown' ? '<p class="small">Flightdeck can\'t compare these inputs.</p>' : '') +
@@ -174,6 +181,11 @@
       (list.length ? K.list(st, lid, list, { page: 20, keyOf: function (x) { return x.it.g.key; }, focusOf: function (k) { return '#' + cardId(k) + '-h'; }, keep: keep, keptLabel: 'The ones you\'re deciding on', shownWord: 'opened',
         draw: function (shown) { return shown.map(function (x) { PF.perf.add('rep.card'); return card(ctx, r, map, x.it, many && x.it.g.key !== open && !kept(x.it.g.key) && x.it.g.key !== js); }).join(''); } }) : '') +
       gone.map(function (x) { return goneCard(ctx, x); }).join('') + '</section>';
+  }
+
+  /* Whether a report on this unanswered step waits for a decision: none yet, reopened, or two that tie. */
+  function waits(ctx, r, map, step) {
+    return !R.answered(r, step) && onStep(ctx, r, step.id).some(function (it) { return ['none', 'open', 'tie'].indexOf(decidedOf(ctx, r, map, it.g).state) >= 0; });
   }
 
   /* The reports folder couldn't be read on the last check: what's shown is the last read, said wherever reports are. */
@@ -211,5 +223,5 @@
     return '<button class="mini" data-act="run-reports" data-id="' + esc(where) + '" aria-expanded="' + !!ctx.state.repOpen + '" aria-controls="rw-reps">' + I('flag') + 'Reports · ' + n + (failed ? ' · couldn\'t be read' : '') + '</button>';
   }
 
-  V.reportCardId = cardId; V.reportListId = listId; V.reportBadge = badge; V.reportSection = section; V.reportPanel = panel; V.reportButton = button; V.reportSays = saysText;
+  V.reportCardId = cardId; V.reportListId = listId; V.reportBadge = badge; V.reportSection = section; V.reportWaits = waits; V.reportPanel = panel; V.reportButton = button; V.reportSays = saysText;
 })();

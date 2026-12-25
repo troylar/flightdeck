@@ -26,7 +26,7 @@ Choose one way to open Flightdeck in Edge or Chrome.
 
 - **From this checkout**, open `dist/flightdeck.html` on your computer.
 - **With Node 18 or later**, run `npx @troylar/flightdeck open` for the latest published version.
-- **Without Node**, right-click the [4.4.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.4.0/dist/flightdeck.html), choose **Save link as…** and open the saved file.
+- **Without Node**, right-click the [4.5.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.5.0/dist/flightdeck.html), choose **Save link as…** and open the saved file.
 
 | What do you need to do? | Start here |
 |---|---|
@@ -449,7 +449,18 @@ When the app shows a warning, **More → When something goes wrong** explains it
 ## FAQ
 
 <details>
-<summary><b>What's new in 4.4.0?</b></summary>
+<summary><b>What's new in 4.5.0?</b></summary>
+
+- A step that runs a skill says when the skill was built from another version of the checklist and the step is different in this run. **Accept** says it too. You can still accept.
+- A report nobody has decided on is at the top of its step. Once it's decided, it goes back below.
+- The `flightdeck` command gives skills each step's instructions (`note`) and its full wording (`wording`).
+
+Your team folder doesn't change. See the [full release notes](https://github.com/troylar/flightdeck/blob/main/CHANGELOG.md#450--dec-24-2026).
+
+</details>
+
+<details>
+<summary><b>What came in 4.4.0?</b></summary>
 
 - The menu is **Home**, **Runs**, **Checklists** and **More**. More lists every other page and says what each one is for.
 - **Checking off steps** replaces "recording" in the app. Runs and files are the same.

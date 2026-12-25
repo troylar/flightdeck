@@ -297,6 +297,15 @@ PF.skills = (function () {
   /* pubs: every complete publication; latest: the one in use (the index's choice, which sets clashes aside). */
   /* proc: the process as listed ({ latest, all, clashes, broken }), for an exact registration's refusals. */
   function status(skill, pubs, latest, proc) {
+    var got = baseOf(skill, pubs, latest, proc), base = got.pub;
+    if (!base) return { s: got.s, text: got.text };
+    if (skill.exact ? base.info.folder === latest.info.folder : skill.implements >= latest.info.version) return { s: 'current', text: 'Built from v' + skill.implements + ', the current version.', base: base, latest: latest, changes: [] };
+    var ch = changes(base, latest, skill.steps);
+    if (!ch.length) return { s: 'unaffected', text: 'Built from v' + skill.implements + '. v' + latest.info.version + ' didn\'t change ' + (skill.steps ? 'its steps' : 'any step') + '; it only needs its version noted.', base: base, latest: latest, changes: [] };
+    return { s: 'update', text: 'Built from v' + skill.implements + '. In v' + latest.info.version + ', ' + ch.length + ' of ' + (skill.steps ? 'its steps' : 'the steps') + ' changed.', base: base, latest: latest, changes: ch };
+  }
+  /* The version a skill was built from: { pub }, or { s, text } with why there's none to compare with. */
+  function baseOf(skill, pubs, latest, proc) {
     var byV = Object.create(null); (pubs || []).forEach(function (p) { (byV[p.info.version] = byV[p.info.version] || []).push(p); });
     var base;
     if (skill.exact) {
@@ -315,10 +324,38 @@ PF.skills = (function () {
     var known = stepsOf(base.map);
     var unknown = (skill.steps || []).filter(function (id) { return !known[id]; });
     if (unknown.length) return { s: 'missing', text: 'It names steps v' + skill.implements + ' doesn\'t have: ' + unknown.join(', ') + '.' };
-    if (skill.exact ? base.info.folder === latest.info.folder : skill.implements >= latest.info.version) return { s: 'current', text: 'Built from v' + skill.implements + ', the current version.', base: base, latest: latest, changes: [] };
-    var ch = changes(base, latest, skill.steps);
-    if (!ch.length) return { s: 'unaffected', text: 'Built from v' + skill.implements + '. v' + latest.info.version + ' didn\'t change ' + (skill.steps ? 'its steps' : 'any step') + '; it only needs its version noted.', base: base, latest: latest, changes: [] };
-    return { s: 'update', text: 'Built from v' + skill.implements + '. In v' + latest.info.version + ', ' + ch.length + ' of ' + (skill.steps ? 'its steps' : 'the steps') + ' changed.', base: base, latest: latest, changes: ch };
+    return { pub: base };
+  }
+  /* The registration a {run.skill} step names, from the folder's list: this checklist's own first (two checklists can each
+     register a skill by one name). null when none is registered. */
+  function named(list, name, process) {
+    var all = (list || []).filter(function (x) { return x.skill && x.skill.name === name; });
+    return all.filter(function (x) { return x.skill.process === process; })[0] || all[0] || null;
+  }
+  /* What to say on a run's {run.skill} step when the skill was built from another version of the checklist and that version's
+     step isn't this run's, or ''. A warning, never a block (4.5). Compared with the version this run follows, not the
+     latest: a skill that keeps up with v2 can be wrong for a run still on v1. x: the registration as listed ({ skill,
+     errors, unmatched }); proc: the process as listed; folder: the run's version folder. A step that didn't change says
+     nothing, and nor does a skill built for another checklist. */
+  function runWarning(x, proc, folder, stepId) {
+    if (!x || !x.skill || !proc || x.skill.process !== proc.id) return '';
+    var k = x.skill, all = proc.all || [], to = all.concat(proc.stages || []).filter(function (p) { return p && p.ok !== false && p.info && p.map && p.info.folder === folder; })[0];
+    if (!to) return '';
+    var got = x.unmatched || (x.errors || []).length ? { pub: null } : baseOf(k, all, proc.latest, proc), end = ' Compare its result with the step yourself.';
+    if (!got.pub) return 'Flightdeck can\'t match ' + k.name + ' to a version of this checklist.' + end;
+    if (got.pub.info.folder === folder) return '';
+    var ch = changes(got.pub, to, [stepId]);
+    if (!ch.length) return '';
+    var from = k.name + ' was built from v' + got.pub.info.version + ' of this checklist', now = 'This run follows ' + (to.info.stage ? 'a version being tested' : 'v' + to.info.version), own = ch.filter(function (c) { return c.id === stepId; })[0];
+    if (own && own.change === 'added') return from + ', which doesn\'t have this step.' + end;
+    return from + '. ' + now + ', where ' + (own ? 'this step is different.' : 'the details a run takes are different.') + end;
+  }
+  /* A report that says it's from the step's own skill, in another version than the folder registers: written before the skill
+     was updated (or after, by a copy nobody registered). '' otherwise, or when either has no version. */
+  function reportWarning(x, rep) {
+    var k = x && !x.unmatched ? x.skill : null, p = rep && rep.producer;
+    if (!k || !p || p.name !== k.name || !p.version || !k.version || p.version === k.version) return '';
+    return 'This report is from ' + k.name + ' ' + p.version + '. The team folder registers ' + k.version + '.';
   }
 
   /* Run evidence for a publication: completed runs, and which were clean on the given steps (no block, re-check, N/A or
@@ -649,5 +686,5 @@ PF.skills = (function () {
     if (a.join('\n') !== b.join('\n') || a.some(function (k) { return !own.call(exact.images, k) || !own.call(sp.images, k) || exact.images[k] !== sp.images[k]; })) return 'Its screenshots aren\'t byte for byte the stage\'s.';
     return '';
   }
-  return { READY_RUNS: READY_RUNS, isStage: isStage, signoffsUnread: signoffsUnread, signoffShaped: signoffShaped, signHold: signHold, signUnknown: signUnknown, signFileProcess: signFileProcess, carries: carries, stagePayloadHash: stagePayloadHash, stageSignoff: stageSignoff, REG_PATH: REG_PATH, check: check, checkV2: checkV2, merge: merge, resolve: resolve, held: held, legacyFor: legacyFor, revisionsFor: revisionsFor, BLOCKS: BLOCKS, registration: registration, tombstone: tombstone, observed: observed, observedWords: observedWords, cleanValidation: cleanValidation, groupPath: groupPath, tags: tags, link: link, changes: changes, status: status, readiness: readiness, signoffs: signoffs, signer: signer, createBrief: createBrief, updateBrief: updateBrief };
+  return { READY_RUNS: READY_RUNS, isStage: isStage, signoffsUnread: signoffsUnread, signoffShaped: signoffShaped, signHold: signHold, signUnknown: signUnknown, signFileProcess: signFileProcess, carries: carries, stagePayloadHash: stagePayloadHash, stageSignoff: stageSignoff, REG_PATH: REG_PATH, check: check, checkV2: checkV2, merge: merge, resolve: resolve, held: held, legacyFor: legacyFor, revisionsFor: revisionsFor, BLOCKS: BLOCKS, registration: registration, tombstone: tombstone, observed: observed, observedWords: observedWords, cleanValidation: cleanValidation, groupPath: groupPath, tags: tags, link: link, changes: changes, status: status, named: named, runWarning: runWarning, reportWarning: reportWarning, readiness: readiness, signoffs: signoffs, signer: signer, createBrief: createBrief, updateBrief: updateBrief };
 })();

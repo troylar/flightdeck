@@ -336,6 +336,46 @@ rule('App: accepting a report on a {run.skill} step in a run/3 records the regis
   assert.deepStrictEqual(same(acc), same(done), 'the same registration snapshot as Done');
 });
 
+rule('App: a waiting report comes before the boxes for doing the step by hand, and an out-of-date skill is named on the step and in Accept, which still works', async () => {
+  const app = boot({ localStore: { 'preflight:builder': 'false' } }); await app.tick(60);
+  app.choose('person-casey'); await app.tick();
+  const publish = async (note) => {
+    await app.fs.write('maps/drafts/notes.md', '---\nprocess: notes\ntitle: Release notes\ncategory: Operations\nowner: person-casey\n---\n\n## Write {#w}\n- [ ] {run.skill} Write the notes {#write}\n  skill: notes-writer\n  evidence: note\n  > ' + note + '\n');
+    app.click('refresh'); await app.tick(120);
+    app.click('home'); await app.tick(); app.click('open-process', 'notes'); await app.tick();
+    app.set('change-note', 'Change'); app.click('publish', 'notes'); await app.tick(120);
+    return app.files('publications/notes/').filter(p => /publication\.json$/.test(p)).map(p => JSON.parse(app.fs.files[p].t)).sort((a, b) => b.version - a.version)[0];
+  };
+  const v1 = await publish('Say what changed.');
+  await app.fs.write('skill-registrations/notes-writer/sk-abcd1234.1.w-test.json', JSON.stringify({ format: 'flightdeck-skill/2', app: '2.0.0', id: 'sk-abcd1234', rev: 1, seen: null, name: 'notes-writer', version: '1.2.0', location: 'https://example.com/skills/notes-writer',
+    implements: { process: 'notes', folder: v1.folder, mapHash: v1.mapHash, typesHash: v1.typesHash }, by: 'person-casey', updated: '2026-10-20T09:00:00.000Z' }));
+  await publish('Say what changed, and who asked.');
+  app.click('refresh'); await app.tick(120);
+  app.click('start', 'notes'); await app.tick(); app.chooseApprovers().submitForm('start-form'); await app.tick(120);
+  const path = app.files('runs/notes/').find(p => /run\.json$/.test(p)), j = JSON.parse(app.fs.files[path].t);
+  assert.strictEqual(+j.version, 2, 'set-up: a run on v2');
+  await openStep(app, 'write');
+  const old = 'notes-writer was built from v1 of this checklist. This run follows v2, where this step is different.';
+  assert.ok(app.html().includes(old), 'named on the step before any report');
+  await app.fs.write('reports/notes/' + j.id + '.write.notes-writer.abcd1234.json', JSON.stringify({ format: 'flightdeck-report/1', run: 'notes/' + j.id, publication: { folder: j.folder, version: 2 }, step: 'write', verdict: 'pass', evidence: { evidence: 'Notes written.' },
+    producer: { name: 'notes-writer', version: '1.1.0' }, created: '2026-10-20T09:00:00.000Z', id: 'abcd1234', summary: 'Notes written.' }) + '\n');
+  app.click('refresh'); await app.tick(120); await openStep(app, 'write');
+  const order = () => { const h = app.html(); return [h.indexOf('id="ins-reps"'), h.indexOf('id="ins-do"'), h.indexOf('id="ins-rec"')]; };
+  let [reps, todo, rec] = order();
+  assert.ok(reps > 0 && reps < todo && todo < rec, 'the report, what to do, then the boxes: ' + [reps, todo, rec]);
+  const key = ['notes', j.id, 'write', 'notes-writer', 'abcd1234'].join('/');
+  app.click('rep-accept', key); await app.tick();
+  const box = app.html().split('Accept this report?')[1].split('rep-accept-go')[0];
+  assert.ok(box.includes(old) && box.includes('This report is from notes-writer 1.1.0. The team folder registers 1.2.0.'), box);
+  assert.ok(box.includes('Notes written.</p>'), 'one full stop, not two: ' + box);
+  app.click('rep-accept-go', key); await app.tick(160);
+  assert.strictEqual(JSON.parse(app.fs.files[path].t).steps.write.s, 'done', 'a warning, never a block');
+  await openStep(app, 'write');
+  [reps, todo] = order();
+  assert.ok(reps > todo, 'once accepted, the report goes back below');
+  assert.ok(!app.html().includes(old), 'and an answered step no longer warns');
+});
+
 rule('App: while skills/, skill-registrations/ or a registration can\'t be read, a {run.skill} step in a run/3 isn\'t checked, by Done or by accepting a report, so what was read before (or nothing) never stands as the current registration', async () => {
   for (const [how, cause] of [['done', 'list'], ['report', 'list'], ['done', 'read'], ['report', 'read'], ['done', 'regs'], ['report', 'regs']]) {
     const app = boot({ localStore: { 'preflight:builder': 'false' } }); await app.tick(60);

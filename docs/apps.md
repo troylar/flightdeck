@@ -158,7 +158,12 @@ Shared shapes: a **person** has `id` and `name` (`name` is `null` when `people.j
 | `types` | The step types it uses: `id` and `label`. A pull request is `github.pr` or `bitbucket.pr`, as the checklist says (see below) |
 | `phases` | Each phase: `id`, `title`, `mode` (`READ-DO`, `DO-CONFIRM` or empty), `tracks` (`id`, `title`, `roles`), `steps` and `gate` |
 
-Each step: `id` (stable across versions; keep these in your app's settings), `text`, `type`, `must`, `planned`, `roles`, `binds` (run details it's tied to), `sets` (run details it sets), `fields` (the checklist's fields, as text), `track` (or `null`), `timing` and `evidence`. Each gate: `id`, `title`, `implicit` (a plain "confirm together"), `owner` (a role or `null`), `approves`, `binds`, `note` (the gate's note from the checklist, as written; `""` when it has none; added in 2.0, which shows gate notes for every version) and `timing`.
+Each step: `id` (stable across versions; keep these in your app's settings), `text`, `wording`, `note`, `type`, `must`, `planned`, `roles`, `binds` (run details it's tied to), `sets` (run details it sets), `fields` (the checklist's fields, as text), `track` (or `null`), `timing` and `evidence`. Each gate: `id`, `title`, `implicit` (a plain "confirm together"), `owner` (a role or `null`), `approves`, `binds`, `note` (the gate's note from the checklist, as written; `""` when it has none; added in 2.0, which shows gate notes for every version) and `timing`.
+
+**A step in full (4.5).** `text` leaves out every run detail written in the step, so `^version published from ^commit` reads `published from`. A skill or tool that follows a step reads these two instead, in `process`, `run`, `next.step` and `report targets`:
+
+- `wording`: the step's words with each run detail in place. In a run that's its stored value (`4.5.0 published from a1b2c3d`), or its name in angle quotes while it has none (`‹version›`). `process` has no run, so it always has the names.
+- `note`: the instructions under the step, as written in the checklist (Markdown); `""` when there are none.
 
 **Pull requests.** Since 2.6 the editor shows GitHub's and Bitbucket's pull requests as one **Pull request** step, whose first question is **Where is the pull request?** The checklist, the reading commands and reports keep the two types: a step's `type` is `github.pr` or `bitbucket.pr`, and `types` lists whichever the version uses. The `approve` action, the `pull` field and the `checks` record exist only on `github.pr`.
 
@@ -191,7 +196,7 @@ A plan made with Flightdeck 2.0 for one exact version (`flightdeck-plan/2`: `for
 | Field | What it is |
 |---|---|
 | `roles` | Each `role` and its `person` |
-| `steps` | Each step, in checklist order: `id`, `phase`, `text`, `type`, `must`, `roles`, `state` (`open`, `done`, `na`, `blocked`, `recheck`), `by`, `at`, `reason`, `values` (what was recorded), `differently` (`note`, `by`, `at`, when it was done differently), `marks` (every deviation it ever had, as How runs go counts them: its marks and the answers the run still holds, in the order `blocked`, `recheck`, `na`, `differently`; see `marksComplete`), `child` (`process` and `id` of a linked child run) and `evidence` (what this run asks for on it) |
+| `steps` | Each step, in checklist order: `id`, `phase`, `text`, `wording`, `note`, `type`, `must`, `roles`, `state` (`open`, `done`, `na`, `blocked`, `recheck`), `by`, `at`, `reason`, `values` (what was recorded), `differently` (`note`, `by`, `at`, when it was done differently), `marks` (every deviation it ever had, as How runs go counts them: its marks and the answers the run still holds, in the order `blocked`, `recheck`, `na`, `differently`; see `marksComplete`), `child` (`process` and `id` of a linked child run) and `evidence` (what this run asks for on it) |
 | `gates` | Each gate: `id`, `phase`, `title`, `status` (`open`, `ready`, `passed`, `waived`, `failed`, `review`, `locked`), `by`, `at`, `reason`, `approved` (the details it approved) |
 | `followUps` | The run's follow-ups, as in `followups` |
 
@@ -202,7 +207,7 @@ A plan made with Flightdeck 2.0 for one exact version (`flightdeck-plan/2`: `for
 | Field | What it is |
 |---|---|
 | `run` | The run's key |
-| `next` | What the run screen points at, the same for everyone: `kind` (`step`, `gate`, `blocked`, `complete`, `paused` or `ended`), `headline`, `phase` (`index`, `id`, `title`), `step` (`id`, `text`, `roles` with each role's `person`), `gate` (`id`, `title`, `status`, `owner`), `tracks` (each parallel track's `id`, `title`, steps `left`, its next `step` and its `people`) and `waitingOn` (what the run waits on, below) |
+| `next` | What the run screen points at, the same for everyone: `kind` (`step`, `gate`, `blocked`, `complete`, `paused` or `ended`), `headline`, `phase` (`index`, `id`, `title`), `step` (`id`, `text`, `wording`, `note`, `roles` with each role's `person`), `gate` (`id`, `title`, `status`, `owner`), `tracks` (each parallel track's `id`, `title`, steps `left`, its next `step` and its `people`) and `waitingOn` (what the run waits on, below) |
 | `person` | With `--person`, that person; else `null` |
 | `mine` | With `--person`, that person's own next step (`phase` and `step`), or `null` when nothing is waiting on them |
 
@@ -403,7 +408,7 @@ The file is `reports/<process>/<run id>.<step>.<tool>.<id>.json`, written once. 
 
 ### targets
 
-Running runs and their steps: `data` is `{ "runs": [...] }`, each with `key`, `title`, `folder`, `version`, `recorder`, `details` and `steps`. Each step has `id`, `phase`, `text`, `type`, `state`, `binds` (the details it's tied to), `evidence` (what it records, as in `run --json`), `accepts` (whether a person could accept a report on it) and `why` (why not, or `null`). A step that starts another process takes no report. A step that sets run details takes one since Flightdeck 2.16: the report's value for the detail (evidence under the name `targets` lists, `rd-<detail>-<hash>`) is checked as a typed value would be, the person sees "Sets tag to …" or "Replaces …", and it can't name that detail as a `detail:` input. Older copies refuse such a report, which is safe.
+Running runs and their steps: `data` is `{ "runs": [...] }`, each with `key`, `title`, `folder`, `version`, `recorder`, `details` and `steps`. Each step has `id`, `phase`, `text`, `wording`, `note`, `type`, `state`, `binds` (the details it's tied to), `evidence` (what it records, as in `run --json`), `accepts` (whether a person could accept a report on it) and `why` (why not, or `null`). A step that starts another process takes no report. A step that sets run details takes one since Flightdeck 2.16: the report's value for the detail (evidence under the name `targets` lists, `rd-<detail>-<hash>`) is checked as a typed value would be, the person sees "Sets tag to …" or "Replaces …", and it can't name that detail as a `detail:` input. Older copies refuse such a report, which is safe.
 
 ### Jira searches
 
