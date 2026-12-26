@@ -9,8 +9,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "3d7334d14e1b1e769f1926dff211ee9e217688de89c15e3f934a903e79e9b30d",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "830ffcdfcce9e5d2f73426a2dafaaa528d7854bb9f46ce4e665b7a10b7e2f9cd",
+      "reviewed": "README links the 4.6.0 download"
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
