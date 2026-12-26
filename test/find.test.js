@@ -277,8 +277,8 @@ rule('Checklists on the big folder: 50 checklist rows across 1,000 groups, 5 ski
   assert.ok(/<span class="t">Busy<\/span> <span class="small">22<\/span>/.test(h), 'Busy counts its 22');
   assert.ok(h.indexOf('>Group 2<') < h.indexOf('>Group 10<'), 'groups in natural order');
   const steps = h.slice(h.indexOf('data-id="steps"'), h.indexOf('</li>', h.indexOf('data-id="steps"')));
-  assert.strictEqual((steps.match(/class="skillchip"/g) || []).length, 5);
-  assert.ok(/\+596 more skills/.test(steps), steps.slice(-200));
+  /* Since 4.6 a card names only the skills that need someone; the rest are on the checklist's page. */
+  assert.strictEqual((steps.match(/class="skillchip"/g) || []).length, 1, steps.slice(-600));
   assert.strictEqual((h.match(/<button class="tag[ "]/g) || []).length, 50);
   const tagIds = (h.match(/<button class="tag[^"]*" data-act="tag" data-id="[^"]*"/g) || []).map(x => /data-id="([^"]*)"/.exec(x)[1]);
   assert.deepStrictEqual(tagIds, tagIds.slice().sort(load().text.natural), 'by name');

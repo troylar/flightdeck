@@ -112,9 +112,9 @@
        next to it say the same on screen (4.6). */
     var stands = !me ? 'Welcome' : items.length ? items.length + ' thing' + (items.length === 1 ? '' : 's') + ' need' + (items.length === 1 ? 's' : '') + ' you' : st.reading ? 'Still reading the team folder' : 'Nothing needs you';
     var first = firstOf(items), rest = items.filter(function (x) { return x !== first; });
-    var h = V.slab(pageHead(me ? 'Hi, ' + esc(nameOf(ctx, me).split(' ')[0]) : 'Home', stands, '', '', 'page-h'), first ? 'quiet' : '') + notices(ctx);
+    var h = V.slab(pageHead(me ? 'Hi, ' + esc(nameOf(ctx, me).split(' ')[0]) : 'Home', stands, '', '', 'page-h'), first ? 'quiet sr' : '') + notices(ctx);
     if (st.needsReconnect && ctx.navPending && ctx.navPending()) h += '<div class="notice" role="status"><span>Reconnect to open the page you linked to.</span><button class="mini" data-act="reconnect">Reconnect</button></div>';
-    var examples = st.fs && st.fs.kind === 'memory' && !st.needsReconnect ? '<div class="notice"><span><b>You\'re looking at the examples</b>, a made-up team saved in this browser only. When you\'re ready, start or join your own team.</span><button class="btn" data-act="setup-mode" data-id="welcome">Start or join a team</button></div>' : '';
+    var examples = st.fs && st.fs.kind === 'memory' && !st.needsReconnect ? '<div class="notice"><span><b>You\'re looking at the examples</b>, a made-up team saved in this browser only.</span><button class="btn" data-act="setup-mode" data-id="welcome">Start or join a team</button></div>' : '';
     h += stillReading(ctx, true);
     if (V.setupHome) h += V.setupHome(ctx);
     if (first) h += '<div class="two">' + bigStep(ctx, first) + (rest.length ? '<section class="needs" aria-labelledby="todo-h"><h2 id="todo-h">' + rest.length.toLocaleString('en-US') + ' more need' + (rest.length === 1 ? 's' : '') + ' you</h2>' +

@@ -56,8 +56,8 @@ rule('A test run is labeled in Runs, Home, the process page, the receipt and sea
   assert.ok(/b-test">Test run</.test(html), 'Runs: labeled');
   app.click('nav', 'home'); await app.tick();
   html = app.html();
-  assert.ok(/Test run<span class="dot">&nbsp;·&nbsp;<\/span>(?:[^<]|<span class="dot">&nbsp;·&nbsp;<\/span>)*: you.re checking off steps/.test(html), 'Home: labeled');
-  const tally = +(/<span class="big">(\d+)<\/span><span>running<\/span>/.exec(html) || [])[1];
+  assert.ok(/Test run<span class="dot">&nbsp;·&nbsp;<\/span>(?:[^<]|<span class="dot">&nbsp;·&nbsp;<\/span>)*<\/b><div class="small">You(?:&#39;|')re checking off steps/.test(html), 'Home: labeled');
+  const tally = +(/>(\d+) runs? going</.exec(html) || [])[1];
   const running = app.files('runs/').filter(f => /\/run\.json$/.test(f)).map(f => JSON.parse(app.fs.files[f].t)).filter(x => x.state === 'running' && x.test !== true).length;
   assert.strictEqual(tally, running, 'Home\'s running tally leaves the test run out');
   app.click('nav', 'processes'); await app.tick(); app.click('open-process', 'release'); await app.tick();

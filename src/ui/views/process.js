@@ -631,10 +631,12 @@
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
     var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, slots);
-    if (recent.length || !runs.length) h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
+    /* Folded (4.6): the bars above already show when each ran, how long it took and how it ended. Their names are in here. */
+    var rrh = '<h2 id="pr-h">Recent runs' + (recent.length ? ' · ' + recent.length : '') + '</h2>', rr = 'rr:' + p.id;
+    if (recent.length || !runs.length) h += (recent.length ? '<details class="panel fold" data-disc="' + esc(rr) + '"' + ((st.disc || {})[rr] ? ' open' : '') + '><summary>' + rrh + '</summary>' : '<section class="panel" aria-labelledby="pr-h">' + rrh) + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
       var hl = K.headline(r, R.mapOf(r));
       return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'Going') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
-    }).join('') + '</ul>' + (active.length ? '' : allRuns) : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
+    }).join('') + '</ul>' + (active.length ? '' : allRuns) : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + (recent.length ? '</details>' : '</section>');
     return h + libraryPanel(ctx, p) + (skillsLater ? skillsFold(ctx, p, pub) : '') + '</div>';
   }
 

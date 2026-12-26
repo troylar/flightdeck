@@ -48,6 +48,8 @@ rule('How a run stands is one word for the person reading: it needs them, waits 
   assert.deepStrictEqual(of('person-casey'), { s: 'need', who: 'person-casey' }, 'whoever checks off its steps');
   assert.strictEqual(of('person-morgan').s, 'wait'); assert.ok(of('person-morgan').who, 'someone is named');
   assert.strictEqual(of('').s, 'wait', 'nobody chosen: nothing is said to need you');
+  const h = JSON.parse(JSON.stringify(r)); h.recorder.session = null;
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(R.standing(h, map, 'person-morgan'))), { s: 'wait', who: 'person-casey' }, 'a handoff waits for whoever it was handed to');
   R.block(r, map, map.phases[0].steps[0].id, 'No approval', 'person-casey', NOW);
   play(r, map, 0); R.block(r, map, map.phases[0].steps[0].id, 'No approval', 'person-casey', NOW);
   assert.strictEqual(of('person-casey').s, 'stuck', 'a blocked step with nothing else to do');

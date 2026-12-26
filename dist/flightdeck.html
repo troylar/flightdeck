@@ -10983,7 +10983,8 @@ PF.run = (function () {
     var nx = nextUp(r, map, personId);
     if (nx.hl.s === 'stopped') return { s: 'stuck', who: '' };
     if (personId && (r.recorder.person === personId || myNext(r, map, personId))) return { s: 'need', who: personId };
-    var who = nx.step ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
+    /* Until someone picks a handoff up, it's them everyone waits for, whoever does the step. */
+    var who = nx.step && r.recorder.session ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
     return { s: 'wait', who: who || r.recorder.person || '' };
   }
   /* After a step is answered, the next one to work on in the same phase: the first unanswered, unblocked step after it,
@@ -29623,11 +29624,12 @@ PF.vk = (function () {
     return list.length ? list : null;
   }
   function keeps(ctx, p) { var k = keepers(ctx, p); return !k || (!!ctx.state.me && k.indexOf(ctx.state.me) >= 0); }
-  function avatar(ctx, id, lg) {
+  /* named: the name is right beside it, so the letters are a picture and a screen reader skips them. */
+  function avatar(ctx, id, lg, named) {
     var p = person(ctx, id), ini = p ? p.initials : String(id || '?').slice(0, 2).toUpperCase();
     /* The same person is the same color everywhere (4.6). The letters say who; the color only helps the eye. */
     var n = 0, k = String(id || ''); for (var i = 0; i < k.length; i++) n = (n * 33 + k.charCodeAt(i)) % 9973;
-    return '<span class="avatar av' + n % 4 + (lg ? ' lg' : '') + '" title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
+    return '<span class="avatar av' + n % 4 + (lg ? ' lg' : '') + '"' + (named ? ' aria-hidden="true"' : '') + ' title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
   }
   /* The shapes of DESIGN.md, Status and words, always beside their word; Paused, Stopped early and Canceled share its circle. */
   var RING = '<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/>';
@@ -29671,7 +29673,7 @@ PF.vk = (function () {
     var warn = (r._conflicts && r._conflicts.length ? 'Conflict copy found' : '') || ((ctx.state.missing || {})[k] ? 'Its file is gone from the team folder' : '');
     return '<li><button class="rl' + (r.ended ? ' ended' : '') + '" data-act="open-run" data-id="' + esc(k) + '"><span class="ico">' + I(listIcon(map, r.types)) + '</span>' +
       '<span class="nm"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="small">' + esc(ctx.processTitle(r.process)) + testTag(r) + '</span>' + (warn ? '<span class="small warn">' + shape('stuck') + warn + '</span>' : '') + '</span>' +
-      (r.ended ? '' : runLine(r, map)) + avatar(ctx, r.recorder.person, true) + runStat(ctx, r, map) +
+      (r.ended ? '' : runLine(r, map)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) +
       '<span class="sr">. ' + esc(hlText(r, hl)) + '. ' + t.done + ' of ' + t.total + ' steps. Started ' + esc(U.when(r.created)) + '. ' + esc(nameOf(ctx, r.recorder.person)) + ' checks off its steps.</span></button></li>';
   }
   /* How long a step has been going against how long it's expected to take, and when it's due: a bar and the words. */
@@ -30562,9 +30564,9 @@ PF.vk = (function () {
        next to it say the same on screen (4.6). */
     var stands = !me ? 'Welcome' : items.length ? items.length + ' thing' + (items.length === 1 ? '' : 's') + ' need' + (items.length === 1 ? 's' : '') + ' you' : st.reading ? 'Still reading the team folder' : 'Nothing needs you';
     var first = firstOf(items), rest = items.filter(function (x) { return x !== first; });
-    var h = V.slab(pageHead(me ? 'Hi, ' + esc(nameOf(ctx, me).split(' ')[0]) : 'Home', stands, '', '', 'page-h'), first ? 'quiet' : '') + notices(ctx);
+    var h = V.slab(pageHead(me ? 'Hi, ' + esc(nameOf(ctx, me).split(' ')[0]) : 'Home', stands, '', '', 'page-h'), first ? 'quiet sr' : '') + notices(ctx);
     if (st.needsReconnect && ctx.navPending && ctx.navPending()) h += '<div class="notice" role="status"><span>Reconnect to open the page you linked to.</span><button class="mini" data-act="reconnect">Reconnect</button></div>';
-    var examples = st.fs && st.fs.kind === 'memory' && !st.needsReconnect ? '<div class="notice"><span><b>You\'re looking at the examples</b>, a made-up team saved in this browser only. When you\'re ready, start or join your own team.</span><button class="btn" data-act="setup-mode" data-id="welcome">Start or join a team</button></div>' : '';
+    var examples = st.fs && st.fs.kind === 'memory' && !st.needsReconnect ? '<div class="notice"><span><b>You\'re looking at the examples</b>, a made-up team saved in this browser only.</span><button class="btn" data-act="setup-mode" data-id="welcome">Start or join a team</button></div>' : '';
     h += stillReading(ctx, true);
     if (V.setupHome) h += V.setupHome(ctx);
     if (first) h += '<div class="two">' + bigStep(ctx, first) + (rest.length ? '<section class="needs" aria-labelledby="todo-h"><h2 id="todo-h">' + rest.length.toLocaleString('en-US') + ' more need' + (rest.length === 1 ? 's' : '') + ' you</h2>' +
@@ -31497,10 +31499,12 @@ PF.vk = (function () {
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
     var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, slots);
-    if (recent.length || !runs.length) h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
+    /* Folded (4.6): the bars above already show when each ran, how long it took and how it ended. Their names are in here. */
+    var rrh = '<h2 id="pr-h">Recent runs' + (recent.length ? ' · ' + recent.length : '') + '</h2>', rr = 'rr:' + p.id;
+    if (recent.length || !runs.length) h += (recent.length ? '<details class="panel fold" data-disc="' + esc(rr) + '"' + ((st.disc || {})[rr] ? ' open' : '') + '><summary>' + rrh + '</summary>' : '<section class="panel" aria-labelledby="pr-h">' + rrh) + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
       var hl = K.headline(r, R.mapOf(r));
       return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'Going') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
-    }).join('') + '</ul>' + (active.length ? '' : allRuns) : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
+    }).join('') + '</ul>' + (active.length ? '' : allRuns) : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + (recent.length ? '</details>' : '</section>');
     return h + libraryPanel(ctx, p) + (skillsLater ? skillsFold(ctx, p, pub) : '') + '</div>';
   }
 
@@ -36778,7 +36782,7 @@ PF.vk = (function () {
     var people = Object.keys(rot.grid).sort(function (a, b) { return PF.text.natural(nameOf(ctx, a), nameOf(ctx, b)) || (a < b ? -1 : 1); }), cols = rot.roles.slice(0, PARTS); if (!people.length) return '';
     var more = people.length > WHO || rot.roles.length > PARTS;
     return '<section class="panel who" aria-labelledby="wh-h"><h2 id="wh-h">Who\'s done each part?</h2><div class="grid-wrap"><table><thead><tr><th scope="col"><span class="sr">Person</span></th>' + cols.map(function (ro) { var w = String(ro).replace(/-/g, ' '); return '<th scope="col">' + esc(w.length < 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)) + '</th>'; }).join('') + '</tr></thead><tbody>' + people.slice(0, WHO).map(function (id) {
-      return '<tr><th scope="row"><span class="who-n">' + K.avatar(ctx, id, true) + '<span>' + esc(nameOf(ctx, id)) + '</span></span></th>' + cols.map(function (ro) { var c = rot.grid[id][ro]; return c ? '<td title="Last ' + esc(U.when(c.last)) + '"><span class="wd" aria-hidden="true">' + new Array(Math.min(DOTS_MAX, c.count) + 1).join('<i></i>') + (c.count > DOTS_MAX ? '<b>' + c.count + '</b>' : '') + '</span><span class="sr">' + c.count + ' times, last ' + esc(U.when(c.last)) + '</span></td>' : '<td class="small">Never</td>'; }).join('') + '</tr>';
+      return '<tr><th scope="row"><span class="who-n">' + K.avatar(ctx, id, true, true) + '<span>' + esc(nameOf(ctx, id)) + '</span></span></th>' + cols.map(function (ro) { var c = rot.grid[id][ro]; return c ? '<td title="Last ' + esc(U.when(c.last)) + '"><span class="wd" aria-hidden="true">' + new Array(Math.min(DOTS_MAX, c.count) + 1).join('<i></i>') + (c.count > DOTS_MAX ? '<b>' + c.count + '</b>' : '') + '</span><span class="sr">' + c.count + ' times, last ' + esc(U.when(c.last)) + '</span></td>' : '<td class="small">Never</td>'; }).join('') + '</tr>';
     }).join('') + '</tbody></table></div><button class="link" data-act="ptab" data-id="insights">' + (more ? 'Everyone, with dates' : 'With dates') + '</button></section>';
   }
 

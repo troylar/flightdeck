@@ -16,11 +16,12 @@ PF.vk = (function () {
     return list.length ? list : null;
   }
   function keeps(ctx, p) { var k = keepers(ctx, p); return !k || (!!ctx.state.me && k.indexOf(ctx.state.me) >= 0); }
-  function avatar(ctx, id, lg) {
+  /* named: the name is right beside it, so the letters are a picture and a screen reader skips them. */
+  function avatar(ctx, id, lg, named) {
     var p = person(ctx, id), ini = p ? p.initials : String(id || '?').slice(0, 2).toUpperCase();
     /* The same person is the same color everywhere (4.6). The letters say who; the color only helps the eye. */
     var n = 0, k = String(id || ''); for (var i = 0; i < k.length; i++) n = (n * 33 + k.charCodeAt(i)) % 9973;
-    return '<span class="avatar av' + n % 4 + (lg ? ' lg' : '') + '" title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
+    return '<span class="avatar av' + n % 4 + (lg ? ' lg' : '') + '"' + (named ? ' aria-hidden="true"' : '') + ' title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
   }
   /* The shapes of DESIGN.md, Status and words, always beside their word; Paused, Stopped early and Canceled share its circle. */
   var RING = '<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/>';
@@ -64,7 +65,7 @@ PF.vk = (function () {
     var warn = (r._conflicts && r._conflicts.length ? 'Conflict copy found' : '') || ((ctx.state.missing || {})[k] ? 'Its file is gone from the team folder' : '');
     return '<li><button class="rl' + (r.ended ? ' ended' : '') + '" data-act="open-run" data-id="' + esc(k) + '"><span class="ico">' + I(listIcon(map, r.types)) + '</span>' +
       '<span class="nm"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="small">' + esc(ctx.processTitle(r.process)) + testTag(r) + '</span>' + (warn ? '<span class="small warn">' + shape('stuck') + warn + '</span>' : '') + '</span>' +
-      (r.ended ? '' : runLine(r, map)) + avatar(ctx, r.recorder.person, true) + runStat(ctx, r, map) +
+      (r.ended ? '' : runLine(r, map)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) +
       '<span class="sr">. ' + esc(hlText(r, hl)) + '. ' + t.done + ' of ' + t.total + ' steps. Started ' + esc(U.when(r.created)) + '. ' + esc(nameOf(ctx, r.recorder.person)) + ' checks off its steps.</span></button></li>';
   }
   /* How long a step has been going against how long it's expected to take, and when it's due: a bar and the words. */
