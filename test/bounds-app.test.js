@@ -62,6 +62,9 @@ const REGISTRY = [
   { name: 'Skills, Needs an update (sk-att) and Ready to become a skill (sk-ready)', rows: n => n.tag === 'li' && n.parent && (cls(n.parent, 'plist') || cls(n.parent, 'rlist')) && within(n, x => x.attrs['aria-labelledby'] === 'att-h' || x.attrs['aria-labelledby'] === 'rdy-h'), bound: 50 + 50 },
   /* Home: what else needs you 5 (Show more adds 5, so 10 with one press), Your corrections and Your follow-ups 10 each; Follow-ups 50 a chip; Planned 50 and the Just planned card. */
   { name: 'Home, what else needs you (home-todo)', rows: n => n.tag === 'li' && cls(n, 'todo') && !cls(n, 'ack') && within(n, x => cls(x, 'todos')), bound: 10 },
+  /* The pictures of a run (4.6): marks past these share the row (R.marks), and the words beside them give the numbers. */
+  { name: 'a run\'s marks above its checklist (run.js, progressHead), 40', rows: n => n.tag === 'i' && n.parent && cls(n.parent, 'prog'), bound: 40, per: 'parent' },
+  { name: 'a run\'s line on Home, Runs and a checklist (LINE_MAX in common.js), 26', rows: n => n.tag === 'i' && n.parent && cls(n.parent, 'ln'), bound: 26, per: 'parent' },
   { name: 'Home, Your corrections (home-acks)', rows: n => n.tag === 'li' && cls(n, 'todo') && cls(n, 'ack'), bound: 10 },
   { name: 'follow-ups (fu, home-fu), the page and the one being edited', rows: n => n.tag === 'li' && cls(n, 'fu'), bound: 50 + 1 },
   { name: 'Runs, Planned (runs-planned) and Just planned', rows: n => n.tag === 'button' && cls(n, 'plan') && cls(n, 'rl'), bound: 50 + 1 },
