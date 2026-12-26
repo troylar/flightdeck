@@ -2521,7 +2521,7 @@ html.work-on .top { display: none; }
   .wk { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   .wk button { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-height: 176px; padding: 8px 2px; border: 0; border-radius: 14px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
   .wk button:disabled { cursor: default; } .wk b { font: 700 20px/1 var(--body); } .wk small { font-size: 15px; color: var(--muted); white-space: nowrap; }
-  .bx { display: flex; flex-direction: column-reverse; gap: 2px; align-items: center; } .bx i { width: 26px; height: 11px; border: 1.5px solid var(--ink); border-radius: 3px; } .bx.bar i { width: 34px; border-radius: 4px; }
+  .bx { display: flex; flex-direction: column-reverse; gap: 2px; align-items: center; } .bx i { flex: none; width: 26px; height: 11px; border: 1.5px solid var(--ink); border-radius: 3px; } .bx.tall i { width: 34px; border-radius: 4px; }
   .bx i.done { background: var(--tool); } .bx i.stop { background: repeating-linear-gradient(45deg, var(--ink) 0 1.5px, transparent 1.5px 5px); } .bx i.on { border-style: dashed; }
   .keys { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; font-size: 15px; } .keys .bx { flex-direction: row; gap: 8px; }
   @media (hover: hover) { .wk button:not(:disabled):hover { background: var(--chip); } }
@@ -2533,6 +2533,7 @@ html.work-on .top { display: none; }
   .cklist .findbox label { font-weight: 600; } .cklist .plist.tree { gap: 22px; } .cklist .tgroup > details > summary { list-style: none; cursor: pointer; margin: 0 0 8px; min-height: 32px; }
   .cklist .tgroup > details > summary::-webkit-details-marker { display: none; } .cklist .tgroup > details > summary .t { font: 700 22px/1.2 var(--headline); }
   .cklist .tgroup .tgroup > details > summary .t { font: 600 16px/1.3 var(--body); } .cklist .tgroup > details:not([open]) > summary::after { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 0 3px 10px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .cklist .paged { margin-top: 16px; }
   .cks, .cklist .tgroup > details > .plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; list-style: none; } .cklist .plist > .tgroup { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; }
   .ck { background: var(--chip); border-radius: 16px; min-width: 0; } .ck-c { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 88px; padding: 14px 16px; border-radius: 16px; }
   .ck .nm { display: grid; gap: 5px; min-width: 0; justify-items: start; } .ck .nm > .t { display: block; width: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 600 17px/1.3 var(--body); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
@@ -2547,14 +2548,14 @@ html.work-on .top { display: none; }
   .stp > summary, div.stp { list-style: none; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 8px; border-radius: 10px; font-size: 16px; line-height: 1.35; } .stp > summary { cursor: pointer; } .stp > summary::-webkit-details-marker { display: none; }
   .stp .ic { width: 20px; height: 20px; } .stp-t { min-width: 0; overflow-wrap: anywhere; } .stp-b { padding: 0 8px 10px 42px; font-size: 15px; } .stp-b p { margin: 0 0 4px; overflow-wrap: anywhere; } .stp-b b { font-weight: 600; margin-right: 6px; } .stp-b .badge { background: var(--paper); }
   .phg { margin: auto -8px 0; padding-top: 6px; border-top: 1px solid var(--line); } .phg .stp-t { font-weight: 700; } .phl-h { margin: 10px 0 2px; } .phl > .small { margin: 4px 0 0; }
-  .offs { display: inline-flex; } .cklist .tgroup > details > summary:hover { background: none; text-decoration: underline; } .offs > span:first-child, .offkey { display: inline-flex; align-items: center; gap: 3px; } .offkey { gap: 8px; } :is(.offs, .offkey) i { width: 9px; height: 18px; border-radius: 3px; border: 1.5px solid var(--ink); background: var(--dailies); } .offs b { margin-left: 3px; font-size: 15px; }
+  .offs { display: inline-flex; } .offs > span:first-child, .offkey { display: inline-flex; align-items: center; gap: 3px; } .offkey { gap: 8px; } :is(.offs, .offkey) i { width: 9px; height: 18px; border-radius: 3px; border: 1.5px solid var(--ink); background: var(--dailies); } .offs b { margin-left: 3px; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 26px; } .cards > .panel { margin: 0; border: 0; background: var(--chip); border-radius: 16px; padding: 18px 20px; min-width: 0; }
   .cards h2 { font: 700 20px/1.25 var(--headline); } .cards :is(.pill, .badge) { background: var(--paper); } .cards .plist > li > button { background-color: transparent !important; } .fxq > li > button { grid-template-columns: minmax(0, 1fr); } .fixes:has(> details[open]) .fxq { display: none; } .fixes:has(> details[open]) { grid-column: 1 / -1; }
   .bars { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; align-items: flex-end; gap: 6px; } .bars li { flex: 1 1 0; min-width: 0; } .bars button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.2; cursor: pointer; }
   .bars b { font-weight: 600; } .bars i { width: min(44px, 80%); border: 2px solid var(--ink); border-radius: 6px; background: var(--tool); } .bars i.part { background: repeating-linear-gradient(45deg, var(--ink) 0 1.5px, transparent 1.5px 6px); }
   .who table { border-collapse: collapse; width: 100%; font-size: 15px; } .who th { text-align: left; font-weight: 500; padding: 5px 10px 5px 0; } .who td { padding: 5px 10px 5px 0; } .who-n { display: flex; align-items: center; gap: 10px; } .wd { display: inline-flex; gap: 3px; align-items: center; } .wd i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--tool); }
   .cards > .panel > .link { min-height: 32px; }
-  @media (hover: hover) { .stp > summary:hover, .bars button:hover { background: var(--paper); } }
+  @media (hover: hover) { .val:hover { border-color: var(--ink); } .cklist .tgroup > details > summary:hover { background: none; text-decoration: underline; } .stp > summary:hover, .bars button:hover { background: var(--paper); } }
   @media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 500px) { .who-n > span:last-child { max-width: 7em; } .bars b { font-size: 14px; } }
   @media (hover: hover) { .needs .todo:hover, .rl:hover { background: var(--chip); } :is(.todo, .rl):hover .ico { background: var(--paper); } }
@@ -2601,7 +2602,7 @@ html.work-on .top { display: none; }
   .rw-card .rw-ins-meta .avatar { width: 32px; height: 32px; font-size: 13px; } .rw-card .rw-ins-meta .small { color: var(--ink); font-size: 16px; font-weight: 600; }
   .vals { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
   .val { display: grid; grid-template-columns: auto auto; gap: 0 20px; align-items: center; min-height: 62px; padding: 9px 16px 10px; border: 2px solid transparent; border-radius: 14px; background: var(--paper); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
-  .val small { font-size: 15px; color: var(--muted); } .val b { grid-row: 2; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; } .val .ic { grid-column: 2; grid-row: 1 / 3; width: 22px; height: 22px; } .val:hover { border-color: var(--ink); } .vals.filled .val { border-style: dashed; border-color: var(--field); }
+  .val small { font-size: 15px; color: var(--muted); } .val b { grid-row: 2; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; } .val .ic { grid-column: 2; grid-row: 1 / 3; width: 22px; height: 22px; } .vals.filled .val { border-style: dashed; border-color: var(--field); }
   .rw-far h2 { margin: 0 0 8px; font-size: 24px; } .prog { display: flex; gap: 4px; margin: 0 0 16px; }
   .prog i { flex: 1; height: 10px; border-radius: 5px; border: 1.5px solid var(--field); } .prog i.f { margin-left: 7px; } .prog i.done { background: var(--tool); border-color: var(--ink); } .prog i.now { background: var(--ink); border-color: var(--ink); } .prog i.g { flex: 0 0 10px; border-radius: 2px; transform: rotate(45deg) scale(.9); }
   @media (min-width: 1025px) and (min-height: 701px) { .rw-head .hd-prog { display: none; } }
@@ -30754,7 +30755,7 @@ PF.vk = (function () {
     return '<section class="plain wks" aria-labelledby="wk-h"><h2 id="wk-h">Runs started each week</h2><div class="wk">' + ws.map(function (w, i) {
       var name = i === WEEKS - 1 ? 'This week' : MONTHS[w.a.getMonth()] + ' ' + w.a.getDate(), said = kinds.filter(function (k) { return w[k[0]]; }).map(function (k) { return w[k[0]] + ' ' + k[1].toLowerCase(); }).join(', ');
       var pic = kinds.map(function (k) { var n = w[k[0]]; if (!n) return ''; if (top > WK_BOXES) return '<i class="' + k[0] + '" style="height:' + Math.max(4, Math.round(n / top * 104)) + 'px"></i>'; var s = ''; for (var j = 0; j < n; j++) s += '<i class="' + k[0] + '"></i>'; return s; }).join('');
-      return '<button' + (w.n ? '' : ' disabled') + ' data-act="runs-week" data-id="' + w.id + '" aria-label="' + (i === WEEKS - 1 ? name : 'Week of ' + name) + ': ' + (said || 'none') + '"><b>' + w.n.toLocaleString('en-US') + '</b><span class="bx' + (top > WK_BOXES ? ' bar' : '') + '" aria-hidden="true">' + pic + '</span><small>' + name + '</small></button>';
+      return '<button' + (w.n ? '' : ' disabled') + ' data-act="runs-week" data-id="' + w.id + '" aria-label="' + (i === WEEKS - 1 ? name : 'Week of ' + name) + ': ' + (said || 'none') + '"><b>' + w.n.toLocaleString('en-US') + '</b><span class="bx' + (top > WK_BOXES ? ' tall' : '') + '" aria-hidden="true">' + pic + '</span><small>' + name + '</small></button>';
     }).join('') + '</div><p class="keys" aria-hidden="true">' + kinds.map(function (k) { return '<span class="bx"><i class="' + k[0] + '"></i>' + k[1] + '</span>'; }).join('') + '</p></section>';
   }
 
@@ -30929,10 +30930,10 @@ PF.vk = (function () {
       var lanes = p.tracks.map(function (t) { return { t: t, steps: p.steps.filter(function (s) { return s.track === t.id && t.id; }) }; });
       var gb = (p.mode ? '<p>' + esc(K.modeWord(p.mode)) + '</p>' : '') + (p.gate.approves ? '<p>Approves ' + K.detailWords(U.mdInline(p.gate.approves)) + '</p>' : '') + (p.gate.owner ? '<p><b>Owner</b> @' + esc(p.gate.owner) + '</p>' : '');
       var gl = I('gate') + '<span class="stp-t">' + esc(p.gate.title) + '</span><span class="small">Gate</span>';
-      return '<section class="phc"><h3' + (anchor ? ' id="' + anchor + pi + '" tabindex="-1"' : '') + '><span>' + esc(p.title) + '</span>' + (ms != null ? '<span class="small" title="Usual time">' + esc(V.about(ms)) + '</span>' : '') + '</h3>' + (p.when ? '<p class="pv-when">' + K.whenWords(p) + '</p>' : '') +
+      return '<div class="phc"><h3' + (anchor ? ' id="' + anchor + pi + '" tabindex="-1"' : '') + '><span>' + esc(p.title) + '</span>' + (ms != null ? '<span class="small" title="Usual time">' + esc(V.about(ms)) + '</span>' : '') + '</h3>' + (p.when ? '<p class="pv-when">' + K.whenWords(p) + '</p>' : '') +
         (lead.length || !lanes.length ? '<ul>' + lead.map(step).join('') + '</ul>' : '') + (lanes.length ? '<div class="phl"><p class="small">Do all lanes</p>' : '') +
         lanes.map(function (l) { return '<p class="phl-h"><b>' + esc(l.t.title || 'Untitled lane') + '</b>' + (l.t.roles.length ? ' <span class="small">' + esc(K.atRoles(l.t.roles, 'pv-lane-roles')) + '</span>' : '') + '</p><ul>' + l.steps.map(step).join('') + '</ul>'; }).join('') + (lanes.length ? '</div>' : '') +
-        '<div class="phg">' + (gb ? fold('gate:' + p.gate.id, gl, gb) : '<div class="stp">' + gl + '</div>') + '</div></section>';
+        '<div class="phg">' + (gb ? fold('gate:' + p.gate.id, gl, gb) : '<div class="stp">' + gl + '</div>') + '</div></div>';
     }).join('') + '</div>';
   }
   /* What the checker found, 50 at a time (2.11): every one still blocks publishing; only the rows drawn are built. id names
@@ -31422,7 +31423,8 @@ PF.vk = (function () {
       views: viewStrip(ctx, p),
       acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '">Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '">' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
     var allRuns = runs.length > 3 ? '<button class="btn" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length.toLocaleString('en-US') + ' runs</button>' : '';
-    var going = active.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, active.slice(0, 3)) + '</section>' : '';
+    var shownActive = active.slice(0, 3), slots = 3 - shownActive.length;
+    var going = active.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, shownActive) + '</section>' : '';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them
@@ -31494,7 +31496,7 @@ PF.vk = (function () {
       (earlier.length || stg ? '<details data-disc="vers:' + esc(p.id) + '"' + (verOpen ? ' open' : '') + '><summary class="small">All versions' + (earlier.length ? ' (' + p.all.length + ')' : '') + '</summary>' + (earlier.length ? K.list(st, 'vers:' + p.id, earlier.map(function (v, i) { return { v: v, i: i + 1 }; }), { keyOf: function (x) { return x.v.folder; }, focusOf: function (k) { return K.byId('ver-' + k); },
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
-    var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, 3);
+    var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, slots);
     if (recent.length || !runs.length) h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
       var hl = K.headline(r, R.mapOf(r));
       return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'Going') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';

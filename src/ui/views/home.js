@@ -305,7 +305,7 @@
     return '<section class="plain wks" aria-labelledby="wk-h"><h2 id="wk-h">Runs started each week</h2><div class="wk">' + ws.map(function (w, i) {
       var name = i === WEEKS - 1 ? 'This week' : MONTHS[w.a.getMonth()] + ' ' + w.a.getDate(), said = kinds.filter(function (k) { return w[k[0]]; }).map(function (k) { return w[k[0]] + ' ' + k[1].toLowerCase(); }).join(', ');
       var pic = kinds.map(function (k) { var n = w[k[0]]; if (!n) return ''; if (top > WK_BOXES) return '<i class="' + k[0] + '" style="height:' + Math.max(4, Math.round(n / top * 104)) + 'px"></i>'; var s = ''; for (var j = 0; j < n; j++) s += '<i class="' + k[0] + '"></i>'; return s; }).join('');
-      return '<button' + (w.n ? '' : ' disabled') + ' data-act="runs-week" data-id="' + w.id + '" aria-label="' + (i === WEEKS - 1 ? name : 'Week of ' + name) + ': ' + (said || 'none') + '"><b>' + w.n.toLocaleString('en-US') + '</b><span class="bx' + (top > WK_BOXES ? ' bar' : '') + '" aria-hidden="true">' + pic + '</span><small>' + name + '</small></button>';
+      return '<button' + (w.n ? '' : ' disabled') + ' data-act="runs-week" data-id="' + w.id + '" aria-label="' + (i === WEEKS - 1 ? name : 'Week of ' + name) + ': ' + (said || 'none') + '"><b>' + w.n.toLocaleString('en-US') + '</b><span class="bx' + (top > WK_BOXES ? ' tall' : '') + '" aria-hidden="true">' + pic + '</span><small>' + name + '</small></button>';
     }).join('') + '</div><p class="keys" aria-hidden="true">' + kinds.map(function (k) { return '<span class="bx"><i class="' + k[0] + '"></i>' + k[1] + '</span>'; }).join('') + '</p></section>';
   }
 

@@ -64,10 +64,10 @@
       var lanes = p.tracks.map(function (t) { return { t: t, steps: p.steps.filter(function (s) { return s.track === t.id && t.id; }) }; });
       var gb = (p.mode ? '<p>' + esc(K.modeWord(p.mode)) + '</p>' : '') + (p.gate.approves ? '<p>Approves ' + K.detailWords(U.mdInline(p.gate.approves)) + '</p>' : '') + (p.gate.owner ? '<p><b>Owner</b> @' + esc(p.gate.owner) + '</p>' : '');
       var gl = I('gate') + '<span class="stp-t">' + esc(p.gate.title) + '</span><span class="small">Gate</span>';
-      return '<section class="phc"><h3' + (anchor ? ' id="' + anchor + pi + '" tabindex="-1"' : '') + '><span>' + esc(p.title) + '</span>' + (ms != null ? '<span class="small" title="Usual time">' + esc(V.about(ms)) + '</span>' : '') + '</h3>' + (p.when ? '<p class="pv-when">' + K.whenWords(p) + '</p>' : '') +
+      return '<div class="phc"><h3' + (anchor ? ' id="' + anchor + pi + '" tabindex="-1"' : '') + '><span>' + esc(p.title) + '</span>' + (ms != null ? '<span class="small" title="Usual time">' + esc(V.about(ms)) + '</span>' : '') + '</h3>' + (p.when ? '<p class="pv-when">' + K.whenWords(p) + '</p>' : '') +
         (lead.length || !lanes.length ? '<ul>' + lead.map(step).join('') + '</ul>' : '') + (lanes.length ? '<div class="phl"><p class="small">Do all lanes</p>' : '') +
         lanes.map(function (l) { return '<p class="phl-h"><b>' + esc(l.t.title || 'Untitled lane') + '</b>' + (l.t.roles.length ? ' <span class="small">' + esc(K.atRoles(l.t.roles, 'pv-lane-roles')) + '</span>' : '') + '</p><ul>' + l.steps.map(step).join('') + '</ul>'; }).join('') + (lanes.length ? '</div>' : '') +
-        '<div class="phg">' + (gb ? fold('gate:' + p.gate.id, gl, gb) : '<div class="stp">' + gl + '</div>') + '</div></section>';
+        '<div class="phg">' + (gb ? fold('gate:' + p.gate.id, gl, gb) : '<div class="stp">' + gl + '</div>') + '</div></div>';
     }).join('') + '</div>';
   }
   /* What the checker found, 50 at a time (2.11): every one still blocks publishing; only the rows drawn are built. id names
@@ -557,7 +557,8 @@
       views: viewStrip(ctx, p),
       acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '">Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '">' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
     var allRuns = runs.length > 3 ? '<button class="btn" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length.toLocaleString('en-US') + ' runs</button>' : '';
-    var going = active.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, active.slice(0, 3)) + '</section>' : '';
+    var shownActive = active.slice(0, 3), slots = 3 - shownActive.length;
+    var going = active.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, shownActive) + '</section>' : '';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them
@@ -629,7 +630,7 @@
       (earlier.length || stg ? '<details data-disc="vers:' + esc(p.id) + '"' + (verOpen ? ' open' : '') + '><summary class="small">All versions' + (earlier.length ? ' (' + p.all.length + ')' : '') + '</summary>' + (earlier.length ? K.list(st, 'vers:' + p.id, earlier.map(function (v, i) { return { v: v, i: i + 1 }; }), { keyOf: function (x) { return x.v.folder; }, focusOf: function (k) { return K.byId('ver-' + k); },
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
-    var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, 3);
+    var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, slots);
     if (recent.length || !runs.length) h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
       var hl = K.headline(r, R.mapOf(r));
       return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'Going') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
