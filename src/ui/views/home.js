@@ -312,7 +312,7 @@
   /* The tag filter, as a Find box's count says it applies too. */
   function tagWords(chosen) { return !chosen.length ? '' : chosen.length === 1 ? 'with the tag you chose' : 'with the tags you chose'; }
   /* ---------- Processes: the templates, in the team's hierarchy ---------- */
-  /* The checklists run last, on top (4.3), when there are enough of them to look for: the newest 4, each with its last run. One still
+  /* The checklists run last, on top (4.3), when there are enough of them to look for: the newest 3, each with its last run. One still
      going is opened, never started again beside itself by a press here. */
   function recent(ctx, procs, card) {
     if (procs.length < MANY) return '';

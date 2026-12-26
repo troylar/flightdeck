@@ -285,7 +285,7 @@ rule('App: when the browser refuses storage, Show all steps and Hide all steps s
 rule('App: the sections switch from the top bar, and Home never opens a run by itself', async () => {
   const app = boot(); await app.tick(80);
   app.choose('person-casey'); await app.tick();
-  assert.ok(/Needs you/.test(app.html()) && !/id="phase-/.test(app.html()), 'Home lists, it doesn\'t open');
+  assert.ok(/aria-label="Your next step"/.test(app.html()) && !/id="phase-/.test(app.html()), 'Home lists, it doesn\'t open');
   for (const s of ['runs', 'processes', 'skills', 'types', 'settings', 'more', 'home']) { app.click('nav', s); await app.tick(); assert.ok(new RegExp('data-id="' + (s === 'skills' || s === 'types' || s === 'settings' ? 'more' : s) + '" aria-current="page"').test(app.top()), s); }
 });
 
@@ -4798,7 +4798,7 @@ rule('App: Start your team on an empty folder: a write test, people with IDs and
   const dir = folderHandle('Team', files);
   const app = boot({ picker: dir, indexedDB: memoryIDB(), firstRun: true });
   await app.tick(60);
-  assert.ok(/Start your team/.test(app.html()) && /Look around the examples/.test(app.html()) && !/At a glance/.test(app.html()), 'the welcome, not the examples');
+  assert.ok(/Start your team/.test(app.html()) && /Look around the examples/.test(app.html()) && !/runs going/.test(app.html()), 'the welcome, not the examples');
   app.click('setup-mode', 'start'); await app.tick();
   assert.ok(/Choose the team folder/.test(app.html()));
   app.click('setup-pick'); await app.tick(80);
@@ -4859,7 +4859,7 @@ rule('App: the welcome shows once; Look around remembers the examples, and the e
   const app = boot({ firstRun: true }); await app.tick(60);
   assert.ok(/Join your team's folder/.test(app.html()));
   app.click('setup-mode', 'examples'); await app.tick();
-  assert.ok(/At a glance/.test(app.html()) && /data-act="setup-mode" data-id="welcome"/.test(app.html()));
+  assert.ok(/3 runs going/.test(app.html()) && /data-act="setup-mode" data-id="welcome"/.test(app.html()));
   assert.strictEqual(app.store['preflight:look-around'], 'true');
   app.click('setup-mode', 'welcome'); await app.tick();
   assert.ok(/Start your team/.test(app.html()));
@@ -6779,7 +6779,7 @@ rule('Search: find and join the running incident without starting a separate run
   const before = runFiles();
   app.click('open-process', 'incident'); await app.tick();
   assert.match(app.html(), /Start a separate run/);
-  assert.match(app.html(), /Active run[\s\S]+Chat replies timing out[\s\S]+Waiting for Morgan/);
+  assert.match(app.html(), /Going now[\s\S]+Chat replies timing out[\s\S]+Waiting for Morgan/);
   app.click('search'); await app.tick();
   await sxType(app, 'incident');
   assert.match(app.overlay(), /Active runs/);
@@ -7143,7 +7143,7 @@ rule('Requests: a requested run shows as a planned run naming the tool as a clai
   assert.deepStrictEqual(releaseRuns(app), runsBefore, 'nothing starts by itself');
   assert.ok(/ci-check requested "Release requested by a script" \(by its own account\)/.test(app.html()), 'on Home, as a claim');
   app.click('nav', 'runs'); await app.tick();
-  const card = new RegExp('<button class="card plan" id="card-' + req.id + '"[^>]*>[\\s\\S]*?</button>').exec(app.html());
+  const card = new RegExp('<button class="rl plan" id="card-' + req.id + '"[^>]*>[\\s\\S]*?</button>').exec(app.html());
   assert.ok(card && /requested by ci-check, by its own account/.test(card[0]) && /Release requested by a script/.test(card[0]), card ? card[0] : app.html());
   app.click('review-plan', req.id); await app.tick();
   const html = app.html();
