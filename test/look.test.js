@@ -12,7 +12,7 @@ rule('Every page opens on its title, one h1, under the gold bar, and a page\'s n
   app.choose('person-casey'); await app.tick();
   for (const [act, id] of [['nav', 'home'], ['nav', 'runs'], ['nav', 'processes'], ['nav', 'settings'], ['nav', 'followups'], ['nav', 'skills'], ['nav', 'types'], ['open-process', 'release'], ['plan-run', 'release']]) {
     app.click(act, id); await app.tick();
-    const h = app.html(), at = h.search(/<div class="slab(?: quiet)?">|<header class="hd phd"/);
+    const h = app.html(), at = h.search(/<div class="slab(?: quiet sr)?">|<header class="hd phd"/);
     assert.strictEqual(at, 0, id + ' opens on its title: ' + h.slice(0, 120));
     assert.strictEqual((h.match(/<h1\b/g) || []).length, 1, id + ': one h1');
     const note = h.indexOf('class="notice'); assert.ok(note < 0 || note > h.indexOf('<h1'), id + ': notices come after the headline');
