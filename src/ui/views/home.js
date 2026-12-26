@@ -4,15 +4,9 @@
   var K = PF.vk, V = PF.views, U = PF.util, R = PF.run, M = PF.map, T = PF.types, I = PF.icons.icon, esc = U.esc;
   var person = K.person, nameOf = K.nameOf, avatar = K.avatar, notices = K.notices, ago = K.ago, runKey = K.runKey, freshness = K.freshness;
   /* ---------- home ---------- */
-  function runCard(ctx, r) {
-    var map = R.mapOf(r), hl = K.headline(r, map), t = R.totals(r, map);
-    return '<button class="card" data-act="open-run" data-id="' + esc(runKey(r)) + '"><div class="row between"><span class="cat">' + esc(ctx.processTitle(r.process)) + K.testTag(r) + '</span>' + avatar(ctx, r.recorder.person) + '</div>' +
-      '<span class="card-title">' + esc(r.title) + '</span><span class="state ' + hl.s + '">' + esc(K.hlText(r, hl)) + '</span>' +
-      (r.ended ? '' : '<div class="bar" aria-hidden="true"><i style="width:' + (t.total ? Math.round(100 * t.done / t.total) : 0) + '%"></i></div>') +
-      '<span class="small">' + t.done + ' of ' + t.total + ' steps · started ' + esc(U.when(r.created)) + (r._conflicts && r._conflicts.length ? ' · <b style="color:var(--stop)">conflict copy found</b>' : '') + ((ctx.state.missing || {})[runKey(r)] ? ' · <b style="color:var(--stop)">its file is gone from the team folder</b>' : '') + '</span></button>';
-  }
-  /* Home's lists are a glance: 10 at a time, each linking to its full page (2.11). */
-  var HOME_PAGE = 10;
+  /* Home's lists are a glance: 10 at a time, each linking to its full page (2.11). What else needs you is 5 at a time beside
+     your next step (4.6), and the runs going are the first few, with a way to all of them. */
+  var HOME_PAGE = 10, NEEDS_PAGE = 5, HOME_RUNS = 6;
   /* A Processes row shows this many skill chips (2.11). */
   var CHIPS = 5;
   var SKILL_PILL = { current: ['passed', 'current'], unaffected: ['open', 'note version'], update: ['failed', 'needs update'], missing: ['failed', 'check it'], unmatched: ['failed', 'can\'t be matched'] };
@@ -72,63 +66,107 @@
     var st = ctx.state, d = ctx.data, me = st.me, items = [];
     /* Each row is a light descriptor (2.11): what it says (text(), returning its title and line as HTML) is worked out only
        for the rows drawn, 10 at a time; whether it's there at all is decided here, for the count. */
-    var add = function (kind, text, act, id, label) { items.push({ kind: kind, text: text, act: act, id: id, label: label }); };
+    /* pic: what its row shows: an icon's name, or { when } for a day. run: a run's item, which can be the big step. */
+    var add = function (kind, text, act, id, label, pic, run) { items.push({ kind: kind, text: text, act: act, id: id, label: label, pic: pic, run: run }); };
     /* A row's id is from what it is (its kind, action, item and label), never its place, so a row sorting in above it never
-       turns the row someone is on into another (2.11). */
-    var todo = function (x) { PF.perf.add('home.todo'); var t = x.text(), d = 'todo-' + K.domKey(x.key); return '<li class="todo ' + x.kind + '" id="' + d + '"><div><b id="' + d + '-t" tabindex="-1">' + t[0] + '</b>' + (t[1] ? '<div class="small">' + t[1] + '</div>' : '') + '</div><button class="btn" id="' + d + '-go" data-act="' + x.act + '" data-id="' + esc(x.id) + '">' + esc(x.label) + '</button></li>'; };
+       turns the row someone is on into another (2.11). The whole row is the button's target; its words are for a screen reader
+       and a mouse held on it, since the arrow and the line say the rest. */
+    var todo = function (x) { PF.perf.add('home.todo'); var t = x.text(), d = 'todo-' + K.domKey(x.key); return '<li class="todo ' + x.kind + '" id="' + d + '"><div><b id="' + d + '-t" tabindex="-1">' + t[0] + '</b>' + (t[1] ? '<div class="small">' + t[1] + '</div>' : '') + '</div>' + picOf(x.pic) + '<button class="todo-go" id="' + d + '-go" data-act="' + x.act + '" data-id="' + esc(x.id) + '" title="' + esc(x.label) + '" aria-describedby="' + d + '-t"><span class="sr">' + esc(x.label) + '</span></button></li>'; };
     /* Folder problems that need a person come first, with one way to see them all. */
     var hr = ctx.health ? ctx.health(false) : null, stops = hr ? hr.issues.filter(function (i) { return i.severity === 'stop'; }) : [];
-    if (stops.length) add('health', function () { return ['The team folder needs attention', esc(stops[0].title) + (stops.length > 1 ? ', and ' + (stops.length - 1) + ' more' : '') + '.']; }, 'health', '', 'Open Folder health');
+    if (stops.length) add('health', function () { return ['The team folder needs attention', esc(stops[0].title) + (stops.length > 1 ? ', and ' + (stops.length - 1) + ' more' : '') + '.']; }, 'health', '', 'Open Folder health', 'pulse');
     var repWait = me && ctx.reportsWaiting ? ctx.reportsWaiting() : {};
     if (me) d.runs.filter(function (r) { return r.state === 'running'; }).forEach(function (r) {
       var mine = r.recorder.person === me, map = R.mapOf(r), nx = mine ? null : R.myNext(r, map, me), nr = Object.prototype.hasOwnProperty.call(repWait, runKey(r)) ? repWait[runKey(r)] : 0;
       var tt = R.isTest(r) ? 'Test run · ' : '';
-      if (mine) add('run', function () { return [tt + esc(r.title) + ': you\'re checking off steps', esc(K.headline(r, map).text)]; }, 'open-run', runKey(r), 'Open the run');
-      else if (nx) add('run', function () { return [tt + esc(r.title) + ': you\'re up', K.stepHtml(nx.step, K.refValue(r, map), false) + ' · ' + esc(nameOf(ctx, r.recorder.person)) + ' is checking off steps']; }, 'open-run', runKey(r), 'Open the run');
-      if (mine && nr) add('run', function () { return [nr + ' report' + (nr === 1 ? '' : 's') + ' to review on ' + esc(r.title), 'A tool says it did ' + (nr === 1 ? 'a step' : 'steps') + '. Accept or decline ' + (nr === 1 ? 'it' : 'each') + ' on the step.']; }, 'open-run', runKey(r), 'Review');
+      if (mine) add('run', function () { return [tt + esc(r.title), 'You\'re checking off steps · ' + esc(K.headline(r, map).text)]; }, 'open-run', runKey(r), 'Open the run', K.listIcon(map, r.types), r);
+      else if (nx) add('run', function () { return [tt + esc(r.title), 'You\'re up · ' + K.stepHtml(nx.step, K.refValue(r, map), false)]; }, 'open-run', runKey(r), 'Open the run', K.listIcon(map, r.types), r);
+      if (mine && nr) add('run', function () { return [nr + ' report' + (nr === 1 ? '' : 's') + ' to review on ' + esc(r.title), 'A tool says it did ' + (nr === 1 ? 'a step' : 'steps') + '. Accept or decline ' + (nr === 1 ? 'it' : 'each') + ' on the step.']; }, 'open-run', runKey(r), 'Review', 'spark');
     });
     /* Living runs (4.0): to-do requests waiting for this person's decision, one row for all of them; it opens exactly that list. */
     var tdi = me && ctx.todoInbox ? ctx.todoInbox() : [];
     /* Delegations this person may end, whether or not anything waits for them: a grant can always be revoked from here. */
     var tdg = me && ctx.todoGrants ? ctx.todoGrants() : [];
-    if (tdg.length) add('todo-grants', function () { return [tdg.length + ' delegation' + (tdg.length === 1 ? '' : 's') + ' you can end', 'A tool or a person may change to-dos without asking on ' + (tdg.length === 1 ? 'a run' : 'runs') + ' you decide for.']; }, 'td-grants', '', 'Delegations');
-    if (tdi.length) add('todo-req', function () { var runs = []; tdi.forEach(function (x) { if (runs.indexOf(x.title) < 0) runs.push(x.title); }); return [tdi.length + ' to-do request' + (tdi.length === 1 ? ' needs' : 's need') + ' your decision', 'On ' + esc(K.capJoin(runs, null, ', ', null, function (left) { return ' and ' + left + ' more runs'; })) + '.']; }, 'td-inbox', '', 'Decide');
+    if (tdg.length) add('todo-grants', function () { return [tdg.length + ' delegation' + (tdg.length === 1 ? '' : 's') + ' you can end', 'A tool or a person may change to-dos without asking on ' + (tdg.length === 1 ? 'a run' : 'runs') + ' you decide for.']; }, 'td-grants', '', 'Delegations', 'people');
+    if (tdi.length) add('todo-req', function () { var runs = []; tdi.forEach(function (x) { if (runs.indexOf(x.title) < 0) runs.push(x.title); }); return [tdi.length + ' to-do request' + (tdi.length === 1 ? ' needs' : 's need') + ' your decision', 'On ' + esc(K.capJoin(runs, null, ', ', null, function (left) { return ' and ' + left + ' more runs'; })) + '.']; }, 'td-inbox', '', 'Decide', 'plus');
     /* A plan with a time shows here from 24 hours before it; one without a time shows until someone decides on it. */
     var now = ctx.now(), clash = 'Two decisions on it disagree; check Runs before starting it.';
     byWhen(d.plans.filter(function (p) { return !p._status && !p._decidedEarlier; })).forEach(function (p) {
       var t = whenOf(p), c = PF.requests.claim(p), flag = p._conflicting ? clash : p._copiesDiffer ? copiesLine(p) : null;
-      if (t == null) add('plan', function () { return [c ? esc(c.name) + ' requested "' + esc(p.title) + '" (by its own account)' : esc(p.by ? nameOf(ctx, p.by) : 'Your AI assistant') + ' planned "' + esc(p.title) + '"', flag || 'Review it before it starts.']; }, 'review-plan', p.id, 'Review the plan');
-      else if (t - now <= 86400000) add('plan', function () { return [esc(p.title) + ' is planned for ' + esc(U.dueWords(p.when, now)), flag || (c ? 'Requested by ' + esc(c.name) + ', by its own account.' : 'Planned by ' + esc(p.by ? nameOf(ctx, p.by) : 'an AI assistant') + '.')]; }, 'review-plan', p.id, 'Review the plan');
+      if (t == null) add('plan', function () { return [esc(p.title), flag || (c ? esc(c.name) + ' requested it, by its own account' : esc(p.by ? nameOf(ctx, p.by) : 'Your AI assistant') + ' planned it') + '. Review it before it starts.']; }, 'review-plan', p.id, 'Review the plan', c || !p.by ? 'spark' : 'clock');
+      else if (t - now <= 86400000) add('plan', function () { return [esc(p.title), flag || 'Planned for ' + esc(U.dueWords(p.when, now)) + (c ? '. Requested by ' + esc(c.name) + ', by its own account.' : p.by === me ? '' : ', by ' + esc(p.by ? nameOf(ctx, p.by) : 'an AI assistant'))]; }, 'review-plan', p.id, 'Review the plan', { when: t });
     });
-    (ctx.lostDrafts ? ctx.lostDrafts() : []).forEach(function (id) { add('draft', function () { return ['Unsaved edits to "' + esc(id) + '"', 'Its draft was removed from the folder. Save it again or copy it.']; }, 'open-process', id, 'Open it'); });
+    (ctx.lostDrafts ? ctx.lostDrafts() : []).forEach(function (id) { add('draft', function () { return ['Unsaved edits to "' + esc(id) + '"', 'Its draft was removed from the folder. Save it again or copy it.']; }, 'open-process', id, 'Open it', 'edit'); });
     ctx.processes().forEach(function (p) {
       var owner = p.latest && p.latest.map.meta.owner, mine = K.keeps(ctx, p);
       /* A draft and skills that need attention go to whoever looks after the checklist (K.keepers); to everyone when nobody does. */
       /* The number publishing would take: one past every number used, an unusable or still-syncing folder's too (as the dialog says). */
       var nextV = PF.publish.nextVersion(p.taken || (p.all || []).map(function (x) { return x.info; }));
-      if (p.draft && p.draftChanged && mine) add('draft', function () { return [esc(p.draftTitle || p.title) + ': the draft has unpublished changes', p.latest ? 'Publish it as v' + nextV + ' when it\'s ready.' : 'Not published yet.']; }, 'home-publish', p.id, 'Publish v' + nextV + '…');
-      if (p.staleSkills && mine) add('skill', function () { return [esc(p.title) + ': ' + p.staleSkills + ' skill' + (p.staleSkills === 1 ? ' needs' : 's need') + ' attention', 'The checklist changed since they were built.']; }, 'home-skills', p.id, 'Skills of ' + p.title);
+      if (p.draft && p.draftChanged && mine) add('draft', function () { return [esc(p.draftTitle || p.title), 'Its draft has unpublished changes. ' + (p.latest ? 'Publish it as v' + nextV + ' when it\'s ready.' : 'Not published yet.')]; }, 'home-publish', p.id, 'Publish v' + nextV + '…', 'edit');
+      if (p.staleSkills && mine) add('skill', function () { return [esc(p.title), p.staleSkills + (p.staleSkills === 1 ? ' skill is' : ' skills are') + ' behind the checklist']; }, 'home-skills', p.id, 'Skills of ' + p.title, 'spark');
       var signer = p.latest && owner ? PF.skills.signer(p.latest, d.people, me, !!(d.failed || {}).people) : '';
-      if (signer && !PF.skills.signoffs(d.validations, p.latest).length && !PF.skills.signUnknown(d, p.latest) && PF.skills.readiness(ctx.countedRuns ? ctx.countedRuns(p.latest.map.meta.process) : d.runs, p.latest, null).enough) add('sign', function () { return [esc(p.title) + ' v' + p.latest.info.version + ' is ready for a skill', signer === 'backup' ? 'Enough clean runs. Its owner is away, so as backup owner, you sign it off.' : 'Enough clean runs. As its owner, you sign it off.']; }, 'open-process', p.id, 'Sign it off');
+      if (signer && !PF.skills.signoffs(d.validations, p.latest).length && !PF.skills.signUnknown(d, p.latest) && PF.skills.readiness(ctx.countedRuns ? ctx.countedRuns(p.latest.map.meta.process) : d.runs, p.latest, null).enough) add('sign', function () { return [esc(p.title) + ' v' + p.latest.info.version + ' is ready for a skill', signer === 'backup' ? 'Enough clean runs. Its owner is away, so as backup owner, you sign it off.' : 'Enough clean runs. As its owner, you sign it off.']; }, 'open-process', p.id, 'Sign it off', 'check');
     });
-    /* The headline says how things stand (4.3); who you are is the line above it. */
+    K.uniqKeys(items, function (x) { return [x.kind, x.act, x.id, x.label].join('\n'); }).forEach(function (k, i) { items[i].key = k; });
+    /* The headline says how things stand (4.3). Beside the big step it's there for a screen reader: the step and the count
+       next to it say the same on screen (4.6). */
     var stands = !me ? 'Welcome' : items.length ? items.length + ' thing' + (items.length === 1 ? '' : 's') + ' need' + (items.length === 1 ? 's' : '') + ' you' : st.reading ? 'Still reading the team folder' : 'Nothing needs you';
-    var h = V.slab(pageHead(me ? 'Hi, ' + esc(nameOf(ctx, me).split(' ')[0]) : 'Home', stands, !me || items.length || st.reading ? '' : 'Enjoy your coffee.', '', 'page-h')) + notices(ctx);
+    var first = firstOf(items), rest = items.filter(function (x) { return x !== first; });
+    var h = V.slab(pageHead(me ? 'Hi, ' + esc(nameOf(ctx, me).split(' ')[0]) : 'Home', stands, '', '', 'page-h'), first ? 'quiet' : '') + notices(ctx);
     if (st.needsReconnect && ctx.navPending && ctx.navPending()) h += '<div class="notice" role="status"><span>Reconnect to open the page you linked to.</span><button class="mini" data-act="reconnect">Reconnect</button></div>';
-    if (st.fs && st.fs.kind === 'memory' && !st.needsReconnect) h += '<div class="notice"><span><b>You\'re looking at the examples</b>, a made-up team saved in this browser only. When you\'re ready, start or join your own team.</span><button class="btn" data-act="setup-mode" data-id="welcome">Start or join a team</button></div>';
+    var examples = st.fs && st.fs.kind === 'memory' && !st.needsReconnect ? '<div class="notice"><span><b>You\'re looking at the examples</b>, a made-up team saved in this browser only. When you\'re ready, start or join your own team.</span><button class="btn" data-act="setup-mode" data-id="welcome">Start or join a team</button></div>' : '';
     h += stillReading(ctx, true);
     if (V.setupHome) h += V.setupHome(ctx);
-    K.uniqKeys(items, function (x) { return [x.kind, x.act, x.id, x.label].join('\n'); }).forEach(function (k, i) { items[i].key = k; });
-    if (items.length) h += '<section class="panel needs" aria-labelledby="todo-h"><h2 id="todo-h">Needs you</h2>' + K.list(st, 'home-todo', items, { draw: function (shown) { return '<ul class="todos">' + shown.map(todo).join('') + '</ul>'; }, keyOf: function (x) { return x.key; }, focusOf: function (k) { return '#todo-' + K.domKey(k) + '-t'; }, page: HOME_PAGE }) + '</section>';
+    if (first) h += '<div class="two">' + bigStep(ctx, first) + (rest.length ? '<section class="needs" aria-labelledby="todo-h"><h2 id="todo-h">' + rest.length.toLocaleString('en-US') + ' more need' + (rest.length === 1 ? 's' : '') + ' you</h2>' +
+      K.list(st, 'home-todo', rest, { draw: function (shown) { return '<ul class="todos">' + shown.map(todo).join('') + '</ul>'; }, keyOf: function (x) { return x.key; }, focusOf: function (k) { return '#todo-' + K.domKey(k) + '-t'; }, page: NEEDS_PAGE }) + '</section>'
+      : '<section class="needs none" aria-labelledby="todo-h"><h2 id="todo-h">Nothing else needs you</h2></section>') + '</div>';
+    else if (me && !st.reading) h += '<section class="big1 idle" aria-label="Your next step"><p>Start a checklist when you\'re ready.</p><div class="acts"><button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button></div></section>';
+    /* Test runs (2.1) are never counted as real runs. */
+    h += goingPanel(ctx, d.runs.filter(function (r) { return r.state === 'running' && !R.isTest(r); }));
     h += acksPanel(ctx);
     h += myFollowUps(ctx);
-    /* Test runs (2.1) are never counted as real runs. */
-    var running = d.runs.filter(function (r) { return r.state === 'running' && !R.isTest(r); });
-    h += '<section class="panel" aria-labelledby="go-h"><h2 id="go-h">At a glance</h2><div class="glance">' +
-      '<button class="tile" data-act="nav" data-id="runs"><span class="big">' + running.length + '</span><span>running</span></button>' +
-      /* Versions arrive with the first complete read, so until then the count isn't known. */
-      '<button class="tile" data-act="nav" data-id="processes"><span class="big">' + (st.reading ? '…' : ctx.processes().length) + '</span><span>checklists</span></button></div></section>';
-    return h;
+    return h + examples;
+  }
+  /* A row's picture: the day of a plan, or an icon. */
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function picOf(p) {
+    if (p && p.when != null) { var d = new Date(p.when); return '<span class="cal" aria-hidden="true"><b>' + MONTHS[d.getMonth()] + '</b><span>' + d.getDate() + '</span></span>'; }
+    return '<span class="ico">' + I(p || 'check') + '</span>';
+  }
+  /* The one thing drawn big (4.6): a problem with the folder, then a run's step you can do now, then whatever is first. */
+  function firstOf(items) {
+    if (!items.length || items[0].kind === 'health') return items[0] || null;
+    var runs = items.filter(function (x) { return x.run; }), on = runs.filter(function (x) { return !x.run.paused; });
+    var now = on.filter(function (x) { return !R.nextUp(x.run, R.mapOf(x.run), '').kind.match(/blocked|complete/); });
+    return now[0] || on[0] || (items.filter(function (x) { return !x.run; })[0]) || items[0];
+  }
+  function bigStep(ctx, x) {
+    var me = ctx.state.me, r = x.run, icon, name, h2, line = '', go = x.label, time = '', must = '';
+    if (r) {
+      var map = R.mapOf(r), nx = R.nextUp(r, map, me), s = nx.step, mine = r.recorder.person === me ? null : R.myNext(r, map, me);
+      name = (R.isTest(r) ? 'Test run · ' : '') + esc(r.title);
+      if (nx.kind === 'step' && mine) s = mine.step;
+      if (nx.kind === 'step' && s) {
+        icon = (T.get(s.type, r.types) || {}).icon || 'check'; h2 = K.stepHtml(s, K.refValue(r, map), false); go = 'Do this step'; time = K.stepTime(r, s, ctx.now());
+        if (s.must) must = '<span class="tag">Must do</span>';
+        var who = s.roles.map(function (ro) { return r.roles[ro]; }).filter(function (p) { return p && p !== me; });
+        line = mine ? esc(nameOf(ctx, r.recorder.person)) + ' is checking off steps.' : who.length ? esc(nameOf(ctx, who[0])) + ' does it. You check it off.' : '';
+      } else if (nx.kind === 'gate') { icon = 'gate'; h2 = esc(nx.gate.title) + '?'; line = esc(nx.hl.sub); go = 'Open the gate'; }
+      else if (nx.kind === 'complete') { icon = 'receipt'; h2 = esc(nx.hl.text); line = esc(nx.hl.sub); }
+      else { icon = nx.kind === 'paused' ? 'pause' : 'stop'; var hl = K.headline(r, map); h2 = esc(hl.text); line = esc(hl.sub); }
+    } else { var t = x.text(); icon = typeof x.pic === 'string' ? x.pic : 'clock'; name = x.kind === 'plan' ? 'Planned' : ''; h2 = t[0]; line = t[1]; }
+    return '<section class="big1 ' + x.kind + '" aria-label="Your next step"><div class="meta"><span class="ico1">' + I(icon) + '</span><span class="of">' + (name || '') + '</span>' + time + must + '</div><h2 id="next-h" tabindex="-1">' + h2 + '</h2>' + (line ? '<p>' + line + '</p>' : '') +
+      '<div class="acts"><button class="btn go" id="next-go" data-act="' + x.act + '" data-id="' + esc(x.id) + '" aria-describedby="next-h">' + esc(go) + '</button></div></section>';
+  }
+  /* The runs going: yours first, then anyone's, and the paused ones last; the newest first within each. */
+  var STANDS = { need: 0, stuck: 1, wait: 2, pause: 3 };
+  function byStanding(ctx, runs) {
+    return runs.map(function (r) { return { r: r, s: STANDS[R.standing(r, R.mapOf(r), ctx.state.me).s] || 0 }; }).sort(function (a, b) { return a.s - b.s || ((a.r.created || '') < (b.r.created || '') ? 1 : (a.r.created || '') > (b.r.created || '') ? -1 : 0); }).map(function (x) { return x.r; });
+  }
+  function goingPanel(ctx, runs) {
+    if (!runs.length) return ctx.state.reading ? '' : '<p class="small going-none"><button class="linkish" data-act="nav" data-id="runs">Nothing is running. See finished runs</button></p>';
+    var shown = byStanding(ctx, runs).slice(0, HOME_RUNS), n = runs.length.toLocaleString('en-US');
+    return '<section class="going" aria-labelledby="go-h"><div class="sec"><h2 id="go-h">' + n + ' run' + (runs.length === 1 ? '' : 's') + ' going</h2><button class="btn" data-act="nav" data-id="runs">' + (runs.length > shown.length ? 'Show all ' + n : 'All runs') + '</button></div>' + K.runRows(ctx, shown) + '</section>';
   }
 
   /* Quiet news about this person's own corrections: published in a version, or declined by someone else. Each has View
@@ -141,7 +179,7 @@
     /* Each row by its acknowledgment's key (what Dismiss remembers), never its place. */
     var rows = list.map(function (a) { return { a: a }; });
     K.uniqKeys(list, function (a) { return a.key; }).forEach(function (k, i) { rows[i].key = k; rows[i].d = 'ack-' + K.domKey(k); });
-    return '<section class="panel" aria-labelledby="ack-h"><h2 id="ack-h">Your corrections</h2>' + K.list(ctx.state, 'home-acks', rows, { page: HOME_PAGE, keyOf: function (x) { return x.key; }, focusOf: function (k) { return '#ack-' + K.domKey(k) + '-t'; }, draw: function (shown) { return '<ul class="todos">' + shown.map(function (x) {
+    return '<section class="plain needs-like" aria-labelledby="ack-h"><h2 id="ack-h">Your corrections</h2>' + K.list(ctx.state, 'home-acks', rows, { page: HOME_PAGE, keyOf: function (x) { return x.key; }, focusOf: function (k) { return '#ack-' + K.domKey(k) + '-t'; }, draw: function (shown) { return '<ul class="todos">' + shown.map(function (x) {
       var a = x.a;
       var gs = a.groups || [a.group], title;
       /* Plain text, escaped once where it's used. */
@@ -158,7 +196,7 @@
   function myFollowUps(ctx) {
     var me = ctx.state.me, all = V.fuList(ctx), mine = PF.followups.mine(all, me), open = all.filter(PF.followups.isOpen).length;
     if (!mine.length && !(ctx.state.fuPick && ctx.state.view === 'home')) return open ? '<p class="small fu-all"><button class="linkish" data-act="nav" data-id="followups">All open follow-ups · ' + open + '</button></p>' : '';
-    return '<section class="panel" aria-labelledby="fu-home-h"><div class="row between"><h2 id="fu-home-h">Your follow-ups · ' + mine.length + '</h2><button class="mini" data-act="nav" data-id="followups">All open follow-ups · ' + open + '</button></div>' +
+    return '<section class="plain" aria-labelledby="fu-home-h"><div class="sec"><h2 id="fu-home-h">Your follow-ups · ' + mine.length + '</h2><button class="btn" data-act="nav" data-id="followups">All open follow-ups · ' + open + '</button></div>' +
       V.fuPaged(ctx, 'home-fu', mine, all, { page: HOME_PAGE }) + '</section>';
   }
 
@@ -211,40 +249,64 @@
     var plans = byWhen(d.plans.filter(function (p) { return !p._status; })), now = ctx.now();
     var going = d.runs.filter(function (r) { return r.state === 'running'; }).length;
     /* The runs behind a number in How runs go: the way back to it, top left (2.16). */
-    var h = V.slab((st.runFilter && st.runFilter.back ? V.backRow(V.backc('ins-back', null, 'How runs go')) : '') + pageHead('Runs', going === 1 ? '1 run in progress' : going ? going.toLocaleString('en-US') + ' runs in progress' : st.reading ? 'Runs' : 'Nothing is running', plans.length ? plans.length.toLocaleString('en-US') + (going ? ' more ' : ' ') + (plans.length === 1 ? 'is planned.' : 'are planned.') : '', (function () { var n = V.fuList(ctx).filter(PF.followups.isOpen).length; return '<button class="btn" data-act="nav" data-id="followups">' + I('flag') + 'Follow-ups' + (n ? ' · ' + n + ' open' : '') + '</button>'; })() +
+    var h = V.slab((st.runFilter && st.runFilter.back ? V.backRow(V.backc('ins-back', null, 'How runs go')) : '') + pageHead('Runs', going === 1 ? '1 run going' : going ? going.toLocaleString('en-US') + ' runs going' : st.reading ? 'Runs' : 'Nothing is running', '', (function () { var n = V.fuList(ctx).filter(PF.followups.isOpen).length; return '<button class="btn" data-act="nav" data-id="followups">' + I('flag') + 'Follow-ups' + (n ? ' · ' + n + ' open' : '') + '</button>'; })() +
       '<button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button>')) + notices(ctx);
     /* A run file that can't be read is listed, never left out: it may still be arriving, or need restoring. */
     h += stillReading(ctx, false);
     var bad = (d.unreadable || []).filter(function (u) { return /^runs\//.test(u.path); });
     if (bad.length) h += '<div class="notice bad" role="alert"><span><b>' + (bad.length === 1 ? 'A run file can\'t be read' : bad.length + ' run files can\'t be read') + '.</b> ' + bad.slice(0, 3).map(function (u) { return '<code>' + esc(u.path) + '</code> ' + esc(u.why); }).join('; ') + (bad.length > 3 ? '; and ' + (bad.length - 3) + ' more' : '') + '. ' + (bad.some(function (u) { return ctx.findRun(u.key); }) ? 'What was read before is still shown. ' : '') + 'It may still be arriving.</span><span class="row"><button class="mini" data-act="health">Folder health</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
-    var cards = function (list) { return '<div class="cards">' + list.map(function (r) { return runCard(ctx, r); }).join('') + '</div>'; };
+    var cards = function (list) { return K.runRows(ctx, list); };
     /* A filter or the runs behind a number in How runs go (views/insights.js) replace the lists below. */
     /* A plan just saved (2.11) is shown at the top, above the filters, whatever they or a cohort from How runs go leave out,
        until you leave Runs; it has the card's id there. */
     var cardIds = Object.create(null), jp = st.justPlanned ? d.plans.filter(function (p) { return p.id === st.justPlanned.id; })[0] : null;
-    if (jp) h += '<section class="panel just-planned" aria-labelledby="jp-h"><h2 id="jp-h">Just planned</h2><div class="cards">' + planCard(jp, '') + '</div></section>';
+    if (jp) h += '<section class="panel just-planned" aria-labelledby="jp-h"><h2 id="jp-h">Just planned</h2><ul class="rls">' + planCard(jp, '') + '</ul></section>';
     var cohort = st.runFilter && st.runFilter.cohort, only = V.runsFiltered(ctx, cards);
     /* The filters come after what's running and planned (4.4), and on top once they decide what's listed. */
     if (only) return h + (cohort ? '' : V.runsFilterBar(ctx)) + only;
-    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Running</h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div></div>';
-    h += (running.length ? K.paged(st, 'runs-running', running, cards, runKey) : '<div class="cards"><p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : (st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.')) + '</p></div>') + '</section>';
+    h += '<section class="plain" aria-labelledby="run-h"><div class="sec"><h2 id="run-h"><span class="sr">Going now</span></h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div></div>';
+    h += (running.length ? K.paged(st, 'runs-running', byStanding(ctx, running), cards, runKey) : '<p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : (st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.')) + '</p>') + '</section>';
     /* 50 at a time, soonest first (2.11). Copies of one plan that differ are each shown; only the first keeps the card's id, so
        ids stay unique, and none does while the plan is in Just planned above. */
     var nth = Object.create(null);
     var planKeyed = plans.map(function (p) { nth[p.id] = (nth[p.id] || 0) + 1; return { p: p, key: U.nthKey(p.id, nth[p.id]) }; });
-    if (plans.length) h += '<section class="panel" aria-labelledby="planned-h"><h2 id="planned-h">Planned · ' + plans.length.toLocaleString('en-US') + '</h2>' + K.list(st, 'runs-planned', planKeyed, { keyOf: function (x) { return x.key; }, focusOf: function (k) { return '[data-act="review-plan"][data-key="' + K.cssStr(k) + '"]'; }, draw: function (shown) { return '<div class="cards">' + shown.map(function (x) { return planCard(x.p, x.key); }).join('') + '</div>'; } }) + '</section>';
+    h += '<div class="two even">' + weeksPanel(ctx);
+    if (plans.length) h += '<section class="plain" aria-labelledby="planned-h"><h2 id="planned-h">Planned · ' + plans.length.toLocaleString('en-US') + '</h2>' + K.list(st, 'runs-planned', planKeyed, { keyOf: function (x) { return x.key; }, focusOf: function (k) { return '[data-act="review-plan"][data-key="' + K.cssStr(k) + '"]'; }, draw: function (shown) { return '<ul class="rls plans">' + shown.map(function (x) { return planCard(x.p, x.key); }).join('') + '</ul>'; } }) + '</section>';
+    h += '</div>';
     function planCard(p, key) {
       var cid = cardIds[p.id] ? '' : ' id="card-' + esc(p.id) + '"', copies = copiesLine(p);
       cardIds[p.id] = true;
-      return '<button class="card plan"' + cid + ' data-act="review-plan" data-id="' + esc(p.id) + '"' + (key ? ' data-key="' + esc(key) + '"' : '') + '><span class="cat">' + esc(ctx.processTitle(p.process)) + ' · ' + esc(plannedBy(ctx, p)) + '</span><span class="card-title">' + esc(p.title) + '</span>' + (whenOf(p) != null ? '<span class="small">' + esc(U.dueWords(p.when, now)) + '</span>' : '') + (p._conflicting ? '<span class="small" style="color:var(--stop)"><b>Two decisions on this plan disagree.</b> Someone may have started it already; check Runs before starting it again.</span>' : '') + (p._decidedEarlier && !p._conflicting ? '<span class="small">' + esc(V.earlierWords(p, d)) + '</span>' : '') + (copies ? '<span class="small"' + (p._copiesDiffer ? ' style="color:var(--stop)"' : '') + '>' + copies + '</span>' : '') + (p.note ? '<span class="small">' + esc(p.note) + '</span>' : '') + '</button>';
+      var t = whenOf(p);
+      return '<li><button class="rl plan"' + cid + ' data-act="review-plan" data-id="' + esc(p.id) + '"' + (key ? ' data-key="' + esc(key) + '"' : '') + '>' + picOf(t != null ? { when: t } : PF.requests.claim(p) || !p.by ? 'spark' : 'clock') + '<span class="nm"><b title="' + esc(p.title) + '">' + esc(p.title) + '</b><span class="small">' + esc(ctx.processTitle(p.process)) + ' · ' + esc(plannedBy(ctx, p)) + '</span>' + (t != null ? '<span class="small">' + esc(U.dueWords(p.when, now)) + '</span>' : '') + (p._conflicting ? '<span class="small" style="color:var(--stop)"><b>Two decisions on this plan disagree.</b> Someone may have started it already; check Runs before starting it again.</span>' : '') + (p._decidedEarlier && !p._conflicting ? '<span class="small">' + esc(V.earlierWords(p, d)) + '</span>' : '') + (copies ? '<span class="small"' + (p._copiesDiffer ? ' style="color:var(--stop)"' : '') + '>' + copies + '</span>' : '') + (p.note ? '<span class="small">' + esc(p.note) + '</span>' : '') + '</span></button></li>';
     }
     /* The newest 8 finished runs, and any run with a warning; the rest one click away, remembered. */
     var warned = function (r) { return (r._conflicts && r._conflicts.length) || (st.missing || {})[runKey(r)]; };
     var flagged = ended.filter(function (r, i) { return i >= 8 && warned(r); }), older = ended.filter(function (r, i) { return i >= 8 && !warned(r); }), allOpen = (st.disc || {})['runs-older'];
     if (!cohort) h += V.runsFilterBar(ctx);
-    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Finished · ' + ended.length + '</h2><button class="mini" data-act="ev-range">' + I('doc') + 'Export evidence…</button></div>' + (ended.length ? cards(ended.slice(0, 8)) + (flagged.length ? K.paged(st, 'runs-flagged', flagged, cards, runKey) : '') + (older.length ? '<details data-disc="runs-older"' + (allOpen ? ' open' : '') + '><summary class="small">Earlier finished runs (' + older.length + ')</summary>' + K.paged(st, 'runs-ended', older, cards, runKey) + '</details>' : '') : '<p class="small">' + (st.reading ? 'None read yet.' : 'No finished runs yet.') + '</p>') +
+    h += '<section class="plain" aria-labelledby="fin-h"><div class="sec"><h2 id="fin-h">Finished · ' + ended.length.toLocaleString('en-US') + '</h2><button class="mini" data-act="ev-range">' + I('doc') + 'Export evidence…</button></div>' + (ended.length ? cards(ended.slice(0, 8)) + (flagged.length ? K.paged(st, 'runs-flagged', flagged, cards, runKey) : '') + (older.length ? '<details data-disc="runs-older"' + (allOpen ? ' open' : '') + '><summary class="small">Earlier finished runs (' + older.length + ')</summary>' + K.paged(st, 'runs-ended', older, cards, runKey) + '</details>' : '') : '<p class="small">' + (st.reading ? 'None read yet.' : 'No finished runs yet.') + '</p>') +
       (d.legacy.length ? K.joined(st, 'legacy', d.legacy, function (l) { return esc(l.name || l.file) + (l.ended ? ' (' + esc(l.ended.outcome || 'ended') + ')' : ''); }, { lead: 'From Flightdeck v0.1 (read-only files in <code>runs/</code>): ', noun: 'run' }) : '') + '</section>';
     return h;
+  }
+
+  /* Runs started in each of the last six weeks (4.6): a square for each run while they fit, a bar past that, the number on top.
+     Pressing a week lists its runs, with the same rule that counted them (PF.insights.filterRuns). */
+  var WEEKS = 6, WK_BOXES = 8;
+  function weeksPanel(ctx) {
+    var all = ctx.data.runs, now = new Date(ctx.now()), two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var ymd = function (d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
+    if (!all.length) return '';
+    var ws = [], top = 1;
+    for (var i = WEEKS - 1; i >= 0; i--) {
+      var a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() - 7 * i), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
+      var l = PF.insights.filterRuns(all, { from: ymd(a), through: ymd(b) }), w = { a: a, id: ymd(a) + '/' + ymd(b), n: l.length, done: 0, stop: 0, on: 0 };
+      l.forEach(function (r) { w[!r.ended ? 'on' : r.ended.outcome === 'Completed' ? 'done' : 'stop']++; }); ws.push(w); top = Math.max(top, w.n);
+    }
+    var kinds = [['done', 'Done'], ['stop', 'Stopped or canceled'], ['on', 'Still going']];
+    return '<section class="plain wks" aria-labelledby="wk-h"><h2 id="wk-h">Runs started each week</h2><div class="wk">' + ws.map(function (w, i) {
+      var name = i === WEEKS - 1 ? 'This week' : MONTHS[w.a.getMonth()] + ' ' + w.a.getDate(), said = kinds.filter(function (k) { return w[k[0]]; }).map(function (k) { return w[k[0]] + ' ' + k[1].toLowerCase(); }).join(', ');
+      var pic = kinds.map(function (k) { var n = w[k[0]]; if (!n) return ''; if (top > WK_BOXES) return '<i class="' + k[0] + '" style="height:' + Math.max(4, Math.round(n / top * 104)) + 'px"></i>'; var s = ''; for (var j = 0; j < n; j++) s += '<i class="' + k[0] + '"></i>'; return s; }).join('');
+      return '<button' + (w.n ? '' : ' disabled') + ' data-act="runs-week" data-id="' + w.id + '" aria-label="' + (i === WEEKS - 1 ? name : 'Week of ' + name) + ': ' + (said || 'none') + '"><b>' + w.n.toLocaleString('en-US') + '</b><span class="bx' + (top > WK_BOXES ? ' bar' : '') + '" aria-hidden="true">' + pic + '</span><small>' + name + '</small></button>';
+    }).join('') + '</div><p class="keys" aria-hidden="true">' + kinds.map(function (k) { return '<span class="bx"><i class="' + k[0] + '"></i>' + k[1] + '</span>'; }).join('') + '</p></section>';
   }
 
   /* The tag filter, as a Find box's count says it applies too. */

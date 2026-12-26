@@ -2180,6 +2180,39 @@ PF.run = (function () {
     var track = step && step.track ? (p.tracks || []).filter(function (t) { return t.id === step.track; })[0] || null : null;
     return { kind: 'step', hl: hl, step: step, phaseIndex: hl.phase, left: phaseInfo(r, map, hl.phase).left, mine: !!forMe, track: track, tracks: tracks };
   }
+  /* A paused run as it stands apart from the pause: where it will go on from. */
+  function unpaused(r) { var c = {}; Object.keys(r).forEach(function (k) { if (k !== 'paused') c[k] = r[k]; }); return c; }
+  /* A run as a row of marks (4.6): one for each step this run needs and each named gate, in order. s: 'done', 'now' (the
+     one place the run is at) or 'left'; gate: a gate's mark; first: the first of its phase. Past max marks the row keeps its
+     length and shows the share done, so it says how far along a long run is and never how many steps. */
+  function marks(r, map, max) {
+    var nx = nextUp(r.paused ? unpaused(r) : r, map, ''), out = [], at = nx.step ? nx.step.id : null, gate = nx.kind === 'gate' ? nx.gate.id : null;
+    map.phases.forEach(function (p, pi) {
+      var n = out.length;
+      p.steps.forEach(function (s) {
+        if (applies(r, map, pi, s).applies === false) return;
+        out.push({ s: s.id === at ? 'now' : answered(r, s) ? 'done' : 'left' });
+      });
+      if ((!p.gate.implicit || p.gate.id === gate) && !(phaseInfo(r, map, pi).skipped)) out.push({ s: p.gate.id === gate ? 'now' : gateOk(gateStatus(r, map, pi)) ? 'done' : 'left', gate: true });
+      if (n && out[n]) out[n].first = true;
+    });
+    if (!max || out.length <= max) return out;
+    var now = out.map(function (x) { return x.s; }).indexOf('now'), done = out.filter(function (x) { return x.s === 'done'; }).length;
+    var full = done === out.length, k = full ? max : Math.min(max - 1, Math.floor((now >= 0 ? now : done) / out.length * max)), few = [];
+    for (var i = 0; i < max; i++) few.push({ s: i < k ? 'done' : i === k && now >= 0 ? 'now' : 'left' });
+    return few;
+  }
+  /* How a run stands for the person reading (4.6), one word for every list: { s, who }. need: it waits on them; wait: on who;
+     stuck: a blocked step or a failed gate; pause; done; stop: ended any other way. */
+  function standing(r, map, personId) {
+    if (r.ended) return { s: r.ended.outcome === 'Completed' ? 'done' : 'stop', who: '' };
+    if (r.paused) return { s: 'pause', who: '' };
+    var nx = nextUp(r, map, personId);
+    if (nx.hl.s === 'stopped') return { s: 'stuck', who: '' };
+    if (personId && (r.recorder.person === personId || myNext(r, map, personId))) return { s: 'need', who: personId };
+    var who = nx.step ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
+    return { s: 'wait', who: who || r.recorder.person || '' };
+  }
   /* After a step is answered, the next one to work on in the same phase: the first unanswered, unblocked step after it,
      then any earlier one still open. Null when the phase has nothing left but its gate. */
   function nextInPhase(r, map, id) {
@@ -2850,6 +2883,6 @@ PF.run = (function () {
     pause: pause, resume: resume, activeMs: activeMs, schedule: schedule, linkChild: linkChild, settleChild: settleChild, childPinProblem: childPinProblem, childVerdict: childVerdict, resultMoved: resultMoved, resultChanged: resultChanged, resultMarks: resultMarks, RESULT_CHANGED: RESULT_CHANGED, unsettleResult: unsettleResult, todoLand: todoLand, unsettleLoop: unsettleLoop, resultFit: resultFit, answerOf: answerOf, resultOf: resultOf, outcomeText: outcomeText, resultHeld: resultHeld, acceptsOf: acceptsOf, boundSource: boundSource, teamUnrecorded: teamUnrecorded, childHeld: childHeld, childCurrent: childCurrent, childDetails: childDetails, detailKey: detailKey, childProblem: childProblem, jiraProblem: jiraProblem, jiraFor: jiraFor, childOutcome: childOutcome, rotation: rotation, analytics: analytics, fieldsOf: fieldsOf, effStep: effStep, setFields: setFields,
     done: done, na: na, block: block, clear: clear, differently: differently, doneDifferently: doneDifferently, start: start, setDeadline: setDeadline,
     pass: pass, waive: waive, fail: fail, reopen: reopen, setDetail: setDetail, detailImpact: detailImpact, unsetDetails: unsetDetails, setRole: setRole,
-    handOff: handOff, pickUp: pickUp, takeOver: takeOver, legacyLinks: legacyLinks, continuation: continuation, continued: continued, skillWarning: skillWarning, cleanSkill: cleanSkill, LEGACY_CHILD: LEGACY_CHILD, waitingForHandoff: waitingForHandoff, compare: compare, adopt: adopt, addFollowUp: addFollowUp, removeFollowUp: removeFollowUp, corrections: corrections, end: end, myNext: myNext, nextUp: nextUp, nextInPhase: nextInPhase, totals: totals, receipt: receipt, blockedSteps: blockedSteps
+    handOff: handOff, pickUp: pickUp, takeOver: takeOver, legacyLinks: legacyLinks, continuation: continuation, continued: continued, skillWarning: skillWarning, cleanSkill: cleanSkill, LEGACY_CHILD: LEGACY_CHILD, waitingForHandoff: waitingForHandoff, compare: compare, adopt: adopt, addFollowUp: addFollowUp, removeFollowUp: removeFollowUp, corrections: corrections, end: end, myNext: myNext, nextUp: nextUp, marks: marks, standing: standing, nextInPhase: nextInPhase, totals: totals, receipt: receipt, blockedSteps: blockedSteps
   };
 })();
