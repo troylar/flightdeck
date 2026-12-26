@@ -60,7 +60,7 @@ For a team rehearsal, see [staging, clean test runs and sign-off](../README.md#2
 
 ## Join a run
 
-**First, look for work already in progress.** In the examples, choose Casey and open **Checklists → Production release**. Look under **Active run**. The run title opens the existing record. **Start a separate run** opens a form for a different record.
+**First, look for work already in progress.** In the examples, choose Casey and open **Checklists → Production release**. Look under **Going now**. The run title opens the existing record. **Start a separate run** opens a form for a different record.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/join-dark.png"><img src="images/join-light.png" alt="The active release is waiting for Casey Nguyen to pick it up." width="1000"></picture>
 
