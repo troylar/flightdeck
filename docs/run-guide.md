@@ -62,7 +62,7 @@ For a team rehearsal, see [staging, clean test runs and sign-off](../README.md#2
 
 **First, look for work already in progress.** In the examples, choose Casey and open **Checklists → Production release**. Look under **Going now**. The run title opens the existing record. **Start a separate run** opens a form for a different record.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/join-dark.png"><img src="images/join-light.png" alt="The active release is waiting for Casey Nguyen to pick it up." width="1000"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/join-dark.png"><img src="images/join-light.png" alt="The active release under Going now: a line of steps with a mark where it is, and Needs you." width="1000"></picture>
 
 - **Know the name?** Open **Search** with Ctrl+K or Cmd+K. Try `incident` in the examples. Matching active runs appear first for name or category matches. Open **Chat replies timing out** to follow the incident.
 - **Can't find it?** Open **Runs** and choose **Everyone**. Check the run name and version with the person who started it. The checklist overview shows up to three active runs and leaves out test runs. Wait for the folder to finish loading before assuming a run is missing.
