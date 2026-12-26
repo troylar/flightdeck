@@ -2970,10 +2970,11 @@ PF.util = (function () {
     if (!m) return 'Started just now';
     return 'Started ' + (d ? d + (d === 1 ? ' day' : ' days') + (h % 24 ? ' ' + h % 24 + ' hr' : '') : h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min') + ' ago';
   }
-  /* How far into its expected time something is: "14 of 20 min", "2 hr 5 min of 90 min". */
+  /* How far into its expected time something is: "14 of 20 min", "2 hr 5 min of 90 min", "30 of 45 sec", "5 min of 45 sec". */
   function ofWords(ms, exp) {
+    if (exp < 60000 && ms < 120000) return Math.max(0, Math.floor(ms / 1000)) + ' of ' + Math.round(exp / 1000) + ' sec';
     var m = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(m / 60);
-    return (h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m) + ' of ' + (exp < 60000 ? Math.round(exp / 1000) + ' sec' : Math.round(exp / 60000) + ' min');
+    return (h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + (exp < 60000 ? ' min' : '')) + ' of ' + (exp < 60000 ? Math.round(exp / 1000) + ' sec' : Math.round(exp / 60000) + ' min');
   }
   /* "20m", "1h30m", "45s" → milliseconds, or null. */
   function duration(s) {
@@ -10982,9 +10983,11 @@ PF.run = (function () {
     if (r.paused) return { s: 'pause', who: '' };
     var nx = nextUp(r, map, personId);
     if (nx.hl.s === 'stopped') return { s: 'stuck', who: '' };
-    if (personId && (r.recorder.person === personId || myNext(r, map, personId))) return { s: 'need', who: personId };
+    if (personId && r.recorder.person === personId) return { s: 'need', who: personId };
     /* Until someone picks a handoff up, it's them everyone waits for, whoever does the step. */
-    var who = nx.step && r.recorder.session ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
+    if (!r.recorder.session) return { s: 'wait', who: r.recorder.person || '' };
+    if (personId && myNext(r, map, personId)) return { s: 'need', who: personId };
+    var who = nx.step ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
     return { s: 'wait', who: who || r.recorder.person || '' };
   }
   /* After a step is answered, the next one to work on in the same phase: the first unanswered, unblocked step after it,
@@ -13269,7 +13272,7 @@ PF.insights = (function () {
   }
 
   return { evidence: evidence, DEFS: DEFS, FEW: FEW, MIN_RATE: MIN_RATE, BUCKETS: BUCKETS, forProcess: forProcess, durationOf: durationOf, count: count, rated: rated, num: num, select: select, spec: spec, changed: changed,
-    matches: matches, runSig: runSig, folders: folders, filterRuns: filterRuns, notCounted: notCounted, hasProblems: hasProblems };
+    matches: matches, runSig: runSig, isEnded: isEnded, outcomeOf: outcomeOf, folders: folders, filterRuns: filterRuns, notCounted: notCounted, hasProblems: hasProblems };
 })();
 
 /* The meaning of a checklist, as a skill must follow it (2.0). steps(): one signature per step, covering what it says and
@@ -30751,7 +30754,7 @@ PF.vk = (function () {
     for (var i = WEEKS - 1; i >= 0; i--) {
       var a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() - 7 * i), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
       var l = PF.insights.filterRuns(all, { from: ymd(a), through: ymd(b) }), w = { a: a, id: ymd(a) + '/' + ymd(b), n: l.length, done: 0, stop: 0, on: 0 };
-      l.forEach(function (r) { w[!r.ended ? 'on' : r.ended.outcome === 'Completed' ? 'done' : 'stop']++; }); ws.push(w); top = Math.max(top, w.n);
+      l.forEach(function (r) { var o = PF.insights.outcomeOf(r); w[!PF.insights.isEnded(r) ? 'on' : o === 'Completed' ? 'done' : 'stop']++; }); ws.push(w); top = Math.max(top, w.n);
     }
     var kinds = [['done', 'Done'], ['stop', 'Stopped or canceled'], ['on', 'Still going']];
     return '<section class="plain wks" aria-labelledby="wk-h"><h2 id="wk-h">Runs started each week</h2><div class="wk">' + ws.map(function (w, i) {
@@ -30863,7 +30866,7 @@ PF.vk = (function () {
     return h;
   }
 
-  V.planWhen = whenOf; V.plannedBy = plannedBy; V.planCopies = copiesLine; V.home = home; V.runs = runs; V.followUpsPage = followUpsPage; V.processesPage = processesPage; V.skillsPage = skillsPage; V.pageHead = pageHead;
+  V.planWhen = whenOf; V.plannedBy = plannedBy; V.planCopies = copiesLine; V.home = home; V.weeksPanel = weeksPanel; V.runs = runs; V.followUpsPage = followUpsPage; V.processesPage = processesPage; V.skillsPage = skillsPage; V.pageHead = pageHead;
 })();
 
 /* A process page, and the form that starts a run. */

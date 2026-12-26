@@ -619,5 +619,5 @@ PF.insights = (function () {
   }
 
   return { evidence: evidence, DEFS: DEFS, FEW: FEW, MIN_RATE: MIN_RATE, BUCKETS: BUCKETS, forProcess: forProcess, durationOf: durationOf, count: count, rated: rated, num: num, select: select, spec: spec, changed: changed,
-    matches: matches, runSig: runSig, folders: folders, filterRuns: filterRuns, notCounted: notCounted, hasProblems: hasProblems };
+    matches: matches, runSig: runSig, isEnded: isEnded, outcomeOf: outcomeOf, folders: folders, filterRuns: filterRuns, notCounted: notCounted, hasProblems: hasProblems };
 })();

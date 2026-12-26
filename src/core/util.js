@@ -142,10 +142,11 @@ PF.util = (function () {
     if (!m) return 'Started just now';
     return 'Started ' + (d ? d + (d === 1 ? ' day' : ' days') + (h % 24 ? ' ' + h % 24 + ' hr' : '') : h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min') + ' ago';
   }
-  /* How far into its expected time something is: "14 of 20 min", "2 hr 5 min of 90 min". */
+  /* How far into its expected time something is: "14 of 20 min", "2 hr 5 min of 90 min", "30 of 45 sec", "5 min of 45 sec". */
   function ofWords(ms, exp) {
+    if (exp < 60000 && ms < 120000) return Math.max(0, Math.floor(ms / 1000)) + ' of ' + Math.round(exp / 1000) + ' sec';
     var m = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(m / 60);
-    return (h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m) + ' of ' + (exp < 60000 ? Math.round(exp / 1000) + ' sec' : Math.round(exp / 60000) + ' min');
+    return (h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + (exp < 60000 ? ' min' : '')) + ' of ' + (exp < 60000 ? Math.round(exp / 1000) + ' sec' : Math.round(exp / 60000) + ' min');
   }
   /* "20m", "1h30m", "45s" → milliseconds, or null. */
   function duration(s) {

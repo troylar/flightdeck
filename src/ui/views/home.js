@@ -299,7 +299,7 @@
     for (var i = WEEKS - 1; i >= 0; i--) {
       var a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() - 7 * i), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
       var l = PF.insights.filterRuns(all, { from: ymd(a), through: ymd(b) }), w = { a: a, id: ymd(a) + '/' + ymd(b), n: l.length, done: 0, stop: 0, on: 0 };
-      l.forEach(function (r) { w[!r.ended ? 'on' : r.ended.outcome === 'Completed' ? 'done' : 'stop']++; }); ws.push(w); top = Math.max(top, w.n);
+      l.forEach(function (r) { var o = PF.insights.outcomeOf(r); w[!PF.insights.isEnded(r) ? 'on' : o === 'Completed' ? 'done' : 'stop']++; }); ws.push(w); top = Math.max(top, w.n);
     }
     var kinds = [['done', 'Done'], ['stop', 'Stopped or canceled'], ['on', 'Still going']];
     return '<section class="plain wks" aria-labelledby="wk-h"><h2 id="wk-h">Runs started each week</h2><div class="wk">' + ws.map(function (w, i) {
@@ -411,5 +411,5 @@
     return h;
   }
 
-  V.planWhen = whenOf; V.plannedBy = plannedBy; V.planCopies = copiesLine; V.home = home; V.runs = runs; V.followUpsPage = followUpsPage; V.processesPage = processesPage; V.skillsPage = skillsPage; V.pageHead = pageHead;
+  V.planWhen = whenOf; V.plannedBy = plannedBy; V.planCopies = copiesLine; V.home = home; V.weeksPanel = weeksPanel; V.runs = runs; V.followUpsPage = followUpsPage; V.processesPage = processesPage; V.skillsPage = skillsPage; V.pageHead = pageHead;
 })();

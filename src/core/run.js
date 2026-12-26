@@ -2209,9 +2209,11 @@ PF.run = (function () {
     if (r.paused) return { s: 'pause', who: '' };
     var nx = nextUp(r, map, personId);
     if (nx.hl.s === 'stopped') return { s: 'stuck', who: '' };
-    if (personId && (r.recorder.person === personId || myNext(r, map, personId))) return { s: 'need', who: personId };
+    if (personId && r.recorder.person === personId) return { s: 'need', who: personId };
     /* Until someone picks a handoff up, it's them everyone waits for, whoever does the step. */
-    var who = nx.step && r.recorder.session ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
+    if (!r.recorder.session) return { s: 'wait', who: r.recorder.person || '' };
+    if (personId && myNext(r, map, personId)) return { s: 'need', who: personId };
+    var who = nx.step ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
     return { s: 'wait', who: who || r.recorder.person || '' };
   }
   /* After a step is answered, the next one to work on in the same phase: the first unanswered, unblocked step after it,

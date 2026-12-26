@@ -50,6 +50,9 @@ rule('How a run stands is one word for the person reading: it needs them, waits 
   assert.strictEqual(of('').s, 'wait', 'nobody chosen: nothing is said to need you');
   const h = JSON.parse(JSON.stringify(r)); h.recorder.session = null;
   assert.deepStrictEqual(JSON.parse(JSON.stringify(R.standing(h, map, 'person-morgan'))), { s: 'wait', who: 'person-casey' }, 'a handoff waits for whoever it was handed to');
+  h.recorder.person = 'person-avery'; assert.ok(R.myNext(h, map, 'person-casey') || R.myNext(h, map, 'person-blake'), 'someone else has a step');
+  ['person-casey', 'person-blake'].forEach(id => assert.deepStrictEqual(JSON.parse(JSON.stringify(R.standing(h, map, id))), { s: 'wait', who: 'person-avery' }, 'even someone with a step of their own'));
+  assert.strictEqual(R.standing(h, map, 'person-avery').s, 'need', 'and it needs whoever it was handed to');
   R.block(r, map, map.phases[0].steps[0].id, 'No approval', 'person-casey', NOW);
   play(r, map, 0); R.block(r, map, map.phases[0].steps[0].id, 'No approval', 'person-casey', NOW);
   assert.strictEqual(of('person-casey').s, 'stuck', 'a blocked step with nothing else to do');
@@ -61,6 +64,10 @@ rule('Time on a step reads as minutes of the minutes expected', () => {
   assert.strictEqual(U.ofWords(14 * 60000 + 30000, 20 * 60000), '14 of 20 min');
   assert.strictEqual(U.ofWords(-5, 20 * 60000), '0 of 20 min', 'a clock that went back');
   assert.strictEqual(U.ofWords(80 * 60000, 90 * 60000), '1 hr 20 min of 90 min');
+  assert.strictEqual(U.ofWords(30000, 45000), '30 of 45 sec', 'seconds beside seconds');
+  assert.strictEqual(U.ofWords(70000, 45000), '70 of 45 sec');
+  assert.strictEqual(U.ofWords(5 * 60000, 45000), '5 min of 45 sec', 'and each unit named once they differ');
+  assert.strictEqual(U.ofWords(3600000, 45000), '1 hr of 45 sec');
 });
 
 /* ---------- the built app ---------- */
@@ -76,6 +83,12 @@ rule('A run\'s row says in hidden words what its dots and shape say', async () =
   const rows = app.html().split('<button class="rl').slice(1).filter(x => /open-run/.test(x));
   assert.ok(rows.length >= 8);
   rows.forEach(x => { assert.ok(/<span class="sr">\. [\s\S]*\d+ of \d+ steps\. Started [\s\S]*checks off its steps\.<\/span>/.test(x)); assert.ok(!/class="ln"(?! aria-hidden)/.test(x)); });
+});
+rule('A week counts a run that ended by how it ended, even when the time it ended can\'t be read', () => {
+  const { r, map } = release(); R.end(r, map, 'Cancelled', '', 'person-casey', LATER);
+  const raw = JSON.parse(JSON.stringify(r)); raw.ended.at = 'not a time'; const back = R.sanitize(raw); assert.ok(back && !back.ended, 'its end was dropped on load');
+  const ctx = { state: { me: 'person-casey', view: 'runs', runsTab: 'runs' }, now: () => Date.parse(LATER), data: { people, runs: [back], legacy: [] } };
+  const h = PF.views.weeksPanel(ctx); assert.ok(/aria-label="This week: 1 stopped or canceled"/.test(h), h.slice(-900));
 });
 rule('Choosing a week lists the runs started in it', async () => {
   const app = await casey(); app.click('nav', 'runs'); await app.tick();
