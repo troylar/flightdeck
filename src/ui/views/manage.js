@@ -237,7 +237,7 @@
   function newProcess(ctx) {
     var st = ctx.state, f = st.newProc || {}, typed = f.typed || {}, tpl = f.tpl || 'blank';
     var field = function (id, label, hint, val, extra, about) {
-      var err = f.err && f.err.box === 'np-' + id ? f.err.msg : '', by = [about, err ? 'ferr-np-' + id : ''].filter(Boolean).join(' ');
+      var err = f.err && f.err.box === 'np-' + id ? f.err.msg : '', by = (about || '') + (about && err ? ' ' : '') + (err ? 'ferr-np-' + id : '');
       return '<label class="field" for="np-' + id + '">' + label + (hint ? ' <span class="small">' + hint + '</span>' : '') + '<input id="np-' + id + '" maxlength="120" value="' + esc(val || '') + '"' + (extra || '') + (err ? ' aria-invalid="true"' : '') + (by ? ' aria-describedby="' + by + '"' : '') + '></label>' + (err ? '<p class="ferr" id="ferr-np-' + id + '" role="alert">' + esc(err) + '</p>' : '');
     };
     var people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; });

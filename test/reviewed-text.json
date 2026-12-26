@@ -505,8 +505,8 @@
       "reviewed": "4.6.0 review fixes: spacing on How runs go, field description order, reload warning skips the draft editors; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/manage.js": {
-      "sha256": "67746a5b8c6e1dce8cd8a310fd8da9cb5ac4fe715d9e9ed90546a904c8de9b9e",
-      "reviewed": "4.6.0 review fixes: spacing on How runs go, field description order, reload warning skips the draft editors; checked for direct writes and unconditional deletes: none added"
+      "sha256": "06938ad8ac929f8f9fdfdec66b29895f98206efbff325c69ab3a506608c29570",
+      "reviewed": "New checklist's field description is joined without a list join; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/overlays.js": {
       "sha256": "1747202baa0c233f37827273a9992a75e306b31d00ea19b8b7702252dc21477f",
