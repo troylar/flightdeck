@@ -26,6 +26,7 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **Focus stays where you are** (Keyboard). Keyboard help opens at its top. Closing History returns to History. Tab stays in Add a part, and Check again keeps its button and says what it found. *Where:* Keyboard help, the editor and Folder health
 - **Every box looks like a box, and says what it needs** (Forms). Export evidence, the decline reason and Add role have the same fields as the rest. A missing checklist title is said under its box. *Where:* Forms and dialogs
 - **Lists say what they show** (Lists). A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads. *Where:* Follow-ups, Checklists, Runs and How runs go
+- **A receipt fits a phone** (Receipts). Copy for Jira and the other buttons stay on the screen, and a gate's mark keeps its shape. *Where:* A receipt on a phone
 
 ## 4.5.0 · Dec 24, 2026
 

@@ -123,6 +123,14 @@
         "now": "A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads.",
         "before": "The count didn't change, the list could look empty, and saving said nothing.",
         "where": "Follow-ups, Checklists, Runs and How runs go"
+      },
+      {
+        "kind": "fixed",
+        "area": "Receipts",
+        "title": "A receipt fits a phone",
+        "now": "Copy for Jira and the other buttons stay on the screen, and a gate's mark keeps its shape.",
+        "before": "Copy for Jira was cut off at the left edge.",
+        "where": "A receipt on a phone"
       }
     ]
   },

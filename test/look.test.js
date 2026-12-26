@@ -167,4 +167,16 @@ rule('One meaning for each color: rust is a phase\'s band, never the step to do 
   assert.ok(/class="avatar(?: lg)?"/.test(app.html()) && !/class="avatar av/.test(app.html()), 'plain initials');
 });
 
+rule('On a phone a page head\'s actions wrap, so a receipt\'s Copy for Jira never runs off the left edge', () => {
+  const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(/\.hd-acts \{ flex: 0 1 auto; min-width: 0; flex-wrap: wrap;/.test(css), 'the actions can take a second line');
+  assert.ok(/\.receipt h4 \{[^}]*flex-wrap: wrap; align-items: flex-start;/.test(css), 'a gate\'s pill keeps its own shape beside a long phase title');
+});
+
+rule('A run\'s phase bands are its dividers: no line is drawn above or below a phase', () => {
+  const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  const lines = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m => /(^|,)\s*\.rw \.phase(\[data-cur\])?\s*(,|$)/.test(m[1].trim())).filter(m => /border-(top|bottom)\s*:/.test(m[2])).map(m => m[1].trim());
+  assert.deepStrictEqual(lines, []);
+});
+
 run();

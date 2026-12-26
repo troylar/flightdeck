@@ -496,7 +496,8 @@ table.grid td.cold { color: var(--muted); }
 .pub-stage .pub-stage-why { margin: 0; }
 .receipt { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
 .receipt .rt { font-family: var(--headline); font-weight: 700; font-size: 28px; line-height: 1.05; }
-.receipt h4 { margin: 4px 0; font-family: var(--body); font-size: 16px; display: flex; justify-content: space-between; gap: 10px; }
+.receipt h4 { margin: 4px 0; font-family: var(--body); font-size: 16px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 10px; }
+.receipt h4 .pill { white-space: normal; border-radius: 12px; }
 .rrow { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; font-size: 14px; padding: 3px 0; border-top: 1px solid var(--line); }
 /* A long link in a row's evidence wraps instead of widening the receipt (no sideways scroll on a phone). */
 .rrow > *, .rrow .small { min-width: 0; overflow-wrap: anywhere; }
@@ -1973,6 +1974,8 @@ html.work-on .top { display: none; }
   .hd-c .pviews button { flex: 1 1 0; }
   .phd .hd-c .pviews button { flex: 1 1 45%; }
   .hd-r { flex: 1 1 100%; justify-content: flex-end; }
+  /* Two long actions (a receipt's) take a second line instead of running off the left edge. */
+  .hd-acts { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
   .hd-bar { width: 64px; }
   .hd-prog { margin-right: auto; }
   .phd .hd-id h1 { font-size: 26px; line-height: 1.15; }
@@ -2529,8 +2532,9 @@ html.work-on .top { display: none; }
 
   /* The checklist. */
   .rw .deck { display: flex; flex-direction: column; gap: 0; }
-  .rw .phase { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; overflow: visible; color: var(--ink); scroll-margin-top: 14px; }
-  .rw .phase[data-cur] { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); margin: -1px 0; padding-bottom: 8px; }
+  /* A phase's band is its divider: no rule above or below it. */
+  .rw .phase { background: none; border: 0; border-radius: 0; overflow: visible; color: var(--ink); scroll-margin-top: 14px; }
+  .rw .phase[data-cur] { padding-bottom: 8px; }
   .rw .phase .placard { position: static; background: none; color: var(--ink); padding: 12px 0 4px; box-shadow: none; flex-wrap: nowrap; justify-content: space-between; }
   .rw .phase .placard::before { display: none; }
   .rw .p-title { font-size: 23px; min-width: 0; overflow-wrap: anywhere; }

@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "1c550d7837e06f08ea7ab8c3f9b683cbefb3dc948b993e4c6dcf4c29ec4ab99d",
-      "reviewed": "Bolder look (4.6.0): gold on the one thing to do now, numbered phase bands, one meaning per color, plain initials, a Finish and Receipt summary, a Just finished row on Home, and R.involved. Views and styles only; checked for direct writes and unconditional deletes: none added."
+      "sha256": "36583d7aaef6d7c03b93492c4edd2e69febd78c1d48576050d8a615effa39a32",
+      "reviewed": "PR 174 follow-up: phone head actions wrap, receipt gate pill shape, no rules between phase bands, one release note line. Styles and notes only; no direct writes or deletes."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -437,12 +437,12 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "a55cc53a88cb96eb095125692343e5a30b2f48fbadd5c67e594a1c024c0297f1",
-      "reviewed": "Bolder look (4.6.0): gold on the one thing to do now, numbered phase bands, one meaning per color, plain initials, a Finish and Receipt summary, a Just finished row on Home, and R.involved. Views and styles only; checked for direct writes and unconditional deletes: none added."
+      "sha256": "a7dd60a08fe3e3db554af3aa3ed3d4eb29c2c450e475ace2fcdf1610d415604b",
+      "reviewed": "PR 174 follow-up: phone head actions wrap, receipt gate pill shape, no rules between phase bands, one release note line. Styles and notes only; no direct writes or deletes."
     },
     "src/releases.json": {
-      "sha256": "670506c38b386347d8c7a9be489395702b2e30bbea681970585358eb99b4c50f",
-      "reviewed": "Bolder look (4.6.0): gold on the one thing to do now, numbered phase bands, one meaning per color, plain initials, a Finish and Receipt summary, a Just finished row on Home, and R.involved. Views and styles only; checked for direct writes and unconditional deletes: none added."
+      "sha256": "00cf60da34e5af013b9aca90cc15227c9a57907ad83c165e9b18b755e29d8ab0",
+      "reviewed": "PR 174 follow-up: phone head actions wrap, receipt gate pill shape, no rules between phase bands, one release note line. Styles and notes only; no direct writes or deletes."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
