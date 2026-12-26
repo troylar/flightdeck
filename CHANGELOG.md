@@ -14,6 +14,9 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **Start a checklist from its card** (Checklists). Every checklist is a card with Start, or Open while a run of it is going. The rest of the card opens the checklist. *Where:* Checklists
 - **See a whole checklist, and where runs go wrong** (Checklists). Phases are side by side, with their usual times and a mark beside a step for each run that went off-script there. How long runs take and who has done each part are on the same page. Choose a step for who does it and its skills. *Where:* A checklist's page
 - **Suggested changes are one line each** (Checklists). Each line says the change, where it goes and how many runs asked. Review them opens the whole list as before. *Where:* A checklist's page
+- **Gold marks the one thing to do now** (Everywhere). Home's next step, the step in your run, a gate that's ready and Finish are gold, with one dark button. A page with nothing to do has no gold. People are plain initials, and the Ask bar's Copy is outlined. *Where:* Home, a run and Finish
+- **Phases are numbered and colored** (Checklists). Each phase has its number and name on a band of terracotta, rust or olive, on a checklist and in a run. *Where:* A checklist's page and a run
+- **Finishing a run shows what you did** (Runs). Finish shows the run's steps, time and people with one button. Other endings are under Something else. The receipt leads with how it ended, and Home shows the run for a day. *Where:* Finish, the receipt and Home
 
 ### Fixed
 

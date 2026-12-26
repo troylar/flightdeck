@@ -53,6 +53,30 @@
         "where": "A checklist's page"
       },
       {
+        "kind": "improved",
+        "area": "Everywhere",
+        "title": "Gold marks the one thing to do now",
+        "now": "Home's next step, the step in your run, a gate that's ready and Finish are gold, with one dark button. A page with nothing to do has no gold. People are plain initials, and the Ask bar's Copy is outlined.",
+        "before": "Gold, rust and olive marked steps, people and buttons alike.",
+        "where": "Home, a run and Finish"
+      },
+      {
+        "kind": "improved",
+        "area": "Checklists",
+        "title": "Phases are numbered and colored",
+        "now": "Each phase has its number and name on a band of terracotta, rust or olive, on a checklist and in a run.",
+        "before": "Phase headings looked alike.",
+        "where": "A checklist's page and a run"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Finishing a run shows what you did",
+        "now": "Finish shows the run's steps, time and people with one button. Other endings are under Something else. The receipt leads with how it ended, and Home shows the run for a day.",
+        "before": "Finish was a short form with three buttons, and Home dropped the run.",
+        "where": "Finish, the receipt and Home"
+      },
+      {
         "kind": "fixed",
         "area": "Runs",
         "title": "Buttons and marks that couldn't be read now can",

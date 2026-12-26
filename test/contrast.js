@@ -266,7 +266,7 @@ function measurer(shell) {
   }));
 
   /* view: { theme: 'light' | 'dark', width }. Returns every piece of text that is too faint on what is behind it. */
-  return function measure(parts, view) {
+  return function measure(parts, view, each) {
     const root = pageWith(shell, parts), index = {};
     all.filter(r => r.media.every(q => mediaMatches(q, view))).forEach(r => (index[r.key] = index[r.key] || []).push(r));
 
@@ -336,6 +336,7 @@ function measurer(shell) {
         const fg = over([s.color[0], s.color[1], s.color[2], s.color[3] * s.opacity], behind), k = ratio(fg, behind);
         /* Large text (24px, or 19px bold), and a mark with no letter or number, need 3 to 1; the rest 4.5 to 1. */
         const need = s.size >= 24 || (s.size >= 18.66 && s.weight >= 700) || !/[\p{L}\p{N}]/u.test(text) ? 3 : 4.5;
+        if (each) each({ text: text.trim(), size: s.size, weight: s.weight, color: rgb(fg), behind: rgb(behind) });
         if (k < need) out.push({ text: text.trim().replace(/\s+/g, ' ').slice(0, 60), ratio: Math.round(k * 100) / 100, need, on: '<' + el.tag + (el.classes.size ? ' class="' + [...el.classes].join(' ') + '"' : '') + '>', color: rgb(fg), behind: rgb(behind) });
       }
       if (field) return;

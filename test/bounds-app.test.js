@@ -174,6 +174,7 @@ const REGISTRY = [
   { name: 'a run, the inspector\'s people for the step (rw-ins-roles), 50 names', count: joinedIn('<div class="rw-ins-meta">', '</div>', /<\/span>Person \d+/g), bound: 50 },
   { name: 'a run, the people avatars in a capped line (rw-ins-roles, rw-lane-roles), 50 each', rows: n => n.tag === 'span' && cls(n, 'avatar') && within(n, x => cls(x, 'rw-ins-meta') || cls(x, 'track-head')), bound: 50, per: 'parent' },
   { name: 'Screen share, a step\'s people (ms-step-roles), 50 avatars', rows: n => n.tag === 'span' && cls(n, 'avatar') && cls(n, 'lg') && within(n, x => cls(x, 'msteps')), bound: 50, per: 'parent' },
+  { name: 'Finish and Receipt, the people on the run (fin-people), 50', rows: n => n.tag === 'span' && cls(n, 'fin-who'), bound: 50, per: 'parent' },
   { name: 'the builder, a linked step\'s run details its child doesn\'t have, one notice with its fold (ob-stale), 20', rows: n => n.tag === 'li' && n.parent && cls(n.parent, 'ob-stale-list'), bound: 20 },
   { name: 'Start, Plan and Start a test run, the run name, run detail boxes, and Plan\'s When and Note, at the format\'s cap of 40 (core/map.js)', rows: n => (cls(n, 'askbox') || (n.tag === 'label' && cls(n, 'field') && !within(n, x => cls(x, 'askbox')) && /^(detail-|run-title$|plan-when$|plan-note$)/.test(n.attrs.for || ''))) && within(n, x => x.tag === 'form' && /^(start|plan)-form$/.test(x.attrs.id || '')), bound: 40 + 3 },
   { name: 'a linked step\'s start dialog, run detail boxes, at the format\'s cap of 40 (core/map.js)', rows: n => n.tag === 'label' && cls(n, 'field') && /^cs-/.test(n.attrs.for || '') && !/^cs-role-/.test(n.attrs.for || '') && within(n, x => x.tag === 'form' && x.attrs.id === 'child-start-form'), bound: 40 }
@@ -182,7 +183,7 @@ const REGISTRY = [
 const STRUCTURE = n => (n.tag === 'li' && (cls(n, 'step') || cls(n, 'gate'))) || (n.tag === 'section' && cls(n, 'phase')) ||
   (n.tag === 'li' && n.parent && n.parent.tag === 'ol' && cls(n.parent, 'rw-phases')) || (n.tag === 'div' && cls(n, 'rrow')) ||
   (n.tag === 'li' && n.parent && (cls(n.parent, 'msteps') || (cls(n.parent, 'gates') && !cls(n.parent, 'mroles') && within(n, x => cls(x, 'mission'))))) ||
-  (n.tag === 'div' && !n.attrs.class && n.parent && cls(n.parent, 'receipt')) ||
+  (n.tag === 'div' && !n.attrs.class && n.parent && cls(n.parent, 'r-phases')) ||
   (within(n, x => cls(x, 'mapview')) && (n.tag === 'li' || (n.tag === 'div' && (cls(n, 'ph') || cls(n, 'phc'))))) ||
   /* The builder's outline (#ob-outline) is the checklist; its form, parts pane and the add-step form's type select aren't, so
      they're checked (code review round 7). */

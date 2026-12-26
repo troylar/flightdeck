@@ -203,7 +203,7 @@ rule('App: a process shows as a flight plan, and choosing a phase in it goes bac
   assert.ok(/class="phc"/.test(app.html()) && !/class="fp"/.test(app.html()), 'and back');
   app.click('flight', 'plan'); await app.tick();
   app.click('flight-phase', '1'); await app.tick();
-  assert.ok(/<h3 id="cl-ph-1" tabindex="-1">/.test(app.html()) && !/class="fp"/.test(app.html()) && /data-act="flight" data-id="list" aria-pressed="true"/.test(app.html()), 'a phase opens the checklist at that phase');
+  assert.ok(/<h3 [^>]*id="cl-ph-1" tabindex="-1">/.test(app.html()) && !/class="fp"/.test(app.html()) && /data-act="flight" data-id="list" aria-pressed="true"/.test(app.html()), 'a phase opens the checklist at that phase');
 });
 
 /* A step's button in the flight plan, as the page drew it: its data-* attributes. */

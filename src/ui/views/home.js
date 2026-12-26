@@ -122,10 +122,19 @@
       : '<section class="needs none" aria-labelledby="todo-h"><h2 id="todo-h">Nothing else needs you</h2></section>') + '</div>';
     else if (me && !st.reading) h += '<section class="big1 idle" aria-label="Your next step"><p>Start a checklist when you\'re ready.</p><div class="acts"><button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button></div></section>';
     /* Test runs (2.1) are never counted as real runs. */
+    h += justFinished(ctx, d.runs);
     h += goingPanel(ctx, d.runs.filter(function (r) { return r.state === 'running' && !R.isTest(r); }));
     h += acksPanel(ctx);
     h += myFollowUps(ctx);
     return h + examples;
+  }
+  /* The last run this person was on that ended in the past day, so finishing one doesn't just make it vanish. */
+  var JUST_MS = 24 * 60 * 60 * 1000;
+  function justFinished(ctx, runs) {
+    var me = ctx.state.me, since = ctx.now() - JUST_MS, at = function (r) { return new Date(r.ended.at).getTime(); };
+    if (!me) return '';
+    var done = runs.filter(function (r) { return r.ended && !R.isTest(r) && at(r) >= since && R.involved(r).indexOf(me) >= 0; }).sort(function (a, b) { return at(b) - at(a); });
+    return done.length ? '<section class="just" aria-labelledby="just-h"><div class="sec"><h2 id="just-h">Just finished</h2></div>' + K.runRows(ctx, done.slice(0, 1)) + '</section>' : '';
   }
   /* A row's picture: the day of a plan, or an icon. */
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
