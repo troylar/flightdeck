@@ -44,6 +44,13 @@ PF.vk = (function () {
     var t = null; if (map) PF.map.steps(map).some(function (x) { var y = x.step.type && x.step.type !== 'confirm' ? PF.types.get(x.step.type, types || {}) : null; if (y && y.icon && y.icon !== 'check') { t = y.icon; return true; } return false; });
     return t || 'check';
   }
+  /* A checklist's steps in small: a ring for each step, a diamond for each gate that ends a phase. Past 14, the count says it. */
+  function stepDots(map) {
+    var n = PF.map.steps(map).length, out = '', words = n.toLocaleString('en-US') + ' step' + (n === 1 ? '' : 's');
+    if (n > 14) return '<span class="small">' + words + '</span>';
+    map.phases.forEach(function (p, i) { p.steps.forEach(function () { out += '<i></i>'; }); if (p.gate && !p.gate.implicit && i < map.phases.length - 1) out += '<i class="g"></i>'; });
+    return '<span class="sds" title="' + words + '"><span aria-hidden="true">' + out + '</span><span class="sr">' + words + '</span></span>';
+  }
   /* A run's steps as a line of dots, the big one where it is now (4.6). A picture only: the row's hidden words say the same. */
   var LINE_MAX = 26;
   function runLine(r, map) {
@@ -569,7 +576,7 @@ PF.vk = (function () {
   }
   function unsavedWords(ps) { return ps && ps.saved ? 'its run was saved and has changed since' : ps && ps.certain === false ? 'Flightdeck couldn\'t confirm whether its run saved' : 'its run didn\'t save'; }
   function valueText(def, v) { return !def ? String(v == null ? '' : v) : PF.values.kindOf(def) === 'yes-no' ? PF.values.show(def, v) : PF.values.both(def, v); }
-  return { fillFrom: fillFrom, unsavedWords: unsavedWords, refValue: refValue, stepHtml: stepHtml, stepPlain: stepPlain, shownOpt: shownOpt, headline: headline, gateWord: gateWord, typedField: typedField, valueText: valueText, keepers: keepers, keeps: keeps, person: person, nameOf: nameOf, avatar: avatar, shape: shape, stat: stat, runStat: runStat, listIcon: listIcon, runLine: runLine, runRow: runRow, runRows: runRows, stepTime: stepTime, notices: notices, followUpReopen: followUpReopen, tabOnly: tabOnly, ago: ago, runKey: runKey, freshness: freshness, tree: tree, treeList: treeList, findQ: findQ, findOn: findOn, finds: finds, findBox: findBox, drewAny: drewAny, roleRows: roleRows, byAct: byAct, tagBar: tagBar, tagButtons: tagButtons, tagChips: tagChips, mustMark: mustMark, modeWord: modeWord, MODE_WORD: MODE_WORD, detailWords: detailWords, whenWords: whenWords, outcomeWord: outcomeWord, hlText: hlText, paged: paged, list: list, joined: joined, capJoin: capJoin, atRoles: atRoles, select: select, SEL_MORE: SEL_MORE, isSelMore: isSelMore, byId: byId, cssStr: cssStr, PAGE: PAGE, PAGE_OFF: null, ARRIVE: null, TRACE: null, focusAt: null, domKey: domKey, uniqKeys: uniqKeys, testTag: testTag, verWord: verWord };
+  return { stepDots: stepDots, fillFrom: fillFrom, unsavedWords: unsavedWords, refValue: refValue, stepHtml: stepHtml, stepPlain: stepPlain, shownOpt: shownOpt, headline: headline, gateWord: gateWord, typedField: typedField, valueText: valueText, keepers: keepers, keeps: keeps, person: person, nameOf: nameOf, avatar: avatar, shape: shape, stat: stat, runStat: runStat, listIcon: listIcon, runLine: runLine, runRow: runRow, runRows: runRows, stepTime: stepTime, notices: notices, followUpReopen: followUpReopen, tabOnly: tabOnly, ago: ago, runKey: runKey, freshness: freshness, tree: tree, treeList: treeList, findQ: findQ, findOn: findOn, finds: finds, findBox: findBox, drewAny: drewAny, roleRows: roleRows, byAct: byAct, tagBar: tagBar, tagButtons: tagButtons, tagChips: tagChips, mustMark: mustMark, modeWord: modeWord, MODE_WORD: MODE_WORD, detailWords: detailWords, whenWords: whenWords, outcomeWord: outcomeWord, hlText: hlText, paged: paged, list: list, joined: joined, capJoin: capJoin, atRoles: atRoles, select: select, SEL_MORE: SEL_MORE, isSelMore: isSelMore, byId: byId, cssStr: cssStr, PAGE: PAGE, PAGE_OFF: null, ARRIVE: null, TRACE: null, focusAt: null, domKey: domKey, uniqKeys: uniqKeys, testTag: testTag, verWord: verWord };
 })();
 (function () {
   'use strict';

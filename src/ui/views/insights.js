@@ -284,6 +284,39 @@
     return '<section class="panel"><h2 id="rf-h" tabindex="-1">Matching runs · ' + I.num(list.length) + '</h2>' + (list.length ? K.paged(st, 'runs-filtered', list, cards, K.runKey) : '<p class="small">No run matches these filters.' + (st.reading ? ' Some runs aren\'t read yet.' : '') + '</p>') + '</section>';
   }
 
+  /* ---------- the checklist's own page (4.6): the few numbers it shows, each a way in to How runs go ---------- */
+  /* From the version How runs go would open on: its usual time, each phase's, and each step's off-script runs. */
+  function runNumbers(ctx, p) {
+    var list = folderList(ctx, p); if (!list.length) return null;
+    var folder = chosen(ctx, p, list), f = list.filter(function (x) { return x.folder === folder; })[0], res = insightsOf(ctx, p.id, folder, false);
+    var out = { version: f.version, usual: res.duration.n ? res.duration.median : null, time: Object.create(null), off: Object.create(null), marks: 0, res: res };
+    res.phases.forEach(function (x) { if (x.n) out.time[x.id] = x.median; });
+    res.steps.forEach(function (x) { if (x.offScript.hits) { out.off[x.id] = { hits: x.offScript.hits, n: x.offScript.n }; out.marks++; } });
+    return out;
+  }
+  /* The last few runs of every version, oldest first: a bar as tall as a completed run's active time, and a hatched stub for one
+     that was stopped or is still going, which has no length to compare. Each opens its run. */
+  var BARS = 6;
+  function howLong(ctx, p, runs) {
+    var last = runs.filter(function (r) { return !PF.run.isTest(r); }).slice(0, BARS).reverse(); if (!last.length) return '';
+    var rows = last.map(function (r) { var d = I.durationOf(r, ctx.now()); return { r: r, ms: d && !d.why ? d.ms : null }; }), top = Math.max.apply(null, rows.map(function (x) { return x.ms || 0; }).concat([1]));
+    return '<section class="panel how" aria-labelledby="hl-h"><h2 id="hl-h">How long do runs take?</h2><ul class="bars">' + rows.map(function (x) {
+      var r = x.r, what = x.ms != null ? about(x.ms) : r.ended ? K.outcomeWord(r.ended.outcome) : 'Going';
+      return '<li><button data-act="open-run" data-id="' + esc(K.runKey(r)) + '" title="' + esc(r.title) + '"><b>' + esc(what) + '</b><i class="' + (x.ms != null ? '' : 'part') + '" style="height:' + (x.ms != null ? Math.max(8, Math.round(96 * x.ms / top)) : 24) + 'px" aria-hidden="true"></i><span class="small">' + (r.ended ? esc(U.day(r.created).replace(/^[A-Za-z]+, /, '')) : 'Now') + '</span><span class="sr">, ' + esc(r.title) + '</span></button></li>';
+    }).join('') + '</ul><button class="link" data-act="ptab" data-id="insights">How runs go</button></section>';
+  }
+  /* Who has done each role, in dots: more than five is a number. The whole table, with dates, is in How runs go. */
+  var DOTS_MAX = 5, WHO = 6, PARTS = 4;
+  function whoDone(ctx, p, nums) {
+    var rot = nums && nums.res.roles; if (!rot || !rot.roles.length) return '';
+    var people = Object.keys(rot.grid).sort(function (a, b) { return PF.text.natural(nameOf(ctx, a), nameOf(ctx, b)) || (a < b ? -1 : 1); }), cols = rot.roles.slice(0, PARTS); if (!people.length) return '';
+    var more = people.length > WHO || rot.roles.length > PARTS;
+    return '<section class="panel who" aria-labelledby="wh-h"><h2 id="wh-h">Who\'s done each part?</h2><div class="grid-wrap"><table><thead><tr><th scope="col"><span class="sr">Person</span></th>' + cols.map(function (ro) { var w = String(ro).replace(/-/g, ' '); return '<th scope="col">' + esc(w.length < 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)) + '</th>'; }).join('') + '</tr></thead><tbody>' + people.slice(0, WHO).map(function (id) {
+      return '<tr><th scope="row"><span class="who-n">' + K.avatar(ctx, id, true) + '<span>' + esc(nameOf(ctx, id)) + '</span></span></th>' + cols.map(function (ro) { var c = rot.grid[id][ro]; return c ? '<td title="Last ' + esc(U.when(c.last)) + '"><span class="wd" aria-hidden="true">' + new Array(Math.min(DOTS_MAX, c.count) + 1).join('<i></i>') + (c.count > DOTS_MAX ? '<b>' + c.count + '</b>' : '') + '</span><span class="sr">' + c.count + ' times, last ' + esc(U.when(c.last)) + '</span></td>' : '<td class="small">Never</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div><button class="link" data-act="ptab" data-id="insights">' + (more ? 'Everyone, with dates' : 'With dates') + '</button></section>';
+  }
+
+  V.runNumbers = runNumbers; V.howLong = howLong; V.whoDone = whoDone;
   V.insightsQual = qualLine;
   V.insightsInput = input; V.insightsOf = insightsOf; V.insightsPage = page; V.insightsFolders = folderList; V.insightsChosen = chosen;
   V.runsFilterBar = filterBar; V.runsFiltered = filtered; V.about = about;

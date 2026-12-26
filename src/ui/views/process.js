@@ -10,7 +10,8 @@
   /* anchor, when given, ids each phase's heading so the flight plan can bring a phase into view. fixes, when given, counts open
      corrections per step ID (and "phase:<id>"), marked so whoever edits the draft sees them. */
   /* hl: what the builder has selected ({ line } of a step, or { phase } index), marked so the preview can show it. */
-  function mapPreview(map, types, skills, anchor, fixes, hl) {
+  function mapPreview(map, types, skills, anchor, fixes, hl, how) {
+    if (how) return phaseCards(map, types, skills, anchor, how);
     var fixBadge = function (k) { var n = fixes && fixes[k]; return n ? ' <span class="badge b-warn">' + n + ' open correction' + (n === 1 ? '' : 's') + '</span>' : ''; };
     /* Which skills cover each step (skills mapped to the whole process are listed once, above). */
     var by = Object.create(null), whole = [];
@@ -37,6 +38,37 @@
       return '<div class="ph' + (hp ? ' pv-sel" id="pv-sel' : '') + '"><h3' + (anchor ? ' id="' + anchor + pi + '" tabindex="-1"' : '') + '>' + esc(p.title) + (p.mode ? ' <span class="cat mode">' + esc(K.modeWord(p.mode)) + '</span>' : '') + fixBadge('phase:' + p.id) + '</h3>' + (p.when ? '<p class="pv-when">' + K.whenWords(p) + '</p>' : '') + body +
         '<div class="g">' + I('gate') + '<span class="pv-gate-copy">Gate: ' + esc(p.gate.title) + (p.gate.approves ? ' · approves ' + K.detailWords(U.mdInline(p.gate.approves)) : '') + '</span></div></div>';
     }).join('');
+  }
+  /* A checklist on its own page (4.6): a card for each phase with its usual time and its gate, a line for each step, and a mark
+     for each run that went off-script there. A step's other details (who, its skills, its type) open under it.
+     how: { pid, disc, time: { phase: ms }, off: { step: { hits, n } } }, the numbers from one version's runs. */
+  var MARKS = 5;
+  function phaseCards(map, types, skills, anchor, how) {
+    var by = Object.create(null), whole = [];
+    (skills || []).forEach(function (x) { if (!x.skill.steps) whole.push(x.skill.name); else x.skill.steps.forEach(function (id) { (by[id] = by[id] || []).push(x.skill.name); }); });
+    var all = function (names) { return names.length > K.PAGE ? ' <button type="button" class="link" data-act="pv-skills" aria-label="See all ' + names.length.toLocaleString('en-US') + ' skills in Skills">See all in Skills</button>' : ''; };
+    var fold = function (id, line, body, cls) {
+      var k = 'stp:' + how.pid + ':' + id;
+      return '<details class="stp' + (cls || '') + '" data-disc="' + esc(k) + '"' + ((how.disc || {})[k] ? ' open' : '') + '><summary>' + line + '</summary><div class="stp-b">' + body + '</div></details>';
+    };
+    var step = function (s) {
+      var t = T.get(s.type, types), cond = K.whenWords(s), o = how.off[s.id] || { hits: 0, n: 0 }, words = o.hits + ' of ' + o.n + ' runs went off-script here';
+      var line = (t ? I(t.icon, T.nameOf(t)) : '<span class="ic"></span>') + '<span class="stp-t">' + K.stepHtml(s, null) + (cond ? '<span class="pv-when">' + cond + '</span>' : '') + '</span>' + (s.must ? K.mustMark() : '') +
+        (o.hits ? '<span class="offs" title="' + words + '"><span aria-hidden="true">' + new Array(Math.min(MARKS, o.hits) + 1).join('<i></i>') + (o.hits > MARKS ? '<b>' + o.hits + '</b>' : '') + '</span><span class="sr">' + words + '</span></span>' : '');
+      var body = (s.roles.length ? '<p><b>Who</b> ' + esc(K.atRoles(s.roles, 'pv-step-roles')) + '</p>' : '') + (t ? '<p><b>Kind</b> ' + esc(T.nameOf(t)) + (s.planned ? ' <span class="badge b-plan">Automation planned</span>' : '') + '</p>' : '') +
+        (by[s.id] ? '<p><b>Skills</b> ' + esc(K.capJoin(by[s.id], null, ', ', 'pv-skills')) + all(by[s.id]) + '</p>' : '') + (o.hits ? '<p>' + words + '. <button type="button" class="link" data-act="ptab" data-id="insights">What happened</button></p>' : '');
+      return '<li' + (anchor ? ' id="cl-st-' + esc(s.id) + '" tabindex="-1"' : '') + '>' + fold(s.id, line, body) + '</li>';
+    };
+    return (whole.length ? '<p class="small">' + I('spark') + ' The whole checklist: ' + esc(K.capJoin(whole, null, ', ', 'pv-whole')) + all(whole) + '</p>' : '') + '<div class="phs n' + Math.min(4, map.phases.length) + '">' + map.phases.map(function (p, pi) {
+      var lead = p.steps.filter(function (s) { return !s.track; }), ms = how.time[p.id];
+      var lanes = p.tracks.map(function (t) { return { t: t, steps: p.steps.filter(function (s) { return s.track === t.id && t.id; }) }; });
+      var gb = (p.mode ? '<p>' + esc(K.modeWord(p.mode)) + '</p>' : '') + (p.gate.approves ? '<p>Approves ' + K.detailWords(U.mdInline(p.gate.approves)) + '</p>' : '') + (p.gate.owner ? '<p><b>Owner</b> @' + esc(p.gate.owner) + '</p>' : '');
+      var gl = I('gate') + '<span class="stp-t">' + esc(p.gate.title) + '</span><span class="small">Gate</span>';
+      return '<section class="phc"><h3' + (anchor ? ' id="' + anchor + pi + '" tabindex="-1"' : '') + '><span>' + esc(p.title) + '</span>' + (ms != null ? '<span class="small" title="Usual time">' + esc(V.about(ms)) + '</span>' : '') + '</h3>' + (p.when ? '<p class="pv-when">' + K.whenWords(p) + '</p>' : '') +
+        (lead.length || !lanes.length ? '<ul>' + lead.map(step).join('') + '</ul>' : '') + (lanes.length ? '<div class="phl"><p class="small">Do all lanes</p>' : '') +
+        lanes.map(function (l) { return '<p class="phl-h"><b>' + esc(l.t.title || 'Untitled lane') + '</b>' + (l.t.roles.length ? ' <span class="small">' + esc(K.atRoles(l.t.roles, 'pv-lane-roles')) + '</span>' : '') + '</p><ul>' + l.steps.map(step).join('') + '</ul>'; }).join('') + (lanes.length ? '</div>' : '') +
+        '<div class="phg">' + (gb ? fold('gate:' + p.gate.id, gl, gb) : '<div class="stp">' + gl + '</div>') + '</div></section>';
+    }).join('') + '</div>';
   }
   /* What the checker found, 50 at a time (2.11): every one still blocks publishing; only the rows drawn are built. id names
      the list where it's drawn (the editor, the overview, a proposal's review). */
@@ -139,7 +171,7 @@
   /* Skills built from this process: one row each, opening the skill's own page. */
   /* bare: inside the Skills fold, as a heading and its content rather than a panel of its own. */
   function skillsPanel(ctx, p, bare) {
-    var h = bare ? '<h3>Skills</h3>' : '<section class="panel" aria-labelledby="sk-h"><h2 id="sk-h" tabindex="-1">' + I('spark') + 'Skills</h2>', end = bare ? '' : '</section>';
+    var h = bare ? '<h3>Skills</h3>' : '<section class="panel" aria-labelledby="sk-h"><h2 id="sk-h" tabindex="-1">' + I('spark') + (p.staleSkills ? p.staleSkills + (p.staleSkills === 1 ? ' skill is' : ' skills are') + ' out of date' : 'Skills') + '</h2>', end = bare ? '' : '</section>';
     if (!p.skills.length) return h + '<p class="small">None yet. Once a version is signed off, copy its brief for your AI assistant.</p>' + end;
     /* 50 at a time (2.11); each is keyed by its file (made unique: two registrations can share a name), and Show more focuses
        its button. */
@@ -269,10 +301,27 @@
       groupOf: function (x) { return x.g.id; } });
     if (removed) h += '<p class="small kept-h">You\'re declining this one</p><ul class="fixlist">' + removedItem(removed) + '</ul>';
     if (open.length) h += '<div class="row" style="margin-top:10px"><button class="btn" data-act="copy-corr-brief" data-id="' + esc(p.id) + '">' + I('copy') + 'Copy correction brief</button></div>' + briefBox(st, 'corrections:' + p.id);
-    var head = '<h2 id="fx-h" tabindex="-1">' + I('edit') + 'Corrections · ' + open.length + ' open</h2>';
-    /* Open for whoever looks after the checklist, and whenever it holds a warning; for everyone else, one closed line. */
-    if (unread.length || K.keeps(ctx, p)) return '<section class="panel" aria-labelledby="fx-h">' + head + h + '</section>';
-    return '<details class="panel fold" data-disc="fx:' + esc(p.id) + '"' + ((st.disc || {})['fx:' + p.id] ? ' open' : '') + '><summary>' + head + '<span class="fold-act">Review</span></summary>' + h + '</details>';
+    /* A line for each open change first (4.6): what it says and where, and how many runs asked. Choosing one, or Review them,
+       opens the whole list in place. Open whenever it holds a warning or a decision under way. */
+    var fk = 'fx:' + p.id, shut = !(st.disc || {})[fk] && !unread.length && !declining && !js, QUICK = 3;
+    var quick = open.length ? '<ul class="plist fxq">' + open.slice(0, QUICK).map(function (g) {
+      return '<li><button data-act="fix-open" data-id="' + esc(g.id) + '"><span class="t">' + esc(changeWords(g, map)) + '</span><span class="small">' + esc(C.targetName(g)) + (g.runs > 1 ? ', asked in ' + g.runs + ' runs' : '') + '</span></button></li>';
+    }).join('') + '</ul>' : '';
+    return '<section class="panel fixes" aria-labelledby="fx-h"><h2 id="fx-h" tabindex="-1">' + I('edit') + (open.length ? open.length.toLocaleString('en-US') + ' suggested change' + (open.length === 1 ? '' : 's') : 'Suggested changes') + '</h2>' + quick +
+      '<details data-disc="' + esc(fk) + '"' + (shut ? '' : ' open') + '><summary class="small">' + (open.length ? 'Review ' + (open.length === 1 ? 'it' : 'them') : 'All decided') + '</summary>' + h + '</details></section>';
+  }
+  /* A change in a few words: what a new wording adds, when that's all it does, else the change itself. */
+  function changeWords(g, map) {
+    var C = PF.corrections, ch = g.change;
+    if (ch.op === 'describe') return g.first.why || g.first.happened || 'Something is wrong here';
+    if (ch.op === 'wording' && g.from) {
+      var a = String(g.from).split(/\s+/), b = String(ch.to).split(/\s+/), i = 0, j = 0;
+      while (i < a.length && a[i] === b[i]) i++;
+      while (j < a.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+      if (i + j === a.length && b.length > a.length) return 'Say "' + b.slice(i, b.length - j).join(' ') + '"';
+      return 'Say "' + ch.to + '"';
+    }
+    return C.proposal(g.first, map) || C.OP_LABEL[ch.op];
   }
   /* A correction being declined that's no longer in the folder (2.11, D4): what it said, from the decline's snapshot, and the
      reason typed, with Copy my text and Cancel, never Decline. */
@@ -469,6 +518,7 @@
   /* The checklist's views (2.16): one strip under the title, the same nav the workspace's view control is. Edit keeps its
      conditions (Edit anyway while someone else has the draft open; not during a restore, nor for a proposal only), and
      Practice has the same ones and counts the practice kept in this tab. */
+  function stepsWords(n) { return n.toLocaleString('en-US') + ' step' + (n === 1 ? '' : 's'); }
   function viewStrip(ctx, p) {
     var st = ctx.state, tab = V.tabOf(ctx), restoring = (st.draftSaving || {})[ctx.fsKey + '\n' + p.id] === 'restore', others = (p.editing || []).length > 0;
     var canEdit = !restoring && !p.proposedOnly, cnt = canEdit && ctx.practiceCount ? ctx.practiceCount(p.id) : null;
@@ -501,18 +551,13 @@
       return r.state === 'running' && !r.ended && !r._unrunnable && !R.isTest(r) &&
         !Object.prototype.hasOwnProperty.call(unreadRuns, key) && !Object.prototype.hasOwnProperty.call(missingRuns, key);
     }) : [];
+    var nums = V.tabOf(ctx) === 'overview' ? V.runNumbers(ctx, p) : null;
     h += V.workHead({ hid: 'page-h', h1attrs: ' tabindex="-1"', cls: 'phd', h1: esc(p.title), back: older ? V.backc('back-current', null, 'Current version') : '',
-      status: [{ kind: 'd', html: (pub ? 'v' + pub.info.version + ' · published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) : 'Not published yet') }, { kind: 'd', html: esc(p.category) + (pub ? ' · owner ' + esc(nameOf(ctx, pub.map.meta.owner)) : '') }],
+      status: [{ kind: 'd', html: pub ? stepsWords(M.steps(pub.map).length) + (nums && nums.usual != null ? ', usually ' + esc(V.about(nums.usual)) : '') : 'Not published yet' }],
       views: viewStrip(ctx, p),
       acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '">Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '">' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
-    var shownActive = active.slice(0, 3), recentSlots = 3 - shownActive.length;
-    var allRuns = runs.length > 3 ? '<button class="link" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length + ' checklist runs</button>' : '';
-    if (active.length) h += '<section class="panel" aria-labelledby="active-run-h"><h2 id="active-run-h">' + (active.length === 1 ? 'Active run' : 'Active runs') + '</h2><ul class="plist">' +
-      shownActive.map(function (r) {
-        var who = r.recorder && r.recorder.person, handoff = r.recorder && !r.recorder.session;
-        return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="small">' +
-          (who ? (handoff ? 'Waiting for ' : 'Checked off by ') + esc(nameOf(ctx, who)) : 'Nobody is checking it off') + '</span>' + (r.paused ? '<span class="pill">Paused</span>' : '') + '</button></li>';
-      }).join('') + '</ul>' + (recentSlots ? '' : allRuns) + '</section>';
+    var allRuns = runs.length > 3 ? '<button class="btn" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length.toLocaleString('en-US') + ' runs</button>' : '';
+    var going = active.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, active.slice(0, 3)) + '</section>' : '';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them
@@ -545,7 +590,7 @@
     }
     /* One page: the checklist in the middle, edited in place; how runs go opens on its own with a way back. */
     if (V.tabOf(ctx) === 'insights') return h + (insights(ctx, p) || '<section class="panel"><p class="small">No runs yet. This fills in after the first run.</p></section>');
-    h += '<div class="pgrid"><div class="stack">';
+    h += '<div class="stack">';
     if (p.draft && p.draftChanged) {
       var c = M.check(M.parse(p.draft.md), V.checkOptions(ctx));
       h += '<section class="panel"><div class="row between"><h2 style="margin:0">Draft · ' + esc(p.draft.file) + '</h2><span class="small">' + (p.typesChanged && p.typesChanged.length ? 'Step type ' + esc(K.capJoin(p.typesChanged)) + ' changed since v' + pub.info.version + '; publish to use it' : p.draftChanged ? 'Has changes not yet published' : 'Same as the published version') + '</span></div>' + (p.draftTitle ? '<p class="small">Renamed to ' + esc(p.draftTitle) + ' in the draft. Publishing makes it the checklist\'s name.</p>' : '') + checkList(c, ctx.state, 'checks-ov') + designTips(ctx, p.draft.md, p.id, 'tips-ov');
@@ -565,11 +610,12 @@
       h += '</section>';
     }
     h += proposalsPanel(ctx, p);
-    h += V.checklistPanel(ctx, p);
-    h += '</div><aside class="stack">';
+    h += V.checklistPanel(ctx, p, nums);
+    h += '</div>' + going;
     var mine = K.keeps(ctx, p);
     var skillsLater = !mine || !!(pub && p.all.length === 1 && !p.skills.length && !runs.some(function (r) { return !R.isTest(r); }));
-    h += fixesPanel(ctx, p) + (skillsLater ? '' : readyPanel(ctx, p, pub) + skillsPanel(ctx, p)) + libraryPanel(ctx, p);
+    /* The rest is a card a question, side by side: what to change, how runs go, and what's kept on it. */
+    h += '<div class="cards">' + fixesPanel(ctx, p) + (skillsLater ? '' : skillsPanel(ctx, p)) + V.howLong(ctx, p, runs) + V.whoDone(ctx, p, nums) + (skillsLater ? '' : readyPanel(ctx, p, pub));
     /* Versions: the newest on show, earlier ones folded; one line each; the change note shows in full on hover and in Changes. */
     var verLi = function (v, i) {
       var older = p.all[i + 1];
@@ -579,16 +625,16 @@
     };
     /* Staging (2.1) lives inside the closed All versions disclosure, so nobody who never stages sees it. */
     var earlier = p.all.slice(1), stg = stagesHtml(ctx, p), verOpen = (st.disc || {})['vers:' + p.id] || earlier.some(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; });
-    h += '<section class="panel" aria-labelledby="ver-h"><h2 id="ver-h">Versions</h2><ul class="vlist compact">' + (p.all.length ? verLi(p.all[0], 0) : '<li class="small">Not published yet. Edit the checklist, then publish it.</li>') + '</ul>' +
+    h += '<section class="panel" aria-labelledby="ver-h"><h2 id="ver-h">Versions</h2>' + (pub ? '<p class="small">v' + pub.info.version + ' published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) + '. Owner ' + esc(nameOf(ctx, pub.map.meta.owner)) + '. ' + esc(p.category) + '.</p>' : p.category ? '<p class="small">' + esc(p.category) + '</p>' : '') + '<ul class="vlist compact">' + (p.all.length ? verLi(p.all[0], 0) : '<li class="small">Not published yet. Edit the checklist, then publish it.</li>') + '</ul>' +
       (earlier.length || stg ? '<details data-disc="vers:' + esc(p.id) + '"' + (verOpen ? ' open' : '') + '><summary class="small">All versions' + (earlier.length ? ' (' + p.all.length + ')' : '') + '</summary>' + (earlier.length ? K.list(st, 'vers:' + p.id, earlier.map(function (v, i) { return { v: v, i: i + 1 }; }), { keyOf: function (x) { return x.v.folder; }, focusOf: function (k) { return K.byId('ver-' + k); },
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
-    var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, recentSlots);
+    var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, 3);
     if (recent.length || !runs.length) h += '<section class="panel" aria-labelledby="pr-h"><h2 id="pr-h">Recent runs</h2>' + (recent.length ? '<ul class="plist">' + recent.map(function (r) {
       var hl = K.headline(r, R.mapOf(r));
-      return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'running') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
-    }).join('') + '</ul>' + allRuns : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
-    return h + (skillsLater ? skillsFold(ctx, p, pub) : '') + '</aside></div>';
+      return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'Going') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
+    }).join('') + '</ul>' + (active.length ? '' : allRuns) : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + '</section>';
+    return h + libraryPanel(ctx, p) + (skillsLater ? skillsFold(ctx, p, pub) : '') + '</div>';
   }
 
   /* ---------- proposals from AI assistants and who's editing (docs/design.md section 27) ---------- */

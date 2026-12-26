@@ -10873,6 +10873,10 @@
       var lh = parseFloat(window.getComputedStyle ? getComputedStyle(ta).lineHeight : '') || 20; ta.scrollTop = Math.max(0, (n - 4) * lh);
     },
     'corr-filter': function (id) { state.fixFilter = id === 'all' ? 'all' : 'open'; state.more = Object.assign({}, state.more); delete state.more['fx:' + state.processId]; state.focus = '[data-act="corr-filter"][data-id="' + state.fixFilter + '"]'; render(); },
+    /* A suggested change's line on the checklist's page: the whole list opens in place, on that change. */
+    'fix-open': function (id) {
+      var k = 'fx:' + state.processId; state.fixFilter = 'open'; (state.disc = state.disc || {})[k] = true; state.focus = PF.vk.byId('fxg-' + id); render();
+    },
     'copy-corr-brief': function (id) {
       var p = procFind(id); if (!p) return;
       /* The brief quotes the steps as the draft has them now, since that's the file the assistant edits. */
