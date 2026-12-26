@@ -26,7 +26,7 @@ Choose one way to open Flightdeck in Edge or Chrome.
 
 - **From this checkout**, open `dist/flightdeck.html` on your computer.
 - **With Node 18 or later**, run `npx @troylar/flightdeck open` for the latest published version.
-- **Without Node**, right-click the [4.5.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.6.0/dist/flightdeck.html), choose **Save link as…** and open the saved file.
+- **Without Node**, right-click the [4.6.0 HTML file](https://unpkg.com/@troylar/flightdeck@4.6.0/dist/flightdeck.html), choose **Save link as…** and open the saved file.
 
 | What do you need to do? | Start here |
 |---|---|

@@ -147,7 +147,7 @@ const REGISTRY = [
   /* Found by the round 8 opener inventory: a step's run details (ob-binds) and Sets a run detail (ob-sets) drew every one. */
   { name: 'the builder, a step\'s run details (ob-binds), 20 and at most 20 of the step\'s own', rows: n => n.tag === 'button' && n.attrs['data-act'] === 'ob-bind', bound: 20 + 20 },
   { name: 'the builder, Sets a run detail (ob-sets), 20 and at most 20 of the ones the step sets', rows: n => n.tag === 'button' && n.attrs['data-act'] === 'ob-sets', bound: 20 + 20 },
-  { name: 'the checklist preview, a step\'s skills joined into one line (pv-skills), 50 names', count: joinedIn('<span class="pv-skill">', '</span></span>', /step-skill-\d+/g), bound: 50 },
+  { name: 'the checklist preview, a step\'s skills joined into one line (pv-skills), 50 names', count: h => Math.max(joinedIn('<span class="pv-skill">', '</span></span>', /step-skill-\d+/g)(h), joinedIn('<p><b>Skills</b> ', '</p>', /step-skill-\d+/g)(h)), bound: 50 },
   { name: 'the checklist preview, the whole checklist\'s skills joined into one line (pv-whole), 50 names', count: joinedIn('The whole checklist: ', '</p>', /whole-skill/g), bound: 50 },
   /* Found in code review round 9: a skill page's What it takes joined a checklist's roles, now and before, into one line. */
   { name: 'a skill page\'s What it takes, the roles now and before joined into one line (sk-inputs), 50 names each', count: joinedIn('<b>What it takes:</b>', '</li>', /\br\d+\b/g), bound: 100 },
