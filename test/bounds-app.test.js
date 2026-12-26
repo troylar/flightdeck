@@ -182,7 +182,7 @@ const STRUCTURE = n => (n.tag === 'li' && (cls(n, 'step') || cls(n, 'gate'))) ||
   (n.tag === 'li' && n.parent && n.parent.tag === 'ol' && cls(n.parent, 'rw-phases')) || (n.tag === 'div' && cls(n, 'rrow')) ||
   (n.tag === 'li' && n.parent && (cls(n.parent, 'msteps') || (cls(n.parent, 'gates') && !cls(n.parent, 'mroles') && within(n, x => cls(x, 'mission'))))) ||
   (n.tag === 'div' && !n.attrs.class && n.parent && cls(n.parent, 'receipt')) ||
-  (within(n, x => cls(x, 'mapview')) && (n.tag === 'li' || (n.tag === 'div' && cls(n, 'ph')))) ||
+  (within(n, x => cls(x, 'mapview')) && (n.tag === 'li' || (n.tag === 'div' && (cls(n, 'ph') || cls(n, 'phc'))))) ||
   /* The builder's outline (#ob-outline) is the checklist; its form, parts pane and the add-step form's type select aren't, so
      they're checked (code review round 7). */
   (n.tag !== 'option' && within(n, x => x.attrs.id === 'ob-outline')) || within(n, x => /^(flight|fp-|share)/.test(x.attrs.class || ''));
