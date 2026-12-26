@@ -3241,7 +3241,7 @@ function clockFrom(iso, extra) {
 rule('Plans: the example plan with a time shows on Home with one way to review and start it', async () => {
   const app = boot({ Date: clockFrom(MIDDAY) }); await app.tick(60);
   app.choose('person-casey'); await app.tick();
-  assert.ok(/Release 2026\.10\.23 is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>in \d+ (hours|minutes)/.test(app.html()));
+  assert.ok(/Release 2026\.10\.23<\/b><div class="small">Planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>in \d+ (hours|minutes)/.test(app.html()));
   assert.ok(/data-act="review-plan" data-id="plan-release-example-next">Review the plan</.test(app.html()));
 });
 
@@ -3393,11 +3393,11 @@ rule('Plans: as time passes, Home picks up a plan entering its last day and the 
   app.fs.files['proposals/plan-release-later.json'] = { t: JSON.stringify({ kind: 'plan', id: 'plan-release-later', process: 'release', version: 2, title: 'Release later', details: {}, roles: {}, when: when.toISOString(), by: 'person-casey', created: new RealDate().toISOString() }), m: RealDate.now() };
   app.click('refresh'); await app.tick(80); app.click('home'); await app.tick();
   app.every(); await app.tick();
-  assert.ok(!/Release later is planned/.test(app.html()), 'more than a day away: not on Home yet');
+  assert.ok(!/Release later/.test(app.html()), 'more than a day away: not on Home yet');
   offset = 3 * 3600000;
   app.every(); await app.tick();
-  assert.ok(/Release later is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>in 2\d hours|Release later is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>tomorrow/.test(app.html()), 'inside its last day: on Home');
-  assert.ok(/Release 2026\.10\.23 is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>(starts now|was due \d+ minutes ago|in \d+ minutes)/.test(app.html()), 'the other plan\'s time words moved on');
+  assert.ok(/Release later<\/b><div class="small">Planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>(in 2\d hours|tomorrow)/.test(app.html()), 'inside its last day: on Home');
+  assert.ok(/Release 2026\.10\.23<\/b><div class="small">Planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>(starts now|was due \d+ minutes ago|in \d+ minutes)/.test(app.html()), 'the other plan\'s time words moved on');
 });
 
 rule('Plans: a time the clocks skip is pointed out, not saved an hour off', async () => {

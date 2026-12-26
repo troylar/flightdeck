@@ -166,7 +166,7 @@ const REGISTRY = [
   { name: 'the builder outline, a step\'s roles (ob-step-roles), 50 names', count: joinedIn('<span class="ob-role">', '</span>', /@w\d+/g), bound: 50 },
   { name: 'the builder outline, a lane\'s roles (ob-lane-roles), 50 names', count: joinedIn('<div class="ob-lane-h">', '</div>', /@w\d+/g), bound: 50 },
   { name: 'the builder, Who does it for a step in a lane, the lane\'s roles (ob-lane-roles), 50 names', count: joinedIn('Uses this lane', '</span>', /@w\d+/g), bound: 50 },
-  { name: 'the checklist preview, a step\'s and a lane\'s roles (pv-step-roles, pv-lane-roles), 50 names', count: joinedIn('<span class="pv-role">', '</span>', /@w\d+/g), bound: 50 },
+  { name: 'the checklist preview, a step\'s and a lane\'s roles (pv-step-roles, pv-lane-roles), 50 names', count: h => Math.max(joinedIn('<span class="pv-role">', '</span>', /@w\d+/g)(h), joinedIn('<p><b>Who</b>', '</p>', /@w\d+/g)(h), joinedIn('<p class="phl-h">', '</p>', /@w\d+/g)(h)), bound: 50 },
   { name: 'the flight plan, a lane\'s roles (pv-lane-roles), 50 names', count: h => Math.max(joinedIn('<p class="fp-slane-h">', '</p>', /@w\d+/g)(h), joinedIn('<li class="fp-lane">', '</li>', /@w\d+/g)(h)), bound: 50 },
   { name: 'a run, a step row\'s people (rw-step-roles), 50 names', count: joinedIn('<span class="s-who">', '</span>', /Person \d+/g), bound: 50 },
   { name: 'a run, Next up\'s lane people (rw-next-roles), 50 names', count: joinedIn('aria-label="Next up"', '</div>', /Person \d+/g), bound: 50 },

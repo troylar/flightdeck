@@ -967,6 +967,10 @@ const D10_JOIN_OK = [
   { file: 'app.js', has: 'left.slice(0, 5).map(function (u) { return u.x.run', why: 'the first 5, with "and N more"' },
   { file: 'app.js', has: 'alone.slice(0, 5).map(function (a) { return a.x.run', why: 'the first 5 left for their own decision, with "and N more"' },
   { file: 'app.js', has: 'var vers = function (p) { return (p.all || []).concat(p.broken || [])', why: NOT_TEXT + ': the version folders read, compared with a listing again inside the one keep guard order (keepReads)' },
+  { file: 'home.js', has: 'said = kinds.filter(', why: 'a week\'s runs by how they ended: three kinds' },
+  { file: 'insights.js', has: 'return \'<tr><th scope="row"><span class="who-n">', why: 'rows and dots, at most 6 people, 4 roles and 5 dots each' },
+  { file: 'process.js', has: 'new Array(Math.min(MARKS, o.hits) + 1).join', why: 'a step\'s off-script marks, at most MARKS (5), then the number' },
+  { file: 'process.js', has: 'return \'Say "\' + b.slice(i, b.length - j).join', why: 'the words one correction adds, from its own wording, capped when it is recorded' },
   { file: 'app.js', has: 'var now = (items || []).filter(function (v) { return v.kind === \'dir\' && PF.publish.versionOf(v.name); })', why: NOT_TEXT + ': the version folders listed again, compared inside the keep guard' }
 ];
 /* Every .join( in the views and app.js whose separator isn't '', with its line number and file. */
@@ -1159,7 +1163,7 @@ rule('Round 8: the checklist preview names 50 of a step\'s 300 skills and 50 of 
   const app = await fresh(); await openProc(app, 'steps');
   let h = app.html();
   const upTo = (from, end) => { const i = h.indexOf(from); return i < 0 ? null : [h.slice(i, h.indexOf(end, i))]; };
-  const stepSkills = upTo('<span class="pv-skill">', '</span></span>'), whole = upTo('The whole checklist: ', '</p>');
+  const stepSkills = upTo('<p><b>Skills</b> ', '</p>'), whole = upTo('The whole checklist: ', '</p>');
   assert.ok(stepSkills && whole, 'set-up: both are drawn');
   assert.strictEqual(count(stepSkills[0], /step-skill-\d+/g), 50);
   assert.strictEqual(count(whole[0], /whole-skill/g), 50, 'v2\'s 300 and one built on v1');
@@ -1300,8 +1304,8 @@ rule('Round 11: a step and a lane with 300 roles name 50 and how many more in th
   app.click('nav', 'processes'); await app.tick(5); app.click('open-process', 'wide'); await app.tick(10);
   app.click('flight', 'list'); await app.tick(5);
   let h = app.html();
-  at50(wideOf(h, '<span class="pv-role">@w1 ', '</span>'), 'the preview\'s step');
-  at50(wideOf(h, 'pv-lane-h">Wide lane', '</p>'), 'the preview\'s lane');
+  at50(wideOf(h, '<p><b>Who</b> @w1 ', '</p>'), 'the preview\'s step');
+  at50(wideOf(h, 'phl-h"><b>Wide lane', '</p>'), 'the preview\'s lane');
   app.click('flight', 'plan'); await app.tick(5); h = app.html();
   at50(wideOf(h, '<p class="fp-slane-h"><b>Wide lane', '</p>') || wideOf(h, '<li class="fp-lane"><b>Wide lane', '</li>'), 'the flight plan\'s lane');
   app.click('ptab', 'edit'); await app.tick(10); app.click('ed-mode', 'builder'); await app.tick(10); app.click('ob-sel', 'all'); await app.tick(10);
@@ -1319,7 +1323,7 @@ rule('Round 11: a step and a lane with 300 roles name 50 and how many more in th
   people(wideOf(h, '<div class="rw-ins-meta">', '</div>'), 'the inspector', /<\/span>Person \d+/g);
   app.click('mission'); await app.tick(10); h = app.html();
   const ms = wideOf(h, 'Everyone signs this', '</li>');
-  assert.strictEqual(names(ms, /class="avatar lg"/g), 50, 'screen share: 50 people');
+  assert.strictEqual(names(ms, /class="avatar av\d lg"/g), 50, 'screen share: 50 people');
   assert.ok(/and 250 more/.test(ms), 'screen share: and how many more');
   app.click('exit-mission'); await app.tick(5);
 });
