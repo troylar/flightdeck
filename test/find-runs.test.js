@@ -1158,7 +1158,7 @@ rule('Skills: with 60 needing an update and Needs an update expanded, All skills
 });
 rule('Checklists: Show more in the list focuses its own row, not a lost-drafts link to the same checklist above it', () => {
   const PF = loadViews(), V = PF.views;
-  const procs = Array.from({ length: 60 }, (x, i) => ({ id: 'q' + String(i).padStart(2, '0'), title: 'Q ' + String(i).padStart(2, '0'), group: ['G'], category: 'C', tags: [], skills: [], clashes: [], latest: { info: { version: 1, folder: 'v1' } } }));
+  const procs = Array.from({ length: 60 }, (x, i) => ({ id: 'q' + String(i).padStart(2, '0'), title: 'Q ' + String(i).padStart(2, '0'), group: ['G'], category: 'C', tags: [], skills: [], clashes: [], latest: { info: { version: 1, folder: 'v1' }, map: { phases: [] } } }));
   const ctx = { state: { tags: [], renamed: true, groupsOpen: { G: true } }, data: { runs: [], validations: [], people: [], failed: {} }, processes: () => procs, lostDrafts: () => ['q50', 'q51'], peopleById: {}, run: () => null, now: () => Date.now() };
   const h = V.processesPage(ctx), d = moreOf(h, 'processes');
   assert.ok(d && d.next === 'q50', 'Show more adds q50: ' + JSON.stringify(d));
