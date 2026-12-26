@@ -2806,7 +2806,10 @@
     }
     document.querySelectorAll('[data-since]').forEach(function (el) {
       var ms = now - new Date(el.dataset.since) - (+el.dataset.offset || 0), exp = +el.dataset.expect || 0;
-      el.textContent = el.dataset.words ? U.agoWords(now - new Date(el.dataset.since)) : U.clock(ms); el.classList.toggle('over', !!exp && ms > exp);
+      /* A step with an expected time (4.6): so many minutes of so many, and its bar. */
+      el.textContent = el.dataset.of ? U.ofWords(ms, exp) : el.dataset.words ? U.agoWords(now - new Date(el.dataset.since)) : U.clock(ms);
+      if (el.dataset.of) { var fill = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector('i > i') : null; if (fill && fill.style) fill.style.width = Math.min(100, Math.round(100 * ms / exp)) + '%'; }
+      el.classList.toggle('over', !!exp && ms > exp);
       if (exp && ms > exp) el.title = 'Longer than usual (' + U.clock(exp) + ')';
     });
     document.querySelectorAll('[data-until]').forEach(function (el) {
@@ -9249,6 +9252,12 @@
       state.runFilter = Object.assign(sp, { cohort: true, back: f.back }); state.more = Object.assign({}, state.more, { 'runs-cohort': 0 });
       say('Showing the current ' + sp.keys.length + ' run' + (sp.keys.length === 1 ? '' : 's') + '.', 'good'); state.focus = 'rf-h'; render();
     },
+    /* A week on Runs (4.6) is the same date filter, filled in. */
+    'runs-week': function (id) {
+      var m = /^(\d{4}-\d\d-\d\d)\/(\d{4}-\d\d-\d\d)$/.exec(id || ''); if (!m) return;
+      state.runFilter = { from: m[1], through: m[2] }; state.more = Object.assign({}, state.more, { 'runs-filtered': 0 });
+      state.focus = 'rf-h'; render(); window.scrollTo(0, 0);
+    },
     'rf-clear': function (id) {
       var f = state.runFilter;
       if (!f || f.cohort || id === 'all') state.runFilter = null;
@@ -10864,6 +10873,10 @@
       var lh = parseFloat(window.getComputedStyle ? getComputedStyle(ta).lineHeight : '') || 20; ta.scrollTop = Math.max(0, (n - 4) * lh);
     },
     'corr-filter': function (id) { state.fixFilter = id === 'all' ? 'all' : 'open'; state.more = Object.assign({}, state.more); delete state.more['fx:' + state.processId]; state.focus = '[data-act="corr-filter"][data-id="' + state.fixFilter + '"]'; render(); },
+    /* A suggested change's line on the checklist's page: the whole list opens in place, on that change. */
+    'fix-open': function (id) {
+      var k = 'fx:' + state.processId; state.fixFilter = 'open'; (state.disc = state.disc || {})[k] = true; state.focus = PF.vk.byId('fxg-' + id); render();
+    },
     'copy-corr-brief': function (id) {
       var p = procFind(id); if (!p) return;
       /* The brief quotes the steps as the draft has them now, since that's the file the assistant edits. */

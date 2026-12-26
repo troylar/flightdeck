@@ -263,7 +263,8 @@ rule('K.findBox: drawn from state through esc(), safe to leave, with its count; 
 });
 
 const big2 = async () => { const app = await bigApp(); app.click('nav', 'processes'); await app.tick(5); return app; };
-const procRows = h => (h.match(/<li><button data-act="open-process"/g) || []).length;
+/* The list itself: Used lately, above it, repeats up to 3 of its cards (4.6). */
+const procRows = h => (h.slice(h.indexOf('id="procs-all"')).match(/<button class="t" data-act="open-process"/g) || []).length;
 const typeFind = async (app, id, v) => { app.set('find-' + id, v); app.input('find-' + id, v); await app.tick(5); };
 /* The harness doesn't redraw a data-bound box from its markup as a page does (syncBound): after the app clears it, the box is
    made to hold what was drawn, so the next key sees what a person would. The drawn value is what's checked. */
@@ -276,8 +277,8 @@ rule('Checklists on the big folder: 50 checklist rows across 1,000 groups, 5 ski
   assert.ok(/<span class="t">Busy<\/span> <span class="small">22<\/span>/.test(h), 'Busy counts its 22');
   assert.ok(h.indexOf('>Group 2<') < h.indexOf('>Group 10<'), 'groups in natural order');
   const steps = h.slice(h.indexOf('data-id="steps"'), h.indexOf('</li>', h.indexOf('data-id="steps"')));
-  assert.strictEqual((steps.match(/class="skillchip"/g) || []).length, 5);
-  assert.ok(/\+596 more skills/.test(steps), steps.slice(-200));
+  /* Since 4.6 a card names only the skills that need someone; the rest are on the checklist's page. */
+  assert.strictEqual((steps.match(/class="skillchip"/g) || []).length, 1, steps.slice(-600));
   assert.strictEqual((h.match(/<button class="tag[ "]/g) || []).length, 50);
   const tagIds = (h.match(/<button class="tag[^"]*" data-act="tag" data-id="[^"]*"/g) || []).map(x => /data-id="([^"]*)"/.exec(x)[1]);
   assert.deepStrictEqual(tagIds, tagIds.slice().sort(load().text.natural), 'by name');
@@ -526,7 +527,7 @@ rule('Checklists: with 1,000, the last row drawn keeps focus and stays drawn whe
   const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true }); await app.tick(60);
   await into(app, fixture());
   app.click('nav', 'processes'); await app.tick(10);
-  const rows = h => { const a = h.indexOf('id="procs-all"'); return [...h.slice(a).matchAll(/<li><button data-act="open-process" data-id="([^"]+)"/g)].map(m => m[1]); };
+  const rows = h => { const a = h.indexOf('id="procs-all"'); return [...h.slice(a).matchAll(/<button class="t" data-act="open-process" data-id="([^"]+)"/g)].map(m => m[1]); };
   const r0 = rows(app.html()), last = r0[r0.length - 1], sel = '#procs-all [data-act="open-process"][data-id="' + last + '"]';
   assert.strictEqual(r0.length, 50, 'set-up: a page');
   app.node(sel).focus();

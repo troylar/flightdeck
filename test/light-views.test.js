@@ -32,8 +32,8 @@ function visible(html) {
 }
 const shown = (html, re) => re.test(visible(html));
 const inHtml = (html, re) => re.test(html);
-const folded = (html, disc) => new RegExp('<details class="panel fold" data-disc="' + disc.replace(/[.:]/g, '\\$&') + '"><summary>').test(html);
-const opened = (html, disc) => new RegExp('<details class="panel fold" data-disc="' + disc.replace(/[.:]/g, '\\$&') + '" open><summary>').test(html);
+const folded = (html, disc) => new RegExp('<details(?: class="panel fold")? data-disc="' + disc.replace(/[.:]/g, '\\$&') + '"><summary').test(html);
+const opened = (html, disc) => new RegExp('<details(?: class="panel fold")? data-disc="' + disc.replace(/[.:]/g, '\\$&') + '" open><summary').test(html);
 const openFold = async (app, disc) => { app.fire('toggle', { target: { dataset: { disc }, open: true } }); app.click('corr-filter', 'open'); await app.tick(); };
 
 async function releaseAs(who) {
@@ -44,15 +44,15 @@ async function releaseAs(who) {
 }
 
 /* ---------- Process page: the owner's panels fold for everyone else ---------- */
-rule('Process page, not its owner: Corrections and Skills are one closed line each, with what they hold in the line', async () => {
+rule('Process page, not its owner: a line for each suggested change with the rest closed, and Skills is one closed line', async () => {
   const app = await releaseAs('person-morgan'), html = app.html();
   assert.ok(folded(html, 'fx:release'), 'corrections folded');
-  assert.ok(/<summary><h2 id="fx-h" tabindex="-1">[\s\S]{0,400}?Corrections<span class="dot">&nbsp;·&nbsp;<\/span>\d+ open<\/h2>[\s\S]{0,80}?Review[\s\S]{0,40}?<\/summary>/.test(html), 'one line: Corrections<span class="dot">&nbsp;·&nbsp;</span>N open, Review');
+  assert.ok(/<h2 id="fx-h" tabindex="-1">[\s\S]{0,400}?2 suggested changes<\/h2>/.test(html) && /data-act="fix-open"[^>]*><span class="t">Say (?:"|&quot;)for 20 minutes(?:"|&quot;)<\/span><span class="small">New pods stay up[^<]*, asked in 2 runs</.test(html) && />Review them<\/summary>/.test(html), 'what each change says, where, and how many runs asked');
   assert.ok(!shown(html, /Copy correction brief/) && !shown(html, /data-act="corr-review"/) && inHtml(html, /data-act="corr-review"/), 'its body is on the page, closed');
   assert.ok(folded(html, 'sk:release'), 'skills folded');
   assert.ok(/<summary><h2 id="sk-h" tabindex="-1">[\s\S]{0,300}?Skills<span class="dot">&nbsp;·&nbsp;<\/span>2<span class="dot">&nbsp;·&nbsp;<\/span>2 need attention<\/h2><\/summary>/.test(html), 'one line with the count and what needs an update');
   assert.ok(!shown(html, /Ready for a skill\?/) && inHtml(html, /Ready for a skill\?/) && !shown(html, /needs update/), 'readiness and the list are inside it');
-  assert.ok(html.indexOf('data-disc="sk:release"') > html.indexOf('id="pr-h"'), 'at the bottom of the side column');
+  assert.ok(html.indexOf('data-disc="sk:release"') > html.indexOf('id="pr-h"'), 'at the bottom of the page');
 });
 
 rule('Process page, not its owner: each fold opens in place and stays open across redraws', async () => {
@@ -65,12 +65,13 @@ rule('Process page, not its owner: each fold opens in place and stays open acros
   assert.ok(opened(app.html(), 'fx:release') && opened(app.html(), 'sk:release'), 'remembered');
 });
 
-rule('Process page, its owner and its backup owner: Corrections, Ready for a skill? and Skills are open panels, as before', async () => {
+rule('Process page, its owner and its backup owner: Ready for a skill? and Skills are open, and a suggested change opens the whole list on it', async () => {
   for (const who of ['person-casey', 'person-avery']) {
     const app = await releaseAs(who), html = app.html();
-    assert.ok(!/data-disc="(fx|sk):release"/.test(html), who + ': nothing folded');
-    assert.ok(/<section class="panel" aria-labelledby="fx-h"><h2 id="fx-h" tabindex="-1">[\s\S]*?Corrections<span class="dot">&nbsp;·&nbsp;<\/span>\d+ open/.test(html) && shown(html, /Copy correction brief/), who + ': corrections open');
+    assert.ok(!/data-disc="sk:release"/.test(html) && folded(html, 'fx:release'), who + ': skills open, the changes as lines');
     assert.ok(/<section class="panel" aria-labelledby="rd-h">/.test(html) && /<section class="panel" aria-labelledby="sk-h">/.test(html) && shown(html, /needs update/), who + ': readiness and skills open');
+    const id = /data-act="fix-open" data-id="([^"]+)"/.exec(html)[1]; app.click('fix-open', id); await app.tick();
+    assert.ok(opened(app.html(), 'fx:release') && shown(app.html(), /Copy correction brief/), who + ': the whole list, in place'); assert.ok(app.focused().indexOf('fxg-' + id) >= 0, 'on that change');
   }
 });
 
@@ -92,7 +93,7 @@ rule('Process page: a warning in Corrections is never folded', async () => {
   app.click('refresh'); await app.tick(120);
   const html = app.html();
   assert.ok(shown(html, /Couldn.t read 1 decision file/), 'the warning is on screen');
-  assert.ok(!/data-disc="fx:release"/.test(html) && /<section class="panel" aria-labelledby="fx-h">/.test(html), 'the panel is drawn open');
+  assert.ok(opened(html, 'fx:release'), 'the list is drawn open');
 });
 
 rule('Process page: one version line with the rest folded, at most three active and recent runs with a way to all of them, and a short header', async () => {
@@ -104,13 +105,14 @@ rule('Process page: one version line with the rest folded, at most three active 
   const v1 = /data-act="view-version" data-id="(v1-[^"]+)"/.exec(ver)[1];
   app.click('view-version', v1); await app.tick();
   assert.ok(/<details data-disc="vers:release" open>/.test(app.html()), 'viewing an earlier version opens the fold');
-  const runs = html.slice(html.indexOf('id="pr-h"'));
+  const runs = html.slice(html.indexOf('id="pr-h"')).split('</section>')[0];
   const active = /aria-labelledby="active-run-h">[\s\S]*?<\/section>/.exec(html);
   const n = ((runs + (active ? active[0] : '')).match(/data-act="open-run"/g) || []).length;
   assert.ok(n <= 3, 'three runs at most across both lists: ' + n);
-  const all = /data-act="runs-of" data-id="release">All (\d+) checklist runs<\/button>/.exec(html);
+  const all = /data-act="runs-of" data-id="release">All (\d+) runs<\/button>/.exec(html);
   assert.ok(all && +all[1] > 3, 'a way to the rest');
-  assert.ok(/<span class="d">v2<span class="dot">&nbsp;·&nbsp;<\/span>published [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} by [A-Z][a-z]+ [A-Z][a-z]+<\/span>/.test(html) && !/Published by/.test(html), 'v2<span class="dot">&nbsp;·&nbsp;</span>published <day> by <name>');
+  assert.ok(/<span class="d">15 steps, usually [^<]+<\/span>/.test(html), 'the header says how big it is');
+  assert.ok(/v2 published [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} by [A-Z][a-z]+ [A-Z][a-z]+\. Owner [A-Z][a-z]+ [A-Z][a-z]+\. Releases\./.test(ver), 'who published it, whose it is and its group are with the versions');
   app.click('runs-of', 'release'); await app.tick();
   assert.ok(/aria-current="page">Runs</.test(app.top()) && /Matching runs<span class="dot">&nbsp;·&nbsp;<\/span>\d+/.test(app.html()) && /<option value="release" selected>/.test(app.html()), 'Runs, filtered to this process');
   assert.strictEqual((app.html().match(/data-act="open-run"/g) || []).length, +all[1], 'every run of it');
@@ -155,7 +157,10 @@ function exampleFolder() {
   (function walk(d) { fs.readdirSync(d).forEach(f => { const q = path.join(d, f); if (fs.statSync(q).isDirectory()) walk(q); else files[path.relative(root, q).split(path.sep).join('/')] = fs.readFileSync(q, 'utf8'); }); })(root);
   return files;
 }
-const todos = html => [...html.matchAll(/<li class="todo ([\w ]+)"[^>]*><div><b[^>]*>([^<]*)<\/b>/g)].map(m => m[1] + ': ' + m[2].replace(/&quot;/g, '"').replace(/&#39;/g, '\''));
+/* The big step first, then the rows beside it: kind, name, and the line under it. */
+const todos = html => [...html.matchAll(/<section class="big1 ([\w-]+)"[\s\S]*?<span class="of">([^<]*)<\/span>[\s\S]*?<h2[^>]*>([\s\S]*?)<\/h2>(?:<p>([\s\S]*?)<\/p>)?/g)].map(m => m[1] + ': ' + (m[1] === 'run' ? m[2] : m[3] + ': ' + (m[4] || '')))
+  .concat([...html.matchAll(/<li class="todo ([\w ]+)"[^>]*><div><b[^>]*>([^<]*)<\/b>(?:<div class="small">([\s\S]*?)<\/div>)?/g)].map(m => m[1] + ': ' + m[2] + ': ' + (m[3] || ''))).map(t => t.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/&nbsp;/g, ' '));
+const has = (list, re) => list.some(t => re.test(t));
 async function joined(who, edit) {
   const files = exampleFolder(); if (edit) edit(files);
   const app = boot({ picker: folderHandle('Team', files), indexedDB: memoryIDB(), firstRun: true }); await app.tick(60);
@@ -166,44 +171,47 @@ async function joined(who, edit) {
 
 rule('Home, a teammate who just joined: only her own drafts and the plan for everyone, not the team\'s drafts and skills', async () => {
   const app = await joined('person-morgan');
-  assert.deepStrictEqual(todos(app.html()).sort(), [
-    'draft: New skill or process: the draft has unpublished changes',
-    'draft: Weekly Jira cleanup: the draft has unpublished changes',
-    'plan: AI assistant planned "Release 2026.10.24"'
+  assert.deepStrictEqual(todos(app.html()).sort().map(t => t.replace(/\. .*$/, '')), [
+    'draft: New skill or process: Its draft has unpublished changes',
+    'draft: Weekly Jira cleanup: Its draft has unpublished changes',
+    'plan: Release 2026.10.24: AI assistant planned it'
   ]);
   assert.ok(/>3 things need you</.test(app.html()));
   app.click('nav', 'processes'); await app.tick();
-  assert.ok(/data-act="open-process" data-id="release"[\s\S]*?draft changes/.test(app.html()), 'the team\'s drafts are on Processes');
+  assert.ok(/data-act="open-process" data-id="release"[\s\S]*?Draft changes/.test(app.html()), 'the team\'s drafts are on Processes');
 });
 
 rule('Home: a draft goes to its owner and backup owner; with no one active to take it, to everyone', async () => {
   let app = await joined('person-avery');
+  app.click('more', 'home-todo', { page: '50' }); await app.tick();
   const avery = todos(app.html());
-  assert.ok(avery.indexOf('draft: Production release: the draft has unpublished changes') >= 0, 'Avery is the release\'s backup owner');
-  assert.ok(avery.indexOf('skill: Production release: 2 skills need attention') >= 0, 'and gets its skills');
-  assert.ok(avery.indexOf('draft: Weekly Jira cleanup: the draft has unpublished changes') < 0, 'not Morgan\'s');
+  assert.ok(has(avery, /^draft: Production release: Its draft has unpublished changes/), 'Avery is the release\'s backup owner');
+  assert.ok(has(avery, /^skill: Production release: 2 skills are behind the checklist/), 'and gets its skills');
+  assert.ok(!has(avery, /^draft: Weekly Jira cleanup/), 'not Morgan\'s');
   app = await joined('person-casey', files => { files['maps/drafts/jira-cleanup.md'] = files['maps/drafts/jira-cleanup.md'].replace(/^owner: .*\n/m, ''); });
-  assert.ok(todos(app.html()).indexOf('draft: Weekly Jira cleanup: the draft has unpublished changes') >= 0, 'no owner named: everyone');
+  assert.ok(has(todos(app.html()), /^draft: Weekly Jira cleanup: Its draft/), 'no owner named: everyone');
   app = await joined('person-casey', files => { files['people.json'] = files['people.json'].replace('"email": "morgan@example.com"', '"email": "morgan@example.com", "inactive": true'); });
-  assert.ok(todos(app.html()).indexOf('draft: Weekly Jira cleanup: the draft has unpublished changes') >= 0, 'its owner left: everyone');
+  assert.ok(has(todos(app.html()), /^draft: Weekly Jira cleanup: Its draft/), 'its owner left: everyone');
 });
 
 rule('Home, the examples: skills that need attention go to the process\'s owner and backup owner only', async () => {
   const app = boot(); await app.tick(60);
-  const has = async who => { app.choose(who); await app.tick(); app.click('nav', 'home'); await app.tick(); return todos(app.html()).some(t => /Production release: 2 skills need attention/.test(t)); };
-  assert.deepStrictEqual([await has('person-casey'), await has('person-avery'), await has('person-morgan'), await has('person-blake')], [true, true, false, false]);
+  const behind = async who => { app.choose(who); await app.tick(); app.click('nav', 'home'); await app.tick(); return todos(app.html()).some(t => /Production release: 2 skills are behind/.test(t)); };
+  assert.deepStrictEqual([await behind('person-casey'), await behind('person-avery'), await behind('person-morgan'), await behind('person-blake')], [true, true, false, false]);
 });
 
-rule('Home: a run you\'re checking off is one item, "you\'re checking off steps", never also "you\'re up"', async () => {
+rule('Home: a run you\'re checking off is one item, its step drawn big, never also "you\'re up"', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); app.click('nav', 'home'); await app.tick();
   const runs = todos(app.html()).filter(t => /^run: Release 2026\.10\.16/.test(t));
-  assert.deepStrictEqual(runs, ['run: Release 2026.10.16: you\'re checking off steps']);
+  assert.deepStrictEqual(runs, ['run: Release 2026.10.16']);
+  assert.ok(/<h2 id="next-h"[^>]*>Start the production deploy job/.test(app.html()) && !/You're up/.test(app.html()));
 });
 
-rule('Home: At a glance is running and processes', async () => {
+rule('Home: the runs going are lines, each opening its run, with a way to all of them', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   const g = app.html().slice(app.html().indexOf('id="go-h"'));
-  assert.deepStrictEqual([...g.matchAll(/class="tile" data-act="nav" data-id="(\w+)"/g)].map(m => m[1]), ['runs', 'processes']);
+  assert.ok(/3 runs going<\/h2><button class="btn" data-act="nav" data-id="runs">All runs<\/button>/.test(app.html()));
+  assert.strictEqual((g.split('</section>')[0].match(/class="rl" data-act="open-run"/g) || []).length, 3);
 });
 
 /* ---------- Top bar: four sections; Skills and Step types stay a click away ---------- */
@@ -309,12 +317,12 @@ rule('Run: Correct this step without its explanation, the attach limits for scre
 });
 
 /* ---------- Part 3: plain words on screen; stored values unchanged ---------- */
-rule('Process page: phases say "Read, then do" and "Do, then confirm", and run details have no caret; skills and must-do are quiet marks', async () => {
+rule('Process page: a phase\'s way of working and what its gate approves open under the gate; a step\'s who and skills open under the step; must-do is a quiet mark', async () => {
   const app = await releaseAs('person-morgan'), html = app.html(), cl = between(html, 'id="cl-h"', '</section>');
-  assert.ok(shown(cl, /Do, then confirm/) && shown(cl, /Read, then do/) && !shown(cl, /DO-CONFIRM|READ-DO/), 'modes in words');
-  assert.ok(/approves deploy of <b class="dname">commit<\/b> to <b class="dname">environment<\/b>/.test(cl) && !/\^/.test(visible(cl)), 'no caret');
+  assert.ok(/<div class="stp-b"><p>Do, then confirm<\/p>/.test(cl) && /<div class="stp-b"><p>Read, then do<\/p>/.test(cl) && !/DO-CONFIRM|READ-DO/.test(cl), 'modes in words');
+  assert.ok(/Approves deploy of <b class="dname">commit<\/b> to <b class="dname">environment<\/b>/.test(cl) && !/\^/.test(visible(cl)), 'no caret');
   assert.ok(!/b-must|b-skill/.test(cl), 'no pills');
-  assert.ok((cl.match(/class="mustmark" role="img" aria-label="Must do"/g) || []).length >= 8 && /class="pv-skill"/.test(cl), 'marks instead');
+  assert.ok((cl.match(/class="mustmark" role="img" aria-label="Must do"/g) || []).length >= 8 && /<b>Skills<\/b> release-deploy/.test(cl) && /<b>Who<\/b> @release-lead/.test(cl), 'marks instead');
 });
 
 rule('Finish: End as Canceled on screen, while the run file keeps Cancelled; the receipt says copy it into your ticket', async () => {
@@ -338,22 +346,22 @@ rule('Home and Runs: each thing said once', async () => {
   app.click('nav', 'home'); await app.tick();
   assert.strictEqual((visible(app.html()).match(/Which one is you\?/g) || []).length, 1, 'Home, before choosing who you are');
   app.choose('person-casey'); await app.tick(); app.click('nav', 'runs'); await app.tick();
-  assert.ok(/<h1[^>]*>\d+ runs in progress<\/h1><div class="small">\d+ more are planned\.<\/div>/.test(app.html()), 'Runs says how many');
+  assert.ok(/<h1[^>]*>\d+ runs going<\/h1>/.test(app.html()), 'Runs says how many');
 });
 
 /* ---------- Part 3: a flatter Processes list ---------- */
-rule('Processes: tags fold into Filter by tag (N), one-child groups are one heading, and rows carry no tags or publisher', async () => {
+rule('Processes: tags fold into Filter by tag (N), a few checklists have one heading for each top group, and cards carry no tags or publisher', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.click('nav', 'processes'); await app.tick();
   let html = app.html();
   const fold = /<details class="tagfold" data-disc="tags"><summary class="small">Filter by tag \((\d+)\)<\/summary>/.exec(html);
   assert.ok(fold && +fold[1] >= 10, 'the tags are one closed line');
   assert.ok(!shown(html, /data-act="tag"/) && /data-act="tag" data-id="jira"/.test(html), 'folded, still there');
-  assert.ok(shown(html, /<span class="t">Operations \/ Incidents/), 'a group whose only child is a group is one heading');
+  assert.ok(/<span class="t">Operations<\/span><\/summary>/.test(html), 'one heading, with no count of 1');
   assert.ok(!/<span class="small">1<\/span><\/summary>/.test(html), 'no counts of 1');
   const rows = visible(between(html, 'class="plist tree"', '</section>'));
   assert.ok(!/class="tag"/.test(rows) && !/published by/.test(rows), 'no tags or publisher on rows');
-  assert.ok(/v\d+<span class="dot">&nbsp;·&nbsp;last run /.test(rows), 'version and last run');
+  assert.ok(/<span class="sr">v\d+, (last run|started) /.test(html) && />Going now</.test(rows) && /data-act="start"[^>]*>Start/.test(rows), 'going or startable on screen, version and last run for a screen reader');
   app.fire('toggle', { target: { dataset: { disc: 'tags' }, open: true } }); app.click('tag', 'jira'); await app.tick();
   html = app.html();
   assert.ok(/<details class="tagfold" data-disc="tags" open>/.test(html) && /data-id="jira" aria-pressed="true"/.test(html), 'opened, and the filter works');
@@ -432,7 +440,7 @@ rule('New process: a publish that finishes after the person left the form says w
   app.set('np-title', 'Left weekly'); app.click('np-publish'); await app.tick(300);
   app.PF.repo.publish = orig;
   assert.strictEqual(app.files('publications/left-weekly/').filter(f => /map\.md$/.test(f)).length, 1, 'published');
-  assert.ok(/<h1 id="page-h"[^>]*>\d+ runs? in progress/.test(app.html()), 'still on Runs');
+  assert.ok(/<h1 id="page-h"[^>]*>\d+ runs? going/.test(app.html()), 'still on Runs');
   assert.ok(/Published Left weekly v1\. Open it from Checklists\./.test(app.html() + app.live()), 'says where it is');
 });
 
@@ -553,10 +561,10 @@ rule('Finish: no follow-ups is one Add a follow-up that opens the form; no corre
 /* ---------- Part 3: Runs, Step types and Settings fold what's rarely needed ---------- */
 rule('Runs: Export evidence is with the finished runs, finished runs show the newest 8 with the rest one click away, and cards drop the version', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); app.click('nav', 'runs'); await app.tick();
-  const html = app.html(), head = between(html, 'class="runhead"', 'class="panel rf"');
+  const html = app.html(), head = between(html, 'class="runhead"', 'class="rls"');
   assert.ok(!/data-act="ev-range"/.test(head) && /Finished<span class="dot">&nbsp;·&nbsp;<\/span>\d+<\/h2><button class="mini" data-act="ev-range"/.test(html), 'Export evidence beside Finished');
   const fin = between(html, 'Finished<span class="dot">&nbsp;·&nbsp;</span>', '</section>'), n = +/Finished<span class="dot">&nbsp;·&nbsp;<\/span>(\d+)/.exec(html)[1];
-  const shownCards = (visible(fin).match(/class="card"/g) || []).length, all = (fin.match(/class="card"/g) || []).length;
+  const shownCards = (visible(fin).match(/class="rl ended"/g) || []).length, all = (fin.match(/class="rl ended"/g) || []).length;
   assert.ok(n > 8 ? shownCards === 8 && all === n && /Earlier finished runs \(\d+\)/.test(fin) : shownCards === n, 'newest 8: ' + shownCards + ' of ' + n);
   assert.ok(!/<span class="cat">[^<]*<span class="dot">&nbsp;·&nbsp;<\/span>v\d+<\/span>/.test(html), 'no version on cards');
 });
@@ -570,7 +578,7 @@ rule('Runs: a finished run with a conflict copy is never folded away, however ol
   app.click('nav', 'runs'); app.click('refresh'); await app.tick(120);
   const fin = between(app.html(), 'Finished<span class="dot">&nbsp;·&nbsp;</span>', '</section>'), at = fin.indexOf('data-id="' + oldest.j.process + '/' + oldest.j.id + '"'), fold = fin.indexOf('<details data-disc="runs-older"');
   assert.ok(at > 0 && (fold < 0 || at < fold), 'outside the fold');
-  assert.ok(/conflict copy found/.test(fin.slice(at, fin.indexOf('</button>', at))), 'with its warning');
+  assert.ok(/Conflict copy found/.test(fin.slice(at, fin.indexOf('</button>', at))), 'with its warning');
 });
 
 rule('Step types: the built-in types fold into one line, and a type\'s {id} is inside What it asks for', async () => {

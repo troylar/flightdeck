@@ -308,24 +308,25 @@ rule('Checklists and Skills for 200 processes draw a page: rows are built only f
   assert.ok(procs >= 200, 'set-up: ' + procs + ' processes');
   app.PF.perf.reset(); app.click('nav', 'processes'); await app.tick(10);
   const renders = count(app, 'render'), rows = count(app, 'procs.rows');
-  assert.ok(renders >= 1 && rows <= 50 * renders, 'process rows built ' + rows + ' ≤ 50 per draw (' + renders + ' draws)');
-  assert.strictEqual((app.html().match(/<li><button data-act="open-process"/g) || []).length, 50);
+  assert.ok(renders >= 1 && rows <= 53 * renders, 'process rows built ' + rows + ' ≤ 50 and the 3 used lately per draw (' + renders + ' draws)');
+  const cards = () => { const h = app.html(); return (h.slice(h.indexOf('id="procs-all"')).match(/<li class="ck"/g) || []).length; };
+  assert.strictEqual(cards(), 50);
   app.set('find-processes', 'proc-19'); app.input('find-processes', 'proc-19'); await app.tick(5);
-  assert.ok((app.html().match(/<li><button data-act="open-process"/g) || []).length >= 10, 'Find reaches past the first page');
+  assert.ok(cards() >= 10, 'Find reaches past the first page');
   app.click('find-clear', 'processes'); await app.tick(5);
   app.PF.perf.reset(); app.click('nav', 'skills'); await app.tick(10);
   assert.ok(count(app, 'skills.rows') <= 3 * 50 * count(app, 'render'), 'skill rows built only for the pages drawn');
 });
 
-rule('Home, Runs and Follow-ups for a 2,000-run folder draw a page: Needs you builds at most 10 rows a draw, Follow-ups and Planned draw at most 50', async () => {
+rule('Home, Runs and Follow-ups for a 2,000-run folder draw a page: what needs you builds at most 5 rows a draw, Follow-ups and Planned draw at most 50', async () => {
   const { app } = await bigApp();
   app.choose('person-avery'); await app.tick(10);
   app.PF.perf.reset(); app.click('nav', 'home'); await app.tick(10);
   const renders = count(app, 'render');
-  assert.ok(renders >= 1 && count(app, 'home.todo') <= 10 * renders, 'Needs you rows built ' + count(app, 'home.todo') + ' ≤ 10 per draw (' + renders + ' draws)');
-  assert.ok((app.html().match(/<li class="todo (?!ack)/g) || []).length <= 10);
+  assert.ok(renders >= 1 && count(app, 'home.todo') <= 5 * renders, 'rows built ' + count(app, 'home.todo') + ' ≤ 5 per draw (' + renders + ' draws)');
+  assert.ok((app.html().match(/<li class="todo (?!ack)/g) || []).length <= 5);
   app.click('nav', 'runs'); await app.tick(10);
-  assert.ok((app.html().match(/<button class="card plan"/g) || []).length <= 51, 'Planned: a page');
+  assert.ok((app.html().match(/<button class="rl plan"/g) || []).length <= 51, 'Planned: a page');
   app.click('nav', 'followups'); await app.tick(10); app.click('fu-filter', 'all'); await app.tick(10);
   assert.ok((app.html().match(/<li class="fu[ "]/g) || []).length <= 51, 'Follow-ups: a page');
   app.click('fu-filter', 'open'); await app.tick(5);

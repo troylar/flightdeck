@@ -45,7 +45,7 @@ const personSelect = s => s && s.tag === 'select' && s.kids.filter(k => k.tag ==
 const joinedIn = (from, end, re) => h => { let most = 0; for (let i = h.indexOf(from); i >= 0; i = h.indexOf(from, i + 1)) most = Math.max(most, (h.slice(i, h.indexOf(end, i)).match(re) || []).length); return most; };
 const REGISTRY = [
   /* Runs: Running 50, the 8 newest finished, Flagged 50, Earlier finished 50; a filtered or cohort list 50 instead. */
-  { name: 'run cards (runs-running, runs-flagged, runs-ended, runs-filtered, runs-cohort)', rows: n => n.tag === 'button' && n.attrs.class === 'card' && n.attrs['data-act'] === 'open-run', bound: 50 + 8 + 50 + 50 },
+  { name: 'run rows (runs-running, runs-flagged, runs-ended, runs-filtered, runs-cohort)', rows: n => n.tag === 'li' && n.parent && n.parent.attrs.class === 'rls' && n.kids.some(k => k.attrs['data-act'] === 'open-run'), bound: 50 + 8 + 50 + 50 },
   { name: 'How runs go, the duration table (ins-dur)', rows: n => n.tag === 'tr' && /^ins-row-/.test(n.attrs.id || ''), bound: 50 },
   { name: 'How runs go, steps that go off-script (ins-hot)', rows: n => n.tag === 'li' && cls(n, 'ins-step'), bound: 50 },
   { name: 'Folder health, the paths of one issue (hz-paths, 50 and "and N more")', rows: n => n.tag === 'li' && n.parent && cls(n.parent, 'hz-paths'), bound: 50, per: 'parent' },
@@ -55,16 +55,20 @@ const REGISTRY = [
   { name: 'team values, at the format\'s cap of 100 (core/teamvalues.js)', rows: n => n.tag === 'li' && n.parent && cls(n.parent, 'tv-list'), bound: 100 },
   /* Checklists and All skills: 50 rows across the tree, and only their groups. */
   { name: 'the Checklists and All skills tree, its rows (processes, skills)', rows: n => n.tag === 'li' && !cls(n, 'tgroup') && n.parent && cls(n.parent, 'plist') && within(n, x => cls(x, 'tree')), bound: 50 },
+  { name: 'the checklist cards on Checklists, and the 3 in Used lately', rows: n => n.tag === 'li' && cls(n, 'ck'), bound: 50 + 3 },
   { name: 'the Checklists and All skills tree, its groups', rows: n => n.tag === 'li' && cls(n, 'tgroup'), bound: 50 },
   { name: 'the skill chips on a process row (5, then "+N more skills")', rows: n => n.tag === 'button' && cls(n, 'skillchip'), bound: 5, per: 'parent' },
   { name: 'the tag buttons (tags), 50 and the chosen ones', rows: n => n.tag === 'button' && cls(n, 'tag') && n.parent && cls(n.parent, 'tagbar'), bound: 50 },
   { name: 'a process\'s Skills panel (p-skills)', rows: n => n.tag === 'li' && n.parent && n.parent.tag === 'ul' && n.parent.attrs.class === 'plist' && within(n, x => x.attrs['aria-labelledby'] === 'sk-h' || /^sk:/.test(x.attrs['data-disc'] || '')), bound: 50 },
   { name: 'Skills, Needs an update (sk-att) and Ready to become a skill (sk-ready)', rows: n => n.tag === 'li' && n.parent && (cls(n.parent, 'plist') || cls(n.parent, 'rlist')) && within(n, x => x.attrs['aria-labelledby'] === 'att-h' || x.attrs['aria-labelledby'] === 'rdy-h'), bound: 50 + 50 },
-  /* Home: Needs you, Your corrections and Your follow-ups, 10 each; Follow-ups 50 a chip; Planned 50 and the Just planned card. */
-  { name: 'Home, Needs you (home-todo)', rows: n => n.tag === 'li' && cls(n, 'todo') && !cls(n, 'ack') && within(n, x => cls(x, 'todos')), bound: 10 },
+  /* Home: what else needs you 5 (Show more adds 5, so 10 with one press), Your corrections and Your follow-ups 10 each; Follow-ups 50 a chip; Planned 50 and the Just planned card. */
+  { name: 'Home, what else needs you (home-todo)', rows: n => n.tag === 'li' && cls(n, 'todo') && !cls(n, 'ack') && within(n, x => cls(x, 'todos')), bound: 10 },
+  /* The pictures of a run (4.6): marks past these share the row (R.marks), and the words beside them give the numbers. */
+  { name: 'a run\'s marks above its checklist (run.js, progressHead), 40', rows: n => n.tag === 'i' && n.parent && cls(n.parent, 'prog'), bound: 40, per: 'parent' },
+  { name: 'a run\'s line on Home, Runs and a checklist (LINE_MAX in common.js), 26', rows: n => n.tag === 'i' && n.parent && cls(n.parent, 'ln'), bound: 26, per: 'parent' },
   { name: 'Home, Your corrections (home-acks)', rows: n => n.tag === 'li' && cls(n, 'todo') && cls(n, 'ack'), bound: 10 },
   { name: 'follow-ups (fu, home-fu), the page and the one being edited', rows: n => n.tag === 'li' && cls(n, 'fu'), bound: 50 + 1 },
-  { name: 'Runs, Planned (runs-planned) and Just planned', rows: n => n.tag === 'button' && cls(n, 'plan') && cls(n, 'card'), bound: 50 + 1 },
+  { name: 'Runs, Planned (runs-planned) and Just planned', rows: n => n.tag === 'li' && n.kids.some(k => cls(k, 'plan') && cls(k, 'rl')), bound: 50 + 1 },
   /* Every bounded dropdown (D9): 50 candidates, the kept choice, the select's own special choices and Show 50 more…. */
   { name: 'a bounded dropdown (K.select), per select', rows: n => n.tag === 'option' && !!up(n, x => x.tag === 'select' && 'data-kselect' in x.attrs), bound: 50 + 1 + 2 + 1, per: n => up(n, x => x.tag === 'select') },
   /* Checks, 50 where each is drawn; the run inspector's Why is this here?, 20 members across a step's changes. */
@@ -143,7 +147,7 @@ const REGISTRY = [
   /* Found by the round 8 opener inventory: a step's run details (ob-binds) and Sets a run detail (ob-sets) drew every one. */
   { name: 'the builder, a step\'s run details (ob-binds), 20 and at most 20 of the step\'s own', rows: n => n.tag === 'button' && n.attrs['data-act'] === 'ob-bind', bound: 20 + 20 },
   { name: 'the builder, Sets a run detail (ob-sets), 20 and at most 20 of the ones the step sets', rows: n => n.tag === 'button' && n.attrs['data-act'] === 'ob-sets', bound: 20 + 20 },
-  { name: 'the checklist preview, a step\'s skills joined into one line (pv-skills), 50 names', count: joinedIn('<span class="pv-skill">', '</span></span>', /step-skill-\d+/g), bound: 50 },
+  { name: 'the checklist preview, a step\'s skills joined into one line (pv-skills), 50 names', count: h => Math.max(joinedIn('<span class="pv-skill">', '</span></span>', /step-skill-\d+/g)(h), joinedIn('<p><b>Skills</b> ', '</p>', /step-skill-\d+/g)(h)), bound: 50 },
   { name: 'the checklist preview, the whole checklist\'s skills joined into one line (pv-whole), 50 names', count: joinedIn('The whole checklist: ', '</p>', /whole-skill/g), bound: 50 },
   /* Found in code review round 9: a skill page's What it takes joined a checklist's roles, now and before, into one line. */
   { name: 'a skill page\'s What it takes, the roles now and before joined into one line (sk-inputs), 50 names each', count: joinedIn('<b>What it takes:</b>', '</li>', /\br\d+\b/g), bound: 100 },
@@ -162,7 +166,7 @@ const REGISTRY = [
   { name: 'the builder outline, a step\'s roles (ob-step-roles), 50 names', count: joinedIn('<span class="ob-role">', '</span>', /@w\d+/g), bound: 50 },
   { name: 'the builder outline, a lane\'s roles (ob-lane-roles), 50 names', count: joinedIn('<div class="ob-lane-h">', '</div>', /@w\d+/g), bound: 50 },
   { name: 'the builder, Who does it for a step in a lane, the lane\'s roles (ob-lane-roles), 50 names', count: joinedIn('Uses this lane', '</span>', /@w\d+/g), bound: 50 },
-  { name: 'the checklist preview, a step\'s and a lane\'s roles (pv-step-roles, pv-lane-roles), 50 names', count: joinedIn('<span class="pv-role">', '</span>', /@w\d+/g), bound: 50 },
+  { name: 'the checklist preview, a step\'s and a lane\'s roles (pv-step-roles, pv-lane-roles), 50 names', count: h => Math.max(joinedIn('<span class="pv-role">', '</span>', /@w\d+/g)(h), joinedIn('<p><b>Who</b>', '</p>', /@w\d+/g)(h), joinedIn('<p class="phl-h">', '</p>', /@w\d+/g)(h)), bound: 50 },
   { name: 'the flight plan, a lane\'s roles (pv-lane-roles), 50 names', count: h => Math.max(joinedIn('<p class="fp-slane-h">', '</p>', /@w\d+/g)(h), joinedIn('<li class="fp-lane">', '</li>', /@w\d+/g)(h)), bound: 50 },
   { name: 'a run, a step row\'s people (rw-step-roles), 50 names', count: joinedIn('<span class="s-who">', '</span>', /Person \d+/g), bound: 50 },
   { name: 'a run, Next up\'s lane people (rw-next-roles), 50 names', count: joinedIn('aria-label="Next up"', '</div>', /Person \d+/g), bound: 50 },
@@ -179,7 +183,7 @@ const STRUCTURE = n => (n.tag === 'li' && (cls(n, 'step') || cls(n, 'gate'))) ||
   (n.tag === 'li' && n.parent && n.parent.tag === 'ol' && cls(n.parent, 'rw-phases')) || (n.tag === 'div' && cls(n, 'rrow')) ||
   (n.tag === 'li' && n.parent && (cls(n.parent, 'msteps') || (cls(n.parent, 'gates') && !cls(n.parent, 'mroles') && within(n, x => cls(x, 'mission'))))) ||
   (n.tag === 'div' && !n.attrs.class && n.parent && cls(n.parent, 'receipt')) ||
-  (within(n, x => cls(x, 'mapview')) && (n.tag === 'li' || (n.tag === 'div' && cls(n, 'ph')))) ||
+  (within(n, x => cls(x, 'mapview')) && (n.tag === 'li' || (n.tag === 'div' && (cls(n, 'ph') || cls(n, 'phc'))))) ||
   /* The builder's outline (#ob-outline) is the checklist; its form, parts pane and the add-step form's type select aren't, so
      they're checked (code review round 7). */
   (n.tag !== 'option' && within(n, x => x.attrs.id === 'ob-outline')) || within(n, x => /^(flight|fp-|share)/.test(x.attrs.class || ''));
@@ -508,7 +512,7 @@ rule('D8: Rename on a run detail 60 other checklists pass, and a step of that ch
    older version). */
 const stepsList = async app => { await openProc('steps', 'overview')(app); app.click('flight', 'list'); await app.tick(5); if (/data-act="back-current"/.test(app.html())) { app.click('back-current'); await app.tick(5); } };
 const PAGE_OFF = [
-  { list: 'runs-running', kind: 'flat', screen: 'Runs', go: SCREENS.filter(s => s[0] === 'Runs')[0][1], expect: /run cards .* draws \d+, over its bound/ },
+  { list: 'runs-running', kind: 'flat', screen: 'Runs', go: SCREENS.filter(s => s[0] === 'Runs')[0][1], expect: /run rows .* draws \d+, over its bound/ },
   { list: 'processes', kind: 'tree', screen: 'Checklists', go: SCREENS.filter(s => s[0] === 'Checklists')[0][1], expect: /the Checklists and All skills tree, its rows .* draws \d+, over its bound of 50/ },
   { list: 'ins-dur', kind: 'flat', screen: 'Many versions › How runs go', go: SCREENS.filter(s => s[0] === 'Many versions › How runs go')[0][1], expect: /the duration table \(ins-dur\) draws \d+, over its bound of 50/ },
   /* The 400-step checklist passes as registered structure, and a bound on its screens still fails with paging off. */

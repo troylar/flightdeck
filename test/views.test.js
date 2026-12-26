@@ -147,7 +147,9 @@ rule('Library: unmatched skill registrations are listed with why; prototype-name
   ctx.processes = () => [proc];
   ctx.orphanSkills = () => [{ skill: { name: 'Orphan', process: 'nowhere', implements: 1, steps: null, group: [], tags: [], version: '', location: '' }, errors: [], status: { s: 'missing', text: 'It names the process "nowhere", which isn\'t in this folder.' } }];
   let html = V.processesPage(ctx);
-  assert.ok(/constructor/.test(html) && /__proto__/.test(html) && /prod&quot;hot/.test(html), 'groups and tags render');
+  assert.ok(/constructor/.test(html) && /prod&quot;hot/.test(html), 'groups and tags render');
+  ctx.processes = () => Array.from({ length: 13 }, (_, i) => Object.assign({}, proc, { id: 'p' + i }));
+  assert.ok(/constructor/.test(V.processesPage(ctx)) && /__proto__/.test(V.processesPage(ctx)), 'with many checklists, every level of the groups');
   html = V.skillsPage(ctx);
   assert.ok(/Orphan/.test(html) && /in this folder/.test(html), 'the unmatched registration is listed');
 });
@@ -169,7 +171,7 @@ rule('Navigation: every section has a page, and the top bar lights the one you\'
   ctx.processes = () => [{ id: 'release', title: 'Production release', category: 'Releases', group: ['Engineering'], tags: [], latest: ctx.data.processes[0].index.latest, all: [ctx.data.processes[0].index.latest], clashes: [], broken: [], skills: [], draft: null, staleSkills: 0 }];
   ctx.orphanSkills = () => []; ctx.data.validations = []; ctx.data.stepTypes = { types: {}, errors: [] }; ctx.data.jira = { workflows: {}, errors: [] };
   ctx.releases = { list: [], version: '1.9.1', lastSeen: '1.9.1', fresh: false, newer: null };
-  for (const [view, page, h1] of [['home', 'home', /Hi, Casey/], ['runs', 'runs', /Runs/], ['processes', 'processesPage', /Checklists/], ['skills', 'skillsPage', /Skills/], ['types', 'types', /Step types/], ['settings', 'settings', /Folder settings/], ['more', 'morePage', /Everything else in Flightdeck/]]) {
+  for (const [view, page, h1] of [['home', 'home', /Hi, Casey/], ['runs', 'runs', /Runs/], ['processes', 'processesPage', /Start a checklist/], ['skills', 'skillsPage', /Skills/], ['types', 'types', /Step types/], ['settings', 'settings', /Folder settings/], ['more', 'morePage', /Everything else in Flightdeck/]]) {
     state.view = view;
     assert.ok(h1.test(V[page](ctx)), view);
     const section = view === 'skills' || view === 'types' || view === 'settings' ? 'more' : view;
@@ -179,7 +181,7 @@ rule('Navigation: every section has a page, and the top bar lights the one you\'
   assert.ok(/data-id="processes" aria-current="page"/.test(V.top(ctx)), 'a process page belongs to Processes');
   state.view = 'home';
   const home = V.home(ctx);
-  assert.ok(/Needs you/.test(home) && /you&#39;re checking off steps|you're checking off steps/.test(home) && !/data-act="start-step"/.test(home), 'Home lists what needs you and never opens a run on its own');
+  assert.ok(/<section class="big1 run" aria-label="Your next step">/.test(home) && />Do this step<\/button>/.test(home) && !/data-act="start-step"/.test(home), 'Home opens on what needs you and never opens a run on its own');
 });
 
 rule('Run: the top bar keeps the run in view (name, process and version, progress)', () => {
@@ -199,7 +201,7 @@ rule('While a folder\'s first read is under way, Home and Runs say so with count
   const home = V.home(ctx), runs = V.runs(ctx);
   assert.ok(/<b>Still reading runs \(640 of 2,000\)\.<\/b> Runs you(&#39;|')re checking off may not be listed yet\./.test(home), 'Home');
   assert.ok(!/Nothing needs you/.test(home) && />Still reading the team folder</.test(home));
-  assert.ok(/<span class="big">…<\/span><span>checklists<\/span>/.test(home), 'counts not known yet aren\'t shown as 0');
+  assert.ok(!/runs? going|Nothing is running/.test(home), 'nothing not known yet is said to be 0');
   assert.ok(/Still reading runs \(640 of 2,000\)/.test(runs) && !/Nothing is running|No finished runs yet/.test(runs), 'Runs');
   state.reading = { done: 0, total: null };
   assert.ok(/<b>Still reading runs\.<\/b>/.test(V.home(ctx)), 'before the runs are listed, no counts');
@@ -236,10 +238,10 @@ rule('Plans: Runs lists them soonest first with the time in words and who planne
   assert.ok(/planned by Blake/.test(runs), 'who planned it, by name');
   assert.ok(!/<b>one<\/b>/.test(runs), 'titles are escaped');
   const home = V.home(ctx);
-  assert.ok(/Overdue &lt;b&gt;one&lt;\/b&gt; is planned for [^<]*was due yesterday/.test(home), 'past due: on Home');
-  assert.ok(/Later today is planned for [^<]*in 2 hours/.test(home), 'due within a day: on Home');
+  assert.ok(/Overdue &lt;b&gt;one&lt;\/b&gt;<\/h2><p>Planned for [^<]*was due yesterday|Overdue &lt;b&gt;one&lt;\/b&gt;<\/b><div class="small">Planned for [^<]*was due yesterday/.test(home), 'past due: on Home');
+  assert.ok(/Later today<\/(?:h2><p|b><div class="small")>Planned for [^<]*in 2 hours/.test(home), 'due within a day: on Home');
   assert.ok(!/In three days/.test(home), 'not due yet: only under Runs');
-  assert.ok(/planned &quot;No time yet&quot;|planned "No time yet"/.test(home), 'no time: Home as before');
+  assert.ok(/No time yet<\/(?:h2><p|b><div class="small")>Your AI assistant planned it|No time yet<\/(?:h2><p|b><div class="small")>AI assistant planned it/.test(home), 'no time: Home says who planned it');
   assert.strictEqual((home.match(/>Review the plan</g) || []).length, 4, 'one Review the plan for each plan on Home, due or with no time (2.16: Review and start is Review the plan)');
   assert.ok(!/>Review and start</.test(home), 'no Review and start');
 });
@@ -591,7 +593,7 @@ rule('Process page: insights in their own tab; Jira in Settings, step types on t
   ctx.data.stepTypes = { types: EX.customTypes, errors: [{ file: 'bad.json', errors: ['"label" must be 1-40 characters'] }] };
   ctx.data.jira = { workflows: EX.workflows, errors: [] };
   state.processId = 'release';
-  assert.ok(!/How runs go/.test(V.process(ctx)) && !/Team setup/.test(V.process(ctx)), 'the overview stays short');
+  assert.ok(!/Who has done each role/.test(V.process(ctx)) && !/Team setup/.test(V.process(ctx)), 'the overview stays short');
   state.ptab = 'insights';
   const html = V.process(ctx);
   assert.ok(/How runs go/.test(html) && /Who has done each role/.test(html), 'insights have their own tab');
@@ -820,7 +822,7 @@ rule('Flight plan: the Checklist | Flight plan switch shows the same version as 
   assert.ok(/Phase 1 · Do, then confirm/.test(html) && /6 steps · 4 must-do/.test(html), 'mode, steps and must-dos');
   assert.ok(!/data-act="toggle-md"/.test(html) && !/class="ph"/.test(html), 'the checklist itself is not shown');
   state.clView = 'list'; html = V.checklistPanel(ctx, p);
-  assert.ok(/data-act="flight" data-id="list" aria-pressed="true"/.test(html) && /<h3 id="cl-ph-1" tabindex="-1">Deploy/.test(html) && !/class="fp"/.test(html), 'Checklist has an anchor per phase');
+  assert.ok(/data-act="flight" data-id="list" aria-pressed="true"/.test(html) && /<h3 id="cl-ph-1" tabindex="-1"><span>Deploy/.test(html) && !/class="fp"/.test(html), 'Checklist has an anchor per phase');
 });
 
 rule('The checklist panel switches between Checklist, Flight plan and Markdown in one control, and Markdown shows the source read-only with Copy', () => {
@@ -1201,7 +1203,7 @@ rule('Process page: Corrections · N open grouped by step, Suggested in N runs, 
   const p = { id: 'release', title: 'Production release', category: 'Releases', latest, all: [latest], clashes: [], broken: [], skills: [], draft: { file: 'release.md', md: latest.md }, draftChanged: false };
   ctx.processes = () => [p]; state.processId = 'release'; state.me = 'person-blake';
   let html = V.process(ctx);
-  assert.ok(/Corrections · 2 open<\/h2>/.test(html) && /<h3 class="fixgroup">Change request approved for tonight&#39;s window<\/h3><p class="small corr-alts"><b>Two proposed changes\.<\/b>/.test(html));
+  assert.ok(/2 suggested changes<\/h2>/.test(html) && /<h3 class="fixgroup">Change request approved for tonight&#39;s window<\/h3><p class="small corr-alts"><b>Two proposed changes\.<\/b>/.test(html));
   assert.ok(/<summary class="small">Suggested in 2 runs<\/summary>/.test(html) && /Release &lt;b&gt;1&lt;\/b&gt;/.test(html) && /Avery Lee · /.test(html), 'the runs behind it, with names inside');
   assert.ok(/<dt[^>]*>Why · Blake Ortiz<\/dt><dd>Say &quot;when&quot; &lt;script&gt;<\/dd>/.test(html) && /<dt[^>]*>What happened · Avery Lee<\/dt><dd>The board met at 4<\/dd>/.test(html));
   const first = gs[0].id;
@@ -1221,7 +1223,7 @@ rule('Process page: Corrections · N open grouped by step, Suggested in N runs, 
   html = V.process(ctx);
   assert.ok(/<span class="badge b-warn">2 open corrections<\/span>/.test(html.slice(html.indexOf('>Preview<'))), 'marked in the editor\'s preview');
   state.ptab = null; state.editor = null; ctx.data.runs = [];
-  assert.ok(!/Corrections ·/.test(V.process(ctx)), 'no panel without corrections');
+  assert.ok(!/id="fx-h"/.test(V.process(ctx)), 'no panel without corrections');
 });
 
 rule('Applying a correction: the dialog compares the run\'s version, the draft now and the result, says when the draft has it already, and escapes what people wrote', () => {
@@ -1292,7 +1294,7 @@ rule('Process page: a group decided twice at once says Needs review; an accepted
   assert.ok(/<span class="pill review">Needs review<\/span>/.test(html) && /two people decided at once/.test(html) && new RegExp('data-act="corr-applied" data-id="' + g.id + '"').test(html), 'it can be decided again');
   state.fixFilter = 'open';
   const open = V.process(ctx);
-  assert.ok(/Corrections · 1 open<\/h2>/.test(open) && /<span class="pill review">Needs review<\/span>/.test(open), 'Needs review stays under Open, and counts');
+  assert.ok(/1 suggested change<\/h2>/.test(open) && /<span class="pill review">Needs review<\/span>/.test(open), 'Needs review stays under Open, and counts');
   state.fixFilter = 'all';
   const legacy = html.slice(html.indexOf('Applied (legacy)'));
   assert.ok(/<span class="pill passed">Applied \(legacy\)<\/span>/.test(html) && /Flightdeck can't confirm which version has it/.test(legacy) && !/data-act="corr-/.test(legacy.slice(0, legacy.indexOf('</li>'))));
@@ -1672,7 +1674,7 @@ rule('Run workspace: rows are compact, with the check and the row as separate na
   let html = V.run(ctx), row = rowOf(html, 'merge');
   assert.ok(/^<li class="step next" data-a="open" id="step-merge"><button class="check" role="checkbox" aria-checked="false" aria-label="Merge the release branch to master aaa111, not checked, must do" data-act="toggle" data-id="merge">/.test(row), row);
   assert.ok(/<button class="s-pick" data-act="select" data-id="merge" title="Merge the release branch to master aaa111" aria-pressed="false" aria-controls="rw-ins"><span class="s-text">/.test(row) && /<span class="s-next">Now<\/span><\/button>/.test(row), 'selecting is its own control');
-  assert.ok(/<span class="s-who">Casey Nguyen<\/span>/.test(row), 'who does it; must do is in the name of the check, and on the step');
+  assert.ok(/title="Casey Nguyen"/.test(row) && /Casey Nguyen/.test(row), 'who does it; must do is in the name of the check, and on the step');
   state.sel = 'pods'; html = V.run(ctx);
   assert.ok(/<li class="step sel" data-a="open" id="step-pods">/.test(html) && /<li class="step next" data-a="open" id="step-merge">/.test(html), 'browsing elsewhere never moves the run\'s marker');
   assert.ok(/data-act="select" data-id="pods" title="[^"]*" aria-pressed="true"/.test(html));
@@ -1858,7 +1860,7 @@ rule('Folder health while checking shows progress, and an all-clear folder says 
 rule('Home says when the team folder needs attention, with one way to see it all', () => {
   const { ctx, state } = healthCtx(); state.view = 'home';
   const html = V.home(ctx);
-  assert.ok(/The team folder needs attention/.test(html) && /data-act="health" data-id="">Open Folder health</.test(html));
+  assert.ok(/The team folder needs attention/.test(html) && /data-act="health" data-id=""[^>]*>Open Folder health</.test(html));
   const calm = healthCtx((c, s, r) => { r._conflicts = []; }); calm.state.view = 'home';
   assert.ok(!/needs attention/.test(V.home(calm.ctx)));
 });
@@ -2178,7 +2180,7 @@ function manyRuns(running, ended) {
   ctx.data.runs = runs; state.view = 'runs'; state.filter = 'all'; ctx.fuList = () => []; V.fuList = V.fuList || (() => []);
   return { ctx, state };
 }
-const cards = html => (html.match(/class="card" data-act="open-run"/g) || []).length;
+const cards = html => (html.match(/class="rl(?: ended)?" data-act="open-run"/g) || []).length;
 
 rule('Runs: the first view shows at most 50 running and 50 finished runs, says how many there are, and Show 50 more adds 50', () => {
   const { ctx, state } = manyRuns(70, 1950);
@@ -2830,7 +2832,7 @@ rule('Home: an owner ID that names something every object has (constructor, toSt
   ['constructor', 'toString', '__proto__'].forEach(id => {
     const md = ['---', 'process: x', 'title: X', 'owner: ' + id, '---', '## One · READ-DO {#one}', '- [ ] {confirm} Alpha {#alpha}', ''].join('\n');
     ctx.processes = () => [{ id: 'x', title: 'X', category: 'Other', latest: null, all: [], clashes: [], broken: [], skills: [], draft: { file: 'x.md', md }, draftChanged: true, staleSkills: 0 }];
-    assert.ok(/X: the draft has unpublished changes/.test(V.home(ctx)), id);
+    assert.ok(/>X<\/h2><p>Its draft has unpublished changes/.test(V.home(ctx)), id);
   });
 });
 

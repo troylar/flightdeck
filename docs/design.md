@@ -26,7 +26,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | Search, insights and evidence | [22](#22-search-117), [23](#23-insights-how-runs-go-117), [24](#24-evidence-export-117) |
 | Other apps and AI assistants | [12](#12-ai-assistant-contract-agentsmd-part-of-v1), [26](#26-other-apps-read-118-request-120-and-report-20), [27](#27-editing-a-draft-with-your-ai-assistant-proposals-the-soft-lock-and-live-apply-119-slices-1-and-2), [41](#41-team-values-29), [42](#42-ai-assistant-files-in-the-app-212) |
 | File formats and older copies | [28](#28-file-formats-and-compatibility-the-cross-version-harness-20-slice-1a-and-the-121-bridge-slice-1b), [38](#38-typed-values-20) |
-| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-43), [48](#48-clear-the-first-time-44) |
+| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-43), [48](#48-clear-the-first-time-44), [49](#49-the-next-step-first-46) |
 | The team and the project | [2](#2-team-decisions-2026-10-17), [14](#14-team-ownership), [15](#15-v1-boundary-and-acceptance-test), [16](#16-later-only-when-a-real-run-asks-for-it), [17](#17-still-open) |
 | Corrections and follow-ups | [19](#19-versions-and-staging-staging-built-in-21) (*Corrections*), [7](#7-runs-v1) (*Follow-ups after the run*) |
 
@@ -89,9 +89,10 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 43 | [Module results: done is not ready (3.0 slice 2)](#43-module-results-done-is-not-ready-30-slice-2) | Current |
 | 44 | [Loops: one run per item, approved from the list (3.0 slice 3)](#44-loops-one-run-per-item-approved-from-the-list-30-slice-3) | Current |
 | 45 | [Living runs: to-dos that change a run while it runs (4.0 slice 1)](#45-living-runs-to-dos-that-change-a-run-while-it-runs-40-slice-1) | Current |
-| 46 | [The 70s look: one look for three tools (4.3)](#46-the-70s-look-one-look-for-three-tools-43) | Current |
-| 47 | [A run shows one step at a time (4.3)](#47-a-run-shows-one-step-at-a-time-43) | Current |
+| 46 | [The 70s look: one look for three tools (4.3)](#46-the-70s-look-one-look-for-three-tools-43) | Partly superseded (see §49) |
+| 47 | [A run shows one step at a time (4.3)](#47-a-run-shows-one-step-at-a-time-43) | Partly superseded (see §49) |
 | 48 | [Clear the first time (4.4)](#48-clear-the-first-time-44) | Current |
+| 49 | [The next step first (4.6)](#49-the-next-step-first-46) | Current |
 
 ### Releases and sections
 
@@ -131,6 +132,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 4.3 | [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-43) |
 | 4.4 | [48](#48-clear-the-first-time-44) |
 | 4.5 | [Reports](#26-other-apps-read-118-request-120-and-report-20), [skills on a step](#28-file-formats-and-compatibility-the-cross-version-harness-20-slice-1a-and-the-121-bridge-slice-1b) |
+| 4.6 | [The next step first](#49-the-next-step-first-46) |
 
 ### Planned, built differently and not built
 
@@ -1480,7 +1482,7 @@ Status: **Built.** A living run shows its frozen checklist against the work as i
 
 ## 46. The 70s look: one look for three tools (4.3)
 
-Status: **Current.** Flightdeck shares its look with Sightline and Dailies. Each tool has one color of its own: Sightline olive `#3F6212`, Flightdeck gold `#E6B566`, Dailies rust `#9A3412`. Everything else is ink `#1A2E1A` on cream `#F3EDE1`, swapped in dark.
+Status: **Partly superseded (see §49).** Flightdeck shares its look with Sightline and Dailies. Each tool has one color of its own: Sightline olive `#3F6212`, Flightdeck gold `#E6B566`, Dailies rust `#9A3412`. Everything else is ink `#1A2E1A` on cream `#F3EDE1`, swapped in dark.
 
 - **What color means.** Color says which tool this is, and nothing else. Status is a shape and a word: a green or red before 4.3 is ink now, and `--go`, `--stop` and `--plan` stay as names so a rule still says what it is for. The one solid block on a page is Needs you (`.needs`), and a message about something that went wrong (`.notice.bad`) looks the same.
 - **The top block.** `V.slab(html)` wraps a page's way back and headline. It paints to both edges of the window with a border image, which adds no sideways scrolling, and ends in four 5px stripes. The arcs rise once when a page opens, and not at all with less motion. The checklist page's header (`.hd.phd`) is the same block without arcs. The work screens (a run, the editor, a step type, Finish, Receipt) keep their one compact row in gold with 8px stripes, so the work keeps the height. A page's notices come under the block.
@@ -1495,7 +1497,7 @@ Status: **Current.** Flightdeck shares its look with Sightline and Dailies. Each
 
 ## 47. A run shows one step at a time (4.3)
 
-Status: **Current.** It replaces the run screen's three panes (the phases, the checklist, the selected step), the Next up bar pinned over the list and the phone's step sheet (sections 11 and 34). No file format changes.
+Status: **Partly superseded (see §49).** It replaces the run screen's three panes (the phases, the checklist, the selected step), the Next up bar pinned over the list and the phone's step sheet (sections 11 and 34). No file format changes.
 
 - **What to do now comes first.** `inspector()` draws one bordered part (`#rw-ins`, `.rw-card`): where the step is, its text as the page's largest heading, who and when, what to do, what to record, and one Done. It is first in the page at every width. The mark **Now** (`.rw-nowmark`, `.s-next`) is on the step the run needs, in both places.
 - **Two folds under Done.** *Something else* (`elseMenu`) has the other answers: Done differently, Blocked, N/A. *More for this step* (`.rw-more`, one fold per step) has the facts, Start, Set deadline, Fill in, corrections, notes and earlier answers. It opens by itself for a kept draft and for a note or correction someone was sent to. A form that is open stays in the main part.
@@ -1524,3 +1526,22 @@ Status: **Current.** It replaces the fourth section of the top bar (Settings), t
 - **Runs** opens on Everyone, its heading is the count, and filters and Export evidence are with the finished runs.
 - **What went wrong?** (`recoveryPage`). The groups are the guide's own list in `docs/recovery.md`, so the guide stays the one place to change. Find looks in each problem's whole text. A problem has its own page and address.
 - **A run's More menu** has what a run needs first, then two folds: *Export and copy*, and *App*.
+
+## 49. The next step first (4.6)
+
+Status: **Current.** It replaces the gold block behind a page's headline, its arcs and the solid Needs you block (section 46), the run's plain list head (section 47), Home's At a glance, the run cards on Runs, and the checklist page's side column. No file format, saved field or rule about running changes: only what shows first.
+
+- **One big thing, then plain lines.** Flightdeck is for doing the next step, so a page has at most one large part (`.big1`, on the quiet fill, with one dark button) and everything else is a line: a picture, a name, a few words. Flightdeck shares its style with Sightline and Dailies, not their pictures: no hill and no scene. Decoration is the four stripes under the top bar and nothing else.
+- **The page head** (`.slab`, `.hd.phd`) is the page's cream. The gold is the top bar. The work screens keep their one gold row.
+- **Home.** `firstOf` picks the big one: a problem with the folder, then a step you can do now, then the first of the rest. For a run it shows the step's own words, how long it has been going against `expect`, and *Do this step*, which opens the run; nothing is answered from Home. The rest are lines beside it, five at a time (`NEEDS_PAGE`). Under them, six runs that are going. The headline *N things need you* is there for a screen reader, since the page says it in parts.
+- **A run is one row** (`K.runRow`): its checklist's icon, its name, its steps as dots with a large one where it is now, who checks it off, and how it stands. Dots come from `R.marks(r, map, max)`: a gate is a diamond, and past 26 the marks stand for shares of the run. Words come from `R.standing(r, map, me)`: Needs you, Waiting for a person, Stuck, Paused, or how it ended. The row's hidden words are everything the old card said. A conflict copy or a missing file is always in words on the row.
+- **Runs.** What needs you first, then waiting, then paused. *Runs started each week* has six weeks: a box for a run, or one bar to scale past 8 in any week, each opening Runs filtered to that week (`runs-week`). Finished runs are two columns on a wide screen.
+- **A run.** The step to do is a card on the quiet fill with an icon for its type and a bar for its time. Parameters written `NAME=value` are tiles, each copied on its own, with *Copy all*. *7 of 15 done* and a mark for each step head the checklist (`progressHead`), and on a wide screen replace the count in the header.
+- **Checklists** is *Start a checklist*: a card each with the first step type that isn't a plain check as its picture, its steps as dots (the count past 14), or *Going now*, and one button, *Start* or *Open*. The rest of the card opens the checklist. The version and last run are in its hidden words and on its page. Only skills that need an update are named. Under 13 checklists (`MANY`) each top group is one heading; from 13, every level folds and *Used lately* comes first. This replaces *Recent checklists* in section 47.
+- **One checklist** (`phaseCards`). A card for each phase, side by side where there's room: its usual time, a line for each step, and its gate. A step opens to who does it, its kind and its skills; a gate opens to the phase's way of working and what it approves. A mark beside a step is a run that went off-script there (up to five marks, then the count), and it opens to *What happened*. The numbers are from the version How runs go would open on (`V.runNumbers`), and the key names the version when it isn't the one on show.
+- **Then a card a question:** suggested changes (three lines, and *Review them* opens the whole list in place, section 19), skills, *How long do runs take?* (the last six runs; a run that was stopped or is still going is a hatched stub, since it has no length to compare), *Who's done each part?*, *Ready for a skill?*, versions, and recent runs. How runs go keeps every number and its denominators (section 23).
+- **Fewer words.** `test/light.test.js` counts what each screen shows. Checklists has half the words it had, and a checklist's page fewer for its owner. *Recent runs* is folded, since the bars already show each run's day, length and end. The page is longer for everyone else, who used to open a second page for the same numbers.
+- **A handoff.** Until someone picks a run up, it reads *Waiting for* that person, whoever does the next step (`R.standing`).
+- **At ten times the content.** Marks, dots, weeks, bars and people all have a cap, and past it a count. Lists keep their pages.
+- **Color is never alone.** A mark has an ink outline, a status has its shape and its word, and every picture has hidden words with the same facts.
+- **Tests.** `test/next-step.test.js` (marks, standings, time words, Home's choice, a week's filter), `test/light-views.test.js` and `test/look.test.js`.

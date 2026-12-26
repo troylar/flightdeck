@@ -16,10 +16,66 @@ PF.vk = (function () {
     return list.length ? list : null;
   }
   function keeps(ctx, p) { var k = keepers(ctx, p); return !k || (!!ctx.state.me && k.indexOf(ctx.state.me) >= 0); }
-  function avatar(ctx, id, lg) {
+  /* named: the name is right beside it, so the letters are a picture and a screen reader skips them. */
+  function avatar(ctx, id, lg, named) {
     var p = person(ctx, id), ini = p ? p.initials : String(id || '?').slice(0, 2).toUpperCase();
-    return '<span class="avatar' + (lg ? ' lg' : '') + '" title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
+    /* The same person is the same color everywhere (4.6). The letters say who; the color only helps the eye. */
+    var n = 0, k = String(id || ''); for (var i = 0; i < k.length; i++) n = (n * 33 + k.charCodeAt(i)) % 9973;
+    return '<span class="avatar av' + n % 4 + (lg ? ' lg' : '') + '"' + (named ? ' aria-hidden="true"' : '') + ' title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
   }
+  /* The shapes of DESIGN.md, Status and words, always beside their word; Paused, Stopped early and Canceled share its circle. */
+  var RING = '<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/>';
+  var SHAPE = {
+    need: '<path d="M10 0 20 10 10 20 0 10z" fill="currentColor"/><path d="M10 5v6M10 13v2" stroke="var(--mk, var(--paper))" stroke-width="2.2"/>',
+    work: RING + '<path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    wait: RING + '<path d="M10 5v5h4" fill="none" stroke="currentColor" stroke-width="2"/>',
+    stuck: '<path d="M10 1.5 19 18H1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 7v5M10 14v1.8" stroke="currentColor" stroke-width="2"/>',
+    done: '<circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3l2.9 2.9 5.6-6" fill="none" stroke="var(--mk, var(--paper))" stroke-width="2.2"/>',
+    left: RING, pause: RING + '<path d="M8 6.5v7M12 6.5v7" stroke="currentColor" stroke-width="2"/>', stop: RING + '<path d="M6 10h8" stroke="currentColor" stroke-width="2"/>'
+  };
+  function shape(k) { return '<svg class="shp" viewBox="0 0 20 20" aria-hidden="true">' + (SHAPE[k] || SHAPE.left) + '</svg>'; }
+  function stat(k, words) { return '<span class="stat s-' + k + '">' + shape(k) + '<span title="' + esc(words) + '">' + esc(words) + '</span></span>'; }
+  /* A run's state in the shared words, for the person reading. */
+  function runStat(ctx, r, map) {
+    var s = PF.run.standing(r, map, ctx.state.me), out = r.ended ? (s.s === 'done' ? 'Done' : outcomeWord(r.ended.outcome)) + ' ' + U.day(r.ended.at) : '';
+    return stat(s.s, s.s === 'need' ? 'Needs you' : s.s === 'wait' ? 'Waiting for ' + nameOf(ctx, s.who) : s.s === 'stuck' ? 'Stuck' : s.s === 'pause' ? 'Paused' : out);
+  }
+  /* A checklist's picture: its first step type that isn't a plain check, so a release and a cleanup don't look alike. */
+  function listIcon(map, types) {
+    var t = null; if (map) PF.map.steps(map).some(function (x) { var y = x.step.type && x.step.type !== 'confirm' ? PF.types.get(x.step.type, types || {}) : null; if (y && y.icon && y.icon !== 'check') { t = y.icon; return true; } return false; });
+    return t || 'check';
+  }
+  /* A checklist's steps in small: a ring for each step, a diamond for each gate that ends a phase. Past 14, the count says it. */
+  function stepDots(map) {
+    var n = PF.map.steps(map).length, out = '', words = n.toLocaleString('en-US') + ' step' + (n === 1 ? '' : 's');
+    if (n > 14) return '<span class="small">' + words + '</span>';
+    map.phases.forEach(function (p, i) { p.steps.forEach(function () { out += '<i></i>'; }); if (p.gate && !p.gate.implicit && i < map.phases.length - 1) out += '<i class="g"></i>'; });
+    return '<span class="sds" title="' + words + '"><span aria-hidden="true">' + out + '</span><span class="sr">' + words + '</span></span>';
+  }
+  /* A run's steps as a line of dots, the big one where it is now (4.6). A picture only: the row's hidden words say the same. */
+  var LINE_MAX = 26;
+  function runLine(r, map) {
+    var m = PF.run.marks(r, map, LINE_MAX), now = -1, last = 0;
+    m.forEach(function (x, i) { if (x.s === 'now') now = i; if (x.s === 'done') last = i; });
+    return '<span class="ln" aria-hidden="true" style="--w:' + (m.length > 1 ? Math.round((now >= 0 ? now : last) / (m.length - 1) * 1000) / 10 : 0) + '%">' + m.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + '"></i>'; }).join('') + '</span>';
+  }
+  /* One run as one row, the same on Home, Runs and a checklist's page. Its hidden words are everything the old card said. */
+  function runRow(ctx, r) {
+    var map = PF.run.mapOf(r), hl = headline(r, map), t = PF.run.totals(r, map), k = runKey(r);
+    var warn = (r._conflicts && r._conflicts.length ? 'Conflict copy found' : '') || ((ctx.state.missing || {})[k] ? 'Its file is gone from the team folder' : '');
+    return '<li><button class="rl' + (r.ended ? ' ended' : '') + '" data-act="open-run" data-id="' + esc(k) + '"><span class="ico">' + I(listIcon(map, r.types)) + '</span>' +
+      '<span class="nm"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="small">' + esc(ctx.processTitle(r.process)) + testTag(r) + '</span>' + (warn ? '<span class="small warn">' + shape('stuck') + warn + '</span>' : '') + '</span>' +
+      (r.ended ? '' : runLine(r, map)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) +
+      '<span class="sr">. ' + esc(hlText(r, hl)) + '. ' + t.done + ' of ' + t.total + ' steps. Started ' + esc(U.when(r.created)) + '. ' + esc(nameOf(ctx, r.recorder.person)) + ' checks off its steps.</span></button></li>';
+  }
+  /* How long a step has been going against how long it's expected to take, and when it's due: a bar and the words. */
+  function stepTime(r, s, now) {
+    var a = r.steps[s.id]; if (!a || !a.started) return '';
+    var exp = U.duration(s.fields.expect), on = PF.run.activeMs(r, a.started.at, now), due = a.deadline ? ', due ' + U.hm(a.deadline.at) : '';
+    if (!exp) return '<span class="time"><span>' + esc(U.agoWords(on) + due) + '</span></span>';
+    return '<span class="time"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + esc(U.ofWords(on, exp) + due) + '</span></span>';
+  }
+  function runRows(ctx, list) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r); }).join('') + '</ul>'; }
   /* The examples in a browser that refuses storage live in this tab only. The page shell's badge says so, short on screen and
      in full to screen readers; it holds nothing focusable, so it never traps or takes focus. */
   function tabOnly(ctx) {
@@ -521,7 +577,7 @@ PF.vk = (function () {
   }
   function unsavedWords(ps) { return ps && ps.saved ? 'its run was saved and has changed since' : ps && ps.certain === false ? 'Flightdeck couldn\'t confirm whether its run saved' : 'its run didn\'t save'; }
   function valueText(def, v) { return !def ? String(v == null ? '' : v) : PF.values.kindOf(def) === 'yes-no' ? PF.values.show(def, v) : PF.values.both(def, v); }
-  return { fillFrom: fillFrom, unsavedWords: unsavedWords, refValue: refValue, stepHtml: stepHtml, stepPlain: stepPlain, shownOpt: shownOpt, headline: headline, gateWord: gateWord, typedField: typedField, valueText: valueText, keepers: keepers, keeps: keeps, person: person, nameOf: nameOf, avatar: avatar, notices: notices, followUpReopen: followUpReopen, tabOnly: tabOnly, ago: ago, runKey: runKey, freshness: freshness, tree: tree, treeList: treeList, findQ: findQ, findOn: findOn, finds: finds, findBox: findBox, drewAny: drewAny, roleRows: roleRows, byAct: byAct, tagBar: tagBar, tagButtons: tagButtons, tagChips: tagChips, mustMark: mustMark, modeWord: modeWord, MODE_WORD: MODE_WORD, detailWords: detailWords, whenWords: whenWords, outcomeWord: outcomeWord, hlText: hlText, paged: paged, list: list, joined: joined, capJoin: capJoin, atRoles: atRoles, select: select, SEL_MORE: SEL_MORE, isSelMore: isSelMore, byId: byId, cssStr: cssStr, PAGE: PAGE, PAGE_OFF: null, ARRIVE: null, TRACE: null, focusAt: null, domKey: domKey, uniqKeys: uniqKeys, testTag: testTag, verWord: verWord };
+  return { stepDots: stepDots, fillFrom: fillFrom, unsavedWords: unsavedWords, refValue: refValue, stepHtml: stepHtml, stepPlain: stepPlain, shownOpt: shownOpt, headline: headline, gateWord: gateWord, typedField: typedField, valueText: valueText, keepers: keepers, keeps: keeps, person: person, nameOf: nameOf, avatar: avatar, shape: shape, stat: stat, runStat: runStat, listIcon: listIcon, runLine: runLine, runRow: runRow, runRows: runRows, stepTime: stepTime, notices: notices, followUpReopen: followUpReopen, tabOnly: tabOnly, ago: ago, runKey: runKey, freshness: freshness, tree: tree, treeList: treeList, findQ: findQ, findOn: findOn, finds: finds, findBox: findBox, drewAny: drewAny, roleRows: roleRows, byAct: byAct, tagBar: tagBar, tagButtons: tagButtons, tagChips: tagChips, mustMark: mustMark, modeWord: modeWord, MODE_WORD: MODE_WORD, detailWords: detailWords, whenWords: whenWords, outcomeWord: outcomeWord, hlText: hlText, paged: paged, list: list, joined: joined, capJoin: capJoin, atRoles: atRoles, select: select, SEL_MORE: SEL_MORE, isSelMore: isSelMore, byId: byId, cssStr: cssStr, PAGE: PAGE, PAGE_OFF: null, ARRIVE: null, TRACE: null, focusAt: null, domKey: domKey, uniqKeys: uniqKeys, testTag: testTag, verWord: verWord };
 })();
 (function () {
   'use strict';

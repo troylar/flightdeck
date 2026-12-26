@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "0af1148e000a7976c516647cd2053cf6fdddc0f53f667cde37efe45cda31a8ce",
-      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
+      "sha256": "114cd6762c6f6472ff9152ac5d5f8b0b7039c03b079b987be3b654ab69470059",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "2a858eb9f30cf93ffd569b136a4180a39c3cb65c0b861b3a64f43b7f2e5dce08",
-      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
+      "sha256": "916844e9b76313b1190964dd14c7b3a8c28671aa37c359ba9fe3007a3478c2df",
+      "reviewed": "README names the 4.6.0 download"
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "0ef04cfec974dc34be26aec048340b14ec14caf05b1595761ebb614e0c64a800",
-      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
+      "sha256": "037f6d3e75d00e5512c3557118fb04db55acecd6dd74afcfd3eb85f2f8668eb6",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -49,8 +49,8 @@
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "docs/run-guide.md": {
-      "sha256": "fcd38f232191bb913904c773bc1e14021cba47ebac3c3d671b329b9439566c0f",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "baeecbe3fbd6cceb8cab68160e9010f59e5976fca17acf0bc3c359809b743412",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "docs/skills.md": {
       "sha256": "226f04a445695d3a0bc321dfbe5ba2126f6c8e9612c2ece561cfc0550c332f7d",
@@ -209,8 +209,8 @@
       "reviewed": "Round 20, at 64e1c01: the file list npm packs (npm pack --dry-run on a mirror of the tree), read in full: CHANGELOG.md, LICENSE, README.md, bin/flightdeck.js, the two dist files, package.json. Each is pinned whole or checked by parity. No new text."
     },
     "package.json": {
-      "sha256": "beff1502d550b6cd38edc6b1541fadeb3304f8bed93875d8ad61db582c89efaa",
-      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
+      "sha256": "50950af29a5b5d9f4b12234af4ab16501982062d030021f4cd05c51154fcc941",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "rendered: the merge README, AGENTS.md held": {
       "sha256": "ca61341e8d4461ada03912261431c19ced334404bf4b9483fb1bbad84ef1bde7",
@@ -229,8 +229,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as rendered as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 2 sentences here, each read by hand: a description of the staged copies, or a delete that says only if nobody changed the copy, never a direct write for an assistant."
     },
     "src/baselines.json": {
-      "sha256": "178e4a63c090669be2f49676d714251f564c46840db79f51e02f90de222a5afa",
-      "reviewed": "command-guide.md: what report targets says of each step is its own paragraph; reports.js: the two skill notices are written out one by one (4.5); checked for direct writes and unconditional deletes: none"
+      "sha256": "62829bbb5ff58b8a32cdff7cd051da42f9622225f980a70213c21dcc594efaae",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/core/appjson.js": {
       "sha256": "45b86d08e512cea0fd9957fc139bdceeccd4e20e02e7ad24ba95c56f85695a95",
@@ -281,8 +281,8 @@
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "src/core/insights.js": {
-      "sha256": "eab487a204242e78c6cc7fdc7bd9db270c10b38e9523d662ea513e5a39181a67",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "3ee842dd28eae79be764c73ebcc493597b291545f04666d3f1fe82a0cfbd8d68",
+      "reviewed": "4.6.0 review fixes: a handoff waits for its recipient before anyone's own step (R.standing), seconds beside seconds (U.ofWords), a week counts a run by PF.insights.outcomeOf; reading only, no new writer or external resource"
     },
     "src/core/jira.js": {
       "sha256": "c9bb91d46d889cb70225b2743ce6e642f9274855c13324e3f447ccd6deb29c96",
@@ -357,8 +357,8 @@
       "reviewed": "2.16.0: the Jira search step, run-detail patterns and link fields, one workspace per checklist with Back, one header, and the AGENTS.md room merged in; 2.15.0 was never published, so its version mentions read 2.16.0. Each part reviewed before merging; checked for direct writes and unconditional deletes."
     },
     "src/core/run.js": {
-      "sha256": "91894d3583bee617013a32268ce8922f816d1bccc02f45d3670beb8a5a12550a",
-      "reviewed": "Reviewed the full workflow build including the run-detail preview. Preview uses a working copy, and the app retains existing checked write paths. No direct writes or unconditional deletes added."
+      "sha256": "c07f2455a7a107ec49dac3ad9300acd6cf1f7cc4da5035dc88bfceb5a0db5d30",
+      "reviewed": "4.6.0 review fixes: a handoff waits for its recipient before anyone's own step (R.standing), seconds beside seconds (U.ofWords), a week counts a run by PF.insights.outcomeOf; reading only, no new writer or external resource"
     },
     "src/core/save.js": {
       "sha256": "096b8282d8dd62623b608ad2a9ae6a8f78e5a8260615eaf74aa9c9fb9c3a3f26",
@@ -409,8 +409,8 @@
       "reviewed": "loops: items: item kind, feed binding, completeness fix, nouns, unknown-kind refusal in loop.js/map.js/publish.js/types.js and check_folder.py parity; pure checks only, checked for direct writes and unconditional deletes"
     },
     "src/core/util.js": {
-      "sha256": "8777f778082014da2595b3b9da5ad7b769c7ffcfe427a8140bbd387dcccd09f0",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "e82f29511fd48237268c1b14ed35085c2127da1ad957def16c2f8a2f3bbf2b19",
+      "reviewed": "4.6.0 review fixes: a handoff waits for its recipient before anyone's own step (R.standing), seconds beside seconds (U.ofWords), a week counts a run by PF.insights.outcomeOf; reading only, no new writer or external resource"
     },
     "src/core/values.js": {
       "sha256": "2248e7512586803ed3fc19a5a5944ca2df4e0ad5a2f8707092a4f55db1cda3fb",
@@ -437,12 +437,12 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "41ab8468105630f973c83fea0019522006b7dbce8fed75961382c0d7a0edbbd6",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "e41c9fd5c4dc60b3ada02f82bdd18f5580fa0a4f6d904cadbd9ddda70d457bac",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "edbf1f47c29b88c3ffddeea3363782a465ff8bb7c41d9a717f83d51d80a6be23",
-      "reviewed": "4.5.0: a skill behind the run's version is named on its step and in Accept, waiting reports come first, and the --json steps gain wording and note; docs and release notes. Checked for direct writes and unconditional deletes: none added."
+      "sha256": "039d20f1091e52608af8230a6f985545a2bcf0aa728cdf5803e81159a6a0954e",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -453,8 +453,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "3d4fcfccb0667d9cfe0bfc9a8943d6527bca1db9158353173156c4b48ed001fd",
-      "reviewed": "4.4: pages opened from More go back to More; checked for direct writes and unconditional deletes"
+      "sha256": "0b196b50e6807f8c6d1713ccb5d56c2ee8cf318ace645ce72e6862eb64768113",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
@@ -477,8 +477,8 @@
       "reviewed": "4.4: a linked checklist asks for what it needs on every start; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/common.js": {
-      "sha256": "7bc542806d7697ab21e2ad03509a9b31b9ea1e88f67d41adabbe6e350de71589",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "bf802b702de6308f180cb5f18e06eefcec3c35e172263e5668ad91f246410ca8",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/detailbox.js": {
       "sha256": "480c1b6d1fe5867742bc6ac7ceffdf08f6cf6d8c378942974e6a8c8665b19744",
@@ -497,16 +497,16 @@
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/home.js": {
-      "sha256": "968396b433da9b699123cd51cd6ff196bf91508ae6a9ac50e6a6531e1472e630",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "fd4e119285ad68a5b6d11cf796e4d5bf7b179445d92a817bd45f4d6da9049049",
+      "reviewed": "4.6.0 review fixes: a handoff waits for its recipient before anyone's own step (R.standing), seconds beside seconds (U.ofWords), a week counts a run by PF.insights.outcomeOf; reading only, no new writer or external resource"
     },
     "src/ui/views/insights.js": {
-      "sha256": "b80a7f412a9c9b922e2730598dc56aeb7a2dc61a2ce355df19554f40f7f732a8",
-      "reviewed": "2.16.2: one held, evenly spaced separator everywhere; checklist wording on screens and messages; the inspector place line wraps beside Previous and Next"
+      "sha256": "bf906641fb82f142150dac6bc44e71c440850986859764000f78c0a9a2818f68",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/manage.js": {
-      "sha256": "8cb71c6915944c3c2ad9ed7e4f44b222eba4f2b029e950883d44e98ea5c5a260",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "487f580c0f80f67f4e885425eb8e97ba39fe841419d1fb0b13582d9a54c6784d",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/overlays.js": {
       "sha256": "08028850e3a94bfb2a310f304013fb9b0fe3860034a1b3a095e4db98d0a390c0",
@@ -521,16 +521,16 @@
       "reviewed": "Reviewed the combined practice, active runs, planning, publishing, corrections, follow-ups and receipt workflows. They use existing checked writers and add no direct writes or unconditional deletes."
     },
     "src/ui/views/process.js": {
-      "sha256": "831c1ec7c5b890cb30f33ee7297e58509f7f729482ab59bba128d7995e8484be",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "d03aa23eec432df6cdf383b481ea2d6467d023d4d3487552dae473313ac4f6e8",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/reports.js": {
       "sha256": "46d06b9dcea7c0c3a4a7b49e8ac40c7df2ae0f3fd600c88910cff3309a39b354",
       "reviewed": "command-guide.md: what report targets says of each step is its own paragraph; reports.js: the two skill notices are written out one by one (4.5); checked for direct writes and unconditional deletes: none"
     },
     "src/ui/views/run.js": {
-      "sha256": "d161adb87905fa75b997a8913e4d9ef332a2001b43aafb54245471d34fa00e76",
-      "reviewed": "run.js: the linked process's stages are read with an own-property test (4.5); checked for direct writes and unconditional deletes: none"
+      "sha256": "bd2316c934f7356449e7d6a15d8c239f9df177c61a150a8f6e9ae50bc1354588",
+      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/setup.js": {
       "sha256": "04524a8d363fb1caca048c56351f2c736042fe58d17045f2bde506187a6bb534",

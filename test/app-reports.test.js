@@ -680,7 +680,7 @@ rule('App: Back, a top-bar click and a jump keep a decline reason as a draft; it
   app.set(rid, 'Wrong build, half typed');
   await openStep(app, 'pods');
   app.back(); await app.settle();
-  assert.ok(/<h1[^>]*>(?:\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()) && !/Finish or cancel this first/.test(app.html() + app.live()), 'Back goes, asking nothing');
+  assert.ok(/<h1[^>]*>(?:\d+ runs? going|Nothing is running)<\/h1>/.test(app.html()) && !/Finish or cancel this first/.test(app.html() + app.live()), 'Back goes, asking nothing');
   app.forward(); await app.settle();
   assert.strictEqual(app.hash(), runHash);
   await openStep(app, 'jenkins');

@@ -16,7 +16,7 @@
     if (p.draft && (!p.latest || (p.draftChanged && st.mapVer !== 'current'))) return { draft: true, md: p.draft.md, current: true };
     return p.latest ? { pub: p.latest, md: p.latest.md, current: true } : null;
   }
-  function checklistPanel(ctx, p) {
+  function checklistPanel(ctx, p, nums) {
     var st = ctx.state, shown = shownOf(p, st), restoring = (st.draftSaving || {})[ctx.fsKey + '\n' + p.id] === 'restore';
     /* With no version left, a Find for versions that has text or focus stays, over none (K.findOn, code review round 20). */
     var noVer = shown || !K.findOn(st, 'map-ver', false) ? '' : '<section class="panel"><div class="row">' + K.select(st, 'map-ver', [], '', { attrs: ' class="ver-pick" data-bound', noun: 'version' }).box + '</div></section>';
@@ -30,7 +30,7 @@
     var verItems = all.map(function (v) { return { v: v.folder, t: 'v' + v.info.version + (v === p.latest ? ' (current)' : '') + ' · ' + v.info.changes.slice(0, 50), place: v.folder }; })
       .concat(gone.map(function (b, i) { return { v: '', t: 'v' + PF.publish.versionOf(b.folder) + ' · can\'t be used here: ' + String(b.why).slice(0, 200), place: b.folder, disabled: true, key: i }; }));
     var verSel = K.select(st, 'map-ver', verItems, cur, { attrs: ' class="ver-pick" data-bound', lead: hasDraft ? '<option value="draft"' + (cur === 'draft' ? ' selected' : '') + '>Draft (not published)</option>' : '', noun: 'version' });
-    var h = '<section class="panel mapview" aria-labelledby="cl-h"><div class="row between"><h2 id="cl-h" tabindex="-1" style="margin:0">' + (shown.draft ? 'The draft' : 'The checklist') + '</h2>' +
+    var h = '<section class="panel mapview" aria-labelledby="cl-h"><div class="row between"><h2 id="cl-h" tabindex="-1" style="margin:0"' + (shown.draft ? '' : ' class="sr"') + '>' + (shown.draft ? 'The draft' : 'The checklist') + '</h2>' + (nums && nums.marks && view === 'list' ? '<span class="offkey small"><i aria-hidden="true"></i>A run that went off-script here' + (nums.version !== (shown.draft ? null : shown.pub.info.version) ? ' (v' + nums.version + ')' : '') + '</span>' : '<span></span>') +
       '<div class="row">' + (K.findOn(st, 'map-ver', all.length + (hasDraft ? 1 : 0) + gone.length > 1) ? verSel.box + '<label class="sr" for="map-ver">Version to show</label>' + verSel.select + verSel.more : '<span class="small">' + (shown.draft ? 'Draft' : 'v' + shown.pub.info.version) + '</span>') +
       /* One switch for the three ways to see the same version: the checklist, its flight plan, or its Markdown source. */
       '<div class="seg" role="group" aria-label="Show as">' + [['list', 'Checklist'], ['plan', 'Flight plan'], ['md', 'Markdown']].map(function (x) { return '<button type="button" data-act="flight" data-id="' + x[0] + '" aria-pressed="' + (view === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -44,7 +44,7 @@
     if (view === 'md') return h + '<div class="row"><p class="small" style="margin:0">The ' + (shown.draft ? 'draft' : 'v' + shown.pub.info.version) + ' as written, read-only. Edit changes it.</p><button class="mini" data-act="copy-map">' + I('copy') + 'Copy</button><span id="copy-msg" class="small" role="status"></span></div><pre class="source" id="map-source" tabindex="0" aria-label="Markdown of this version">' + esc(shown.md) + '</pre></section>';
     var map = shown.draft ? M.parse(shown.md) : shown.pub.map, types = shown.draft ? (ctx.data.stepTypes || {}).types : shown.pub.types;
     if (view === 'plan') return h + V.flightPlan(ctx, p, map, shown) + '</section>';
-    return h + (map.phases.length ? V.mapPreview(map, types, p.skills, 'cl-ph-') : '<p class="small">No phases yet. Choose Edit to add one.</p>') + '</section>';
+    return h + (map.phases.length ? V.mapPreview(map, types, p.skills, 'cl-ph-', null, null, { pid: p.id, disc: st.disc, time: nums ? nums.time : {}, off: nums ? nums.off : {} }) : '<p class="small">No phases yet. Choose Edit to add one.</p>') + '</section>';
   }
 
   /* Which inspector tab shows: the one chosen (selecting something clears that choice), else Selected while something is

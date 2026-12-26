@@ -1,5 +1,60 @@
 [
   {
+    "version": "4.6.0",
+    "date": "2026-12-26",
+    "headline": "Your next step first: less to read, more to see, and nothing taken away",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Home",
+        "title": "Home opens on your next step",
+        "now": "The one thing to do now is big, with one button. What else needs you is beside it, and the runs going now are lines below, with a big dot where each one is.",
+        "before": "Home was a list of sentences in one dark block, then two counts.",
+        "where": "Home"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Each run is one line you can read at a glance",
+        "now": "Dots show how far a run is and who has it. What needs you comes first. A small chart shows the runs started each week, and choosing a week lists them.",
+        "before": "Each run was a card of text.",
+        "where": "Runs"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "The step you're on has a time bar and values you can copy one by one",
+        "now": "A bar shows how long the step has been going against how long it should take. Each value a job asks for has its own copy button.",
+        "before": "Both were lines of text.",
+        "where": "Any run"
+      },
+      {
+        "kind": "improved",
+        "area": "Checklists",
+        "title": "Start a checklist from its card",
+        "now": "Every checklist is a card with Start, or Open while a run of it is going. The rest of the card opens the checklist.",
+        "before": "You opened a checklist to start it, unless it was one of the last four you ran.",
+        "where": "Checklists"
+      },
+      {
+        "kind": "improved",
+        "area": "Checklists",
+        "title": "See a whole checklist, and where runs go wrong",
+        "now": "Phases are side by side, with their usual times and a mark beside a step for each run that went off-script there. How long runs take and who has done each part are on the same page. Choose a step for who does it and its skills.",
+        "before": "The steps were one long column, and the numbers were on another page.",
+        "where": "A checklist's page"
+      },
+      {
+        "kind": "improved",
+        "area": "Checklists",
+        "title": "Suggested changes are one line each",
+        "now": "Each line says the change, where it goes and how many runs asked. Review them opens the whole list as before.",
+        "before": "The owner saw every correction in full.",
+        "where": "A checklist's page"
+      }
+    ]
+  },
+  {
     "version": "4.5.0",
     "date": "2026-12-24",
     "headline": "Skills and checklists stay in step: a run says when a skill is behind, and a waiting report comes first",

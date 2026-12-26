@@ -483,7 +483,7 @@ rule('Move it to on a 400-step checklist with 200 "Confirm the result" steps: 50
 });
 
 /* ---------- Planned, Just planned and Home ---------- */
-const planCards = h => [...h.matchAll(/<button class="card plan"[^>]*data-id="([^"]+)"/g)].map(m => un(m[1]));
+const planCards = h => [...h.matchAll(/<button class="rl plan"[^>]*data-id="([^"]+)"/g)].map(m => un(m[1]));
 rule('Planned: 5,000 plans draw 50 soonest first, the heading counts them all, and Show more adds 50 with focus on the first one added', async () => {
   const app = await bigApp();
   app.click('nav', 'runs'); await app.tick(10);
@@ -574,29 +574,29 @@ rule('Just planned: a plan saved while a read is under way is still drawn and fo
 });
 
 const todos = h => [...h.matchAll(/<li class="todo (?!ack)[^"]*" id="(todo-_[A-Za-z0-9_]+)"/g)].map(m => m[1]);
-rule('Home: Needs you shows 10 and Show more adds 10, focusing the first one added; the count says how many need you, and only drawn rows are built (a counted draw)', async () => {
+rule('Home: beside the one big thing, what else needs you shows 5 and Show more adds 5, focusing the first one added; the count says how many more, and only drawn rows are built (a counted draw)', async () => {
   const app = await bigApp();
   app.click('nav', 'home'); await app.tick(10);
   let h = app.html();
-  assert.strictEqual(todos(h).length, 10);
-  const n = +(/>(\d+) things need you</.exec(h) || [])[1];
+  assert.strictEqual(todos(h).length, 5);
+  const n = +((/>([\d,]+) more need you</.exec(h) || [])[1] || '').replace(/,/g, '');
   assert.ok(n > 20, 'the count is every one: ' + n);
   app.PF.perf.n['home.todo'] = 0; let r0 = app.PF.perf.n.render || 0;
   app.click('dismiss'); await app.tick(5);
   let draws = (app.PF.perf.n.render || 0) - r0;
-  assert.ok(draws >= 1 && app.PF.perf.n['home.todo'] === 10 * draws, 'each draw builds the 10 drawn rows, not ' + n + ': ' + app.PF.perf.n['home.todo'] + ' in ' + draws);
+  assert.ok(draws >= 1 && app.PF.perf.n['home.todo'] === 5 * draws, 'each draw builds the 5 drawn rows, not ' + n + ': ' + app.PF.perf.n['home.todo'] + ' in ' + draws);
   const d = moreOf(h, 'home-todo'), first = todos(h);
-  /* The 11th row's title, by an id from what the row is (2.11), never its place. */
+  /* The 6th row's title, by an id from what the row is (2.11), never its place. */
   assert.ok(d && /^#todo-_[A-Za-z0-9_]+-t$/.test(d.focus) && first.indexOf(d.focus.slice(1, -2)) < 0, JSON.stringify(d));
   app.click('more', 'home-todo', d); await app.tick(5);
   h = app.html();
-  assert.strictEqual(todos(h).length, 20, 'Show more adds 10');
-  assert.strictEqual(todos(h)[10], d.focus.slice(1, -2), 'the first one added');
+  assert.strictEqual(todos(h).length, 10, 'Show more adds 5');
+  assert.strictEqual(todos(h)[5], d.focus.slice(1, -2), 'the first one added');
   assert.ok(app.node(d.focus) && app.doc.activeElement === app.node(d.focus), 'focus on the first one added');
   app.PF.perf.n['home.todo'] = 0; r0 = app.PF.perf.n.render || 0;
   app.click('dismiss'); await app.tick(5);
   draws = (app.PF.perf.n.render || 0) - r0;
-  assert.ok(draws >= 1 && app.PF.perf.n['home.todo'] === 20 * draws);
+  assert.ok(draws >= 1 && app.PF.perf.n['home.todo'] === 10 * draws);
 });
 
 rule('Home: Your corrections shows 10 of 30, and Show more adds 10', () => {
@@ -1158,8 +1158,8 @@ rule('Skills: with 60 needing an update and Needs an update expanded, All skills
 });
 rule('Checklists: Show more in the list focuses its own row, not a lost-drafts link to the same checklist above it', () => {
   const PF = loadViews(), V = PF.views;
-  const procs = Array.from({ length: 60 }, (x, i) => ({ id: 'q' + String(i).padStart(2, '0'), title: 'Q ' + String(i).padStart(2, '0'), group: ['G'], category: 'C', tags: [], skills: [], clashes: [], latest: { info: { version: 1, folder: 'v1' } } }));
-  const ctx = { state: { tags: [], renamed: true, groupsOpen: { G: true } }, data: { validations: [], people: [], failed: {} }, processes: () => procs, lostDrafts: () => ['q50', 'q51'], peopleById: {}, run: () => null, now: () => Date.now() };
+  const procs = Array.from({ length: 60 }, (x, i) => ({ id: 'q' + String(i).padStart(2, '0'), title: 'Q ' + String(i).padStart(2, '0'), group: ['G'], category: 'C', tags: [], skills: [], clashes: [], latest: { info: { version: 1, folder: 'v1' }, map: { phases: [] } } }));
+  const ctx = { state: { tags: [], renamed: true, groupsOpen: { G: true } }, data: { runs: [], validations: [], people: [], failed: {} }, processes: () => procs, lostDrafts: () => ['q50', 'q51'], peopleById: {}, run: () => null, now: () => Date.now() };
   const h = V.processesPage(ctx), d = moreOf(h, 'processes');
   assert.ok(d && d.next === 'q50', 'Show more adds q50: ' + JSON.stringify(d));
   assert.ok(/^#procs-all /.test(d.focus), 'scoped to the list: ' + d.focus);
@@ -1219,6 +1219,7 @@ const planOf = row => (/data-act="review-plan" data-id="([^"]+)"/.exec(row) || [
 rule('Home: Needs you keeps the task under focus when an earlier plan arrives, is deleted, or the plans reorder (rows keyed by what they are, not their place)', async () => {
   const app = await plansApp();
   app.click('nav', 'home'); await app.tick(10);
+  app.click('more', 'home-todo', moreOf(app.html(), 'home-todo')); await app.tick(5);
   const d = moreOf(app.html(), 'home-todo');
   app.click('more', 'home-todo', d); await app.tick(5);
   const id = d.focus.slice(1, -2), plan = planOf(todoRow(app.html(), id));

@@ -7,13 +7,13 @@ const { boot } = require('./app-harness');
 const PF = loadViews(), V = PF.views;
 const page = fs.readFileSync(path.join(__dirname, '..', 'dist', 'flightdeck.html'), 'utf8');
 
-rule('Every page opens on the gold block with one h1 in it, and a page\'s notices come under it', async () => {
+rule('Every page opens on its title, one h1, under the gold bar, and a page\'s notices come under it', async () => {
   const app = boot(); await app.tick(60);
   app.choose('person-casey'); await app.tick();
   for (const [act, id] of [['nav', 'home'], ['nav', 'runs'], ['nav', 'processes'], ['nav', 'settings'], ['nav', 'followups'], ['nav', 'skills'], ['nav', 'types'], ['open-process', 'release'], ['plan-run', 'release']]) {
     app.click(act, id); await app.tick();
-    const h = app.html(), at = h.search(/<div class="slab">|<header class="hd phd"/);
-    assert.strictEqual(at, 0, id + ' opens on the block: ' + h.slice(0, 120));
+    const h = app.html(), at = h.search(/<div class="slab(?: quiet sr)?">|<header class="hd phd"/);
+    assert.strictEqual(at, 0, id + ' opens on its title: ' + h.slice(0, 120));
     assert.strictEqual((h.match(/<h1\b/g) || []).length, 1, id + ': one h1');
     const note = h.indexOf('class="notice'); assert.ok(note < 0 || note > h.indexOf('<h1'), id + ': notices come after the headline');
   }
@@ -23,9 +23,9 @@ rule('Home\'s headline counts what needs you, and a page that is its own place d
   const app = boot(); await app.tick(60);
   app.choose('person-casey'); await app.tick(); app.click('nav', 'home'); await app.tick();
   const h = app.html(), n = +(/<h1[^>]*>(\d+) things? needs? you<\/h1>/.exec(h) || [])[1];
-  assert.ok(n > 0 && /<section class="panel needs"/.test(h), 'counted, and listed in the solid block');
+  assert.ok(n > 0 && /<section class="big1 run"/.test(h) && new RegExp('>' + (n - 1) + ' more needs? you<').test(h), 'counted: one drawn big, and the rest beside it');
   app.click('nav', 'runs'); await app.tick();
-  assert.ok(/<div class="eyebrow">Runs<\/div><h1[^>]*>(\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()));
+  assert.ok(/<div class="eyebrow">Runs<\/div><h1[^>]*>(\d+ runs? going|Nothing is running)<\/h1>/.test(app.html()));
 });
 
 rule('Ask your assistant copies the question, the team folder and the open run or checklist by name and key', () => {

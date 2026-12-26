@@ -216,7 +216,7 @@ rule('The 70s look: Fraunces and Rethink Sans are embedded with their licenses, 
   assert.ok(/--headline:\s*'Fraunces Headline'/.test(css) && /--body:\s*'Rethink Sans'/.test(css));
 });
 rule('The 70s look: text reads on gold, on the page and on the solid block in both themes (4.5:1), and an edge that shows a control keeps 3:1', () => {
-  const b = rootBlocks(), gold = RULES.filter(r => r.sel.indexOf('.slab') >= 0 && decl(r.body, '--card') === 'var(--tool)').map(r => r.body).join(';');
+  const b = rootBlocks(), gold = RULES.filter(r => r.sel.indexOf('.top') >= 0 && decl(r.body, '--card') === 'var(--tool)').map(r => r.body).join(';');
   assert.ok(gold, 'the block sets the page\'s tokens again');
   [['light', b.bare], ['dark', b.sys], ['dark (chosen)', b.pick]].forEach(([name, body]) => {
     const t = n => token(body, n) || token(b.bare, n), ok = (fg, bg, min, what) => assert.ok(contrast(fg, bg) >= min, name + ', ' + what + ': ' + contrast(fg, bg).toFixed(2));

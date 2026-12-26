@@ -88,7 +88,8 @@
     var h = '', st = a ? a.s : 'open';
     if (words && a && a.started && st !== 'done' && st !== 'na') {
       var ex = U.duration(s.fields.expect), run = R.activeMs(r, a.started.at, now), wall = now - new Date(a.started.at).getTime(), by = a.started.by && a.started.by !== ctx.state.me ? ' by ' + esc(nameOf(ctx, a.started.by)) : '';
-      h += '<span class="badge b-time" title="' + esc(U.when(a.started.at)) + '">' + (r.paused ? U.agoWords(wall) + ' · paused' : '<span data-since="' + esc(a.started.at) + '" data-offset="' + (wall - run) + '" data-words="1"' + (ex ? ' data-expect="' + ex + '"' : '') + '>' + U.agoWords(wall) + '</span>') + by + '</span>';
+      if (ex && !r.paused) h += '<span class="time" title="Started ' + esc(U.when(a.started.at)) + by + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * run / ex)) + '%"></i></i><span data-since="' + esc(a.started.at) + '" data-offset="' + (wall - run) + '" data-of="1" data-expect="' + ex + '">' + esc(U.ofWords(run, ex)) + '</span></span>';
+      else h += '<span class="badge b-time" title="' + esc(U.when(a.started.at)) + '">' + (r.paused ? U.agoWords(wall) + ' · paused' : '<span data-since="' + esc(a.started.at) + '" data-offset="' + (wall - run) + '" data-words="1"' + (ex ? ' data-expect="' + ex + '"' : '') + '>' + U.agoWords(wall) + '</span>') + by + '</span>';
     } else
     if (a && a.started && st !== 'done' && st !== 'na') {
       var exp = U.duration(s.fields.expect), active = R.activeMs(r, a.started.at, now), offset = (now - new Date(a.started.at).getTime()) - active;
@@ -111,7 +112,9 @@
       var def = T.fieldDef(t, f), v = def && eff[f] ? R.fill(eff[f], r.details, map.meta.context) : ''; if (!v || shown >= 2 || v.length > 32 || (def.kind !== 'text' && def.kind !== 'choice') || /^(expect|deadline|require|at|due|after|evidence|sets|carry)$/.test(f)) return;
       shown++; meta += '<span class="s-field">' + esc(T.fieldName(t, f)) + ' ' + esc(v) + '</span>';
     });
-    if (who && aState === 'open' && !sel) meta += '<span class="s-who">' + esc(who) + '</span>';
+    /* One person is their circle; more, or a role nobody has, is in words. */
+    var one = s.roles.length === 1 && !P ? r.roles[s.roles[0]] : '';
+    if (who && aState === 'open') meta += one ? '<span class="s-who face">' + avatar(ctx, one, true) + '<span class="sr">' + esc(who) + '</span></span>' : sel ? '' : '<span class="s-who">' + esc(who) + '</span>';
     var badges = (s.planned ? '<span class="badge b-plan">Automation planned</span>' : '') +
       (aState === 'recheck' ? (P ? '<span class="badge b-warn">Try it again</span>' : '<span class="badge b-warn">Re-check: ' + esc(a.reason) + '</span>') : '') +
       (aState === 'blocked' ? '<span class="badge b-stop">Blocked · ' + esc(a.reason) + '</span>' : '') +
@@ -872,6 +875,11 @@
   /* What a reopened search says: PF.run.reopenNotice, the same words Folder health uses. */
   function reopenNotice(r, a) { return R.reopenNotice(r, a); }
   V.reopenNotice = reopenNotice;
+  /* NAME=value NAME=value, two to six of them and nothing else, as pairs; null for anything that isn't exactly that. */
+  function pairsOf(v) {
+    var ws = String(v || '').trim().split(/\s+/), out = ws.map(function (w) { var m = /^([A-Za-z_][\w.-]{0,30})=([^\s"'`$\\=&|;<>]{1,60})$/.exec(w); return m ? [m[1], m[2]] : null; });
+    return ws.length >= 2 && ws.length <= 6 && out.every(Boolean) ? out : null;
+  }
   function fieldsBlock(ctx, r, map, s, t, sched) {
     if (R.isSearchStep(s)) return searchBlock(ctx, r, map, s);
     var st = ctx.state, eff = R.fieldsOf(r, s), own = (r.fields || {})[s.id] || {}, chips = '', code = '';
@@ -882,7 +890,11 @@
       if (f === 'evidence') { chips += '<span class="fchip"><b>Evidence:</b> ' + esc(PROOF[String(val).toLowerCase()] || 'a note') + '</span>'; return; }
       if (def.kind === 'message') { code += '<div class="cmd msg' + mark + '"><span>' + esc(val) + '</span>' + copy() + '</div>'; return; }
       if (def.kind === 'list') { chips += '<span class="fchip' + mark + '"><b>' + esc(lab) + ':</b> ' + esc(val.split(',').map(function (x) { return x.trim(); }).filter(Boolean).join(' / ')) + '</span>'; return; }
-      if (def.kind === 'code') code += '<div class="cmd' + mark + '"><code>' + esc(val) + '</code>' + copy() + '</div>';
+      /* Values typed into another tool one at a time (4.6): each with its own Copy, and one for all of them. */
+      var pairs = def.kind === 'code' && f !== 'command' ? pairsOf(val) : null;
+      if (pairs) code += '<div class="vals' + (own[f] != null ? ' filled' : '') + '" role="group" aria-label="' + esc(lab) + '">' + pairs.map(function (q) { return '<button type="button" class="val" data-act="copy" data-text="' + esc(q[1]) + '" aria-label="Copy ' + esc(q[0] + ' ' + q[1]) + '"><small>' + esc(q[0]) + '</small><b>' + esc(q[1]) + '</b>' + I(st.copied === q[1] ? 'check' : 'copy') + '</button>'; }).join('') +
+        '<button type="button" class="mini" data-act="copy" data-text="' + esc(val) + '" title="' + esc(val) + '" aria-label="Copy ' + esc(lab) + ': ' + esc(val) + '">' + I(st.copied === val ? 'check' : 'copy') + (st.copied === val ? 'Copied' : 'Copy all') + '</button></div>';
+      else if (def.kind === 'code') code += '<div class="cmd' + mark + '"><code>' + esc(val) + '</code>' + copy() + '</div>';
       else if (def.kind === 'url') {
         /* A link field (2.16): each run detail encoded for its part of the address; otherwise no link, with the reason. */
         var lk = PF.urls.fillLink(eff[f], r.details, map.meta.context);
@@ -917,7 +929,7 @@
     var said = jd && ja && ja.s === 'done' && jd.step.id !== id && rec && !r.paused && R.phaseOpen(r, map, jd.phaseIndex) && jd.step.type !== 'run.process' && jd.step.type !== 'for.each' ? '<p class="rw-said"><span>Checked: ' + K.stepHtml(jd.step, K.refValue(r, map), false) + '</span><button type="button" class="linkish" data-act="toggle" data-id="' + esc(jd.step.id) + '" data-undo="1">Undo</button></p>' : '';
     if (gpi >= 0) {
       var gp = map.phases[gpi], gnext = nx.kind === 'gate' && nx.phaseIndex === gpi;
-      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card"><div class="rw-ins-top"><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + other0 + '</div></div></section>';
+      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card"><div class="rw-ins-top"><span class="ico1">' + I('gate') + '</span><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + other0 + '</div></div></section>';
     }
     if (!x) return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step"><div class="rw-card"><div class="rw-ins-body">' + nextBar(ctx, r, map, nx, rec, true) + other0 + '</div></div></section>';
     var st = x.step, t = T.get(st.type, r.types) || { id: st.type, label: st.type, icon: 'check', hint: '', fields: {} }, a = r.steps[st.id] || null, aState = stateOf(r, st), now = ctx.now(), P = prOf(ctx), pm = P ? P.steps[st.id] || {} : null;
@@ -930,8 +942,10 @@
     h += said;
     if (!isNow && nx.kind !== 'ended' && nx.kind !== 'paused' && nx.kind !== 'complete' && (nx.step || nx.kind === 'gate')) h += nextBar(ctx, r, map, nx, rec);
     /* Where the step is shares the top row with Previous and Next, so the step's own sections start higher (2.16.1). */
-    h += '<div class="rw-card"><div class="rw-ins-top">' +
-      '<nav class="rw-where" aria-label="Where it is">' + (isNow ? NOW : '') + '<ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' +
+    /* When it's due, and how long it has run. */
+    var ran = P ? '' : timerOf(ctx, r, st, a, now, true), bar = /^<span class="time"/.test(ran);
+    h += '<div class="rw-card"><div class="rw-ins-top"><span class="ico1">' + I(aState === 'done' ? 'check' : t.icon) + '</span>' +
+      '<nav class="rw-where" aria-label="Where it is">' + (isNow ? NOW : '') + '<ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' + (bar ? ran : '') +
       (P && P.canEdit(st.id) ? '<button class="mini rw-ins-edit" data-act="pr-edit" data-id="' + esc(st.id) + '">' + I('edit') + 'Edit step</button>' : '') +
       '<nav class="row rw-steps" aria-label="Other steps">' +
       (prev ? '<button class="mini rw-arr" data-act="select" data-id="' + esc(prev.step.id) + '" data-nav="1" aria-label="Previous step" title="Previous step">' + I('back') + '</button>' : '') + (next ? '<button class="mini rw-arr fwd" data-act="select" data-id="' + esc(next.step.id) + '" data-nav="1" aria-label="Next step" title="Next step">' + I('back') + '</button>' : '') + '</nav>' +
@@ -941,8 +955,7 @@
     var metaRow = (who ? '<span class="small">' + who + '</span>' : '') + (st.must && aState !== 'done' ? '<span class="badge b-must">Must do</span>' : '') + (aState === 'open' && !(P && pm.status === 'assumed') ? '' :
       '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>') +
       (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '');
-    /* When it's due, and how long it has run. */
-    var timing = P ? '' : timerOf(ctx, r, st, a, now, true) + (sched ? schedBadge(sched) : '') +
+    var timing = P ? '' : (bar ? '' : ran) + (sched ? schedBadge(sched) : '') +
       (a && a.deadline && aState !== 'done' && aState !== 'na' ? '<span class="small">deadline ' + U.hm(a.deadline.at) + ', copied from the tool</span>' : '');
     if (metaRow || timing) h += '<div class="rw-ins-meta">' + metaRow + timing + '</div>';
     var chg = changedHere(ctx, r)[st.id];
@@ -979,7 +992,7 @@
     if (s.pick && s.pick.id === st.id && s.pick.kind === 'deadline') { how += timeActs; timeActs = ''; }
     if (how) h += '<section class="rw-box" aria-labelledby="ins-do"><h3 class="sr" id="ins-do">What to do</h3>' + how + '</section>';
     /* More for this step: what's needed now and then. The facts and the timing here; history, corrections and notes below. */
-    var facts = [t.id === 'confirm' ? '' : esc(T.nameOf(t)) + (T.hintOf(t) ? ': ' + esc(T.hintOf(t)) : ''), st.fields.expect ? 'Usually takes ' + esc(st.fields.expect) + '.' : '', st.must ? 'This step must be done. It can\'t be marked N/A.' : ''].filter(Boolean);
+    var facts = [t.id === 'confirm' ? '' : esc(T.nameOf(t)) + (T.hintOf(t) ? ': ' + esc(T.hintOf(t)) : ''), st.fields.expect ? 'Usually takes ' + esc(st.fields.expect) + '.' : '', bar ? 'Started ' + esc(U.when(a.started.at)) + (a.started.by ? ' by ' + esc(nameOf(ctx, a.started.by)) : '') + '.' : '', st.must ? 'This step must be done. It can\'t be marked N/A.' : ''].filter(Boolean);
     var more = (facts.length ? '<ul class="rw-facts small">' + facts.map(function (y) { return '<li>' + y + '</li>'; }).join('') + '</ul>' : '');
 
     /* Record the result: evidence to type before Done, what was recorded, and Fill in for values known later. */
@@ -1474,6 +1487,11 @@
   }
   V.planVsNow = planVsNow;
 
+  /* How far along, over the checklist (4.6): the count in words, and a mark for each step and gate. */
+  function progressHead(r, map) {
+    var t = R.totals(r, map);
+    return '<div class="rw-far"><h2>' + t.done + ' of ' + t.total + ' done</h2><div class="prog" aria-hidden="true">' + R.marks(r, map, 40).map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' f' : '') + '"></i>'; }).join('') + '</div></div>';
+  }
   /* The step to do now, then the checklist: the same for a run and Practice. */
   function panes(ctx, r, map, rec, nx, schedBy) {
     var s = ctx.state, P = prOf(ctx), gpi = gateAt(ctx, r, map, nx), sel = selOf(ctx);
@@ -1512,7 +1530,7 @@
     return '<div class="fpe-panes rw-panes">' + inspector(ctx, r, map, rec, nx, gpi, schedBy) +
       '<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">' + (sel ? '<button class="linkish rw-skip" data-act="to-ins">Skip to the selected step</button>' : '') +
       (P ? '' : (V.reportButton ? V.reportButton(ctx, r, 'list') : '') + timeline(ctx, r, map, R.schedule(r, map, ctx.now())) + followUps(ctx, r, rec) + (V.reportPanel ? V.reportPanel(ctx, r, map) : '') + counts(ctx, r, map)) +
-      '<div class="deck">' + deck + '</div>' + (P ? '' : linkedPanel(ctx, r, map)) + '</section></div>';
+      progressHead(r, map) + '<div class="deck">' + deck + '</div>' + (P ? '' : linkedPanel(ctx, r, map)) + '</section></div>';
   }
   /* Linked runs (4.1): a run with two or more linked steps lists them in one place, each with the run it started, how that
      run stands and its result (R.linkedRuns). Read-only: starting, linking and settling stay on each step. */

@@ -192,7 +192,7 @@ rule('App: a process shows as a flight plan, and choosing a phase in it goes bac
   const app = boot(); await app.tick(80);
   app.choose('person-casey'); await app.tick();
   app.click('open-process', 'release'); await app.tick();
-  assert.ok(/class="ph"/.test(app.html()) && !/class="fp"/.test(app.html()), 'the checklist first');
+  assert.ok(/class="phc"/.test(app.html()) && !/class="fp"/.test(app.html()), 'the checklist first');
   app.click('flight', 'plan'); await app.tick();
   assert.ok(/<ol class="fp"/.test(app.html()) && /data-act="flight" data-id="plan" aria-pressed="true"/.test(app.html()), 'the flight plan');
   assert.ok(/No runs of this version yet\./.test(app.html()) && !/Typically/.test(app.html()) && /<b>Connecting<\/b>/.test(app.html()), 'the current version has no runs of its own yet; its linked check-in shows');
@@ -200,7 +200,7 @@ rule('App: a process shows as a flight plan, and choosing a phase in it goes bac
   app.click('view-version', v1); await app.tick();
   assert.ok(/<ol class="fp"/.test(app.html()) && /Typically/.test(app.html()) && /From \d+ finished runs? of v1\./.test(app.html()), 'v1, which the example runs used, shows their times');
   app.click('flight', 'list'); await app.tick();
-  assert.ok(/class="ph"/.test(app.html()) && !/class="fp"/.test(app.html()), 'and back');
+  assert.ok(/class="phc"/.test(app.html()) && !/class="fp"/.test(app.html()), 'and back');
   app.click('flight', 'plan'); await app.tick();
   app.click('flight-phase', '1'); await app.tick();
   assert.ok(/<h3 id="cl-ph-1" tabindex="-1">/.test(app.html()) && !/class="fp"/.test(app.html()) && /data-act="flight" data-id="list" aria-pressed="true"/.test(app.html()), 'a phase opens the checklist at that phase');
@@ -285,7 +285,7 @@ rule('App: when the browser refuses storage, Show all steps and Hide all steps s
 rule('App: the sections switch from the top bar, and Home never opens a run by itself', async () => {
   const app = boot(); await app.tick(80);
   app.choose('person-casey'); await app.tick();
-  assert.ok(/Needs you/.test(app.html()) && !/id="phase-/.test(app.html()), 'Home lists, it doesn\'t open');
+  assert.ok(/aria-label="Your next step"/.test(app.html()) && !/id="phase-/.test(app.html()), 'Home lists, it doesn\'t open');
   for (const s of ['runs', 'processes', 'skills', 'types', 'settings', 'more', 'home']) { app.click('nav', s); await app.tick(); assert.ok(new RegExp('data-id="' + (s === 'skills' || s === 'types' || s === 'settings' ? 'more' : s) + '" aria-current="page"').test(app.top()), s); }
 });
 
@@ -2460,7 +2460,7 @@ rule('Plans: planning a run from a process page writes one new plan file with wh
   assert.strictEqual(plan.roles.qa, 'person-morgan');
   assert.strictEqual(plan.when, new Date('2026-11-06T09:00').toISOString());
   assert.strictEqual(plan.note, 'Morgan takes QA'); assert.strictEqual(plan.by, 'person-casey');
-  assert.ok(/Planned Release 2026\.11\.06\./.test(app.html()) && /<h1[^>]*>(?:\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()), 'goes to Runs and says so');
+  assert.ok(/Planned Release 2026\.11\.06\./.test(app.html()) && /<h1[^>]*>(?:\d+ runs? going|Nothing is running)<\/h1>/.test(app.html()), 'goes to Runs and says so');
   assert.ok(app.html().includes('id="card-' + plan.id + '"'), 'listed under Planned');
   // A file with the same name is already there (another computer, or an assistant): nothing is replaced.
   app.fs.files['proposals/plan-release-taken000.json'] = { t: 'THEIRS', m: Date.now() };
@@ -3072,7 +3072,7 @@ rule('Plans (2.1.1): a start whose run saves after the person changes, even chan
     app.fs.write = write;
     assert.ok(app.fs.files[held], change + ': the run started is saved, so its plan isn\'t left without one');
     assert.strictEqual(decisionsOn(app).length, 1, change + ': one decision');
-    assert.ok(!/Run started|You(&#39;|')re checking off/.test(app.html() + app.live()), change + ': nothing announced: ' + shown(app));
+    assert.ok(!/Run started/.test(app.html() + app.live()) && !/You(&#39;|')re checking off/.test(app.live()), change + ': nothing announced: ' + shown(app));
     assert.ok(!/id="run-h"/.test(app.html()), change + ': the run isn\'t opened');
   }
 });
@@ -3241,8 +3241,8 @@ function clockFrom(iso, extra) {
 rule('Plans: the example plan with a time shows on Home with one way to review and start it', async () => {
   const app = boot({ Date: clockFrom(MIDDAY) }); await app.tick(60);
   app.choose('person-casey'); await app.tick();
-  assert.ok(/Release 2026\.10\.23 is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>in \d+ (hours|minutes)/.test(app.html()));
-  assert.ok(/data-act="review-plan" data-id="plan-release-example-next">Review the plan</.test(app.html()));
+  assert.ok(/Release 2026\.10\.23<\/b><div class="small">Planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>in \d+ (hours|minutes)/.test(app.html()));
+  assert.ok(/data-act="review-plan" data-id="plan-release-example-next"[^>]*><span class="sr">Review the plan</.test(app.html()));
 });
 
 rule('Plan review shows the planned time and starts early only after the named confirmation', async () => {
@@ -3316,11 +3316,13 @@ rule('Process page: the checklist shows a handoff as waiting until the recipient
   assert.ok(!json.recorder.session && !app.PF.run.waitingForHandoff(json));
   app.click('open-process', 'release'); await app.tick();
   const active = () => /aria-labelledby="active-run-h">[\s\S]*?<\/section>/.exec(app.html())[0];
-  assert.match(active(), /Waiting for Casey Nguyen/);
+  assert.match(active(), /Needs you/);
+  app.choose('person-blake'); await app.tick(); assert.match(active(), /Waiting for Casey Nguyen/, 'and everyone else sees who it waits for');
+  app.choose('person-casey'); await app.tick();
   app.click('open-run', key); await app.tick();
   app.click('pickup'); await app.tick(80);
   app.click('open-process', 'release'); await app.tick();
-  assert.match(active(), /Checked off by Casey Nguyen/);
+  assert.match(active(), /Casey Nguyen checks off its steps\./);
 });
 
 rule('Plan review Leave plan unchanged discards draft values, and Decline must be confirmed separately', async () => {
@@ -3393,11 +3395,11 @@ rule('Plans: as time passes, Home picks up a plan entering its last day and the 
   app.fs.files['proposals/plan-release-later.json'] = { t: JSON.stringify({ kind: 'plan', id: 'plan-release-later', process: 'release', version: 2, title: 'Release later', details: {}, roles: {}, when: when.toISOString(), by: 'person-casey', created: new RealDate().toISOString() }), m: RealDate.now() };
   app.click('refresh'); await app.tick(80); app.click('home'); await app.tick();
   app.every(); await app.tick();
-  assert.ok(!/Release later is planned/.test(app.html()), 'more than a day away: not on Home yet');
+  assert.ok(!/Release later/.test(app.html()), 'more than a day away: not on Home yet');
   offset = 3 * 3600000;
   app.every(); await app.tick();
-  assert.ok(/Release later is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>in 2\d hours|Release later is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>tomorrow/.test(app.html()), 'inside its last day: on Home');
-  assert.ok(/Release 2026\.10\.23 is planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>(starts now|was due \d+ minutes ago|in \d+ minutes)/.test(app.html()), 'the other plan\'s time words moved on');
+  assert.ok(/Release later<\/b><div class="small">Planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>(in 2\d hours|tomorrow)/.test(app.html()), 'inside its last day: on Home');
+  assert.ok(/Release 2026\.10\.23<\/b><div class="small">Planned for [^<]*<span class="dot">&nbsp;·&nbsp;<\/span>(starts now|was due \d+ minutes ago|in \d+ minutes)/.test(app.html()), 'the other plan\'s time words moved on');
 });
 
 rule('Plans: a time the clocks skip is pointed out, not saved an hour off', async () => {
@@ -3481,14 +3483,14 @@ rule('App: on the process page anyone marks a correction applied, declines it wi
   const app = boot(); await app.tick(80);
   app.choose('person-morgan'); await app.tick();
   app.click('open-process', 'release'); await app.tick(20);
-  assert.ok(/Corrections<span class="dot">&nbsp;·&nbsp;<\/span>2 open/.test(app.html()) && /Suggested in 2 runs/.test(app.html()), 'the example\'s open ones, one suggested in two runs');
+  assert.ok(/<\/span>2 suggested changes<\/h2>/.test(app.html()) && /Suggested in 2 runs/.test(app.html()), 'the example\'s open ones, one suggested in two runs');
   const id = /data-act="corr-applied" data-id="([\w-]+)"/.exec(app.html())[1];
   const theirs = app.files('corrections/release/').map(p => [p, app.fs.files[p].t]);
   const mine = () => app.files('corrections/release/' + id + '.').filter(p => !/example-session/.test(p)).sort();
   app.click('corr-applied', id); await app.tick(60);
   let d = JSON.parse(app.fs.files[mine()[0]].t);
   assert.deepStrictEqual([d.kind, d.group, d.status, d.by, d.rev, d.members.length], ['correction-decision', id, 'applied', 'person-morgan', 1, 2]);
-  assert.ok(/Corrections<span class="dot">&nbsp;·&nbsp;<\/span>1 open/.test(app.html()) && /Marked as applied to the draft\./.test(app.html() + app.live()));
+  assert.ok(/<\/span>1 suggested change<\/h2>/.test(app.html()) && /Marked as applied to the draft\./.test(app.html() + app.live()));
   app.click('corr-filter', 'all'); await app.tick();
   assert.ok(/<span class="pill ready">Applied to draft<\/span>/.test(app.html()), 'Applied to draft, never "Fixed in vN"');
   app.click('corr-reopen', id); await app.tick(60);
@@ -3527,7 +3529,7 @@ rule('App: Apply to draft compares three ways, saves the draft as one undoable c
   const [d] = decisions(app, id);
   assert.deepStrictEqual([d.status, d.by, d.rev, typeof d.result.sig], ['applied', 'person-morgan', 1, 'string']);
   assert.ok(!app.overlay() && /Applied correction to &quot;New pods stay up with no restarts&quot;\. Saved to the draft\./.test(app.html()), app.html().slice(0, 0));
-  assert.ok(/Corrections<span class="dot">&nbsp;·&nbsp;<\/span>1 open/.test(app.html()));
+  assert.ok(/<\/span>1 suggested change<\/h2>/.test(app.html()));
   // One entry on the draft editor's timeline, named for what it did; Undo takes it back as an unsaved change in the editor.
   app.click('tl-undo', 'draft'); await app.tick();
   assert.ok(/Undid the applied correction to &quot;New pods stay up with no restarts&quot;\./.test(app.html()) && /Draft: not saved\. Save it before you publish\./.test(app.html()), 'undone in the editor, not saved');
@@ -3679,7 +3681,7 @@ rule('App: publishing lists the corrections it includes; the author sees it on H
   assert.ok(/Your correction to &quot;New pods stay up with no restarts&quot; is published in v3\./.test(home), home.slice(home.indexOf('ack-h') - 40, home.indexOf('ack-h') + 600));
   const key = /data-act="ack-dismiss" data-id="(l\.release\.v3-[a-z0-9]+)"/.exec(home)[1];
   app.click('ack-view', key, { process: 'release' }); await app.tick(20);
-  assert.ok(/Corrections<span class="dot">&nbsp;·&nbsp;<\/span>\d+ open/.test(app.html()) && /Published in v3/.test(app.html()), 'View change opens its corrections, all of them');
+  assert.ok(/id="fx-h"[^>]*>[\s\S]{0,900}?uggested changes?<\/h2>/.test(app.html()) && /Published in v3/.test(app.html()), 'View change opens its corrections, all of them');
   app.click('home'); await app.tick(20);
   app.click('ack-dismiss', key); await app.tick(20);
   assert.ok(!new RegExp(key.replace(/\./g, '\\.')).test(app.html()), 'dismissed');
@@ -4798,7 +4800,7 @@ rule('App: Start your team on an empty folder: a write test, people with IDs and
   const dir = folderHandle('Team', files);
   const app = boot({ picker: dir, indexedDB: memoryIDB(), firstRun: true });
   await app.tick(60);
-  assert.ok(/Start your team/.test(app.html()) && /Look around the examples/.test(app.html()) && !/At a glance/.test(app.html()), 'the welcome, not the examples');
+  assert.ok(/Start your team/.test(app.html()) && /Look around the examples/.test(app.html()) && !/runs going/.test(app.html()), 'the welcome, not the examples');
   app.click('setup-mode', 'start'); await app.tick();
   assert.ok(/Choose the team folder/.test(app.html()));
   app.click('setup-pick'); await app.tick(80);
@@ -4859,7 +4861,7 @@ rule('App: the welcome shows once; Look around remembers the examples, and the e
   const app = boot({ firstRun: true }); await app.tick(60);
   assert.ok(/Join your team's folder/.test(app.html()));
   app.click('setup-mode', 'examples'); await app.tick();
-  assert.ok(/At a glance/.test(app.html()) && /data-act="setup-mode" data-id="welcome"/.test(app.html()));
+  assert.ok(/3 runs going/.test(app.html()) && /data-act="setup-mode" data-id="welcome"/.test(app.html()));
   assert.strictEqual(app.store['preflight:look-around'], 'true');
   app.click('setup-mode', 'welcome'); await app.tick();
   assert.ok(/Start your team/.test(app.html()));
@@ -5761,7 +5763,7 @@ rule('go(): a dialog with nothing typed in it is closed first; one with typing i
   assert.ok(app.overlay(), 'set-up: help is open');
   app.click('go', '', { view: 'runs' }); await app.tick();
   assert.strictEqual(app.overlay(), '', 'help closed');
-  assert.ok(/<h1[^>]*>(?:\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()), 'and on Runs');
+  assert.ok(/<h1[^>]*>(?:\d+ runs? going|Nothing is running)<\/h1>/.test(app.html()), 'and on Runs');
   app.click('go', '', { view: 'process', process: 'release', ptab: 'edit' }); await app.tick();
   app.click('ob-parts-open'); await app.tick();
   assert.ok(app.overlay(), 'set-up: the Add part sheet is open');
@@ -5922,7 +5924,7 @@ rule('go(): a choice left as drawn never blocks; a changed one does', async () =
   app.click('start', 'release'); await app.tick();
   const role = /id="(role-[\w-]+)"/.exec(app.html())[1];
   app.click('go', '', { view: 'runs' }); await app.tick();
-  assert.ok(/<h1[^>]*>\d+ runs? in progress<\/h1>/.test(app.html()) && !/Finish or cancel this first/.test(app.html() + app.live()), 'an untouched role choice doesn\'t block');
+  assert.ok(/<h1[^>]*>\d+ runs? going<\/h1>/.test(app.html()) && !/Finish or cancel this first/.test(app.html() + app.live()), 'an untouched role choice doesn\'t block');
   app = boot(); await app.tick(80); app.choose('person-casey'); await app.tick();
   app.click('start', 'release'); await app.tick();
   app.select(role, 'person-morgan'); await app.tick();
@@ -6779,7 +6781,7 @@ rule('Search: find and join the running incident without starting a separate run
   const before = runFiles();
   app.click('open-process', 'incident'); await app.tick();
   assert.match(app.html(), /Start a separate run/);
-  assert.match(app.html(), /Active run[\s\S]+Chat replies timing out[\s\S]+Waiting for Morgan/);
+  assert.match(app.html(), /Going now[\s\S]+Chat replies timing out[\s\S]+Waiting for Morgan/);
   app.click('search'); await app.tick();
   await sxType(app, 'incident');
   assert.match(app.overlay(), /Active runs/);
@@ -7141,9 +7143,9 @@ rule('Requests: a requested run shows as a planned run naming the tool as a clai
   app.fs.files[req.rel] = { t: req.text, m: Date.now() };
   app.click('refresh'); await app.tick(80);
   assert.deepStrictEqual(releaseRuns(app), runsBefore, 'nothing starts by itself');
-  assert.ok(/ci-check requested "Release requested by a script" \(by its own account\)/.test(app.html()), 'on Home, as a claim');
+  assert.ok(/Release requested by a script<\/b><div class="small">ci-check requested it, by its own account\./.test(app.html()), 'on Home, as a claim');
   app.click('nav', 'runs'); await app.tick();
-  const card = new RegExp('<button class="card plan" id="card-' + req.id + '"[^>]*>[\\s\\S]*?</button>').exec(app.html());
+  const card = new RegExp('<button class="rl plan" id="card-' + req.id + '"[^>]*>[\\s\\S]*?</button>').exec(app.html());
   assert.ok(card && /requested by ci-check, by its own account/.test(card[0]) && /Release requested by a script/.test(card[0]), card ? card[0] : app.html());
   app.click('review-plan', req.id); await app.tick();
   const html = app.html();
@@ -7634,7 +7636,7 @@ const numbered = app => app.entries().forEach((e, i) => assert.ok(e.state && e.s
 const onRun = app => /id="run-h"/.test(app.html());
 const onReceipt = app => /<pre id="receipt-text" hidden>/.test(app.html());
 /* A page that is its own place has no line above its title (4.3): the title says where you are. */
-const onPage = (app, name) => new RegExp('<h1 [^>]*>' + (name === 'Runs' ? '(?:Runs|\\d+ runs? in progress|Nothing is running)' : name) + '</h1>').test(app.html());
+const onPage = (app, name) => new RegExp('<h1 [^>]*>' + (name === 'Runs' ? '(?:Runs|\\d+ runs? going|Nothing is running)' : name === 'Checklists' ? 'Start a checklist' : name) + '</h1>').test(app.html());
 const onHome = app => /<div class="eyebrow">(?:Home|Hi, [^<]*)<\/div>/.test(app.html());
 const onProcess = (app, title) => /<h1 id="page-h" tabindex="-1">/.test(app.html()) && app.html().indexOf('data-act="ptab"') >= 0 && (!title || app.html().indexOf('>' + title + '</span></h1>') >= 0);
 const back = async app => { app.back(); await app.settle(); };
@@ -9183,7 +9185,7 @@ rule('Checklists: the page says it was called Processes until Got it, remembered
   const note = /<p class="notice renamed" role="note"><span>Checklists were called Processes before 2\.10\.<\/span><button type="button" class="mini" data-act="renamed-ok">Got it<\/button><\/p>/;
   let app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.click('nav', 'processes'); await app.tick();
-  assert.ok(note.test(app.html()) && /<h1[^>]*>Checklists<\/h1>/.test(app.html()), 'the note and the new name');
+  assert.ok(note.test(app.html()) && /<h1[^>]*>Start a checklist<\/h1>/.test(app.html()), 'the note and the new name');
   assert.ok(/data-act="nav" data-id="processes"[^>]*>Checklists<\/button>/.test(app.el('top').innerHTML), 'the nav says Checklists');
   assert.ok(/data-act="new-process">[^]*?New checklist<\/button>/.test(app.html()) && !/>New process</.test(app.html()), 'the button says New checklist');
   app.click('renamed-ok'); await app.tick();
@@ -9603,9 +9605,9 @@ rule('App: a renamed draft shows its new title in the editor, the checklist page
   app.click('refresh'); await app.tick(80);
   app.click('nav', 'processes'); await app.tick();
   const list = app.html();
-  assert.ok(list.includes(old) && /renamed to Ship to production in the draft/.test(list), 'the list keeps the published name and says the new one');
+  assert.ok(list.includes(old) && /Renamed to Ship to production in the draft/.test(list), 'the list keeps the published name and says the new one');
   app.click('nav', 'home'); await app.tick();
-  assert.ok(/Ship to production: the draft has unpublished changes/.test(app.html()), 'Home\'s card names the draft');
+  assert.ok(/Ship to production<\/b><div class="small">Its draft has unpublished changes\./.test(app.html()), 'Home\'s card names the draft');
   app.click('open-process', 'release'); await app.tick();
   const page = app.html();
   assert.ok(/Has changes not yet published<\/span><\/div><p class="small">Renamed to Ship to production in the draft\./.test(page), 'the page\'s draft part says the new title');
@@ -9616,7 +9618,7 @@ rule('App: a renamed draft shows its new title in the editor, the checklist page
   app.click('ed-done'); await app.tick();
   app.set('change-note', 'New name'); app.click('publish', 'release'); await app.tick(80);
   app.click('nav', 'processes'); await app.tick();
-  assert.ok(/<span class="t">Ship to production<\/span>/.test(app.html()) && !/renamed to/.test(app.html()), 'after publishing, the new name is the name');
+  assert.ok(/>Ship to production<\/button>/.test(app.html()) && !/renamed to/i.test(app.html()), 'after publishing, the new name is the name');
 });
 
 /* ---------- clear the first time (4.4) ---------- */
