@@ -512,7 +512,7 @@ rule('D8: Rename on a run detail 60 other checklists pass, and a step of that ch
    older version). */
 const stepsList = async app => { await openProc('steps', 'overview')(app); app.click('flight', 'list'); await app.tick(5); if (/data-act="back-current"/.test(app.html())) { app.click('back-current'); await app.tick(5); } };
 const PAGE_OFF = [
-  { list: 'runs-running', kind: 'flat', screen: 'Runs', go: SCREENS.filter(s => s[0] === 'Runs')[0][1], expect: /run cards .* draws \d+, over its bound/ },
+  { list: 'runs-running', kind: 'flat', screen: 'Runs', go: SCREENS.filter(s => s[0] === 'Runs')[0][1], expect: /run rows .* draws \d+, over its bound/ },
   { list: 'processes', kind: 'tree', screen: 'Checklists', go: SCREENS.filter(s => s[0] === 'Checklists')[0][1], expect: /the Checklists and All skills tree, its rows .* draws \d+, over its bound of 50/ },
   { list: 'ins-dur', kind: 'flat', screen: 'Many versions › How runs go', go: SCREENS.filter(s => s[0] === 'Many versions › How runs go')[0][1], expect: /the duration table \(ins-dur\) draws \d+, over its bound of 50/ },
   /* The 400-step checklist passes as registered structure, and a bound on its screens still fails with paging off. */
