@@ -1323,7 +1323,7 @@ rule('Round 11: a step and a lane with 300 roles name 50 and how many more in th
   people(wideOf(h, '<div class="rw-ins-meta">', '</div>'), 'the inspector', /<\/span>Person \d+/g);
   app.click('mission'); await app.tick(10); h = app.html();
   const ms = wideOf(h, 'Everyone signs this', '</li>');
-  assert.strictEqual(names(ms, /class="avatar av\d lg"/g), 50, 'screen share: 50 people');
+  assert.strictEqual(names(ms, /class="avatar lg"/g), 50, 'screen share: 50 people');
   assert.ok(/and 250 more/.test(ms), 'screen share: and how many more');
   app.click('exit-mission'); await app.tick(5);
 });

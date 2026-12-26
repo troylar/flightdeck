@@ -822,7 +822,7 @@ rule('Flight plan: the Checklist | Flight plan switch shows the same version as 
   assert.ok(/Phase 1 · Do, then confirm/.test(html) && /6 steps · 4 must-do/.test(html), 'mode, steps and must-dos');
   assert.ok(!/data-act="toggle-md"/.test(html) && !/class="ph"/.test(html), 'the checklist itself is not shown');
   state.clView = 'list'; html = V.checklistPanel(ctx, p);
-  assert.ok(/data-act="flight" data-id="list" aria-pressed="true"/.test(html) && /<h3 id="cl-ph-1" tabindex="-1"><span>Deploy/.test(html) && !/class="fp"/.test(html), 'Checklist has an anchor per phase');
+  assert.ok(/data-act="flight" data-id="list" aria-pressed="true"/.test(html) && /<h3 class="ph-band ph-b1" id="cl-ph-1" tabindex="-1"><span class="ph-n"><span class="sr">Phase <\/span>2<\/span><span class="ph-t">Deploy/.test(html) && !/class="fp"/.test(html), 'Checklist has an anchor per phase');
 });
 
 rule('The checklist panel switches between Checklist, Flight plan and Markdown in one control, and Markdown shows the source read-only with Copy', () => {

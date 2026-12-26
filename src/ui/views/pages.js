@@ -52,15 +52,33 @@
   /* A correction row's own id from its list key (id, or id#n for a later note sharing that id; a one-off by its step). */
   function corrFocus(k) { return V.corrFocus(k); }
   /* ---------- finishing a run ---------- */
+  /* What the run was: its steps as dots, how many are done, how long it took without its pauses, and who took part. */
+  function runSummary(ctx, r, map) {
+    var t = R.totals(r, map), ms = R.activeMs(r, r.created, r.ended ? new Date(r.ended.at).getTime() : ctx.now());
+    return K.runLine(r, map) + '<ul class="fin-facts"><li>' + t.done + ' of ' + t.total + ' steps done</li><li>Took ' + esc(V.about(ms)) + '</li>' +
+      '<li class="fin-people">' + K.capJoin(R.involved(r), function (p) { return '<span class="fin-who">' + avatar(ctx, p, true, true) + esc(nameOf(ctx, p)) + '</span>'; }, ' ', 'fin-people') + '</li></ul>';
+  }
+  /* The end of a run, in one part: what it was, and one button. Ending any other way is under Something else, except while a
+     gate is still unpassed, when those are the ways to end it. */
+  function finishPart(ctx, r, map) {
+    var s = ctx.state, ok = R.allGatesOk(r, map), waived = map.phases.some(function (p, pi) { return R.gateStatus(r, map, pi) === 'waived'; });
+    var btn = function (o, cls) { return '<button type="button" class="btn' + (cls || '') + '" data-act="end" data-id="' + o + '"' + (o === 'Completed' && !ok ? ' disabled aria-describedby="end-why"' : '') + '>End as ' + esc(K.outcomeWord(o)) + '</button>'; };
+    var other = btn('Stopped early') + btn('Cancelled');
+    var title = !ok ? 'Not finished yet.' : waived ? 'Every gate passed or waived.' : 'Every gate passed. Nice work.';
+    return '<section class="fin-part' + (ok ? ' gold' : '') + '" aria-labelledby="fin-h"><div class="fin-top"><span class="ico1">' + I(ok ? 'check' : 'stop') + '</span><h2 id="fin-h">' + title + '</h2></div>' + runSummary(ctx, r, map) +
+      (ok ? '<div class="acts">' + btn('Completed', ' go') + '</div><p class="small">The receipt opens next.</p>' +
+        '<details class="fin-else" data-disc="fin-else"' + ((s.disc || {})['fin-else'] ? ' open' : '') + '><summary>Something else</summary><div class="row">' + other + '</div></details>'
+        : '<p class="small" id="end-why">Completed needs every gate passed or waived.</p><div class="row">' + btn('Completed') + other + '</div><p class="small">The receipt opens next.</p>') + '</section>';
+  }
   function finish(ctx) {
     var r = ctx.run(); if (!r) return V.run(ctx);
-    var s = ctx.state, map = R.mapOf(r), rec = ctx.recording(r), ok = R.allGatesOk(r, map), fus = r.followUps || [], cor = PF.corrections.forRun(r, map, { at: true }), idx = cor.length ? V.corrByNote(ctx, r.process) : {};
+    var s = ctx.state, map = R.mapOf(r), rec = ctx.recording(r), fus = r.followUps || [], cor = PF.corrections.forRun(r, map, { at: true }), idx = cor.length ? V.corrByNote(ctx, r.process) : {};
     var people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; });
     var h = notices(ctx) + pageHead(ctx, r, { title: 'Finish ' + esc(r.title), status: [{ kind: 'd', html: esc(map.meta.title) + ' · ' + esc(K.verWord(r)) }] });
     if (!rec) return h + '<div class="notice warn"><span>Only the person checking off steps can finish the run.</span></div>';
     /* Only what has something in it: the follow-up form waits under Add a follow-up (opened by an error, or once opened). */
     var fuOpen = (s.disc || {})['fu-add'] || (s.fieldErr && s.fieldErr.id === 'followup');
-    h += '<div class="finish"><section class="panel stack"><h2>Follow-ups' + (fus.length ? ' · ' + fus.length : '') + '</h2>';
+    h += '<div class="finish">' + finishPart(ctx, r, map) + '<section class="panel stack"><h2>Follow-ups' + (fus.length ? ' · ' + fus.length : '') + '</h2>';
     if (fus.length) h += '<ul class="fulist">' + PF.followups.forRun(V.fuList(ctx), r).map(function (x) { return V.fuRow(ctx, x, { remove: true, actions: false }); }).join('') + '</ul>';
     var nmFu = PF.people.labeler(people);
     h += '<details class="fu-add" data-disc="fu-add"' + (fuOpen ? ' open' : '') + '><summary class="btn">Add a follow-up</summary><p class="small">Work this run turned up that outlives it. It goes on the receipt and stays on its owner\'s Home until someone says what became of it.</p>' + ferr(s, 'followup') + '<div class="grid2"><label class="field" for="fu-text">What needs doing<input id="fu-text" maxlength="300" data-enter="add-followup"' + (s.fieldErr && s.fieldErr.id === 'followup' ? ' aria-invalid="true" aria-describedby="ferr-followup"' : '') + '></label><label class="field" for="fu-owner">Who<select id="fu-owner"><option value="">Nobody yet</option>' + people.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nmFu(p)) + '</option>'; }).join('') + '</select></label><label class="field" for="fu-ticket">Jira ticket (optional)<input id="fu-ticket" maxlength="120" placeholder="ABC-123"></label></div><button class="btn" style="align-self:flex-start" data-act="add-followup">Add follow-up</button></details></section>';
@@ -71,11 +89,7 @@
         var fu = '<button class="mini" data-act="add-followup" data-text="' + esc(('Update the checklist: ' + (c.stepText || c.step) + ' (' + (c.proposed || c.why || c.happened) + ')').slice(0, 300)) + '" data-step="' + esc(c.step) + '" data-from="' + esc(c.id) + '">Make it a follow-up</button>';
         return V.corrRow(ctx, c, V.corrOf(idx, r, c), { step: true, run: r, domId: x.dom, followUp: fus.some(function (f) { return f.from === c.id; }) ? '<span class="small">Follow-up added</span>' : fu });
       }).join('') + '</ul>'; } }) + '</section>';
-    h += '<section class="panel stack"><h2>End the run</h2><div class="row">' + ['Completed', 'Stopped early', 'Cancelled'].map(function (o) {
-      var allowed = o !== 'Completed' || ok;
-      return '<button class="btn' + (o === 'Completed' ? ' go' : '') + '" data-act="end" data-id="' + o + '"' + (allowed ? '' : ' disabled aria-describedby="end-why"') + '>End as ' + esc(K.outcomeWord(o)) + '</button>';
-    }).join('') + '</div>' + (ok ? '' : '<p class="small" id="end-why">Completed needs every gate passed or waived.</p>') + '<p class="small">The receipt opens next.</p></section></div>';
-    return h;
+    return h + '</div>';
   }
 
   /* ---------- receipt ---------- */
@@ -115,7 +129,7 @@
     var parts = receiptParts(ctx, r, map), rb = parts.rb, reps = parts.reps, reportOf = parts.reportOf, st = ctx.state, rkey = r.process + '/' + r.id;
     /* Conditions (2.1): what wasn't needed is listed once, with why, after the phases. */
     var notNeeded = [];
-    var body = map.phases.map(function (p, pi) {
+    var body = '<div class="r-phases">' + map.phases.map(function (p, pi) {
       var gst = R.gateStatus(r, map, pi);
       if (gst === 'skipped') { notNeeded.push(p.title + ' (phase): ' + R.applies(r, map, pi).why); return ''; }
       return '<div><h4><span>' + esc(p.title) + '</span><span class="pill plain ' + gst + '">' + esc(p.gate.title) + ' · ' + esc(K.gateWord(gst)) + '</span></h4>' + p.steps.map(function (s) {
@@ -126,7 +140,7 @@
         var from = a && a.s === 'done' ? reportOf(s.id) : '';
         return '<div class="rrow"><span class="ric ' + st + '">' + ICON[st] + '<span class="sr"> ' + st + '</span></span><span>' + K.stepHtml(s, rv) + (a && a.differently ? ' <span class="badge b-diff">differently</span>' : '') + (ev ? '<span class="small" style="display:block">' + ev + '</span>' : '') + (from ? '<span class="small" style="display:block">' + esc(from[0].toUpperCase() + from.slice(1)) + '</span>' : '') + '</span><span class="small">' + esc(ap.applies === null ? ap.why : a && (a.s === 'blocked' || a.s === 'recheck') ? a.reason : '') + '</span></div>';
       }).join('') + '</div>';
-    }).join('');
+    }).join('') + '</div>';
     if (notNeeded.length) body += '<div class="r-nn"><h4><span>Not needed in this run</span></h4>' + notNeeded.map(function (x) { return '<div class="rrow"><span class="ric open">–</span><span class="small">' + esc(x.replace(/\^/g, '')) + '</span></div>'; }).join('') + '</div>';
     var fus = r.followUps || [], cor = parts.cor, idx = parts.idx;
     var pz = (r.pauses || []).concat(r.paused ? [{ from: r.paused.at, to: null, by: r.paused.by, reason: r.paused.reason }] : []);
@@ -161,7 +175,9 @@
       acts: leaveFirst ? leave + copy : copy + leave,
       panels: again + '<button type="button" class="mini" data-act="ev-open" data-id="' + esc(r.process + '/' + r.id) + '">' + I('doc') + 'Export evidence</button>' + (test ? '' : V.planAgain(ctx, r, 'mini')),
       facts: '<span class="small" id="copy-msg" aria-live="polite"></span>' }) +
-      '<div class="receipt"><div class="head"><div><div class="eyebrow">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + '</div><div class="rt">' + esc(r.title) + '</div>' + (det ? '<div class="small">' + esc(det) + '</div>' : '') + '</div><div style="text-align:right"><div class="pill ' + hl.s + '">' + esc(r.ended ? K.hlText(r, hl) : 'In progress') + '</div><div class="small">started ' + esc(U.when(r.created)) + '<br>run ' + esc(r.id) + '</div></div></div>' + body +
+      '<div class="receipt"><section class="fin-part" aria-labelledby="rc-h"><div class="fin-top"><span class="ico1">' + I(!r.ended ? 'clock' : r.ended.outcome === 'Completed' ? 'check' : 'stop') + '</span><div><div class="eyebrow">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + '</div><h2 id="rc-h">' + esc(r.ended ? K.hlText(r, hl) : 'In progress') + '</h2></div></div>' +
+      '<div class="rt">' + esc(r.title) + '</div>' + (det ? '<div class="small">' + esc(det) + '</div>' : '') + runSummary(ctx, r, map) +
+      '<div class="small">Started ' + esc(U.when(r.created)) + (r.ended ? ' · ended ' + esc(U.when(r.ended.at)) + ' by ' + esc(r.ended.byName || nameOf(ctx, r.ended.by)) : '') + ' · run ' + esc(r.id) + '</div></section>' + body +
       '<div class="small">✓ done · N/A not applicable · ■ blocked · ↻ re-check · ○ not checked</div></div><pre id="receipt-text" hidden></pre>';
   }
 
