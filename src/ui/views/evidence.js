@@ -58,7 +58,7 @@
     if (r.status === 'partial') h += '<div class="notice bad" role="alert"><span><b>Partial.</b> ' + K.capJoin(r.unresolved, esc, ' ', 'ev-unresolved', function (n) { return ' And ' + n.toLocaleString('en-US') + ' more.'; }) + ' The pack lists this at the top.</span></div>';
     else h += '<p class="small" role="status">' + (ov.format === 'pack' ? 'The pack is ready.' : 'The report is ready.') + '</p>';
     h += '<div class="row"><button type="button" class="btn primary" id="ev-save" data-act="ev-save">' + I('doc') + (ov.format === 'pack' ? 'Save the pack' : 'Save the report') + '</button><span class="small">' + esc(r.name) + ' · ' + esc(E.size(r.size)) + '</span></div>' +
-      '<p class="small">It goes to your browser\'s downloads, never into the team folder.</p>' +
+      '<p class="small" id="ev-saved" role="status">' + (ov.saved ? '<b>Sent to your browser\'s downloads.</b> Nothing went into the team folder.' : 'It goes to your browser\'s downloads, never into the team folder.') + '</p>' +
       '<div class="ev-digest"><span class="small">SHA-256 of this ' + (ov.format === 'pack' ? 'pack' : 'report') + ':</span><code id="ev-sha">' + esc(r.digest) + '</code><span class="small">Keep it somewhere separate. Anyone checking the pack later compares it with the one you kept; the pack can\'t prove by itself that it hasn\'t changed.</span>' +
       '<div class="row"><button type="button" class="mini" data-act="ev-copy">' + I('copy') + 'Copy</button><span class="small" id="ev-copy-msg" aria-live="polite">' + (ov.copied ? esc(ov.copied) : '') + '</span></div></div>';
     return h + '</div></div>';

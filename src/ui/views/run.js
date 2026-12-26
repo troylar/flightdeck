@@ -479,14 +479,15 @@
      complete, paused or not, Finish the run (Resume beside it when paused); A3 the recorder, paused and not complete, Resume;
      A4 the recorder otherwise, nothing (End this run is in More, 4.3); A5 Pick up recording or Record here as ownership()
      offers them; A6 nothing. Complete is R.allGatesOk, never the headline, which says paused first. { primary, also }. */
-  function runPrimary(ctx, r, map) {
+  function runPrimary(ctx, r, map, inCard) {
     var s = ctx.state, rec = ctx.recording(r), none = { primary: '', also: '' };
     var fin = function () { return '<button type="button" class="btn rw-finish go" data-act="finish">Finish the run</button>'; };
     var resume = function (go) { return '<button type="button" class="btn' + (go ? ' go' : '') + '" data-act="resume">Resume</button>'; };
     if (r._unrunnable) return none;
     if (r.ended) return { primary: '<button type="button" class="btn go" data-act="receipt">' + I('receipt') + 'Receipt</button>', also: '' };
     if (!s.me) return none;
-    if (rec && R.allGatesOk(r, map)) return { primary: fin(), also: r.paused ? resume(false) : '' };
+    /* The step card already offers Finish when nothing is chosen: once on a screen is enough. */
+    if (rec && R.allGatesOk(r, map)) return { primary: inCard ? '' : fin(), also: r.paused ? resume(false) : '' };
     if (rec && r.paused) return { primary: resume(true), also: '' };
     if (rec) return none;
     var o = ownership(ctx, r), m = /<button class="btn go" data-act="(pickup|takeover)">[^<]*<\/button>/.exec(o.ctl);
@@ -1059,7 +1060,8 @@
       if (!a || a.s === 'open' || a.s === 'recheck') {
         var filling = s.pick && s.pick.id === st.id && s.pick.kind === 'fields';
         if (t.id !== 'run.process' && t.id !== 'for.each' && filling) acts += '<button class="btn go" disabled aria-describedby="donewhy-' + esc(st.id) + '">' + I('check') + 'Done</button><span class="small rw-why-off" id="donewhy-' + esc(st.id) + '">Save or cancel Fill in first.</span>';
-        else if (t.id !== 'run.process' && t.id !== 'for.each') {
+        /* While the Done differently form is open, its button is the answer: a second solid Done beside it is a wrong press. */
+        else if (t.id !== 'run.process' && t.id !== 'for.each' && !(cf && cf.mode === 'differently')) {
           var check = missing.length ? 'Check without ' + (missing.length === 1 ? missing[0] : 'those details') : 'Done';
           acts += '<button class="btn go" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '"' +
             (missing.length ? ' aria-describedby="rw-missing-details"' : '') + '>' + I('check') + esc(check) + '</button>';
@@ -1574,7 +1576,8 @@
     var toList = og.loc.view === 'process' && og.loc.process === r.process && og.loc.tab == null;
     var sub = [{ kind: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process))) ? 'd' : 'act', html: (toList || !(ctx.procOf ? ctx.procOf(r.process) : ctx.latestPub && ctx.latestPub(r.process)) ? esc(map.meta.title) : '<button class="linkish" data-act="open-process" data-id="' + esc(r.process) + '">' + esc(map.meta.title) + '</button>') },
       r.parent ? { kind: toParent ? 'd' : 'act', html: 'part of ' + (toParent ? esc(ptitle) : '<button class="linkish" data-act="open-run" data-id="' + esc(pkey) + '">' + esc(ptitle) + '</button>') } : null];
-    var slot = runPrimary(ctx, r, map), key = esc(r.process + '/' + r.id);
+    var chosen = selOf(ctx), inCard = nx.kind === 'complete' && gateAt(ctx, r, map, nx) < 0 && !(chosen && M.findStep(map, chosen));
+    var slot = runPrimary(ctx, r, map, inCard), key = esc(r.process + '/' + r.id);
     /* More (4.4): what people open during a run first; copies and exports, then the app's own, each under a fold. */
     var early = rec && !r.ended && !r._unrunnable && !R.allGatesOk(r, map), st = strip(ctx, r);
     var more = (alone ? '' : '<button type="button" class="mini" data-act="mission">' + I('screen') + 'Screen share <span class="val">M</span></button>') +

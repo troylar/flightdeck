@@ -2,7 +2,7 @@
 // switching folders, paused at exact moments.
 'use strict';
 const assert = require('assert');
-const { rule, run, exactOf } = require('./harness');
+const { rule, run, exactOf, sampleDone } = require('./harness');
 const { boot, gate, bus, locks, folderHandle, memoryIDB } = require('./app-harness');
 
 // A file that really is a PNG: attachments are checked against their first bytes.
@@ -9682,6 +9682,159 @@ rule('How to ask (4.4): a tick on Needed that isn\'t saved is unsaved typing: it
   app.click('ob-askd-go', 'commit'); await app.tick();
   assert.ok(!box() && /Changed how a run asks for \^commit\./.test(app.live()), app.live());
   app.click('ob-askd', 'commit'); await app.tick(); assert.ok(/checked/.test(box()), 'saved');
+});
+
+/* ---------- what a design review found (4.6) ---------- */
+const casey = async () => { const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); return app; };
+const starting = async () => { const app = await casey(); app.click('start', 'check-in'); await app.tick(80); app.set('run-title', 'Review'); app.click('just-me'); await app.tick(); app.chooseApprovers().submitForm('start-form'); await app.tick(180); return app; };
+const pressed = (app, key) => { let prevented = false; app.fire('keydown', { key, target: app.doc.body, metaKey: false, ctrlKey: false, altKey: false, preventDefault() { prevented = true; } }); return prevented; };
+
+rule('Review: B opens Blocked without typing a b in the reason', async () => {
+  const app = await starting();
+  assert.ok(pressed(app, 'b'), 'the key press is used up, so the box it opens never gets the letter');
+  await app.tick(); assert.ok(/id="pick-input"/.test(app.html()), 'Blocked is open');
+});
+
+rule('Review: after Start the run, focus is on the step to do, not the page body', async () => {
+  const app = await starting();
+  assert.strictEqual(app.focused(), 'ins-h');
+});
+
+rule('Review: a run with every step done offers Finish the run once', async () => {
+  const app = await starting(), file = Object.keys(app.fs.files).find(p => /^runs\/check-in\/[^/]+\/run\.json$/.test(p) && JSON.parse(app.fs.files[p].t).title === 'Review');
+  const PF = app.PF, r = JSON.parse(app.fs.files[file].t), map = PF.run.mapOf(r), done = sampleDone(PF), now = new Date().toISOString();
+  map.phases.forEach((ph, i) => { ph.steps.forEach(s => done(r, map, s.id, 'person-casey', now)); PF.run.pass(r, map, i, 'person-casey', now); });
+  await app.fs.write(file, JSON.stringify(r)); app.focus(); await app.tick(120);
+  /* Come back to it, so no step is selected and the card says what's next, as after the last answer. */
+  app.click('nav', 'home'); await app.tick(); app.click('open-run', file.split('/').slice(1, 3).join('/')); await app.tick(80);
+  assert.strictEqual((app.html().match(/data-act="finish"/g) || []).length, 1, 'one button, not one in the header and one on the card');
+});
+
+rule('Review: Done isn\'t offered beside Mark done differently', async () => {
+  const app = await starting(), step = app.nextStep();
+  const done = new RegExp('<button class="btn go[^"]*" data-act="(toggle|record)" data-id="' + step + '"');
+  app.click('select', step); await app.tick();
+  assert.ok(done.test(app.html()), 'set-up: Done is offered');
+  app.click('corr-open', step, { mode: 'differently' }); await app.tick();
+  assert.ok(/Mark done differently/.test(app.html()) && !done.test(app.html()), 'only the form\'s own button finishes the step');
+});
+
+rule('Review: an empty note says what to write instead of doing nothing', async () => {
+  const app = await starting();
+  app.click('add-note', app.nextStep()); await app.tick();
+  assert.ok(/Write the note or attach a file first\./.test(app.html()), app.live());
+});
+
+rule('Review: a reload asks first while a typed note, a new checklist or a new step type would be lost', async () => {
+  const app = await starting(), step = app.nextStep();
+  assert.ok(!app.leaveWarns(), 'nothing typed, nothing asked');
+  app.input('note-text', 'Half a note'); app.click('select', step); await app.tick();
+  assert.ok(app.leaveWarns(), 'a note');
+  const b = await casey();
+  b.click('new-process'); await b.tick(); assert.ok(!b.leaveWarns(), 'an empty form');
+  b.input('np-title', 'Half typed'); await b.tick();
+  assert.ok(b.leaveWarns(), 'a new checklist');
+  const c = await casey();
+  c.click('new-type'); await c.tick(); assert.ok(!c.leaveWarns(), 'an untouched step type');
+  c.input('tf-label', 'Half'); await c.tick();
+  assert.ok(c.leaveWarns(), 'a new step type');
+});
+
+rule('Review: keyboard help has one Close, at its top, so it opens there', async () => {
+  const app = await casey();
+  app.key('?'); await app.tick();
+  const h = app.overlay(), closes = h.match(/<button[^>]*data-act="close-overlay"/g) || [];
+  assert.strictEqual(closes.length, 1); assert.ok(h.indexOf(closes[0]) < h.indexOf('<dl>'), 'above the list it scrolls');
+});
+
+rule('Review: a checklist that\'s gone clears an old Find, so the list it lands on isn\'t empty', async () => {
+  const app = await casey();
+  app.click('nav', 'processes'); await app.tick();
+  const box = /id="(find-[\w-]+)"/.exec(app.html())[1];
+  app.input(box, 'zzz nothing'); await app.tick();
+  const rows = () => (app.html().match(/data-act="open-process"/g) || []).length;
+  assert.strictEqual(rows(), 0, 'set-up: Find hides every checklist');
+  app.typeHash('#/process/no-such-checklist'); await app.tick(60);
+  assert.ok(/That checklist isn't in this folder anymore\./.test(app.live()) && rows() > 0, 'the list is whole');
+});
+
+rule('Review: Follow-ups with a Find counts what it found of what the chips show', async () => {
+  const app = await casey();
+  app.click('nav', 'followups'); await app.tick();
+  const head = () => (/>Open<span class="dot">&nbsp;·&nbsp;<\/span>([^<]*)</.exec(app.html()) || [])[1];
+  const total = +head(), box = /id="(find-[\w-]+)"/.exec(app.html())[1];
+  app.input(box, 'zzz nothing'); await app.tick();
+  assert.ok(total > 0); assert.strictEqual(head(), '0 of ' + total);
+});
+
+rule('Review: a new step type never opens under "That new step type was closed."', async () => {
+  const app = await navBoot();
+  app.click('nav', 'types'); await app.tick(); app.click('new-type'); await app.tick();
+  await back(app); await fwd(app); await app.tick(40);
+  assert.ok(/That new step type was closed\./.test(app.live()), 'set-up: Forward says the closed form is gone');
+  app.click('new-type'); await app.tick();
+  assert.strictEqual(app.hash(), '#/types/new'); assert.ok(!/That new step type was closed\./.test(app.html()), 'said about the last one, not this one');
+});
+
+rule('Review: a new checklist with no title says so in the page, not in a browser bubble', async () => {
+  const app = await casey();
+  app.click('new-process'); await app.tick();
+  assert.ok(/<form [^>]*id="new-process-form"[^>]* novalidate/.test(app.html()), 'the browser doesn\'t hold the form back with its own message');
+  app.submitForm('new-process-form'); await app.tick();
+  assert.ok(/id="ferr-[^"]*"[^>]*>Give the checklist a title\./.test(app.html()), 'said under the title box');
+});
+
+rule('Review: How runs go leaves a space between a number and what it doesn\'t count', async () => {
+  const app = await casey();
+  app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'insights'); await app.tick(80);
+  assert.ok(/runs <span class="small ins-q">Not counted/.test(app.html()) && !/runs<span class="small ins-q">/.test(app.html()));
+});
+
+rule('Review: Check again keeps its button and says what it found', async () => {
+  const app = await casey();
+  app.click('health'); await app.tick(200);
+  app.click('health-again');
+  assert.ok(/data-act="health-again" aria-disabled="true"/.test(app.html()), 'while it runs, the button stays where focus is');
+  await app.tick(300);
+  assert.ok(/Checked again: (all clear\.|\d+ things? (needs? action|(is|are) worth a look)\.)/.test(app.html()), 'said on the page');
+});
+
+rule('Review: saving an evidence pack says it went to the downloads', async () => {
+  const app = await casey();
+  app.click('ev-range'); await app.tick();
+  app.select('ev-proc', 'check-in'); app.set('ev-from', '2026-01-01'); app.set('ev-through', '2027-12-31'); app.click('ev-check'); await app.tick(200); app.click('ev-make'); await app.tick(300);
+  assert.ok(!/Sent to your browser/.test(app.overlay()), 'set-up: nothing saved yet');
+  app.click('ev-save'); await app.tick();
+  assert.strictEqual(app.downloads.length, 1);
+  assert.ok(/id="ev-saved" role="status"><b>Sent to your browser's downloads\.<\/b>/.test(app.overlay()), app.overlay().slice(-600));
+});
+
+rule('Review: an empty week on Runs says why it opens nothing', async () => {
+  const app = await casey();
+  app.click('nav', 'runs'); await app.tick();
+  assert.ok(/<button disabled data-act="runs-week"/.test(app.html()), 'set-up: a week with no runs');
+  assert.ok(/A week with no runs has nothing to open\./.test(app.html()));
+});
+
+rule('Review: closing a dialog returns focus to the button on screen, not its hidden narrow-screen twin', async () => {
+  const app = boot({ domFocus: true }), focused = [];
+  await app.tick(60); app.choose('person-casey'); await app.tick();
+  app.click('open-process', 'check-in'); await app.tick(); app.click('ptab', 'edit'); await app.tick(80);
+  const twin = (name, boxes) => ({ dataset: {}, closest: () => null, getClientRects: () => boxes, focus() { focused.push(name); } });
+  app.doc.querySelectorAll = sel => /hist-open/.test(sel) ? [twin('hidden', []), twin('shown', [{}])] : [];
+  app.click('hist-open', 'draft'); await app.tick(); app.key('Escape'); await app.tick();
+  assert.deepStrictEqual(focused, ['shown']);
+});
+
+rule('Review: Tab in a dialog passes over what a closed section holds', async () => {
+  const app = await casey(), overlay = app.el('overlay'), focused = [];
+  app.key('?'); await app.tick();
+  const control = (name, parent) => ({ nodeName: 'BUTTON', parentNode: parent || overlay, getClientRects: () => [{}], focus() { focused.push(name); app.doc.activeElement = this; } });
+  const folded = { nodeName: 'DETAILS', open: false, parentNode: overlay };
+  const first = control('first'), last = control('last'), hidden = control('folded', folded);
+  overlay.querySelectorAll = () => [first, last, hidden]; overlay.contains = () => true;
+  app.doc.activeElement = last;
+  assert.ok(pressed(app, 'Tab'), 'the last control on screen wraps'); assert.deepStrictEqual(focused, ['first']);
 });
 
 run();

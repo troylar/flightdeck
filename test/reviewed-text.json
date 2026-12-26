@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "114cd6762c6f6472ff9152ac5d5f8b0b7039c03b079b987be3b654ab69470059",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "260ae939a507238195fbed27142bd622525bcf6ec316eba22f7eb7af66163ae2",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "037f6d3e75d00e5512c3557118fb04db55acecd6dd74afcfd3eb85f2f8668eb6",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "ade36196dd01278b70a27198abcfc52b75f2478d30a1d595afaaa4c6c1b66791",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -437,12 +437,12 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "e41c9fd5c4dc60b3ada02f82bdd18f5580fa0a4f6d904cadbd9ddda70d457bac",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "d0e2f181f6ebc500aca51eacefae272156b1af70c4cc4ae316073d8c8a7d5e7e",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/releases.json": {
-      "sha256": "039d20f1091e52608af8230a6f985545a2bcf0aa728cdf5803e81159a6a0954e",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "e67d9e7c36bf0e143bb80f2ac14c970ec2be95e95a419462e8f5d4417892f81a",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -453,16 +453,16 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "0b196b50e6807f8c6d1713ccb5d56c2ee8cf318ace645ce72e6862eb64768113",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "2cf3b1b432974bcfdbdbdb5d4ad513ef7274fdbec06c2bce14b4c1fb14b180ea",
+      "reviewed": "4.6.0 review fixes: spacing on How runs go, field description order, reload warning skips the draft editors; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
       "reviewed": "release 4.0.0 fold of slice 3 (b365f237): its reviewed write gate merged with facts', slice 5's and slice 6's guards; every record and run write keeps its 4.0 guard (fresh, still) and asks slice 3's fresh guard last for its token (keeps, receipts and the end included); facts' raw writes moved to putFile; checked for direct writes and unconditional deletes"
     },
     "src/ui/exporter.js": {
-      "sha256": "34ce0bba932e2272dba19be20cdea63b055198f9c8fac8f698bfd733d37cfc3b",
-      "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1 as the reviewed baseline of this file's shipped strings: they passed the delete guard (read as source lines) as of 6da3ad1; check g's reader flags none. The file was not read line by line; only those strings were read. Every later change is reviewed as it lands."
+      "sha256": "e08f42c8f5e31d34fe511baf8e5a120bb850d96d98c635552425c95f57010cb2",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/guide.js": {
       "sha256": "d318da4565de82b80ee7f9f9e688d377f9e8e05ca51769a49c84f882467dd013",
@@ -485,32 +485,32 @@
       "reviewed": "2.16.0: the Jira search step, run-detail patterns and link fields, one workspace per checklist with Back, one header, and the AGENTS.md room merged in; 2.15.0 was never published, so its version mentions read 2.16.0. Each part reviewed before merging; checked for direct writes and unconditional deletes."
     },
     "src/ui/views/evidence.js": {
-      "sha256": "e53a87628020d46de16e2ef0796e247e491a22e5bbd0faaa9c2eaf7c197f912c",
-      "reviewed": "2.16.2: one held, evenly spaced separator everywhere; checklist wording on screens and messages; the inspector place line wraps beside Previous and Next"
+      "sha256": "a17530106db9a1abf535731dc9d836ff695ef0bd0a96edb151c9d15d168b27e9",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/flight.js": {
       "sha256": "cc1b5337f8f73638b6920a64465d344d5c95d990deba8e5ced107e6d3505e2e9",
       "reviewed": "Flight plan draws each gate once: the steps disclosure no longer repeats the gate line (fp-sgate removed from flight.js and page.html); design.md says so; release 3.0.0 entry and its baselines. Checked for direct writes and unconditional deletes: none."
     },
     "src/ui/views/health.js": {
-      "sha256": "5c712ffa1ece620754ac4c4a92ad80f3fcea3b4ff6ba83933bd64853826f60ba",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "a0e2a5ae8c82029c1ae79ed6ff4fe93dc178205e856395c04f932d10f6a3d303",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/home.js": {
-      "sha256": "fd4e119285ad68a5b6d11cf796e4d5bf7b179445d92a817bd45f4d6da9049049",
-      "reviewed": "4.6.0 review fixes: a handoff waits for its recipient before anyone's own step (R.standing), seconds beside seconds (U.ofWords), a week counts a run by PF.insights.outcomeOf; reading only, no new writer or external resource"
+      "sha256": "2be3e2fbad31e427a3ba67b2bbb2c09f72f6a42a7f2293869837615447a4aad2",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/insights.js": {
-      "sha256": "bf906641fb82f142150dac6bc44e71c440850986859764000f78c0a9a2818f68",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "7e0deb43b669843389f9151e763ea60f1e28876a34753152a87992e8ea173b4e",
+      "reviewed": "4.6.0 review fixes: spacing on How runs go, field description order, reload warning skips the draft editors; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/manage.js": {
-      "sha256": "487f580c0f80f67f4e885425eb8e97ba39fe841419d1fb0b13582d9a54c6784d",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "06938ad8ac929f8f9fdfdec66b29895f98206efbff325c69ab3a506608c29570",
+      "reviewed": "New checklist's field description is joined without a list join; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/overlays.js": {
-      "sha256": "08028850e3a94bfb2a310f304013fb9b0fe3860034a1b3a095e4db98d0a390c0",
-      "reviewed": "4.4: a linked checklist asks for what it needs on every start; checked for direct writes and unconditional deletes"
+      "sha256": "1747202baa0c233f37827273a9992a75e306b31d00ea19b8b7702252dc21477f",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/pages.js": {
       "sha256": "d15ef3ba2c246a89655b312828e7900e25fa52703225b3de0ba43b22818e60d6",
@@ -529,8 +529,8 @@
       "reviewed": "command-guide.md: what report targets says of each step is its own paragraph; reports.js: the two skill notices are written out one by one (4.5); checked for direct writes and unconditional deletes: none"
     },
     "src/ui/views/run.js": {
-      "sha256": "bd2316c934f7356449e7d6a15d8c239f9df177c61a150a8f6e9ae50bc1354588",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "0103576d066a36092614f9e2ce717f0ae345d8f850d558af6f8e07f440fad560",
+      "reviewed": "4.6.0 design-review fixes in src/ui and src/page.html (contrast, keys, focus, reload warning, fields, list wording); checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/setup.js": {
       "sha256": "04524a8d363fb1caca048c56351f2c736042fe58d17045f2bde506187a6bb534",

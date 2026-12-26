@@ -54,6 +54,8 @@
   /* The one way a number says what it left out ("Not counted: 1 run, a time is later than now, by the recorder's clock"),
      from its qualifications (PF.insights q). How runs go, Compare versions and the flight plan all use it. hide: reasons
      the place already says another way ('incomplete' for a row with its own history-incomplete link). */
+  /* The same, inline after a number: a word apart from it ("0 of 3 runs Not counted", not "runsNot"). */
+  function after(q, hide) { var h = qualLine(q, hide, 'span'); return h ? ' ' + h : ''; }
   function qualLine(q, hide, tag) {
     var t = I.notCounted(q, hide);
     return t ? '<' + (tag || 'p') + ' class="small ins-q">' + esc(t) + '</' + (tag || 'p') + '>' : '';
@@ -156,7 +158,7 @@
   function gateLine(x) {
     var kinds = [['waived', 'waived'], ['failed', 'failed at least once']].filter(function (k) { var m = x.gate[k[0]]; return m.hits || I.hasProblems(m.q); });
     if (!kinds.length) return '';
-    return '<p class="small">Gate "' + esc(x.gate.title) + '": ' + kinds.map(function (k) { var m = x.gate[k[0]]; return k[1] + ' in ' + link('gate:' + x.id + ':' + k[0], I.count(m.hits, m.n), m.hits) + qualLine(m.q, null, 'span'); }).join(' · ') + '</p>';
+    return '<p class="small">Gate "' + esc(x.gate.title) + '": ' + kinds.map(function (k) { var m = x.gate[k[0]]; return k[1] + ' in ' + link('gate:' + x.id + ':' + k[0], I.count(m.hits, m.n), m.hits) + after(m.q); }).join(' · ') + '</p>';
   }
   var ROWS = [['offScript', 'Any off-script'], ['blocked', 'Ever blocked'], ['redone', 'Ever redone'], ['na', 'Ever N/A'], ['differently', 'Done differently'], ['skipped', 'Skipped (N/A now)'], ['corrections', 'Corrections']];
   var STATUS_WORDS = { open: 'open', applied: 'applied', declined: 'declined', withdrawn: 'withdrawn', included: 'published', tie: 'needs review', legacy: 'accepted' };
@@ -175,7 +177,7 @@
           var m = s[r[0]], extra = '';
           if (r[0] === 'corrections') extra = ' <span class="small">(groups: ' + Object.keys(m.groups).map(function (k) { return m.groups[k] + ' ' + (STATUS_WORDS[k] || k); }).join(', ') + ')</span>';
           if (m.incomplete) extra += ' · ' + link('step:' + s.id + ':' + r[0] + ':incomplete', I.num(m.incomplete) + ' history incomplete', 1);
-          return '<div class="ins-row"><span class="ins-lab">' + r[1] + '</span>' + bar(m.hits, m.n) + '<span class="ins-num">' + link('step:' + s.id + ':' + r[0], I.count(m.hits, m.n), m.hits) + extra + qualLine(m.q, ['incomplete'], 'span') + '</span></div>';
+          return '<div class="ins-row"><span class="ins-lab">' + r[1] + '</span>' + bar(m.hits, m.n) + '<span class="ins-num">' + link('step:' + s.id + ':' + r[0], I.count(m.hits, m.n), m.hits) + extra + after(m.q, ['incomplete']) + '</span></div>';
         }).join('');
         return '<li class="ins-step" id="ins-' + esc(s.id) + '"><h3 id="ins_h_' + esc(s.id) + '" tabindex="-1">' + K.stepHtml(s, null) + '</h3>' + rows + '</li>';
       }).join('') + '</ul>';
