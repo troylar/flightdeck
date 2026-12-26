@@ -30714,7 +30714,7 @@ PF.vk = (function () {
     var cohort = st.runFilter && st.runFilter.cohort, only = V.runsFiltered(ctx, cards);
     /* The filters come after what's running and planned (4.4), and on top once they decide what's listed. */
     if (only) return h + (cohort ? '' : V.runsFilterBar(ctx)) + only;
-    h += '<section class="plain" aria-labelledby="run-h"><div class="sec"><h2 id="run-h"><span class="sr">Going now</span></h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div></div>';
+    h += '<section class="plain" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div></div>';
     h += (running.length ? K.paged(st, 'runs-running', byStanding(ctx, running), cards, runKey) : '<p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : (st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.')) + '</p>') + '</section>';
     /* 50 at a time, soonest first (2.11). Copies of one plan that differ are each shown; only the first keeps the card's id, so
        ids stay unique, and none does while the plan is in Just planned above. */

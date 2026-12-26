@@ -192,7 +192,7 @@ rule('App: a process shows as a flight plan, and choosing a phase in it goes bac
   const app = boot(); await app.tick(80);
   app.choose('person-casey'); await app.tick();
   app.click('open-process', 'release'); await app.tick();
-  assert.ok(/class="ph"/.test(app.html()) && !/class="fp"/.test(app.html()), 'the checklist first');
+  assert.ok(/class="phc"/.test(app.html()) && !/class="fp"/.test(app.html()), 'the checklist first');
   app.click('flight', 'plan'); await app.tick();
   assert.ok(/<ol class="fp"/.test(app.html()) && /data-act="flight" data-id="plan" aria-pressed="true"/.test(app.html()), 'the flight plan');
   assert.ok(/No runs of this version yet\./.test(app.html()) && !/Typically/.test(app.html()) && /<b>Connecting<\/b>/.test(app.html()), 'the current version has no runs of its own yet; its linked check-in shows');
@@ -200,7 +200,7 @@ rule('App: a process shows as a flight plan, and choosing a phase in it goes bac
   app.click('view-version', v1); await app.tick();
   assert.ok(/<ol class="fp"/.test(app.html()) && /Typically/.test(app.html()) && /From \d+ finished runs? of v1\./.test(app.html()), 'v1, which the example runs used, shows their times');
   app.click('flight', 'list'); await app.tick();
-  assert.ok(/class="ph"/.test(app.html()) && !/class="fp"/.test(app.html()), 'and back');
+  assert.ok(/class="phc"/.test(app.html()) && !/class="fp"/.test(app.html()), 'and back');
   app.click('flight', 'plan'); await app.tick();
   app.click('flight-phase', '1'); await app.tick();
   assert.ok(/<h3 id="cl-ph-1" tabindex="-1">/.test(app.html()) && !/class="fp"/.test(app.html()) && /data-act="flight" data-id="list" aria-pressed="true"/.test(app.html()), 'a phase opens the checklist at that phase');
@@ -2460,7 +2460,7 @@ rule('Plans: planning a run from a process page writes one new plan file with wh
   assert.strictEqual(plan.roles.qa, 'person-morgan');
   assert.strictEqual(plan.when, new Date('2026-11-06T09:00').toISOString());
   assert.strictEqual(plan.note, 'Morgan takes QA'); assert.strictEqual(plan.by, 'person-casey');
-  assert.ok(/Planned Release 2026\.11\.06\./.test(app.html()) && /<h1[^>]*>(?:\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()), 'goes to Runs and says so');
+  assert.ok(/Planned Release 2026\.11\.06\./.test(app.html()) && /<h1[^>]*>(?:\d+ runs? going|Nothing is running)<\/h1>/.test(app.html()), 'goes to Runs and says so');
   assert.ok(app.html().includes('id="card-' + plan.id + '"'), 'listed under Planned');
   // A file with the same name is already there (another computer, or an assistant): nothing is replaced.
   app.fs.files['proposals/plan-release-taken000.json'] = { t: 'THEIRS', m: Date.now() };
@@ -5761,7 +5761,7 @@ rule('go(): a dialog with nothing typed in it is closed first; one with typing i
   assert.ok(app.overlay(), 'set-up: help is open');
   app.click('go', '', { view: 'runs' }); await app.tick();
   assert.strictEqual(app.overlay(), '', 'help closed');
-  assert.ok(/<h1[^>]*>(?:\d+ runs? in progress|Nothing is running)<\/h1>/.test(app.html()), 'and on Runs');
+  assert.ok(/<h1[^>]*>(?:\d+ runs? going|Nothing is running)<\/h1>/.test(app.html()), 'and on Runs');
   app.click('go', '', { view: 'process', process: 'release', ptab: 'edit' }); await app.tick();
   app.click('ob-parts-open'); await app.tick();
   assert.ok(app.overlay(), 'set-up: the Add part sheet is open');
@@ -7634,7 +7634,7 @@ const numbered = app => app.entries().forEach((e, i) => assert.ok(e.state && e.s
 const onRun = app => /id="run-h"/.test(app.html());
 const onReceipt = app => /<pre id="receipt-text" hidden>/.test(app.html());
 /* A page that is its own place has no line above its title (4.3): the title says where you are. */
-const onPage = (app, name) => new RegExp('<h1 [^>]*>' + (name === 'Runs' ? '(?:Runs|\\d+ runs? in progress|Nothing is running)' : name) + '</h1>').test(app.html());
+const onPage = (app, name) => new RegExp('<h1 [^>]*>' + (name === 'Runs' ? '(?:Runs|\\d+ runs? going|Nothing is running)' : name) + '</h1>').test(app.html());
 const onHome = app => /<div class="eyebrow">(?:Home|Hi, [^<]*)<\/div>/.test(app.html());
 const onProcess = (app, title) => /<h1 id="page-h" tabindex="-1">/.test(app.html()) && app.html().indexOf('data-act="ptab"') >= 0 && (!title || app.html().indexOf('>' + title + '</span></h1>') >= 0);
 const back = async app => { app.back(); await app.settle(); };
