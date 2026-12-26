@@ -236,15 +236,15 @@
      name is refused. A start from the same templates setup offers, or a prompt for your AI assistant. */
   function newProcess(ctx) {
     var st = ctx.state, f = st.newProc || {}, typed = f.typed || {}, tpl = f.tpl || 'blank';
-    var field = function (id, label, hint, val, extra) {
-      var err = f.err && f.err.box === 'np-' + id ? f.err.msg : '';
-      return '<label class="field" for="np-' + id + '">' + label + (hint ? ' <span class="small">' + hint + '</span>' : '') + '<input id="np-' + id + '" maxlength="120" value="' + esc(val || '') + '"' + (extra || '') + (err ? ' aria-invalid="true" aria-describedby="ferr-np-' + id + '"' : '') + '></label>' + (err ? '<p class="ferr" id="ferr-np-' + id + '" role="alert">' + esc(err) + '</p>' : '');
+    var field = function (id, label, hint, val, extra, about) {
+      var err = f.err && f.err.box === 'np-' + id ? f.err.msg : '', by = [about, err ? 'ferr-np-' + id : ''].filter(Boolean).join(' ');
+      return '<label class="field" for="np-' + id + '">' + label + (hint ? ' <span class="small">' + hint + '</span>' : '') + '<input id="np-' + id + '" maxlength="120" value="' + esc(val || '') + '"' + (extra || '') + (err ? ' aria-invalid="true"' : '') + (by ? ' aria-describedby="' + by + '"' : '') + '></label>' + (err ? '<p class="ferr" id="ferr-np-' + id + '" role="alert">' + esc(err) + '</p>' : '');
     };
     var people = PF.people.sorted(ctx).filter(function (p) { return !p.inactive; });
     var title = typed.title != null ? typed.title : f.title || '', ownId = typed.id != null ? typed.id : f.id || '', file = String(ownId).trim().toLowerCase() || fileIdOf(title);
     /* ‹ Checklists top left, and Cancel goes there too (2.16). */
     var h = V.slab(V.backRow(V.backc('go-back', '#/processes', 'Checklists')) + '<div class="runhead"><div><div class="eyebrow">New checklist</div><h1 id="page-h" tabindex="-1">Write down how something is done</h1></div></div>') + notices(ctx) +
-      '<form class="panel stack" id="new-process-form" data-scope="new-process">' +
+      '<form class="panel stack" id="new-process-form" data-scope="new-process" novalidate>' +
       '<div class="np-tpls" role="group" aria-label="Start from">' + PF.setup.TEMPLATES.slice().sort(function (a, b) { return (a.id === 'blank' ? 0 : 1) - (b.id === 'blank' ? 0 : 1); }).map(function (t) { return '<button type="button" class="chipbtn" data-act="np-tpl" data-id="' + t.id + '" aria-pressed="' + (tpl === t.id) + '">' + esc(t.id === 'assistant' ? 'Ask your AI assistant' : t.title) + '</button>'; }).join('') + '</div>';
     if (tpl === 'assistant') {
       var text = PF.setup.assistantPrompt({ folder: st.fs ? st.fs.name : '', owner: st.me || '', backup: '' });
@@ -253,7 +253,7 @@
     }
     var nmOwn = PF.people.labeler(people);
     var more = (st.disc || {})['np-more'];
-    h += field('title', 'Title', '', f.title, ' required aria-describedby="np-file"') +
+    h += field('title', 'Title', '', f.title, ' required', 'np-file') +
       '<span class="small np-file" id="np-file">' + (file ? 'Saved as <code>' + esc(file) + '.md</code>' : 'The file name is made from the title.') + '</span>' +
       '<details class="np-more" data-disc="np-more"' + (more ? ' open' : '') + '><summary>More options</summary>' +
       field('id', 'File name', 'lowercase letters, numbers and dashes; it can\'t change later', f.id, ' pattern="[a-z0-9][a-z0-9\\-]*" placeholder="made from the title"') +

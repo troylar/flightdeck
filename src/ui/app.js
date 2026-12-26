@@ -1122,7 +1122,7 @@
   /* AGENTS.md and the skills this version ships, by their paths in a team folder. */
   function contractKeys() { var C = PF.contract; return Object.keys(EXAMPLES).filter(function (k) { return (k === C.AGENTS || /^\.flightdeck\/skills\//.test(k)) && EXAMPLES[k] != null; }).sort(function (a, b) { return a === C.AGENTS ? -1 : b === C.AGENTS ? 1 : a < b ? -1 : a > b ? 1 : 0; }); }
   /* Reads the folder again, then every file in it, 8 at a time. Bound to the folder it started in. */
-  function runHealth() {
+  function runHealth(asked) {
     if (!state.fs || state.healthBusy) return;
     var fs = state.fs, g = gen, n = (state.healthN || 0) + 1, last = 0;
     state.healthN = n; state.healthBusy = true; state.healthErr = null; state.healthFound = 0; render();
@@ -1132,7 +1132,12 @@
     }).then(function (scan) {
       if (!scan || g !== gen) return null;
       return contractHashes(scan).then(function (c) { if (g !== gen) return; state.healthScan = { gen: g, n: n, scan: scan, contract: c }; });
-    }).then(function () { if (g !== gen) return; state.healthBusy = false; render(); }, function (e) {
+    }).then(function () {
+      if (g !== gen) return; state.healthBusy = false;
+      /* Check again often finds what was already listed, so it says that it ran and what it found. */
+      if (asked && state.view === 'health') { var n = ctx.health(true).counts; say('Checked again: ' + (n.stop ? n.stop + (n.stop === 1 ? ' thing needs' : ' things need') + ' action.' : n.warn ? n.warn + (n.warn === 1 ? ' thing is' : ' things are') + ' worth a look.' : 'all clear.'), 'good'); }
+      render();
+    }, function (e) {
       if (g !== gen) return; state.healthBusy = false; if (!(e && e.cancelled)) state.healthErr = e && e.message || String(e); render();
     });
   }
@@ -8435,6 +8440,8 @@
   function dropCorrDraft(f) { var all = state.corrDrafts || {}; Object.keys(all).forEach(function (k) { if (all[k] === f) delete all[k]; }); }
   /* How a run's screen is shown starts over; input was already kept by leaveContext (setView calls it). */
   function resetRunUi() { leaveContext(); state.fieldsDraft = null; state.copyView = null; state.sel = null; state.gateAt = null; state.justDone = null; state.pick = null; state.edit = null; state.unfold = Object.create(null); state.justPassed = null; state.msg = null; state.corrForm = null; state.repPick = null; }
+  /* The Start button leaves with its form: focus goes to the step to do, not the page body. */
+  function focusStarted() { state.focus = state.sel ? 'ins-h' : 'run-h'; }
   function openRun(key) {
     if (key !== state.runKey) releaseUrls(state.urls);
     setView('run'); state.runKey = key; resetRunUi();
@@ -8919,6 +8926,9 @@
     render(); if (res !== 'row') window.scrollTo(0, 0);
   }
   function navWarn(m) { say(m, 'warn'); }
+  /* "That new step type was closed" is about the one that was: opening a form puts it away, so it isn't read as this one. */
+  var TYPE_CLOSED = 'That new step type was closed.';
+  function dropClosedType() { if (state.msg && state.msg.text === TYPE_CLOSED) state.msg = null; }
   /* A link's target not found while part of the folder couldn't be read may only be unread: it isn't called gone, and the
      link is kept, to open (or be called gone) after the next read that can tell (navLoaded), unless you've moved since. */
   function navUnread(loc) {
@@ -8936,6 +8946,8 @@
     return false;
   }
   function navGone(what, loc) {
+    /* A Find left on would hide the list someone lands on, which reads as if everything had gone too. */
+    state.find = null;
     if (!navUnread(loc)) { navWarn('That ' + what + ' isn\'t in this folder anymore.'); return; }
     H.retryLoc = loc; navWarn('That ' + what + ' wasn\'t found, but part of the team folder couldn\'t be read just now. Refresh tries again.');
   }
@@ -9083,7 +9095,7 @@
       if (!wantNew && wantId == null) { navTypes(); return 'moved'; }
     }
     navTypes();
-    if (wantNew) { navWarn('That new step type was closed.'); return 'moved'; }
+    if (wantNew) { navWarn(TYPE_CLOSED); return 'moved'; }
     if (wantId != null) {
       if (!Object.prototype.hasOwnProperty.call((data.stepTypes || {}).types || {}, wantId)) { navWarn('That step type isn\'t in this folder anymore.'); return 'moved'; }
       ACTIONS['edit-type'](wantId, null, true); return 'async';
@@ -9156,7 +9168,7 @@
       var hs = state.healthScan;
       if (!hs || hs.gen !== gen || Date.now() - Date.parse(hs.scan.at) > 300000) runHealth();
     },
-    'health-again': function () { runHealth(); },
+    'health-again': function () { runHealth(true); },
     'health-copy': function () {
       var hs = state.healthScan, rep = healthReport(true); if (!rep || !hs) return;
       copyText(PF.health.text(rep, { folder: state.fs && state.fs.name, at: U.when(hs.scan.at), app: APP_VERSION, files: hs.scan.files }), null, 'Copied. Paste it to a teammate or your AI assistant.');
@@ -9845,8 +9857,8 @@
     'np-cancel': function () { state.newProc = null; home(); state.focus = '[data-act="nav"][data-id="processes"]'; render(); window.scrollTo(0, 0); },
     /* ---------- step types ---------- */
     'open-types': function () { var from = typeFromNow(); partsSheetAway(); ACTIONS.nav('types'); state.typeFrom = from; render(); },
-    'new-type': function () { state.typeFrom = typeFromNow(); partsSheetAway(); setView('types'); state.typeForm = typeFormFor({ id: '', label: '', hint: '', icon: 'check', group: '', tags: '', fields: [], record: [] }, null, null); state.planFormReset = true; state.focus = 'tf-label'; render(); window.scrollTo(0, 0); },
-    'copy-type': function (id) { var t = T.get(id); if (!t || T.isSearch(t)) return; setView('types'); state.typeForm = typeFormFor(V.typeFormOf(t, false), null, null); state.planFormReset = true; state.focus = 'tf-id'; render(); window.scrollTo(0, 0); },
+    'new-type': function () { dropClosedType(); state.typeFrom = typeFromNow(); partsSheetAway(); setView('types'); state.typeForm = typeFormFor({ id: '', label: '', hint: '', icon: 'check', group: '', tags: '', fields: [], record: [] }, null, null); state.planFormReset = true; state.focus = 'tf-label'; render(); window.scrollTo(0, 0); },
+    'copy-type': function (id) { var t = T.get(id); if (!t || T.isSearch(t)) return; dropClosedType(); setView('types'); state.typeForm = typeFormFor(V.typeFormOf(t, false), null, null); state.planFormReset = true; state.focus = 'tf-id'; render(); window.scrollTo(0, 0); },
     /* Edit a team type from the file as it is now: its content and its fingerprint come from the same read. */
     'edit-type': function (id, b, fromHistory) {
       /* Only the latest open request lands: one that finishes after another form was opened, or after leaving, does nothing. */
@@ -9859,7 +9871,7 @@
         var errs = o ? T.checkCustom(o) : ['it can\'t be read'];
         if (!o || errs.length) { say('step-types/' + id + '.json ' + (errs[0] || 'has a problem') + '. Fix the file, or ask your AI assistant to.', 'warn'); render(); return; }
         var tf = typeFormFor(V.typeFormOf(T.customType(o), true), id, U.hash(f.text), f.text); tf.baseDef = o;
-        setView('types'); state.typeForm = resumeTypeTl(tf, id, f.text); state.planFormReset = true; state.focus = 'tf-label'; render(); window.scrollTo(0, 0);
+        dropClosedType(); setView('types'); state.typeForm = resumeTypeTl(tf, id, f.text); state.planFormReset = true; state.focus = 'tf-label'; render(); window.scrollTo(0, 0);
       }, function (e) { releaseNav(held); if (g !== gen || t !== typeOpens) return; say('Couldn\'t open step-types/' + id + '.json: ' + e.message, 'bad'); render(); });
     },
     'tf-add': function (id, b) {
@@ -10889,7 +10901,8 @@
     'add-note': function (id) {
       var r = ctx.run(), text = val('note-text').trim(), nkey = state.runKey, mine = attachmentsFor(nkey, id), files = mine;
       var who = state.me, nfs = state.fs, ng = gen;
-      if (!r || !who || (!text && !files.length)) return;
+      if (!r || !who) return;
+      if (!text && !files.length) { state.fieldErr = { id: 'note:' + id, msg: 'Write the note or attach a file first.', field: 'note-text' }; state.focus = '#note-text'; render(); return; }
       /* A note that's too long is refused, not cut short; the draft stays so it can be shortened or split. */
       if (text.length > NOTE_MAX) { state.fieldErr = { id: 'note:' + id, msg: 'Notes can be up to 2,000 characters; this one is ' + text.length.toLocaleString('en-US') + '. Shorten it, or split it into two notes.', field: 'note-text' }; state.focus = '#note-text'; render(); return; }
       state.fieldErr = null;
@@ -11592,14 +11605,24 @@
     var at = actAt(el);
     return !at ? null : at.row ? PF.vk.byId(at.row) + ' ' + at.sel : at.only ? at.sel : listHeadOf(el);
   }
+  /* Inside a closed section (all but its own heading): some browsers still give such a control a box. */
+  function foldedAway(el, within) {
+    for (var d = el.parentNode, child = el; d && d !== within; child = d, d = d.parentNode) if (d.nodeName === 'DETAILS' && !d.open && child.nodeName !== 'SUMMARY') return true;
+    return false;
+  }
   function openOverlay(o) { childEpoch++; var ae = document.activeElement; o.back = selectorOf(ae); o.backAtt = attOpener(ae); state.overlay = o; render(); }
+  /* An action can be drawn twice, once for wide screens and once for narrow ones: the one on screen is the one meant. */
+  function shownMatch(sel) {
+    var all = document.querySelectorAll ? Array.prototype.slice.call(document.querySelectorAll(sel)) : [];
+    return all.filter(function (x) { return x.getClientRects && x.getClientRects().length; })[0] || document.querySelector(sel);
+  }
   /* Closing returns focus to whatever opened it and releases full-size images. */
   function closeOverlay() {
     childEpoch++;
     var back = state.overlay && state.overlay.back, att = state.overlay && state.overlay.backAtt, done = state.overlay && state.overlay.onClose; state.overlay = null; if (done) done(); releaseUrls(state.full); render();
     if (att && att.gen === gen && att.view === state.view && att.run === state.runKey && att.pid === state.processId) { attBack(att); return; }
     /* An opener in AI assistant files can go, or be hidden, while the dialog is open: the section's one rule for focus. */
-    var el = !back ? null : /^#af-|data-act="af-/.test(back) ? afRefocus(function () { return document.querySelector(back); }) : document.querySelector(back);
+    var el = !back ? null : /^#af-|data-act="af-/.test(back) ? afRefocus(function () { return document.querySelector(back); }) : shownMatch(back);
     el = seenTarget(el);
     if (el) el.focus();
   }
@@ -11679,7 +11702,7 @@
     return { token: ++npToken, tpl: was.tpl || 'blank', id: own || V.fileIdOf(title), ownId: own, title: title, group: val('np-group').trim(), tags: val('np-tags').trim(), context: val('np-context').trim(), roles: val('np-roles').trim(), owner: val('np-owner') || state.me, solo: !!(document.getElementById('np-solo') || {}).checked };
   }
   /* A refused file name opens More options on it, with the reason. */
-  function npRefuse(f, msg, box, more) { say(msg, 'warn'); if (more || box === 'np-id') (state.disc = state.disc || {})['np-more'] = true; state.focus = box; render(); }
+  function npRefuse(f, msg, box, more) { say(msg, 'warn'); if (state.newProc) state.newProc.err = { box: box, msg: msg }; if (more || box === 'np-id') (state.disc = state.disc || {})['np-more'] = true; state.focus = box; render(); }
   /* Run details (key 'context', name or name:kind) or roles typed in the form: each name trimmed, inner spaces made dashes,
      then checked as the builder checks it. A kind and its choice labels are left exactly as typed. */
   function npNames(text, key) {
@@ -11717,7 +11740,7 @@
     if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(f.id)) return npRefuse(f, 'The file name is lowercase letters, numbers and dashes, like release or code-review.', f.ownId ? 'np-id' : 'np-title');
     if (processes().some(function (x) { return x.id === f.id; })) return npRefuse(f, 'There\'s already a checklist called "' + f.id + '". Choose another title, or another file name under More options.', f.ownId ? 'np-id' : 'np-title', true);
     var cx = npNames(f.context, 'context'), rl = npNames(f.roles, 'roles'), bad = cx.error ? ['np-context', cx.error] : rl.error ? ['np-roles', rl.error] : null;
-    if (bad) { state.newProc.err = { box: bad[0], msg: bad[1] }; return npRefuse(f, bad[1], bad[0], true); }
+    if (bad) return npRefuse(f, bad[1], bad[0], true);
     f.context = cx.text; f.roles = rl.text;
     var renamed = cx.renamed.concat(rl.renamed).map(function (x) { return x[0] + ' is ' + x[1] + '.'; }).join(' ');
     var md = newProcMd(f), sfs = state.fs, g = gen, mine = f.token, by = state.me;
@@ -11934,7 +11957,7 @@
       if (!still()) { releaseNav(held); return load(true).then(function () { return null; }); }
       if (moved()) { releaseNav(held); say('Run started: ' + (r.title || r.process) + '. It\'s in Runs; what you\'re doing now was left as it is.', 'good'); return load(true).then(function () { return null; }); }
       heldOwn(held, function () { state.planId = null; }); state.planPick = null; state.planDiff = false; return load(true).then(function () { return true; });
-    }).then(function (ok) { if (!ok) return; releaseNav(held); if (!still()) { render(); return; } if (moved()) { say('Run started: ' + (r.title || r.process) + '. It\'s in Runs; what you\'re doing now was left as it is.', 'good'); render(); return; } openRun(r.process + '/' + r.id); say(R.solo(r) ? 'Run started.' : 'Run started. You\'re checking off the steps.', 'good'); state.msg.quiet = true; render(); },
+    }).then(function (ok) { if (!ok) return; releaseNav(held); if (!still()) { render(); return; } if (moved()) { say('Run started: ' + (r.title || r.process) + '. It\'s in Runs; what you\'re doing now was left as it is.', 'good'); render(); return; } openRun(r.process + '/' + r.id); say(R.solo(r) ? 'Run started.' : 'Run started. You\'re checking off the steps.', 'good'); state.msg.quiet = true; focusStarted(); render(); },
       function (err) {
         endBusy(); releaseNav(held);
         if (dec && err && err.pending && still()) {
@@ -11971,7 +11994,7 @@
       if (!still()) { releaseNav(held); return load(true).then(function () { return null; }); }
       heldOwn(held, function () { state.testStage = null; });
       return load(true).then(function () { return true; });
-    }).then(function (ok) { if (!ok) return; releaseNav(held); if (!still()) { render(); return; } openRun(made.process + '/' + made.id); say('Test run started. It isn\'t counted with the real runs.', 'good'); state.msg.quiet = true; render(); },
+    }).then(function (ok) { if (!ok) return; releaseNav(held); if (!still()) { render(); return; } openRun(made.process + '/' + made.id); say('Test run started. It isn\'t counted with the real runs.', 'good'); state.msg.quiet = true; focusStarted(); render(); },
       function (err) { done(); releaseNav(held); say(aboutWhat(still, sg, sfs, skey, who) + (err && err.maybeWritten ? 'Flightdeck couldn\'t confirm whether the test run started (' + err.message + '). Check Runs before starting another.' : 'Couldn\'t start the test run: ' + err.message), 'bad'); if (err && err.maybeWritten) load(true).then(render); else render(); });
   }
 
@@ -12173,6 +12196,7 @@
     /* The file name follows the title as it's typed, drawn beside the box (never into it). */
     if ((e.target.id === 'np-title' || e.target.id === 'np-id') && state.view === 'new-process') {
       var npf = state.newProc = state.newProc || { token: ++npToken }, ty = npf.typed = npf.typed || {};
+      if (npf.err && npf.err.box === e.target.id) npf.err = null;
       ty[e.target.id === 'np-title' ? 'title' : 'id'] = String(e.target.value || '').slice(0, 120); render();
     }
     if (e.target.id === 'ob-part-q' || e.target.id === 'ob-part-q2') { state.obQ = String(e.target.value || '').slice(0, 60); render(); }
@@ -12927,7 +12951,7 @@
     var trap = state.overlay ? overlayEl : state.tfPreview && state.view === 'types' ? document.getElementById('tf-preview') : null;
     if (e.key === 'Tab' && trap && !e.altKey && !e.ctrlKey && !e.metaKey) {
       /* Only controls on screen count: a hidden one (a narrow screen's other panel, a closed section) can't take focus. */
-      var fo = Array.prototype.slice.call(trap.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')).filter(function (el) { return !el.getClientRects || el.getClientRects().length > 0; });
+      var fo = Array.prototype.slice.call(trap.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')).filter(function (el) { return !el.getClientRects || el.getClientRects().length > 0; }).filter(function (el) { return !foldedAway(el, trap); });
       if (fo.length) {
         /* Focus on something inside that isn't a control (a dialog's heading, focused when it opens; a row Show more focused)
            moves on from where it is: Tab to the next control after it, Shift+Tab to the one before it, wrapping at the ends. */
@@ -13022,7 +13046,7 @@
     }
     /* Space (or X) checks the selected step. A held key checks one step, not a run of them. */
     if ((e.key === ' ' || e.key === 'x') && state.sel) { e.preventDefault(); if (!e.repeat) ACTIONS.toggle(state.sel); return; }
-    if (e.key === 'b' && state.sel) { state.pick = { kind: 'block', id: state.sel, back: '[data-act="select"][data-id="' + cssEsc(state.sel) + '"]' }; render(); return; }
+    if (e.key === 'b' && state.sel) { e.preventDefault(); state.pick = { kind: 'block', id: state.sel, back: '[data-act="select"][data-id="' + cssEsc(state.sel) + '"]' }; render(); return; }
     /* C opens Correct this step on the selected step. */
     if (e.key === 'c' && state.sel && state.me && state.view === 'run') { e.preventDefault(); ACTIONS['corr-open'](state.sel, { dataset: { mode: 'correct' } }); return; }
     if (e.key === 'n' && state.sel) { (state.disc = state.disc || {})['rw-more:' + state.sel] = true; render(); var nt = document.getElementById('note-text'); if (nt) { e.preventDefault(); nt.focus(); } return; }
@@ -13061,8 +13085,24 @@
     var p = id && procFind(id); if (!p) return;
     setView('process'); state.processId = id; state.ptab = 'edit'; state.mapVer = null; openEditor(p); state.focus = 'ed-h'; backMode(true); render();
   }
+  /* Typing a refresh would lose: what's in a box on screen, and what's kept in this window for another step or screen (a
+     note, a correction, a reason, the New checklist and step-type forms). No file holds any of it, so the browser asks. */
+  function typedAtRisk() {
+    var said = function (v) { return v != null && v !== false && String(v).trim() !== ''; };
+    var some = function (o, f) { return Object.keys(o || {}).some(function (k) { return !!o[k] && f(o[k]); }); };
+    var corrTyped = function (f) { return !!f && (said(f.text) || said(f.why) || said(f.happened)); };
+    var o = state.overlay, np = state.newProc, pa = state.peopleAdd, ta = state.teamAdd;
+    harvest();
+    /* The draft and step-type editors answer for their own boxes (spaces at the ends of a builder box aren't a change). */
+    var editing = state.view === 'types' || (state.view === 'process' && state.ptab === 'edit');
+    return (!editing && !!pendingBox()) || !!(o && o.held && o.held()) || state.pendingFiles.length > 0 ||
+      some(state.stepDrafts, function (d) { return said(d.note) || some(d.record, said) || some(d.fields, said); }) ||
+      corrTyped(state.corrForm) || some(state.corrDrafts, corrTyped) || some(state.repDrafts, function (d) { return some(d, said); }) ||
+      !!(np && np.typed && (said(np.typed.title) || said(np.typed.id))) || !!(pa && (said(pa.name) || said(pa.email))) || !!(ta && (said(ta.name) || said(ta.value) || said(ta.about))) ||
+      some(typeForms, typeFormChanged) || !!(state.typeForm && typeFormChanged(state.typeForm));
+  }
   window.addEventListener('beforeunload', function (e) {
-    var any = !!state.obPending || Object.keys(state.shotBusy).length > 0 || Object.keys(state.editors || {}).some(function (k) { return dirty(state.editors[k]); });
+    var any = !!state.obPending || Object.keys(state.shotBusy).length > 0 || Object.keys(state.editors || {}).some(function (k) { return dirty(state.editors[k]); }) || typedAtRisk();
     if (any) { e.preventDefault(); e.returnValue = ''; }
   });
   window.addEventListener('popstate', onPop);

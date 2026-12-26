@@ -51,6 +51,54 @@
         "now": "Each line says the change, where it goes and how many runs asked. Review them opens the whole list as before.",
         "before": "The owner saw every correction in full.",
         "where": "A checklist's page"
+      },
+      {
+        "kind": "fixed",
+        "area": "Runs",
+        "title": "Buttons and marks that couldn't be read now can",
+        "now": "Yes, take over, a gate's Fail, the Blocked mark and Edit step in practice show their words in light and dark.",
+        "before": "Their text was the same color as what was behind it.",
+        "where": "A run and practice"
+      },
+      {
+        "kind": "fixed",
+        "area": "Runs",
+        "title": "A run's keys and buttons do one thing",
+        "now": "B opens Blocked without typing a b. After Start, focus is on the step to do. Finish the run shows once, Done hides while you mark a step done differently, and an empty note says what to write.",
+        "before": "B typed into the reason, focus went to the top of the page, and two buttons did the same thing.",
+        "where": "A run"
+      },
+      {
+        "kind": "fixed",
+        "area": "Everywhere",
+        "title": "A reload asks before it drops your typing",
+        "now": "If you have typed a note, a correction, a reason, a new checklist or a new step type that isn't saved, the browser asks first.",
+        "before": "Only the checklist editor asked.",
+        "where": "Any screen with a box to type in"
+      },
+      {
+        "kind": "fixed",
+        "area": "Keyboard",
+        "title": "Focus stays where you are",
+        "now": "Keyboard help opens at its top. Closing History returns to History. Tab stays in Add a part, and Check again keeps its button and says what it found.",
+        "before": "Focus jumped to another button or out of the dialog.",
+        "where": "Keyboard help, the editor and Folder health"
+      },
+      {
+        "kind": "fixed",
+        "area": "Forms",
+        "title": "Every box looks like a box, and says what it needs",
+        "now": "Export evidence, the decline reason and Add role have the same fields as the rest. A missing checklist title is said under its box.",
+        "before": "Some boxes were the browser's own, one hint was cut off, and the title message was a browser bubble.",
+        "where": "Forms and dialogs"
+      },
+      {
+        "kind": "fixed",
+        "area": "Lists",
+        "title": "Lists say what they show",
+        "now": "A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads.",
+        "before": "The count didn't change, the list could look empty, and saving said nothing.",
+        "where": "Follow-ups, Checklists, Runs and How runs go"
       }
     ]
   },

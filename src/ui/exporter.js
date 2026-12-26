@@ -48,7 +48,7 @@ PF.exporter = function (api) {
   }
   function make(ov) {
     var live = bound(ov), fs = state.fs, parts = [], last = 0;
-    ov.stage = 'work'; ov.progress = null; ov.canceled = false; state.overlayFocus = '#ev-cancel'; api.render();
+    ov.stage = 'work'; ov.progress = null; ov.canceled = false; ov.saved = false; state.overlayFocus = '#ev-cancel'; api.render();
     var scope = ov.scope.run ? { run: ov.scope.run } : ov.scope;
     repo.exportEvidence(fs, scope, {
       sink: function (u) { parts.push(u); }, cap: cap(), maxRuns: MAX_RUNS, attachments: ov.attachments, format: ov.format, tz: ov.tz, window: windowState(ov.plan.keys), app: api.version, madeWith: 'app',
@@ -108,6 +108,7 @@ PF.exporter = function (api) {
       var o = ov(); if (!o || !o.blob) return;
       if (!o.url) o.url = URL.createObjectURL(o.blob);
       var a = document.createElement('a'); a.href = o.url; a.download = o.result.name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+      o.saved = true; state.overlayFocus = '#ev-save'; api.render();
     },
     'ev-copy': function () {
       var o = ov(); if (!o || !o.result) return;
