@@ -47,7 +47,8 @@ rule('Checklist page: one view strip under the title, Overview · Edit · Practi
   assert.deepStrictEqual(buttons(s).filter(b => b.current).map(b => b.text), ['Overview']);
   const rest = outside(app.html());
   assert.ok(!/data-act="ptab" data-id="edit"/.test(rest), 'the panel has no Edit of its own');
-  assert.ok(!/data-act="ptab" data-id="insights"/.test(rest), 'the header has no How runs go of its own');
+  /* Since 4.6 the cards that show its numbers each lead in to it. The top of the page still has only the strip. */
+  assert.ok(rest.indexOf('class="phc') > 0 && !/data-act="ptab" data-id="insights"/.test(rest.slice(0, rest.indexOf('class="phc'))), 'the header has no How runs go of its own');
   assert.ok(app.html().indexOf('aria-label="Checklist views"') > app.html().indexOf('id="page-h"'), 'under the title');
   app.click('ptab', 'insights'); await app.tick();
   assert.deepStrictEqual(buttons(strip(app.html())).filter(b => b.current).map(b => b.text), ['How runs go']);
