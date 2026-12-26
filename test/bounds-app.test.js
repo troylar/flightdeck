@@ -45,7 +45,7 @@ const personSelect = s => s && s.tag === 'select' && s.kids.filter(k => k.tag ==
 const joinedIn = (from, end, re) => h => { let most = 0; for (let i = h.indexOf(from); i >= 0; i = h.indexOf(from, i + 1)) most = Math.max(most, (h.slice(i, h.indexOf(end, i)).match(re) || []).length); return most; };
 const REGISTRY = [
   /* Runs: Running 50, the 8 newest finished, Flagged 50, Earlier finished 50; a filtered or cohort list 50 instead. */
-  { name: 'run cards (runs-running, runs-flagged, runs-ended, runs-filtered, runs-cohort)', rows: n => n.tag === 'button' && n.attrs.class === 'card' && n.attrs['data-act'] === 'open-run', bound: 50 + 8 + 50 + 50 },
+  { name: 'run rows (runs-running, runs-flagged, runs-ended, runs-filtered, runs-cohort)', rows: n => n.tag === 'li' && n.parent && n.parent.attrs.class === 'rls' && n.kids.some(k => k.attrs['data-act'] === 'open-run'), bound: 50 + 8 + 50 + 50 },
   { name: 'How runs go, the duration table (ins-dur)', rows: n => n.tag === 'tr' && /^ins-row-/.test(n.attrs.id || ''), bound: 50 },
   { name: 'How runs go, steps that go off-script (ins-hot)', rows: n => n.tag === 'li' && cls(n, 'ins-step'), bound: 50 },
   { name: 'Folder health, the paths of one issue (hz-paths, 50 and "and N more")', rows: n => n.tag === 'li' && n.parent && cls(n.parent, 'hz-paths'), bound: 50, per: 'parent' },
@@ -55,6 +55,7 @@ const REGISTRY = [
   { name: 'team values, at the format\'s cap of 100 (core/teamvalues.js)', rows: n => n.tag === 'li' && n.parent && cls(n.parent, 'tv-list'), bound: 100 },
   /* Checklists and All skills: 50 rows across the tree, and only their groups. */
   { name: 'the Checklists and All skills tree, its rows (processes, skills)', rows: n => n.tag === 'li' && !cls(n, 'tgroup') && n.parent && cls(n.parent, 'plist') && within(n, x => cls(x, 'tree')), bound: 50 },
+  { name: 'the checklist cards on Checklists, and the 3 in Used lately', rows: n => n.tag === 'li' && cls(n, 'ck'), bound: 50 + 3 },
   { name: 'the Checklists and All skills tree, its groups', rows: n => n.tag === 'li' && cls(n, 'tgroup'), bound: 50 },
   { name: 'the skill chips on a process row (5, then "+N more skills")', rows: n => n.tag === 'button' && cls(n, 'skillchip'), bound: 5, per: 'parent' },
   { name: 'the tag buttons (tags), 50 and the chosen ones', rows: n => n.tag === 'button' && cls(n, 'tag') && n.parent && cls(n.parent, 'tagbar'), bound: 50 },
@@ -67,7 +68,7 @@ const REGISTRY = [
   { name: 'a run\'s line on Home, Runs and a checklist (LINE_MAX in common.js), 26', rows: n => n.tag === 'i' && n.parent && cls(n.parent, 'ln'), bound: 26, per: 'parent' },
   { name: 'Home, Your corrections (home-acks)', rows: n => n.tag === 'li' && cls(n, 'todo') && cls(n, 'ack'), bound: 10 },
   { name: 'follow-ups (fu, home-fu), the page and the one being edited', rows: n => n.tag === 'li' && cls(n, 'fu'), bound: 50 + 1 },
-  { name: 'Runs, Planned (runs-planned) and Just planned', rows: n => n.tag === 'button' && cls(n, 'plan') && cls(n, 'rl'), bound: 50 + 1 },
+  { name: 'Runs, Planned (runs-planned) and Just planned', rows: n => n.tag === 'li' && n.kids.some(k => cls(k, 'plan') && cls(k, 'rl')), bound: 50 + 1 },
   /* Every bounded dropdown (D9): 50 candidates, the kept choice, the select's own special choices and Show 50 more…. */
   { name: 'a bounded dropdown (K.select), per select', rows: n => n.tag === 'option' && !!up(n, x => x.tag === 'select' && 'data-kselect' in x.attrs), bound: 50 + 1 + 2 + 1, per: n => up(n, x => x.tag === 'select') },
   /* Checks, 50 where each is drawn; the run inspector's Why is this here?, 20 members across a step's changes. */
