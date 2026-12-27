@@ -3137,7 +3137,7 @@ rule('Affordance: the details card says what it does, with one pencil, and chart
   assert.ok(/<span class="ob-txt">Edit checklist details<\/span>/.test(card), 'the verb is in the label');
   assert.ok(card.indexOf(PF.icons.icon('edit')) >= 0 && card.indexOf(PF.icons.icon('people')) < 0, 'one pencil, not the people icon');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'ui', 'views', 'insights.js'), 'utf8');
-  assert.ok(/<circle class="ins-hit" cx="' \+ cx\.toFixed\(1\) \+ '" cy="' \+ \(38 - row \* 13\) \+ '" r="12"\/><circle class="ins-dot"/.test(src), 'a 24px hit circle under each dot');
+  assert.ok(/<circle class="ins-hit" cx="' \+ pc\(cx\) \+ '" cy="' \+ \(64 - row \* 20\) \+ '" r="14"\/><circle class="ins-dot"/.test(src), 'a 24px hit circle under each dot');
 });
 
 rule('One header: a "·" in a status piece\'s text is held to the words on both sides and spaced like the line\'s own separators; one in a tag is left alone', () => {
@@ -3263,7 +3263,6 @@ rule('Wording: what the screens and the CLI help call a checklist says checklist
   // The skill and correction briefs are text for an AI assistant, kept byte for byte as earlier releases wrote them.
   assert.ok(/'## The process, in order'/.test(read('src/core/skills.js')) && /'Edit the process\\'s draft, `'/.test(read('src/core/corrections.js')), 'the briefs stay as they were');
   assert.ok(/A checklist is your process written down/.test(read('src/ui/views/setup.js')), 'the team\'s real-world process stays a process');
-  assert.ok(/Checklists were called Processes before 2\.10/.test(read('src/ui/views/home.js')), 'and so does the note about the rename');
 });
 /* ---------- Linked runs (4.1): every linked run of a parent, in one place ---------- */
 function familyView() {

@@ -908,6 +908,13 @@
   function formBack(ctx, pid) { var o = ctx.formOrigin ? ctx.formOrigin(pid) : { hash: '#/processes', place: 'Checklists', view: '' }; return { row: V.backRow(V.backc('go-back', o.hash, o.place, o.view)), cancel: '<button class="mini" type="button" data-act="go-back" data-id="' + esc(o.hash) + '">Cancel</button>' }; }
   /* A form that can't be used says why, with the way back to the checklist's page (or Checklists when there isn't one). */
   function formGone(ctx, p, why) { return notices(ctx) + V.backRow(V.backc('go-back', PF.nav.format(p ? { view: 'process', process: p.id } : { view: 'processes' }), p ? p.title : 'Checklists')) + '<div class="panel">' + why + '</div>'; }
+  /* A start form sits beside what it starts (4.6): the checklist's phases, numbered, each step a line. The form comes first, so
+     on a narrow screen the phases follow it. headLen: where the page's head ends. */
+  function beside(ctx, h, headLen, p, pub) {
+    var n = M.steps(pub.map).length;
+    return h.slice(0, headLen) + '<div class="st-cols"><div class="st-form">' + h.slice(headLen) + '</div><section class="st-side" aria-labelledby="st-side-h"><h2 id="st-side-h">' + n + ' step' + (n === 1 ? '' : 's') + '</h2><div class="mapview">' +
+      mapPreview(pub.map, pub.types, [], null, null, null, { pid: p.id, disc: ctx.state.disc, time: {}, off: {} }) + '</div></section></div>';
+  }
   function start(ctx) {
     var st = ctx.state, p = ctx.processes().filter(function (x) { return x.id === st.processId; })[0];
     if (p && st.testStage) return startTest(ctx, p);
@@ -924,7 +931,7 @@
     if (plan && pick.exact && !pick.pub) return exactAsk(ctx, p, plan, pick);
     var pub = pick.pub, latest = p.latest, meta = pub.map.meta, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; }), pre = planning || plan || {};
     var defTitle = plan ? plan.title : planning ? planning.title || meta.title : meta.title + ' · ' + U.day(new Date().toISOString());
-    var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · v' + pub.info.version + (plan ? ' · ' + esc(V.plannedBy(ctx, plan)) : '') + '</div><h1 id="page-h" tabindex="-1">' + (planning ? 'Plan a run' : plan ? 'Review the plan' : 'Start a run') + '</h1>' + (plan && plan.note ? '<div class="small">' + esc(plan.note) + '</div>' : '') + '</div></div>') + notices(ctx);
+    var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · v' + pub.info.version + (plan ? ' · ' + esc(V.plannedBy(ctx, plan)) : '') + '</div><h1 id="page-h" tabindex="-1">' + (planning ? 'Plan a run' : plan ? 'Review the plan' : 'Start a run') + '</h1>' + (plan && plan.note ? '<div class="small">' + esc(plan.note) + '</div>' : '') + '</div></div>') + notices(ctx), headLen = h.length;
     if (plan) {
       var saved = meta.roles.filter(function (role) { return Object.prototype.hasOwnProperty.call(plan.roles || {}, role) && plan.roles[role]; });
       h += '<section class="panel" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
@@ -1034,11 +1041,11 @@
       });
       h += '</div>' + roleRows + '<p class="small">Suggestions rotate roles to whoever did them least recently, so everyone gets the experience. Change anything.</p>';
     }
-    if (planning) return h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>Save the plan</button><span class="small">It waits under Runs until someone starts it.</span>' + fb.cancel + '</div></form>';
+    if (planning) return beside(ctx, h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>Save the plan</button><span class="small">It waits under Runs until someone starts it.</span>' + fb.cancel + '</div></form>', headLen, p, pub);
     var when = plan ? V.planWhen(plan) : null, early = when != null && when > ctx.now();
     h += '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll check off the steps. You can hand that to someone else at any time.') + '</span>' +
       (plan ? leavePlan(plan) + declinePlan(plan) : fb.cancel) + '</div></form>';
-    return h;
+    return beside(ctx, h, headLen, p, pub);
   }
 
   /* One run detail's box on a start form (4.4): the checklist's own label and example, and whether the run can start without it.
@@ -1056,7 +1063,7 @@
     var st = ctx.state, ts = testStage(ctx, p), fb = formBack(ctx, p.id);
     if (!ts.stage) return formGone(ctx, p, esc(ts.why));
     var pub = ts.stage, meta = pub.map.meta, n = pub.info.stage.proposed, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; });
-    var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · staged v' + esc(n) + '</div><h1 id="page-h" tabindex="-1">Start a test run</h1><div class="small">' + esc(pub.info.changes || '') + '</div></div></div>') + notices(ctx);
+    var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · staged v' + esc(n) + '</div><h1 id="page-h" tabindex="-1">Start a test run</h1><div class="small">' + esc(pub.info.changes || '') + '</div></div></div>') + notices(ctx), headLen = h.length;
     h += '<form class="panel stack" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
     var setBy = M.setBy(pub.map);
     meta.context.filter(function (f) { return !Object.prototype.hasOwnProperty.call(setBy, f); }).forEach(function (f) {
@@ -1079,7 +1086,7 @@
         hidden: function (role) { return '<input type="hidden" id="role-' + esc(role) + '" data-role="' + esc(role) + '" value="' + esc(tval(role)) + '" data-was="' + esc(meOn) + '">'; } });
       h += tr.box + '<div class="grid2">' + tr.rows + '</div>' + tr.hidden;
     }
-    return h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>' + I('play') + 'Start the test run</button><span class="small">A test run tries this staged version. It isn\'t counted in How runs go or toward a skill.</span>' + fb.cancel + '</div></form>';
+    return beside(ctx, h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>' + I('play') + 'Start the test run</button><span class="small">A test run tries this staged version. It isn\'t counted in How runs go or toward a skill.</span>' + fb.cancel + '</div></form>', headLen, p, pub);
   }
   V.testStage = testStage; V.fxKeys = fxKeys;
   V.stageSign = stageSign; V.publishNeeds = publishNeeds; V.publishCorrections = publishCorrections;

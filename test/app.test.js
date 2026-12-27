@@ -9181,24 +9181,12 @@ rule('Builder: quick-add takes a run detail the checklist lists, as typed; one i
   assert.ok(/id="ferr-ob-new-text" role="alert">\^tagg isn&#39;t a run detail yet\. Add it under Checklist details, or take it out\./.test(app.html()), 'refused in place');
 });
 
-rule('Checklists: the page says it was called Processes until Got it, remembered in this browser; with storage blocked it still works (2.10)', async () => {
-  const note = /<p class="notice renamed" role="note"><span>Checklists were called Processes before 2\.10\.<\/span><button type="button" class="mini" data-act="renamed-ok">Got it<\/button><\/p>/;
-  let app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
+rule('Checklists: nothing on the page still says they were once called Processes, in the page or the examples (4.6)', async () => {
+  const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.click('nav', 'processes'); await app.tick();
-  assert.ok(note.test(app.html()) && /<h1[^>]*>Start a checklist<\/h1>/.test(app.html()), 'the note and the new name');
-  assert.ok(/data-act="nav" data-id="processes"[^>]*>Checklists<\/button>/.test(app.el('top').innerHTML), 'the nav says Checklists');
-  assert.ok(/data-act="new-process">[^]*?New checklist<\/button>/.test(app.html()) && !/>New process</.test(app.html()), 'the button says New checklist');
-  app.click('renamed-ok'); await app.tick();
-  assert.ok(!note.test(app.html()), 'gone after Got it');
-  assert.strictEqual(app.store['preflight:renamed-checklists'], 'true', 'remembered');
-  app = boot({ localStore: { 'preflight:renamed-checklists': 'true' } }); await app.tick(60); app.choose('person-casey'); await app.tick();
-  app.click('nav', 'processes'); await app.tick();
-  assert.ok(!note.test(app.html()), 'not shown again in this browser');
-  app = boot({ storageThrows: /renamed/ }); await app.tick(60); app.choose('person-casey'); await app.tick();
-  app.click('nav', 'processes'); await app.tick();
-  assert.ok(note.test(app.html()), 'storage blocked: shown');
-  app.click('renamed-ok'); await app.tick();
-  assert.ok(!note.test(app.html()), 'and Got it still hides it for now');
+  assert.ok(/<h1[^>]*>Start a checklist<\/h1>/.test(app.html()), 'the page is there');
+  assert.ok(/data-act="new-process">[^]*?New checklist<\/button>/.test(app.html()), 'the button says New checklist');
+  assert.ok(!/called Processes|renamed-ok|[Pp]rocess(es)?<\/(button|h\d|b|summary)>|New skill or process/.test(app.html()), 'no old word on the page');
 });
 
 rule('Draft editor: a new checklist opens on Preview with Add your first step, and so does one whose every step is deleted (2.10)', async () => {

@@ -17,6 +17,12 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **Gold marks the one thing to do now** (Everywhere). Home's next step, the step in your run, a gate that's ready and Finish are gold, with one dark button. A page with nothing to do has no gold. People are plain initials, and the Ask bar's Copy is outlined. *Where:* Home, a run and Finish
 - **Phases are numbered and colored** (Checklists). Each phase has its number and name on a band of terracotta, rust or olive, on a checklist and in a run. *Where:* A checklist's page and a run
 - **Finishing a run shows what you did** (Runs). Finish shows the run's steps, time and people with one button. Other endings are under Something else. The receipt leads with how it ended, and Home shows the run for a day. *Where:* Finish, the receipt and Home
+- **Starting out has one clear choice** (Getting started). The choice to make is gold, and the examples card shows one of their runs as dots. *Where:* The welcome
+- **The checklists you used lately come first** (Checklists). The last three you ran are bigger, each with its last run drawn. Which checklist? shows each one's picture, steps and last run, the latest first. *Where:* Checklists and Runs, Start a run
+- **Start and plan a run beside its steps** (Runs). The form sits next to the checklist's numbered phases, so you can read what you're about to do. *Where:* Start, Plan and Review the plan
+- **How runs go is easier to read** (Checklists). Charts take the whole width, each phase has its number and color, and how the numbers are counted is under About these numbers. *Where:* A checklist's How runs go
+- **Settings puts your team first** (Settings). The team folder and people come first. The assistant's files are folded into one line until you open them. *Where:* More, Folder settings
+- **A follow-up is one press when it's done** (Follow-ups). Each open follow-up shows Done. Moved to a ticket, Moved to another run and Won't do are under Something else. *Where:* Follow-ups, Home and a run
 
 ### Fixed
 
@@ -27,6 +33,7 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **Every box looks like a box, and says what it needs** (Forms). Export evidence, the decline reason and Add role have the same fields as the rest. A missing checklist title is said under its box. *Where:* Forms and dialogs
 - **Lists say what they show** (Lists). A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads. *Where:* Follow-ups, Checklists, Runs and How runs go
 - **A receipt fits a phone** (Receipts). Copy for Jira and the other buttons stay on the screen, and a gate's mark keeps its shape. *Where:* A receipt on a phone
+- **The old word process is gone from Checklists** (Checklists). The note that checklists were once called Processes no longer shows, and the example checklist is now New skill or checklist. *Where:* Checklists
 
 ## 4.5.0 · Dec 24, 2026
 

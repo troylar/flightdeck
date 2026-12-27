@@ -1,7 +1,7 @@
 ---
 process: new-skill
-title: New skill or process
-category: Skills & processes
+title: New skill or checklist
+category: Skills & checklists
 group: Engineering / AI
 tags: ai, skills
 owner: person-morgan

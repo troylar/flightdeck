@@ -172,7 +172,7 @@ async function joined(who, edit) {
 rule('Home, a teammate who just joined: only her own drafts and the plan for everyone, not the team\'s drafts and skills', async () => {
   const app = await joined('person-morgan');
   assert.deepStrictEqual(todos(app.html()).sort().map(t => t.replace(/\. .*$/, '')), [
-    'draft: New skill or process: Its draft has unpublished changes',
+    'draft: New skill or checklist: Its draft has unpublished changes',
     'draft: Weekly Jira cleanup: Its draft has unpublished changes',
     'plan: Release 2026.10.24: AI assistant planned it'
   ]);

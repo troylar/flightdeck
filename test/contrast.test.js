@@ -132,4 +132,28 @@ rule('A conflict copy\'s Delete confirm and a practice run can be read, light an
   assert.deepStrictEqual(out, []);
 });
 
+rule('The welcome, the start forms, How runs go, Which checklist? and an open follow-up form can be read, light and dark', async () => {
+  const out = [];
+  for (const opts of [{ firstRun: true }, { firstRun: true, picker: {} }]) {
+    const first = boot(opts); await first.tick(60);
+    assert.ok(/class="su-choice gold"/.test(first.html()), 'set-up: the welcome');
+    out.push(...faint(first, 'the welcome'));
+  }
+  const app = await casey();
+  for (const act of ['start', 'plan-run']) { app.click(act, 'release'); await app.tick(60); out.push(...faint(app, act)); app.click('nav', 'home'); await app.tick(); }
+  app.click('review-plan', /data-act="review-plan" data-id="([^"]+)"/.exec(app.html())[1]); await app.tick(60);
+  assert.ok(/class="st-side"/.test(app.html()), 'set-up: review the plan');
+  out.push(...faint(app, 'review plan'));
+  app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'insights'); await app.tick(60);
+  out.push(...faint(app, 'how runs go'));
+  app.click('nav', 'runs'); await app.tick(); app.click('runs-start'); await app.tick();
+  assert.ok(/class="wc-row"/.test(app.overlay()), 'set-up: which checklist');
+  out.push(...faint(app, 'which checklist')); app.click('close-overlay'); await app.tick();
+  app.click('nav', 'followups'); await app.tick();
+  app.click('fu-pick', /data-act="fu-pick" data-id="([^"]+)" data-status="wont"/.exec(app.html())[1], { status: 'wont' }); await app.tick();
+  assert.ok(/class="fu-form"/.test(app.html()), 'set-up: the form');
+  out.push(...faint(app, 'a follow-up form'));
+  assert.deepStrictEqual(out, []);
+});
+
 run();

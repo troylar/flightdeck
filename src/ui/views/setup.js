@@ -23,16 +23,25 @@
   function promise() { return '<aside class="su-promise" aria-labelledby="su-promise-h"><h3 id="su-promise-h">' + I('gate') + 'What roles do, and don\'t do</h3><p>' + esc(PROMISE) + '</p></aside>'; }
 
   /* ---------- the welcome ---------- */
+  /* A run from the examples, drawn: the one going that's furthest along. */
+  function exampleRun(ctx) {
+    var best = null, at = -1;
+    ((ctx.data && ctx.data.runs) || []).forEach(function (r) { if (r.ended || PF.run.isTest(r)) return; var t = PF.run.totals(r, PF.run.mapOf(r)); if (t.done > at) { best = r; at = t.done; } });
+    if (!best) return '';
+    var t = PF.run.totals(best, PF.run.mapOf(best));
+    return '<span class="su-run"><span class="small">' + esc(best.title) + ' · ' + t.done + ' of ' + t.total + ' steps</span>' + K.runLine(best, PF.run.mapOf(best), 18) + '</span>';
+  }
   function welcome(ctx) {
     var can = ctx.canFolder;
-    var choice = function (id, icon, title, text, cta, off) {
-      return '<button type="button" class="su-choice" data-act="setup-mode" data-id="' + id + '"' + (off ? ' disabled aria-describedby="su-nofolder"' : '') + '><span class="su-ic" aria-hidden="true">' + I(icon) + '</span><b>' + title + '</b><span class="su-txt">' + text + '</span><span class="su-cta">' + cta + arrow() + '</span></button>';
+    /* One choice is gold, the thing to do here: start a team, or look around where folders can't be opened. */
+    var choice = function (id, icon, title, text, cta, off, more) {
+      return '<button type="button" class="su-choice' + (id === (can ? 'start' : 'examples') ? ' gold' : '') + '" data-act="setup-mode" data-id="' + id + '"' + (off ? ' disabled aria-describedby="su-nofolder"' : '') + '><span class="su-ic" aria-hidden="true">' + I(icon) + '</span><b>' + title + '</b><span class="su-txt">' + text + '</span>' + (more || '') + '<span class="su-cta">' + cta + arrow() + '</span></button>';
     };
     var h = '<section class="su-hero"><div class="eyebrow">Flightdeck</div><h1 id="page-h" tabindex="-1">Checklists your team runs together</h1><p>Write down how your team does things, run it the same way every time, and see who did what. Everything lives in one shared OneDrive folder. No server, and nothing to sign in to.</p></section>'; h += notices(ctx);
     h += '<div class="su-choices">' +
       choice('start', 'plus', 'Start your team', 'You\'re the first one here. Pick an empty shared folder, add your people, publish a first checklist. About ten minutes.', 'Start your team', !can) +
       choice('join', 'people', 'Join your team\'s folder', 'Someone already set it up. Open the folder and choose who you are.', 'Join', !can) +
-      choice('examples', 'spark', 'Look around the examples', 'A made-up team with runs in progress. Saved in this browser only; nothing is shared.', 'Look around', false) + '</div>';
+      choice('examples', 'spark', 'Look around the examples', 'A made-up team with runs in progress. Saved in this browser only; nothing is shared.', 'Look around', false, exampleRun(ctx)) + '</div>';
     h += can ? '<p class="small su-need">You need Edge or Chrome on a computer, and a OneDrive folder your team can open.</p>'
       : '<p class="notice warn" id="su-nofolder">This browser can\'t open folders, so you can only look around the examples here. Use Edge or Chrome on a computer to start or join a team.</p>';
     return h;

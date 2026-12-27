@@ -57,8 +57,9 @@ PF.vk = (function () {
   }
   /* A run's steps as a line of dots, the big one where it is now (4.6). A picture only: the row's hidden words say the same. */
   var LINE_MAX = 26;
-  function runLine(r, map) {
-    var m = PF.run.marks(r, map, LINE_MAX), now = -1, last = 0;
+  function runLine(r, map, max) {
+    /* max: fewer marks where the line has less room, each then standing for a bigger share of the run. */
+    var m = PF.run.marks(r, map, max || LINE_MAX), now = -1, last = 0;
     m.forEach(function (x, i) { if (x.s === 'now') now = i; if (x.s === 'done') last = i; });
     return '<span class="ln" aria-hidden="true" style="--w:' + (m.length > 1 ? Math.round((now >= 0 ? now : last) / (m.length - 1) * 1000) / 10 : 0) + '%">' + m.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + '"></i>'; }).join('') + '</span>';
   }

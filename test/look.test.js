@@ -84,8 +84,9 @@ async function edit(app, file, change) {
 }
 const answer = (r, map, phases) => { const done = sampleDone(PF), now = new Date().toISOString(); map.phases.slice(0, phases).forEach(p => p.steps.forEach(s => done(r, map, s.id, 'person-casey', now))); };
 const passAll = (r, map) => { const done = sampleDone(PF), now = new Date().toISOString(); map.phases.forEach((p, i) => { p.steps.forEach(s => done(r, map, s.id, 'person-casey', now)); PF.run.pass(r, map, i, 'person-casey', now); }); };
-/* The gold parts on a screen: Home's lead, a run's card, Finish. */
-const gold = h => (h.match(/class="rw-card gold"|class="fin-part gold"|<section class="big1 (?!idle)/g) || []).length;
+/* The gold parts on a screen: Home's lead, a run's card, Finish, the welcome's one choice. */
+const gold = h => (h.match(/class="rw-card gold"|class="fin-part gold"|class="su-choice gold"|<section class="big1 (?!idle)/g) || []).length;
+const styles = () => /<style>([\s\S]*?)<\/style>/.exec(page)[1].replace(/\/\*[\s\S]*?\*\//g, '');
 
 rule('Gold is only on the thing to do now: Home\'s lead, the run\'s step, a ready gate and Finish, one on a page', async () => {
   const app = await casey();
@@ -177,6 +178,91 @@ rule('A run\'s phase bands are its dividers: no line is drawn above or below a p
   const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1].replace(/\/\*[\s\S]*?\*\//g, '');
   const lines = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m => /(^|,)\s*\.rw \.phase(\[data-cur\])?\s*(,|$)/.test(m[1].trim())).filter(m => /border-(top|bottom)\s*:/.test(m[2])).map(m => m[1].trim());
   assert.deepStrictEqual(lines, []);
+});
+
+/* ---------- The pages after the first round: welcome, checklists, which, follow-ups, start, settings, how runs go ---------- */
+
+rule('The welcome has one gold choice, the thing to do here, and the examples one draws a run from them', async () => {
+  for (const [picker, gilded] of [[undefined, 'examples'], [{}, 'start']]) {
+    const app = boot(picker ? { firstRun: true, picker } : { firstRun: true }); await app.tick(60);
+    const h = app.html();
+    assert.strictEqual(gold(h), 1, gilded);
+    assert.strictEqual(/class="su-choice gold" data-act="setup-mode" data-id="([a-z]+)"/.exec(h)[1], gilded);
+    const card = /data-id="examples"[\s\S]*?<\/button>/.exec(h)[0];
+    assert.ok(/class="su-run"><span class="small">[\s\S]*?\d+ of \d+ steps<\/span><span class="ln"/.test(card), card);
+  }
+});
+
+rule('Checklists: the 3 used lately lead, each with its last run drawn, and aren\'t listed twice until you look for one', async () => {
+  const app = await casey(); app.click('nav', 'processes'); await app.tick();
+  const h = app.html(), lead = h.slice(h.indexOf('<section class="plain recent"'), h.indexOf('<section class="plain cklist"'));
+  const ids = x => [...x.matchAll(/class="t" data-act="open-process" data-id="([^"]+)"/g)].map(m => m[1]);
+  assert.strictEqual(ids(lead).length, 3, lead.slice(0, 200));
+  assert.strictEqual((lead.match(/<li class="ck lead">/g) || []).length, 3);
+  assert.strictEqual((lead.match(/class="ln"/g) || []).length, 3, 'each one\'s last run is drawn');
+  const rest = ids(h.slice(h.indexOf('<section class="plain cklist"')));
+  assert.deepStrictEqual(rest.filter(id => ids(lead).includes(id)), []);
+  app.input('find-processes', 'a'); await app.tick(60);
+  assert.ok(!/<section class="plain recent"/.test(app.html()), 'under Find there\'s no lead');
+  assert.ok(ids(app.html()).includes(ids(lead)[0]), 'and the lead ones are found with the rest');
+});
+
+rule('Which checklist? shows each one\'s picture, steps and last run, the last used first', async () => {
+  const app = await casey(); app.click('nav', 'runs'); await app.tick(); app.click('runs-start'); await app.tick();
+  const rows = [...app.overlay().matchAll(/<button type="button" class="wc-row"[\s\S]*?<\/button>/g)].map(m => m[0]);
+  assert.ok(rows.length > 3 && rows.every(x => /class="ico"><span class="ic"/.test(x) && /class="(sds|small)"/.test(x) && /last run |not run yet/.test(x)), rows[0]);
+  const never = rows.findIndex(x => /not run yet/.test(x)), ran = rows.filter(x => /last run /.test(x)).length;
+  assert.ok(ran > 0 && (never < 0 || never >= ran), 'every one that has run comes before one that hasn\'t');
+});
+
+rule('An open follow-up offers Done, and the other three under Something else, which stays open while one is filled in', async () => {
+  const app = await casey(); app.click('nav', 'followups'); await app.tick();
+  let h = app.html();
+  const row = /<div class="row fu-acts"[\s\S]*?<\/details>/.exec(h)[0];
+  assert.deepStrictEqual([...row.split('<details')[0].matchAll(/data-status="([a-z]+)"/g)].map(m => m[1]), ['done']);
+  assert.deepStrictEqual([...row.split('<details')[1].matchAll(/data-status="([a-z]+)"/g)].map(m => m[1]), ['ticket', 'moved', 'wont']);
+  assert.ok(/<details class="fin-else" data-disc="fu-else:[^"]+"><summary>Something else<\/summary>/.test(row), 'folded');
+  const key = /data-act="fu-pick" data-id="([^"]+)" data-status="ticket"/.exec(row)[1];
+  app.click('fu-pick', key, { status: 'ticket' }); await app.tick();
+  assert.ok(app.html().includes('data-disc="fu-else:' + key + '" open>'), 'open around the form');
+});
+
+rule('A start form sits beside the checklist\'s numbered phases, with the form first', async () => {
+  const app = await casey();
+  for (const act of ['start', 'plan-run']) {
+    app.click(act, 'release'); await app.tick(60);
+    const h = app.html(), form = h.indexOf('<div class="st-form">'), side = h.indexOf('<section class="st-side"');
+    assert.ok(form > 0 && side > form, act);
+    assert.deepStrictEqual([...h.slice(side).matchAll(/class="ph-band ph-b(\d)"[^>]*><span class="ph-n"><span class="sr">Phase <\/span>(\d)/g)].map(m => m[1] + ':' + m[2]), ['0:1', '1:2', '2:3'], act);
+    app.click('nav', 'home'); await app.tick();
+  }
+  assert.ok(/\.st-cols \{ display: grid; grid-template-columns: minmax\(0, 720px\) minmax\(0, 1fr\);/.test(styles()), 'the form is at most 720px wide');
+});
+
+rule('Settings: the folder and its people come before the assistant\'s files, whose rows are folded', async () => {
+  const app = await casey(); app.click('nav', 'settings'); await app.tick();
+  const h = app.html(), at = id => h.indexOf('id="' + id + '"');
+  assert.ok(at('set-folder') > 0 && at('set-people') > at('set-folder') && at('set-team') > at('set-people') && at('set-ai') > at('set-team'), 'people first');
+  assert.ok(/<details class="af-fold" data-disc="set-af"><summary>\d+ files<\/summary><ul class="af-list">/.test(h), 'folded');
+});
+
+rule('How runs go: each phase wears its number and color, and how the numbers are counted is folded', async () => {
+  const app = await casey(); app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'insights'); await app.tick(60);
+  const h = app.html();
+  assert.deepStrictEqual([...h.matchAll(/<li class="ph-b(\d)"><div class="ins-row"><span class="ins-lab"[^>]*><span class="ph-n"><span class="sr">Phase <\/span>(\d)/g)].map(m => m[1] + ':' + m[2]), ['0:1', '1:2', '2:3']);
+  assert.ok(/<details class="ins-about" data-disc="ins-about"><summary class="small">About these numbers/.test(h) && h.indexOf('As of ') > h.indexOf('class="ins-about"'), 'folded');
+  assert.ok(/class="bx ins-bx"/.test(h), 'a square for each run');
+});
+
+rule('A page with nothing to do now has no gold: no gold part on it, and its charts are drawn in ink', async () => {
+  const app = await casey();
+  const seen = async (what) => { await app.tick(60); assert.strictEqual(gold(app.html()), 0, what); };
+  for (const p of ['processes', 'followups', 'settings']) { app.click('nav', p); await seen(p); }
+  app.click('start', 'release'); await seen('start');
+  app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'insights'); await seen('how runs go');
+  const css = styles(), inks = [...css.matchAll(/--ink: (#[0-9A-F]{6});[^}]*?--chart-mark: (#[0-9A-F]{6});/gi)];
+  assert.ok(inks.length >= 1 && inks.every(m => m[1] === m[2]), 'the charts\' mark is the ink: ' + JSON.stringify(inks.map(m => [m[1], m[2]])));
+  assert.strictEqual((css.match(/--chart-mark: #E6B566/gi) || []).length, 0);
 });
 
 run();

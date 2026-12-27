@@ -195,7 +195,7 @@ async function screens() {
   const take = name => { out[name] = measure(app.html()); };
   app.choose('person-casey'); await app.tick();
   app.click('nav', 'home'); await app.tick(); take('home');
-  app.click('nav', 'processes'); await app.tick(); app.click('renamed-ok'); await app.tick(); take('processes');
+  app.click('nav', 'processes'); await app.tick(); take('processes');
   app.click('open-process', 'release'); await app.tick(); take('process page as its owner');
   app.choose('person-morgan'); await app.tick(); app.click('open-process', 'release'); await app.tick(); take('process page as a non-owner');
   app.choose('person-casey'); await app.tick();
