@@ -7,7 +7,8 @@
   /* The run's own pages share the work header (2.16, docs/design.md section 34): ‹ The run, the title, the page's status,
      its one action and More; then a tool row that starts with who you are. o: { title, status, prog, acts, how, panels, facts }. */
   function pageHead(ctx, r, o) {
-    var s = ctx.state, me = s.me ? '<span class="me-id">' + (ctx.recording(r) ? 'Recording as' : 'You:') + ' <b>' + esc(nameOf(ctx, s.me)) + '</b></span>' : '';
+    /* o.saysWho: the page's own line already says it's you, so who you are isn't said twice. */
+    var s = ctx.state, me = s.me && !o.saysWho ? '<span class="me-id">' + (ctx.recording(r) ? 'You\'re checking off steps as' : 'You:') + ' <b>' + esc(nameOf(ctx, s.me)) + '</b></span>' : '';
     return V.workHead({ hid: 'page-h', h1attrs: ' tabindex="-1"', h1: o.title, back: V.backc('exit-mission', null, 'The run'), status: o.status, prog: o.prog, acts: o.acts,
       more: V.moreMenu(ctx, V.appGroup(ctx, { readOnlyMe: true })) }) +
       V.toolRow([me + (o.how || ''), o.panels], o.facts, { cls: 'rw-strip', k: o.k, label: 'This run' });
@@ -22,7 +23,7 @@
     /* ‹ The run sits top left on the run's own pages (2.16), as on every screen with a way back. */
     var t = R.totals(r, map);
     var h = notices(ctx) + pageHead(ctx, r, { title: esc(r.title), status: [{ kind: 'd', html: 'Screen share · ' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) }], prog: V.progress(t.done, t.total),
-      how: ' <span class="m-rec">' + esc(who) + '</span>', facts: '<span id="fresh">' + freshness(ctx, r) + '</span>', k: r.paused ? 'paused' : '' });
+      how: ' <span class="m-rec">' + esc(who) + '</span>', saysWho: ctx.recording(r) && !r.ended && !r.paused, facts: '<span id="fresh">' + freshness(ctx, r) + '</span>', k: r.paused ? 'paused' : '' });
     h += '<div class="mission"><div class="stack"><div class="headline" data-s="' + hl.s + '"><div><div class="now">' + esc(K.hlText(r, hl)) + '</div><div>' + esc(hl.sub) + '</div></div></div>';
     if (cur != null) {
       var p = map.phases[cur];

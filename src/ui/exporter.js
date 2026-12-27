@@ -34,7 +34,7 @@ PF.exporter = function (api) {
   }
   function plan(ov) {
     var live = bound(ov), fs = state.fs;
-    ov.stage = 'plan'; ov.err = ''; api.render();
+    ov.stage = 'plan'; ov.err = ''; ov.empty = false; api.render();
     var scope = ov.scope.run ? { run: ov.scope.run } : ov.scope;
     repo.collectEvidence(fs, scope, { plan: true, cap: cap(), maxRuns: MAX_RUNS, attachments: ov.attachments, tz: ov.tz }).then(function (col) {
       if (!live()) return;
@@ -44,7 +44,7 @@ PF.exporter = function (api) {
       ov.plan = { keys: col.runs.map(function (r) { return r.key; }), estimate: col.estimate, attach: attach, exclusions: col.exclusions };
       ov.window = windowState(ov.plan.keys);
       ov.stage = 'ready'; state.overlayFocus = '#ev-make'; api.render();
-    }, function (e) { if (!live()) return; ov.stage = 'error'; ov.err = e && e.message || String(e); api.render(); });
+    }, function (e) { if (!live()) return; ov.stage = 'error'; ov.err = e && e.message || String(e); ov.empty = !ov.scope.run && /^No runs of /.test(ov.err); api.render(); });
   }
   function make(ov) {
     var live = bound(ov), fs = state.fs, parts = [], last = 0;

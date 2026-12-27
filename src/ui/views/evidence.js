@@ -18,8 +18,9 @@
   }
   function what(ov) {
     var s = ov.scope;
-    return s.run ? esc(ov.title || s.run) : s.process ? 'Runs of ' + esc(ov.procTitle || s.process) + ' started ' + esc(s.from) + ' through ' + esc(s.through) + ' (' + esc(s.tz) + ')' : 'Runs of one checklist, by the days they started';
+    return s.run ? esc(ov.title || s.run) : s.process ? 'Runs of ' + esc(ov.procTitle || s.process) + ' started ' + esc(days(s)) + ' (' + esc(s.tz) + ')' : 'Runs of one checklist, by the days they started';
   }
+  function days(s) { return s.from === s.through ? 'on ' + U.dayOf(s.from) : 'from ' + U.dayOf(s.from) + ' through ' + U.dayOf(s.through); }
   function askForm(ctx, ov) {
     var procs = ctx.processes().filter(function (p) { return p.id; }), s = ov.form;
     /* Every checklist by name, 50 at a time with Find past 50 (K.select); the days typed are kept in the dialog's own state. */
@@ -36,6 +37,8 @@
     h += '<p class="ev-what">' + what(ov) + '</p>';
     if (st === 'ask') return h + askForm(ctx, ov) + '</div></div>';
     if (st === 'plan') return h + '<p class="small" role="status">Checking what\'s included…</p></div></div>';
+    /* Days with no runs aren't a failure to try again: the same days would find the same nothing. */
+    if (st === 'error' && ov.empty) return h + '<div class="notice warn" role="alert"><span>No runs of ' + esc(ov.procTitle || ov.scope.process) + ' started ' + esc(days(ov.scope)) + '. Choose other days or another checklist.</span></div><div class="row"><button type="button" class="btn" data-act="ev-back">Change the days</button></div></div></div>';
     if (st === 'error') return h + '<div class="notice bad" role="alert"><span>' + esc(ov.err) + '</span></div><div class="row">' + (ov.scope.run ? '' : '<button type="button" class="btn" data-act="ev-back">Change the days</button>') + '<button type="button" class="btn" data-act="ev-again">Try again</button></div></div></div>';
     if (st === 'ready') {
       h += '<p class="ev-count">' + esc(counts(ctx, ov)) + '</p>';

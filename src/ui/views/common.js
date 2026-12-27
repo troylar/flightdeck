@@ -61,7 +61,8 @@ PF.vk = (function () {
     /* max: fewer marks where the line has less room, each then standing for a bigger share of the run. */
     var m = PF.run.marks(r, map, max || LINE_MAX), now = -1, last = 0;
     m.forEach(function (x, i) { if (x.s === 'now') now = i; if (x.s === 'done') last = i; });
-    return '<span class="ln" aria-hidden="true" style="--w:' + (m.length > 1 ? Math.round((now >= 0 ? now : last) / (m.length - 1) * 1000) / 10 : 0) + '%">' + m.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + '"></i>'; }).join('') + '</span>';
+    /* Each phase's marks stand a little apart, and the line is only as long as its marks need. */
+    return '<span class="ln" aria-hidden="true" style="--n:' + m.length + ';--w:' + (m.length > 1 ? Math.round((now >= 0 ? now : last) / (m.length - 1) * 1000) / 10 : 0) + '%">' + m.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' ph' : '') + '"></i>'; }).join('') + '</span>';
   }
   /* One run as one row, the same on Home, Runs and a checklist's page. Its hidden words are everything the old card said. */
   function runRow(ctx, r) {
@@ -621,7 +622,17 @@ PF.vk = (function () {
     return String(q).trim() + '\n\n' + (fs && fs.kind === 'folder' ? 'Use the Flightdeck skills in our team folder "' + fs.name + '", and read its AGENTS.md first.' : 'Use the Flightdeck skills in our team folder, and read its AGENTS.md first.') +
       (r ? '\nI\'m looking at the run "' + r.title + '" (' + runKey(r) + ').' : p ? '\nI\'m looking at the checklist "' + p.title + '" (' + p.id + ').' : '');
   }
-  function askHint(ctx) { return /^(run|mission|finish|receipt)$/.test(ctx.state.view) ? 'What\'s left on this run?' : ctx.state.view === 'process' ? 'What should we change in this checklist?' : 'What\'s left before we can release?'; }
+  /* The Ask bar's example question fits the page it's on (4.6). */
+  var ASK = { home: 'What\'s left before we can release?', runs: 'Which runs are waiting on someone?', followups: 'Which follow-ups are still open?', processes: 'Which checklist fits a hotfix?',
+    start: 'Who should check off these steps?', 'new-process': 'Draft a checklist for our hotfixes.', skills: 'Which skills need an update?', skill: 'Is this skill still in step with its checklist?',
+    types: 'Add a step type for a database change.', settings: 'Is our team folder set up right?', more: 'Where do we change the people list?', health: 'How do we fix what Folder health found?',
+    connection: 'Why aren\'t files reaching the other computer?', recovery: 'How do we recover from this?', setup: 'How do we set up our team folder?' };
+  function askHint(ctx) {
+    var v = ctx.state.view;
+    if (/^(run|mission|finish|receipt)$/.test(v)) return 'What\'s left on this run?';
+    if (v === 'process') return ctx.state.ptab === 'insights' ? 'Where do runs go off-script?' : 'What should we change in this checklist?';
+    return ASK[v] || ASK.home;
+  }
   function top(ctx) {
     var st = ctx.state, fs = st.fs, cur = sectionOf(st.view), rel = ctx.releases;
     /* The first-run welcome has its own three choices: only the name and What's new above them. */

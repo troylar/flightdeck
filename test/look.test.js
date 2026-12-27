@@ -265,4 +265,92 @@ rule('A page with nothing to do now has no gold: no gold part on it, and its cha
   assert.strictEqual((css.match(/--chart-mark: #E6B566/gi) || []).length, 0);
 });
 
+/* ---------- The rest of the pages: runs, search, a missing detail, the editor, recovery, export, a checklist, a phone ---------- */
+
+/* Casey's release run, just started, with one detail taken away again, as a run started without it would be. */
+async function withoutCommit(app) {
+  app.click('start', 'release'); await app.tick(80);
+  app.set('run-title', 'No commit yet');
+  app.chooseApprovers().submitForm('start-form', {}); await app.tick(180);
+  const file = Object.keys(app.fs.files).filter(p => /^runs\/release\/[^/]+\/run\.json$/.test(p)).find(p => JSON.parse(app.fs.files[p].t).title === 'No commit yet');
+  assert.ok(file, 'set-up: started');
+  await edit(app, file, r => { r.details.commit = ''; r.rev++; });
+  return file;
+}
+const stepNeeding = map => map.phases[0].steps.filter(s => s.binds.includes('commit'))[0];
+
+rule('Going runs sit under what needs you, each group with its count, and a long name gets two lines', async () => {
+  const app = await casey(); app.click('nav', 'runs'); await app.tick();
+  const h = app.html(), groups = [...h.matchAll(/<h3 class="rl-grp">([^<]+?)(?: ·|<)[^]*?(\d+)/g)].map(m => [m[1].trim(), +m[2]]);
+  assert.ok(groups.length >= 2 && groups.every(g => /^(Needs you|Stuck|Waiting|Paused)$/.test(g[0]) && g[1] > 0), JSON.stringify(groups));
+  assert.ok(/\.rl \.nm b \{[^}]*-webkit-line-clamp: 2/.test(styles()), 'two lines, then cut');
+});
+
+rule('A step that needs a detail asks for it there: Set is the main button, checking without it the second', async () => {
+  const app = await casey(), file = await withoutCommit(app), map = PF.run.mapOf(JSON.parse(app.fs.files[file].t)), st = stepNeeding(map);
+  app.click('select', st.id); await app.tick();
+  let h = app.html();
+  const box = h.slice(h.indexOf('class="notice warn rw-missing"'));
+  assert.ok(/id="setd-commit"/.test(box) && /<button type="button" class="btn go" data-act="set-from-step" data-id="commit">Set commit</.test(box), box.slice(0, 400));
+  assert.ok(!/class="btn go" data-act="(record|done)"/.test(h), 'one main button');
+  app.input('setd-commit', ''); app.click('set-from-step', 'commit'); await app.tick();
+  assert.ok(/Type the commit first\./.test(app.html() + app.live()), 'an empty box is said');
+  app.input('setd-commit', '0a1b2c3'); app.click('set-from-step', 'commit'); await app.tick(160);
+  assert.strictEqual(JSON.parse(app.fs.files[file].t).details.commit, '0a1b2c3', 'set, from the step');
+  assert.ok(!/class="notice warn rw-missing"/.test(app.html()) && !/data-scope="edit:detail:commit"/.test(app.html()), 'and Details doesn\'t open');
+});
+
+rule('A gate that would approve a blank detail says which and offers to set it, and can still be passed', async () => {
+  const app = await casey(), file = await withoutCommit(app), gate = PF.run.mapOf(JSON.parse(app.fs.files[file].t)).phases[0].gate;
+  assert.ok(/\^commit/.test(gate.approves), 'set-up: the approval names the commit');
+  await edit(app, file, (r, m) => { answer(r, m, 1); r.rev++; });
+  app.click('goto', 'gate-' + gate.id); await app.tick();
+  const h = app.html();
+  assert.ok(/id="rw-gate-missing">commit is not set, so this approval would not name it\.</.test(h) && /data-act="set-from-step" data-id="commit">Set commit</.test(h), 'said, with the box');
+  assert.ok(/<button[^>]*data-act="(pass|pick)"(?![^>]*disabled)/.test(h), 'never a block');
+});
+
+rule('The editor says gate, names each detail and draws icons: no Markdown marks in the Builder', async () => {
+  const app = await casey(); app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'edit'); await app.tick(60);
+  const h = app.html(), words = h.slice(h.indexOf('class="fpe-panes')).replace(/<(textarea|svg)[^]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
+  assert.ok(/<b>Gate<\/b><small>Someone approves before the next stage<\/small>/.test(h) && />Edit gate</.test(h) && !/>Edit approval<|<b>Approval<\/b>/.test(h), 'one word');
+  assert.ok(/<span class="ob-chip"><span class="sr">detail <\/span>commit<\/span>/.test(h) && !/##|\[ \]|\[!\]|\^[a-z]/.test(words), (/.{0,40}(##|\[ \]|\[!\]|\^[a-z]).{0,40}/.exec(words) || [''])[0]);
+});
+
+rule('Search shows a run as Runs does, and the Ask bar suggests a question for the page', async () => {
+  const asked = ['home', 'runs', 'followups', 'processes', 'skills', 'types', 'settings', 'more', 'health', 'connection', 'recovery'].map(view => V.askHint({ state: { view } }));
+  assert.strictEqual(new Set(asked).size, asked.length, JSON.stringify(asked));
+  const app = await casey();
+  app.keyOn('k', { ctrlKey: true }); await app.tick(40);
+  const q = app.el('sx-q'); q.tagName = 'INPUT'; q.type = 'search'; app.input('sx-q', 'release'); await app.tick(80);
+  const runs = [...app.overlay().matchAll(/<li role="option"[^>]*>(?:(?!<\/li>)[^])*?<span class="sx-s"><span>v\d+<\/span>(?:(?!<\/li>)[^])*<\/li>/g)].map(m => m[0]);
+  const words = x => x.slice(x.indexOf('class="sx-s"')).replace(/<[^>]+>/g, ' ');
+  assert.ok(runs.length && runs.every(x => /class="stat /.test(x) && !/\bRunning\b/.test(words(x))), runs.map(words).join(' | ') || app.overlay().slice(0, 600));
+});
+
+rule('What went wrong folds each cause under its count, the first open, and all open while finding', async () => {
+  const app = await casey(); app.click('recovery', ''); await app.tick();
+  const folds = h => [...h.matchAll(/<details class="rv-g" data-disc="rv:[^"]+"( open)?><summary><h2[^>]*>[^<]+<\/h2><span class="rv-n">(\d+)</g)];
+  let f = folds(app.html());
+  assert.ok(f.length >= 3 && f[0][1] && f.slice(1).every(x => !x[1]) && f.every(x => +x[2] > 0), f.length + ' folds');
+  app.input('rv-find', 'a'); await app.tick(60);
+  assert.ok(folds(app.html()).every(x => x[1]), 'under Find, all open');
+});
+
+rule('A checklist\'s key says what ! means, and what has nothing to show is one line', async () => {
+  const app = await casey(); app.click('open-process', 'release'); await app.tick(60);
+  const h = app.html();
+  assert.ok(/<span class="mustmark" aria-hidden="true">!<\/span>Must do/.test(h), 'in the key');
+  assert.ok(!/<section[^>]*aria-labelledby="rd-h"/.test(h) && /<h3>Ready for a skill\?<\/h3><p class="small"><b>Not yet\.<\/b>/.test(h), 'under Versions');
+  assert.ok(/<details class="cards-note"[^>]*><summary class="small">[^]{0,400}?Used by and similar: none<\/summary>/.test(h), 'one line that opens');
+});
+
+rule('A phone\'s buttons and boxes are 44 pixels tall, and the stripes are four of 5 pixels with an edge in dark', () => {
+  const css = styles();
+  assert.ok(/:is\(button:not\(\.todo-go, \.t, \.link, \.linkish\), summary, select, input:not\([^)]*\)\) \{ min-height: 44px; \}/.test(css), 'phone targets');
+  assert.ok(/\.ob-check \{[^}]*flex-shrink: 0/.test(css) || /\.ob-check[^{]*\{[^}]*flex-shrink: 0/.test(css), 'Must be done keeps its box');
+  assert.ok(/border-bottom: 2px solid var\(--dark-edge\)/.test(css) && /20px/.test(css), 'stripes');
+  assert.ok(!/\.(hz-issue|cx-card|ob-ph-head|headline\[data-s\])[^{}]*\{[^}]*border-left:\s*[3-9]px solid/.test(css), 'no colored left edges on cards');
+});
+
 run();

@@ -3787,7 +3787,7 @@ rule('App: a part dragged onto a line in the outline is added there, selected, w
 rule('App: a dragged part dropped where it can\'t go is refused and nothing changes', async () => {
   const app = await builderOn();
   dragPart(app, 'gate', 'before:flags', 'gate'); await app.tick();
-  assert.ok(/Approval can.t go there/.test(app.live()) && !/Draft: not saved\. Save it before you publish\./.test(app.html()), 'refused');
+  assert.ok(/Gate can.t go there/.test(app.live()) && !/Draft: not saved\. Save it before you publish\./.test(app.html()), 'refused');
   dragPart(app, 'lanes', 'lane:deploy:0', 'lanes'); await app.tick();
   assert.ok(/Parallel lanes can.t go there/.test(app.live()) && !/Draft: not saved\. Save it before you publish\./.test(app.html()), 'a lane that isn\'t there');
   app.click('ob-part', 'step'); await app.tick();
@@ -3825,7 +3825,7 @@ rule('App: with nowhere to go, placing says why and offers Cancel', async () => 
   app.click('ob-sel-gate', 'verify'); await app.tick();
   app.set('ob-g-title', 'Release done'); enter(app, 'ob-g-title', 'Release done'); await app.tick();
   app.click('ob-part', 'gate'); await app.tick();
-  assert.ok(/<b>Nowhere to put an approval\.<\/b> Every phase already has an approval\. Select one to edit it\./.test(app.html()));
+  assert.ok(/<b>Nowhere to put a gate\.<\/b> Every phase already has a gate\. Select one to edit it\./.test(app.html()));
   assert.strictEqual(app.focused(), 'ob-place-cancel');
   app.click('ob-place-cancel'); await app.tick();
   assert.ok(!/ob-placing/.test(app.html()));
@@ -9206,11 +9206,11 @@ rule('Draft editor: a new checklist opens on Preview with Add your first step, a
   assert.strictEqual(tabOf(), 'preview', 'a draft with no steps is a new start again');
 });
 
-rule('Approval: + Add approval opens its name alone; naming it writes the same line as 2.9.0 and shows Who approves? (2.10)', async () => {
+rule('Gate: + Add a gate opens its name alone; naming it writes the same line as 2.9.0 and shows Who approves? (2.10)', async () => {
   const app = await builderOn(), before = releaseText(app);
   app.click('ob-sel-gate', 'verify'); await app.tick();
   assert.strictEqual(app.focused(), 'ob-g-title', 'focus on the name');
-  assert.ok(/for="ob-g-title">Approval name</.test(app.html()) && !/id="ob-g-owner"/.test(app.html()), 'only the name before it exists');
+  assert.ok(/for="ob-g-title">Gate name</.test(app.html()) && !/id="ob-g-owner"/.test(app.html()), 'only the name before it exists');
   app.set('ob-g-title', 'Release done'); enter(app, 'ob-g-title', 'Release done'); await app.tick();
   assert.ok(/id="ob-g-owner"/.test(app.html()), 'the rest of the form appears');
   assert.strictEqual(app.focused(), 'ob-g-owner', 'focus moves to Who approves?');
@@ -9236,13 +9236,13 @@ rule('Approval: its selection survives a rename, an owner change, Undo and Redo;
   app.set('ob-g-title', 'Ready to ship'); enter(app, 'ob-g-title', 'Ready to ship'); await app.tick();
   assert.ok(onGate() && onGate()[1] === 'Ready to ship', 'renamed, still the approval form');
   app.select('ob-g-owner', ''); await app.tick();
-  assert.ok(onGate() && /id="why-ob-g-owner">No approval role is named\./.test(app.html()), 'owner cleared: the help line changes');
+  assert.ok(onGate() && /id="why-ob-g-owner">No role passes this gate\./.test(app.html()), 'owner cleared: the help line changes');
   app.click('tl-undo', 'draft'); await app.tick(); assert.ok(onGate(), 'Undo keeps it');
   app.click('tl-undo', 'draft'); await app.tick(); assert.ok(onGate() && onGate()[1] === 'Ready to deploy', 'Undo again');
   app.click('tl-redo', 'draft'); await app.tick(); assert.ok(onGate() && onGate()[1] === 'Ready to ship', 'Redo keeps it');
   app.click('ob-gate-remove', 'prep'); await app.tick();
   assert.ok(/<input id="ob-ph-title"[^>]*value="Before production changes"/.test(app.html()) && !/id="ob-g-owner"/.test(app.html()), 'the phase form');
-  assert.strictEqual(app.focused(), '[data-act="ob-sel-gate"][data-id="prep"]', 'focus on + Add approval');
+  assert.strictEqual(app.focused(), '[data-act="ob-sel-gate"][data-id="prep"]', 'focus on + Add a gate');
   app.click('tl-undo', 'draft'); await app.tick();
   app.click('ob-sel-gate', 'prep'); await app.tick(); app.click('ob-done'); await app.tick();
   assert.strictEqual(app.focused(), '[data-act="ob-sel-gate"][data-id="prep"]', 'Close returns to the approval, not the phase heading');

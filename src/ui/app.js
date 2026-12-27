@@ -9643,9 +9643,9 @@
       state.obSel = null; sayUndo('Deleted ' + name + (res.steps ? ' and its ' + res.steps + ' step' + (res.steps === 1 ? '' : 's') : '') + '.'); state.focus = '[data-act="tl-undo"][data-id="draft"]'; render();
     },
     'ob-gate-remove': function (id) {
-      var res = builderEdit({ op: 'removeGate', phase: id }, null, 'removed an approval'); if (!res) return;
+      var res = builderEdit({ op: 'removeGate', phase: id }, null, 'removed a gate'); if (!res) return;
       if (state.obSel && state.obSel.key === id) delete state.obSel.part;
-      sayUndo('Removed the approval. The phase ends with a check that it\'s done.'); state.focus = '[data-act="ob-sel-gate"][data-id="' + cssEsc(id) + '"]'; render();
+      sayUndo('Removed the gate. The phase ends with a check that it\'s done.'); state.focus = '[data-act="ob-sel-gate"][data-id="' + cssEsc(id) + '"]'; render();
     },
     /* On a phone, Done closes the side form's sheet and goes back to what was selected. */
     'ob-done': function () {
@@ -9676,7 +9676,7 @@
       var to = nr.at === 'gate' ? { gate: s.key } : nr.at === 'track' ? { phase: s.key, track: +s.track } : { step: s.key };
       var res = builderEdit({ op: 'addRoleTo', name: name, to: to }, 'ob-new-role', 'added @' + name); if (!res) return;
       state.obNewRole = null;
-      say('Added @' + name + ' and gave it to ' + (nr.at === 'gate' ? 'the approval' : nr.at === 'track' ? 'the lane' : 'the step') + '. Undo available.', 'good', { act: 'tl-undo', id: 'draft', label: 'Undo' });
+      say('Added @' + name + ' and gave it to ' + (nr.at === 'gate' ? 'the gate' : nr.at === 'track' ? 'the lane' : 'the step') + '. Undo available.', 'good', { act: 'tl-undo', id: 'draft', label: 'Undo' });
       state.focus = nr.at === 'gate' ? 'ob-g-owner' : nr.at === 'track' ? 'ob-tr-role' : '[data-act="ob-role"][data-id="' + cssEsc(name) + '"]'; render();
     },
     'ob-sel-gate': function (id) { var p = currentProcess(); if (!p) return; if (obHeld(p)) return; obClearErr(); state.obShown = null; state.insTab = null; state.obSel = { pid: p.id, kind: 'phase', key: id, part: 'gate' }; state.obAdd = null; state.planFormReset = true; state.focus = 'ob-g-title'; render(); },
@@ -10444,17 +10444,12 @@
     fail: function (pi) { var why = val('pick-input') || 'Failed'; mutate(function (r, map, me, now) { R.fail(r, map, +pi, why, me, now); }); },
     reopen: function (pi) { mutate(function (r, map, me, now) { R.reopen(r, map, +pi, me, now); }); },
     'set-from-step': function (id) {
-      var r = ctx.run(), map = r && R.mapOf(r), s = map && M.findStep(map, state.sel);
-      if (!s || !ctx.recording(r) || R.unsetDetails(r, map, s.step).indexOf(id) < 0) return;
-      var dirty = pendingBox();
-      if (dirty) { refuseFor(dirty); return; }
-      harvest(); state.runDetails = true; state.focus = 'edit-input';
-      ACTIONS.edit('detail:' + id);
-      // Closing the phone's sheet restores the step row first, then focus can enter Details.
-      var input = document.getElementById('edit-input');
-      if (input && input.tagName === 'FIELDSET') input = input.querySelector('input:checked, input');
-      if (input) input.focus({ preventScroll: true });
-      revealRun('#edit-input');
+      var r = ctx.run(), map = r && R.mapOf(r);
+      /* Only a detail that's still blank: a second press, or one someone else set since, never writes over it. */
+      if (!map || !ctx.recording(r) || R.unsetDetails(r, map, { binds: [id] }).indexOf(id) < 0) return;
+      var v = val('setd-' + id);
+      if (!String(v).trim()) { state.focus = 'setd-' + id; say('Type the ' + id + ' first.', 'warn'); render(); return; }
+      mutate(function (rr, m, me, now) { var n = R.setDetail(rr, m, id, v, me, now); if (n) say(n + ' step' + (n === 1 ? ' needs' : 's need') + ' a re-check because ' + id + ' changed. Gates that approved the old value need review.', 'warn'); });
     },
     edit: function (id) { childEpoch++; state.edit = id; render(); },
     unedit: function () { childEpoch++; state.edit = null; render(); },

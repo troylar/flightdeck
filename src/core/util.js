@@ -106,6 +106,13 @@ PF.util = (function () {
     var d = dateOf(iso);
     return d ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : UNKNOWN;
   }
+  /* A day chosen in a date box ("2026-12-01") as "Dec 1", with the year when it isn't this one. Read as that calendar day,
+     never as midnight UTC, which is the day before west of Greenwich. */
+  function dayOf(ymd, now) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(ymd || '')); if (!m) return String(ymd || '');
+    var d = new Date(+m[1], +m[2] - 1, +m[3], 12), thisYear = new Date(now == null ? Date.now() : now).getFullYear();
+    return d.toLocaleDateString('en-US', d.getFullYear() === thisYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  }
   /* When a planned run is, in plain words: "Tue, Oct 24, 9:00 AM · in 3 days", "… · starts now", "… · was due yesterday". */
   function dueWords(iso, now) {
     var d = dateOf(iso);
@@ -253,7 +260,7 @@ PF.util = (function () {
   }
 
   return { JSON_DEPTH: JSON_DEPTH, jsonTooDeep: jsonTooDeep, DEEP_WHY: DEEP_WHY, DRAFT_BYTES: DRAFT_BYTES, utf8Bytes: utf8Bytes, draftTooBig: draftTooBig, draftSize: draftSize, drift: drift, esc: esc, timeOnDayIn: timeOnDayIn, safeUrl: safeUrl, mdInline: mdInline, mdBlock: mdBlock, excerpt: excerpt, stepLabel: stepLabel, stepName: stepName, stepRef: stepRef, slug: slug, randomId: randomId, hash: hash, nthKey: nthKey, nthOf: nthOf,
-    hm: hm, when: when, full: full, day: day, dueWords: dueWords, localDateTime: localDateTime, clock: clock, agoWords: agoWords, ofWords: ofWords, duration: duration, timeToday: timeToday };
+    hm: hm, when: when, full: full, day: day, dayOf: dayOf, dueWords: dueWords, localDateTime: localDateTime, clock: clock, agoWords: agoWords, ofWords: ofWords, duration: duration, timeToday: timeToday };
 })();
 /* Name order for the lists people scan by name (2.11): numbers in a name compare as numbers, so Process 2 comes before
    Process 10, and case and accents don't count. Names that still compare equal fall back to their exact text, so equal-looking

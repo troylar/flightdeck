@@ -90,11 +90,11 @@
   function an(s) { return (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s; }
   function parts(ctx) {
     var out = [
-      { id: 'phase', kind: 'phase', group: 'Structure', label: 'Phase', hint: 'A stage of the work, with its own way of working', glyph: ['ph', '##'], title: 'New phase', noun: 'a phase', keys: 'stage section' },
-      { id: 'lanes', kind: 'lanes', group: 'Structure', label: 'Parallel lanes', hint: 'Work that happens at the same time, a lane per role', glyph: ['ln', '||'], title: 'New lane', text: 'First step in this lane', noun: 'a lane', keys: 'track parallel lane role' },
-      { id: 'gate', kind: 'gate', group: 'Structure', label: 'Approval', hint: 'Someone approves before the next stage', glyph: ['gt', '✓'], title: 'Ready to go on', noun: 'an approval', keys: 'gate approve approval sign off owner' },
-      { id: 'step', kind: 'step', group: 'Steps', label: 'Step', hint: 'Someone does it and checks it off', glyph: ['st', '[ ]'], type: 'confirm', mark: ' ', text: 'New step', noun: 'a step', keys: 'confirm check' },
-      { id: 'must', kind: 'step', group: 'Steps', label: 'Must-do', hint: 'A step that can\'t be marked N/A or waived', glyph: ['md', '[!]'], type: 'confirm', mark: '!', text: 'New must-do step', noun: 'a must-do step', keys: 'confirm required must do' },
+      { id: 'phase', kind: 'phase', group: 'Structure', label: 'Phase', hint: 'A stage of the work, with its own way of working', glyph: ['ph', 'timeline'], title: 'New phase', noun: 'a phase', keys: 'stage section' },
+      { id: 'lanes', kind: 'lanes', group: 'Structure', label: 'Parallel lanes', hint: 'Work that happens at the same time, a lane per role', glyph: ['ln', 'people'], title: 'New lane', text: 'First step in this lane', noun: 'a lane', keys: 'track parallel lane role' },
+      { id: 'gate', kind: 'gate', group: 'Structure', label: 'Gate', hint: 'Someone approves before the next stage', glyph: ['gt', 'gate'], title: 'Ready to go on', noun: 'a gate', keys: 'gate approve approval sign off owner' },
+      { id: 'step', kind: 'step', group: 'Steps', label: 'Step', hint: 'Someone does it and checks it off', glyph: ['st', 'check'], type: 'confirm', mark: ' ', text: 'New step', noun: 'a step', keys: 'confirm check' },
+      { id: 'must', kind: 'step', group: 'Steps', label: 'Must-do', hint: 'A step that can\'t be marked N/A or waived', glyph: ['md', '!'], type: 'confirm', mark: '!', text: 'New must-do step', noun: 'a must-do step', keys: 'confirm required must do' },
       { id: 'process', kind: 'step', group: 'Steps', label: 'Run another checklist', hint: 'Starts a linked run; done when that run completes', icon: 'nest', type: 'run.process', mark: ' ', text: 'Run another checklist', noun: 'a step that runs another checklist', keys: 'run.process child nested linked' }
     ];
     var team = teamTypes(ctx), typePart = function (t, team) {
@@ -110,7 +110,7 @@
   var QUICK = ['phase', 'gate', 'step', 'must'];
   function partOf(ctx, id) { return parts(ctx).filter(function (x) { return x.id === id; })[0] || null; }
   function matches(pt, q) { return !q || [pt.label, pt.hint, pt.group, pt.keys || '', pt.type || ''].join(' ').toLowerCase().indexOf(q) >= 0; }
-  function pic(pt) { return pt.glyph ? '<span class="ob-pic g-' + pt.glyph[0] + '" aria-hidden="true">' + esc(pt.glyph[1]) + '</span>' : '<span class="ob-pic g-ty" aria-hidden="true">' + I(pt.icon || 'check') + '</span>'; }
+  function pic(pt) { return pt.glyph ? '<span class="ob-pic g-' + pt.glyph[0] + '" aria-hidden="true">' + (pt.glyph[0] === 'md' ? esc(pt.glyph[1]) : I(pt.glyph[1])) + '</span>' : '<span class="ob-pic g-ty" aria-hidden="true">' + I(pt.icon || 'check') + '</span>'; }
   function placeOf(ctx, p) { var pl = ctx.state.obPlace; return pl && pl.pid === p.id ? pl : null; }
   /* The search box and the list, apart, so the box stays put while the list scrolls. sfx tells the parts pane ('') from
      the phone's sheet ('2'): only the first drags. Structure is always there, whatever the search. */
@@ -167,7 +167,7 @@
   /* Why a part has nowhere to go, so the strip never leaves someone stuck without a reason. */
   function nowhere(o, pt) {
     if (pt.kind !== 'phase' && !o.phases.length) return 'There are no phases yet. Add a phase first.';
-    if (pt.kind === 'gate') return 'Every phase already has an approval. Select one to edit it.';
+    if (pt.kind === 'gate') return 'Every phase already has a gate. Select one to edit it.';
     return 'Nothing in this draft can take it safely. Edit it in Markdown.';
   }
   function sentence(pt, place) { return cap(pt.noun) + ' will go ' + place.where + '.'; }
@@ -213,17 +213,20 @@
   function isNew(ctx, kind, key, track) { var f = ctx.state.obFlash; return !!f && f.kind === kind && f.key === key && (track == null || +f.track === +track); }
   /* #110 (4.1.1): the step's sentence as written, each ^detail in its place (a chip), so "shows ^tag in ^environment" never
      reads "shows in". The outline's text has the references taken out, so this reads the line's own words; '' when it can't. */
+  /* A run detail as the rest of the app writes it: its name, marked, never its Markdown "^". */
+  function detailChip(n) { return '<span class="ob-chip"><span class="sr">detail </span>' + esc(n) + '</span>'; }
+  function roleChip(roles, id) { return '<span class="ob-role">' + I('people', 'Done by') + esc(K.capJoin(roles, null, ', ', id)) + '</span>'; }
   function stepSentence(s) {
     var rest = s.parts && typeof s.parts.rest === 'string' ? s.parts.rest : null;
     if (rest == null || !s.binds.length) return '';
     var words = plain(rest.replace(/\s*@[\w-]+/g, '')).trim(), out = '', re = /\^([\w-]+)/g, last = 0, m;
-    while ((m = re.exec(words))) { out += esc(words.slice(last, m.index)) + '<span class="ob-chip">^' + esc(m[1]) + '</span>'; last = re.lastIndex; }
+    while ((m = re.exec(words))) { out += esc(words.slice(last, m.index)) + detailChip(m[1]); last = re.lastIndex; }
     return out + esc(words.slice(last));
   }
   function stepRow(ctx, p, s, sel, B) {
     var t = T.get(s.type, teamTypes(ctx)), on = sel && sel.kind === 'step' && sel.key === s.key, inline = stepSentence(s);
     var meta = (s.must ? '<span class="badge b-must">Must do</span>' : '') + (s.planned ? '<span class="badge b-plan">Automation planned</span>' : '') +
-      (s.roles.length ? '<span class="ob-role">' + esc(K.atRoles(s.roles, 'ob-step-roles')) + '</span>' : '') + (inline ? '' : s.binds.map(function (b) { return '<span class="ob-chip">^' + esc(b) + '</span>'; }).join('')) + fixBadge(B, s.id);
+      (s.roles.length ? roleChip(s.roles, 'ob-step-roles') : '') + (inline ? '' : s.binds.map(detailChip).join('')) + fixBadge(B, s.id);
     var inc = incoming(ctx, 'step', s.key);
     if (inc) meta = incWords(inc) + meta;
     return slot(B, 'li', 'step', 'before:' + s.key, '') +
@@ -259,9 +262,9 @@
       });
       body += slot(B, 'div', 'lanes', 'lane:' + ph.key + ':end', 'v') + '</div></div>';
     } else body += slot(B, 'div', 'lanes', 'lane:' + ph.key + ':end', '');
-    var gt = ph.gate, gate = gt ? '<div class="fp-gate ob-gate' + (isNew(ctx, 'gate', ph.key) ? ' ob-new' : '') + '"><div class="ob-gate-copy"><span class="fp-gate-t">' + I('gate') + 'Approval: ' + esc(gt.title) + '</span>' + (gt.owner ? '<span class="small">@' + esc(gt.owner) + '</span>' : '') + (gt.approves ? '<span class="small">approves ' + esc(plain(gt.approves)) + '</span>' : '') + '</div>' +
-      '<button type="button" class="mini" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Edit approval ' + esc(gt.title) + '">Edit approval</button></div>' :
-      slot(B, 'div', 'gate', 'gate:' + ph.key, '') + '<div class="fp-gate implicit ob-gate"><div class="ob-gate-copy"><span class="small">Ends with a check that the phase is done.</span></div><button type="button" class="mini" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Add approval to ' + esc(ph.title) + '">' + I('plus') + 'Add approval</button></div>';
+    var gt = ph.gate, gate = gt ? '<div class="fp-gate ob-gate' + (isNew(ctx, 'gate', ph.key) ? ' ob-new' : '') + '"><div class="ob-gate-copy"><span class="fp-gate-t">' + I('gate') + 'Gate: ' + esc(gt.title) + '</span>' + (gt.owner ? '<span class="small">' + I('people', 'Passed by') + esc(gt.owner) + '</span>' : '') + (gt.approves ? '<span class="small">approves ' + K.detailWords(esc(plain(gt.approves))) + '</span>' : '') + '</div>' +
+      '<button type="button" class="mini" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Edit gate ' + esc(gt.title) + '">Edit gate</button></div>' :
+      slot(B, 'div', 'gate', 'gate:' + ph.key, '') + '<div class="fp-gate implicit ob-gate"><div class="ob-gate-copy"><span class="small">Ends with a check that the phase is done.</span></div><button type="button" class="mini" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Add a gate to ' + esc(ph.title) + '">' + I('plus') + 'Add a gate</button></div>';
     var inc = incoming(ctx, 'phase', ph.key);
     return '<li class="ob-phase' + (on ? ' sel' : '') + (isNew(ctx, 'phase', ph.key) ? ' ob-new' : '') + (inc ? ' ob-inc' : '') + '"><div class="ob-ph-head"><div class="fp-eye">Phase ' + (ph.index + 1) + '</div>' +
       '<h3 class="ob-ph-h"><button type="button" class="ob-ph-name" data-act="ob-sel-phase" data-id="' + esc(ph.key) + '" data-ob-phase="' + esc(ph.key) + '" aria-pressed="' + on + '" aria-describedby="ob-kbd">' + esc(title) + '</button></h3>' + incWords(inc) +
@@ -275,9 +278,9 @@
     var m = map.meta, on = !!sel && sel.kind === 'details';
     return '<div class="ob-details' + (on ? ' sel' : '') + '"><button type="button" class="ob-det" data-act="ob-sel-details" aria-pressed="' + on + '">' + I('edit') +
       '<span class="ob-row"><span class="ob-txt">Edit checklist details</span><span class="ob-meta"><span class="small">' + (m.owner ? 'Owner ' + esc(personName(ctx, m.owner)) : 'No owner yet') + (m.backup ? ' · backup ' + esc(personName(ctx, m.backup)) : '') + '</span>' +
-      (m.roles.length ? '<span class="ob-role">' + esc(K.capJoin(m.roles, function (r) { return '@' + r; }, ' ', 'ob-det-roles', function (n) { return ' and ' + n.toLocaleString('en-US') + ' more'; })) + '</span>' : '<span class="small">No roles</span>') +
+      (m.roles.length ? '<span class="ob-role ob-roles">Roles ' + esc(K.capJoin(m.roles, null, ', ', 'ob-det-roles', function (n) { return ' and ' + n.toLocaleString('en-US') + ' more'; })) + '</span>' : '<span class="small">No roles</span>') +
       /* The card names 50 roles and 50 run details and how many more (code review round 10); Checklist details lists them all. */
-      (m.context.length ? m.context.slice(0, PF.vk.PAGE_OFF === 'ob-det-context' ? m.context.length : K.PAGE).map(function (c) { return '<span class="ob-chip">^' + esc(c) + '</span>'; }).join('') + (m.context.length > K.PAGE && PF.vk.PAGE_OFF !== 'ob-det-context' ? '<span class="small">and ' + (m.context.length - K.PAGE).toLocaleString('en-US') + ' more</span>' : '') : '<span class="small">No run details</span>') + '</span></span></button></div>';
+      (m.context.length ? m.context.slice(0, PF.vk.PAGE_OFF === 'ob-det-context' ? m.context.length : K.PAGE).map(detailChip).join('') + (m.context.length > K.PAGE && PF.vk.PAGE_OFF !== 'ob-det-context' ? '<span class="small">and ' + (m.context.length - K.PAGE).toLocaleString('en-US') + ' more</span>' : '') : '<span class="small">No run details</span>') + '</span></span></button></div>';
   }
 
   /* The outline pane of the full-page editor. The parts pane (partsPane) and the inspector sit beside it (manage.js). */
@@ -802,8 +805,8 @@
       '<button type="button" class="mini" data-act="hist-open" data-id="draft" data-item="phase:' + esc(ph.key) + '" aria-haspopup="dialog">' + I('clock') + 'History of this phase</button></div>';
     if (pask) f += '<div class="notice warn" role="group" aria-labelledby="ob-ask-t"><span id="ob-ask-t">Delete ' + esc(ph.title || 'this phase') + (ph.steps.length ? ' and its ' + ph.steps.length + ' step' + (ph.steps.length === 1 ? '' : 's') : '') + (gt ? ', with its approval' : '') + '? Undo brings it back.</span>' +
       '<button type="button" class="btn stop" data-act="ob-del-phase" data-id="' + esc(ph.key) + '" id="ob-ask-go">Delete phase</button><button type="button" class="mini" data-act="ob-ask-cancel">Cancel</button></div>';
-    f += gt ? '<p class="ob-apline">Approval: ' + esc(gt.title) + ' · <button type="button" class="link" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Edit approval ' + esc(gt.title) + '">Edit</button></p>' :
-      '<div class="row"><button type="button" class="mini" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Add approval to ' + esc(ph.title || 'this phase') + '">' + I('plus') + 'Add approval</button></div>';
+    f += gt ? '<p class="ob-apline">Gate: ' + esc(gt.title) + ' · <button type="button" class="link" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Edit gate ' + esc(gt.title) + '">Edit</button></p>' :
+      '<div class="row"><button type="button" class="mini" data-act="ob-sel-gate" data-id="' + esc(ph.key) + '" aria-label="Add a gate to ' + esc(ph.title || 'this phase') + '">' + I('plus') + 'Add a gate</button></div>';
     return f + '</section>';
   }
 
@@ -811,15 +814,15 @@
      name, since a gate needs one before anything else; naming it adds it. */
   function gateForm(ctx, p, text, o, ph, meta) {
     var gt = ph.gate, sig = sigOf(o, ph.line, ph.end) + (gt ? '.' + sigOf(o, gt.line, gt.end) : '');
-    var f = '<section class="panel stack ob-form" aria-labelledby="ob-form-h" data-scope="ob-gate|' + esc(ph.key) + '|' + sig + '">' + formHead('Approval', ['Phase ' + (ph.index + 1) + ' of ' + o.phases.length]) +
-      '<p class="small ob-where">Approval after these steps, after <b>' + esc(ph.title || 'Untitled phase') + '</b></p>';
-    if (gt && gt.odd) return f + '<p class="small">This approval has options the builder doesn\'t know. Edit it in Markdown.</p></section>';
+    var f = '<section class="panel stack ob-form" aria-labelledby="ob-form-h" data-scope="ob-gate|' + esc(ph.key) + '|' + sig + '">' + formHead('Gate', ['Phase ' + (ph.index + 1) + ' of ' + o.phases.length]) +
+      '<p class="small ob-where">A gate after the steps of <b>' + esc(ph.title || 'Untitled phase') + '</b></p>';
+    if (gt && gt.odd) return f + '<p class="small">This gate has options the builder doesn\'t know. Edit it in Markdown.</p></section>';
     if (!gt) return f + formBox(ctx, 'ob-g-title', 'g-title', 'input', ' maxlength="120" data-enter="ob-commit" value=""') + '<p class="small">Name it to add it. Without one, the phase ends with a check that it\'s done.</p></section>';
     var roles = meta.roles.concat(gt.owner && meta.roles.indexOf(gt.owner) < 0 ? [gt.owner] : []);
     return f + formBox(ctx, 'ob-g-title', 'g-title', 'input', ' maxlength="120" data-enter="ob-commit" value="' + esc(gt.title) + '"') +
-      roleSelect(ctx, 'ob-g-owner', 'g-owner', roles, gt.owner || '', gt.owner ? null : 'No approval role is named. Whoever checks off the steps records the approval.') + addRole(ctx, 'gate') +
-      '<details class="ob-more-ap"' + (gt.approves ? ' open' : '') + '><summary>More approval options</summary>' + gateApproves(ctx, p, text, ph, gt) + source(ctx, gt.id, 'approval', U.slug(gt.title, 24)) + '</details>' +
-      '<div class="row"><button type="button" class="mini" data-act="ob-gate-remove" data-id="' + esc(ph.key) + '">Remove this approval</button><span class="small">The phase then ends with a check that it\'s done.</span></div></section>';
+      roleSelect(ctx, 'ob-g-owner', 'g-owner', roles, gt.owner || '', gt.owner ? null : 'No role passes this gate. Whoever checks off the steps passes it.') + addRole(ctx, 'gate') +
+      '<details class="ob-more-ap"' + (gt.approves ? ' open' : '') + '><summary>More gate options</summary>' + gateApproves(ctx, p, text, ph, gt) + source(ctx, gt.id, 'approval', U.slug(gt.title, 24)) + '</details>' +
+      '<div class="row"><button type="button" class="mini" data-act="ob-gate-remove" data-id="' + esc(ph.key) + '">Remove this gate</button><span class="small">The phase then ends with a check that it\'s done.</span></div></section>';
   }
 
   function gateApproves(ctx, p, text, ph, gt) {

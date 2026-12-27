@@ -1300,7 +1300,8 @@ const wideOf = (h, from, end) => { const i = h.indexOf(from); return i < 0 ? nul
 const names = (t, re) => (t.match(re) || []).length;
 rule('Round 11: a step and a lane with 300 roles name 50 and how many more in the builder, the previews, a run and screen share', async () => {
   const app = await bigApp();
-  const at50 = (t, what) => { assert.ok(t, what + ': drawn'); assert.strictEqual(names(t, /@w\d+\b/g), 50, what + ': 50 roles'); assert.ok(/ and 250 more/.test(t), what + ': and how many more'); };
+  /* The builder draws a role by its name beside an icon; elsewhere it's @name (4.6). */
+  const at50 = (t, what, re) => { assert.ok(t, what + ': drawn'); assert.strictEqual(names(t, re || /@w\d+\b/g), 50, what + ': 50 roles'); assert.ok(/ and 250 more/.test(t), what + ': and how many more'); };
   app.click('nav', 'processes'); await app.tick(5); app.click('open-process', 'wide'); await app.tick(10);
   app.click('flight', 'list'); await app.tick(5);
   let h = app.html();
@@ -1310,8 +1311,8 @@ rule('Round 11: a step and a lane with 300 roles name 50 and how many more in th
   at50(wideOf(h, '<p class="fp-slane-h"><b>Wide lane', '</p>') || wideOf(h, '<li class="fp-lane"><b>Wide lane', '</li>'), 'the flight plan\'s lane');
   app.click('ptab', 'edit'); await app.tick(10); app.click('ed-mode', 'builder'); await app.tick(10); app.click('ob-sel', 'all'); await app.tick(10);
   h = app.html();
-  at50(wideOf(h, 'data-ob-step="all"', '</li>'), 'the builder\'s step row');
-  at50(wideOf(h, '<div class="ob-lane-h">', '</div>'), 'the builder\'s lane');
+  at50(wideOf(h, 'data-ob-step="all"', '</li>'), 'the builder\'s step row', /\bw\d+\b/g);
+  at50(wideOf(h, '<div class="ob-lane-h">', '</div>'), 'the builder\'s lane', /\bw\d+\b/g);
   app.click('ob-sel', 'inwide'); await app.tick(10);
   at50(wideOf(app.html(), 'Uses this lane', '</span>'), 'Who does it, for a step in the lane');
   app.click('nav', 'home'); await app.tick(5); app.click('open-run', fixture().facts.wide); await app.tick(10); app.click('select', 'all'); await app.tick(10);

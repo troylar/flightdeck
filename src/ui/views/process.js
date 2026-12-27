@@ -133,6 +133,8 @@
         draw: function (shown) { return '<ul class="small vlist">' + shown.map(function (x) { return '<li id="' + esc(lid + '-' + x.k) + '" tabindex="-1">' + drawRow(x.r) + '</li>'; }).join('') + '</ul>'; } });
     };
     var k = 'lib:' + p.id;
+    /* Nothing uses it and nothing matches it: one line that opens, not a card (4.6). */
+    if (mine.complete && !mine.usedBy.length && !mine.similar.length) return '<details class="cards-note" data-disc="' + esc(k) + '"' + (opened(ctx, k) ? ' open' : '') + '><summary class="small">' + I('fork') + 'Used by and similar: none</summary><p class="small">No other checklist links to this one, and none has matching searches, steps or gates' + esc(among) + '</p></details>';
     var h = '<details class="panel" data-disc="' + esc(k) + '"' + (opened(ctx, k) ? ' open' : '') + '><summary><h2 id="lib-h">' + I('fork') + 'Used by and similar<span class="dot">&nbsp;·&nbsp;</span>' + (mine.usedBy.length + mine.similar.length) + (mine.complete ? '' : '+') + '</h2></summary>' + '<h3 class="small">Used by</h3>';
     h += mine.usedBy.length ? paged('lib-used:' + p.id, mine.usedBy, function (e) { return e.by.process + '\n' + e.by.source + '\n' + e.by.step; }, function (e) {
       return open(e.by.process, e.by.source, e.by.step, titled(e.by.process, e.by.source)) + ' <span>step {#' + esc(e.by.step) + '}, ' + (e.by.version ? 'pinned to v' + e.by.version : 'follows the latest version') + '</span>';
@@ -214,6 +216,11 @@
   /* Clean test runs counted for a version made from a stage (2.1 slice 6), said only when there are some. */
   function testWords(ready) { return ready.tests ? ' (' + ready.tests + (ready.tests === 1 ? ' is a test run' : ' are test runs') + ' from while it was staged)' : ''; }
   /* Is the current version ready to become a skill? One line of status and the one thing to do next. */
+  /* "Not yet" is one line of fact, so it sits under Versions instead of taking a card of its own (4.6). */
+  function notYet(ctx, p, pub) {
+    if (!pub || PF.skills.signoffs(ctx.data.validations, pub).length || PF.skills.signUnknown(ctx.data, pub) || signUnread(ctx, p).length) return false;
+    return !PF.skills.readiness(ctx.countedRuns ? ctx.countedRuns(pub.map.meta.process) : ctx.data.runs, pub, null).enough;
+  }
   function readyPanel(ctx, p, pub, bare) {
     if (!pub) return '';
     var st = ctx.state, ready = PF.skills.readiness(ctx.countedRuns ? ctx.countedRuns(pub.map.meta.process) : ctx.data.runs, pub, null), signs = PF.skills.signoffs(ctx.data.validations, pub), owner = pub.map.meta.owner;
@@ -616,7 +623,8 @@
     var mine = K.keeps(ctx, p);
     var skillsLater = !mine || !!(pub && p.all.length === 1 && !p.skills.length && !runs.some(function (r) { return !R.isTest(r); }));
     /* The rest is a card a question, side by side: what to change, how runs go, and what's kept on it. */
-    h += '<div class="cards">' + fixesPanel(ctx, p) + (skillsLater ? '' : skillsPanel(ctx, p)) + V.howLong(ctx, p, runs) + V.whoDone(ctx, p, nums) + (skillsLater ? '' : readyPanel(ctx, p, pub));
+    var later = !skillsLater && notYet(ctx, p, pub);
+    h += '<div class="cards">' + fixesPanel(ctx, p) + (skillsLater ? '' : skillsPanel(ctx, p)) + V.howLong(ctx, p, runs) + V.whoDone(ctx, p, nums) + (skillsLater || later ? '' : readyPanel(ctx, p, pub));
     /* Versions: the newest on show, earlier ones folded; one line each; the change note shows in full on hover and in Changes. */
     var verLi = function (v, i) {
       var older = p.all[i + 1];
@@ -629,7 +637,7 @@
     h += '<section class="panel" aria-labelledby="ver-h"><h2 id="ver-h">Versions</h2>' + (pub ? '<p class="small">v' + pub.info.version + ' published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) + '. Owner ' + esc(nameOf(ctx, pub.map.meta.owner)) + '. ' + esc(p.category) + '.</p>' : p.category ? '<p class="small">' + esc(p.category) + '</p>' : '') + '<ul class="vlist compact">' + (p.all.length ? verLi(p.all[0], 0) : '<li class="small">Not published yet. Edit the checklist, then publish it.</li>') + '</ul>' +
       (earlier.length || stg ? '<details data-disc="vers:' + esc(p.id) + '"' + (verOpen ? ' open' : '') + '><summary class="small">All versions' + (earlier.length ? ' (' + p.all.length + ')' : '') + '</summary>' + (earlier.length ? K.list(st, 'vers:' + p.id, earlier.map(function (v, i) { return { v: v, i: i + 1 }; }), { keyOf: function (x) { return x.v.folder; }, focusOf: function (k) { return K.byId('ver-' + k); },
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
-        draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + '</section>';
+        draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + (later ? readyPanel(ctx, p, pub, true) : '') + '</section>';
     var recent = runs.filter(function (r) { return active.indexOf(r) < 0; }).slice(0, slots);
     /* Folded (4.6): the bars above already show when each ran, how long it took and how it ended. Their names are in here. */
     var rrh = '<h2 id="pr-h">Recent runs' + (recent.length ? ' · ' + recent.length : '') + '</h2>', rr = 'rr:' + p.id;

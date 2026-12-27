@@ -23,6 +23,14 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **How runs go is easier to read** (Checklists). Charts take the whole width, each phase has its number and color, and how the numbers are counted is under About these numbers. *Where:* A checklist's How runs go
 - **Settings puts your team first** (Settings). The team folder and people come first. The assistant's files are folded into one line until you open them. *Where:* More, Folder settings
 - **A follow-up is one press when it's done** (Follow-ups). Each open follow-up shows Done. Moved to a ticket, Moved to another run and Won't do are under Something else. *Where:* Follow-ups, Home and a run
+- **Going runs are grouped by what needs you** (Runs). Going runs sit under Needs you, Stuck, Waiting and Paused, each with a count. A long name takes two lines, and the dots of each phase are set apart. *Where:* Runs
+- **Set a missing detail right on the step** (Runs). When a step needs a detail nobody has set, you type it there. Set is the main button, and checking the step without it is the second one. *Where:* A run, on the step
+- **A gate says which details are missing** (Runs). When a gate would approve something that has no value yet, it says which detail is not set and lets you set it there. You can still pass the gate. *Where:* A run, at a gate
+- **The editor says Gate, with names and icons instead of symbols** (Editor). The editor calls a gate a gate, shows each run detail by its name, and draws parts and roles as icons. *Where:* Editing a checklist
+- **Search shows runs the way Runs does** (Search). A run in Search has the same icon, words and status mark as on Runs. *Where:* Search
+- **The Ask bar suggests a question for the page you are on** (Everywhere). Each page suggests something worth asking there. *Where:* The Ask bar
+- **What went wrong folds by cause** (Lists). Each cause is one line with a count. Open the one that fits, or type in the Find box to see every match. *Where:* More, When something goes wrong
+- **Buttons are big enough to tap, and a run shows the step sooner** (Phones). On a phone, most buttons and boxes are at least 44 pixels tall, and the run page takes less room above the step. *Where:* Any page on a phone
 
 ### Fixed
 
@@ -34,6 +42,13 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **Lists say what they show** (Lists). A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads. *Where:* Follow-ups, Checklists, Runs and How runs go
 - **A receipt fits a phone** (Receipts). Copy for Jira and the other buttons stay on the screen, and a gate's mark keeps its shape. *Where:* A receipt on a phone
 - **The old word process is gone from Checklists** (Checklists). The note that checklists were once called Processes no longer shows, and the example checklist is now New skill or checklist. *Where:* Checklists
+- **Calendar days are written in words, and an empty export says why** (Runs). Run filters and the export say "Dec 1" and name the checklist. When no run started on the days you chose, the export says so and offers to change them. *Where:* Runs and Export evidence
+- **The key explains the ! mark** (Checklists). The key above a checklist says that ! means Must do. *Where:* A checklist
+- **Empty parts of a checklist page take one line** (Checklists). Ready for a skill? sits under Versions until there is something to sign, and Used by and similar is one line when there is nothing to show. *Where:* A checklist
+- **The notice about another window is one sentence** (Runs). It says you are checking off steps in another window. Open Check off here instead? for the rest. *Where:* A run
+- **Your name is said the same way everywhere** (Runs). Finish and a run's details say who is checking off steps. *Where:* Finish and a run's details
+- **Small layout faults are gone** (Everywhere). Skill pills and the phone editor fit, the More menu's rows are even, the publish buttons line up, gates use one diamond icon, step types' Edit is a round button, and the thick colored edges on cards are gone. *Where:* Skills, the editor, a run and publishing
+- **The stripes show, and headings no longer get a focus box** (Everywhere). The four stripes under the top bar are 5 pixels each, with a light edge in dark. A heading no longer draws a box when a page opens. *Where:* The top of each page
 
 ## 4.5.0 · Dec 24, 2026
 

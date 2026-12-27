@@ -82,10 +82,12 @@
       list += '<li role="presentation" class="sx-group"><div class="sx-gh" id="sx-g-' + esc(g.kind) + '">' + esc(g.label) + ' <span>' + num(g.total) + '</span></div><ul role="group" aria-labelledby="sx-g-' + esc(g.kind) + '">';
       g.items.forEach(function (x) {
         var i = n++, on = i === st.pos, flag = x.status === 'unread' ? '<span class="pill warn">Couldn\'t be read; last copy</span>' : x.status === 'missing' ? '<span class="pill warn">File gone; last copy</span>' : '';
+        /* A run is shown as on Runs (4.6): its checklist's picture, and the same words and mark for where it stands. */
+        var r = x.kind === 'run' && x.target && ctx.findRun ? ctx.findRun(x.target.run) : null, map = r ? R.mapOf(r) : null, result = r && r.ended && !r._unrunnable ? R.outcomeText(r, K.outcomeWord).split(' \u00b7 ')[1] : '';
         list += '<li role="option" id="sx-o-' + i + '" class="sx-opt" aria-selected="' + on + '" data-act="sx-open" data-id="' + esc(x.id) + '">' +
-          '<span class="sx-ic" aria-hidden="true">' + I(SX_ICON[x.kind] || 'doc') + '</span><span class="sx-tx"><span class="sx-t">' + marked(S.mark(x.shown || x.title, res.terms)) + '</span>' +
+          '<span class="sx-ic" aria-hidden="true">' + I(map ? K.listIcon(map, r.types) : SX_ICON[x.kind] || 'doc') + '</span><span class="sx-tx"><span class="sx-t">' + marked(S.mark(x.shown || x.title, res.terms)) + '</span>' +
           (x.text ? '<span class="sx-x">' + marked(S.snippet(x.text, res.terms, 140)) + '</span>' : '') +
-          '<span class="sx-s">' + esc(x.sub) + flag + '</span></span></li>';
+          '<span class="sx-s">' + (map ? '<span>' + esc(K.verWord(r)) + '</span>' + K.runStat(ctx, r, map) + (result ? '<span>' + esc(result) + '</span>' : '') : esc(x.sub)) + flag + '</span></span></li>';
       });
       list += '</ul>' + (g.total > g.items.length ? '<p class="sx-more small">' + num(g.total - g.items.length) + ' more. Add a word to narrow it down.</p>' : '') + '</li>';
     });

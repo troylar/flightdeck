@@ -364,6 +364,11 @@
     var h = '<div class="gate" data-scope="gate:' + esc(g.id) + '" data-s="' + st + '" id="gate-' + esc(g.id) + '"><div class="stack"><h2 class="rw-ins-h gate-title" id="ins-h" tabindex="-1">' + (g.implicit ? esc(g.title) + (R.solo(r) ? '' : ' together') : 'Gate: ' + esc(g.title)) + '</h2>' +
       (st === 'passed' && s.justPassed === g.id ? '<span class="called-stamp">Passed</span>' : '<span class="pill ' + st + '">' + GATE_WORD[st] + '</span>');
     if (approves) h += '<div class="q">Approves ' + U.mdInline(approves) + '</div>';
+    /* A detail the approval names that's still blank is said, with a box to set it. It never holds the gate. */
+    var blank = !P && rec && r.state === 'running' && !r.paused && st !== 'passed' && st !== 'waived' && st !== 'skipped' && g.approves ?
+      R.unsetDetails(r, map, { binds: (g.approves.match(/\^[\w-]+/g) || []).map(function (x) { return x.slice(1); }).filter(function (x, i, all) { return all.indexOf(x) === i; }) }) : [];
+    if (blank.length) h += '<div class="notice warn rw-missing"><span id="rw-gate-missing">' + esc(K.capJoin(blank)) + (blank.length === 1 ? ' is' : ' are') + ' not set, so this approval would not name ' + (blank.length === 1 ? 'it' : 'them') + '.</span>' +
+      blank.map(function (field) { return setBox(r, map, field, false); }).join('') + '</div>';
     if (owner) h += '<div class="small">Owner: ' + esc(nameOf(ctx, owner)) + '</div>';
     if (sched) h += '<div class="badges">' + schedBadge(sched) + '</div>';
     if (P) h += V.prGateNote(P, g.id, pi) + (P.canEdit(g.id) ? '<div class="row"><button class="mini" data-act="pr-edit" data-id="' + esc(g.id) + '">' + I('edit') + 'Edit gate</button></div>' : '');
@@ -410,7 +415,8 @@
     var risk = 'If the other window has changes OneDrive hasn\'t delivered yet, they\'ll show up as a conflict copy to review.';
     if (!r.recorder.session && R.waitingForHandoff(r)) return { text: '<b>' + esc(nameOf(ctx, r.recorder.handoff.from)) + ' handed this run to ' + (rp === me ? 'you' : esc(nameOf(ctx, rp))) + '.</b> Their last change hasn\'t reached this computer yet, so it can\'t be picked up here until OneDrive syncs it.', ctl: '' };
     if (rp === me && !r.recorder.session) return { text: '<b>This run is waiting for you.</b> Pick it up to check off steps here.', ctl: '<button class="btn go" data-act="pickup">Pick up this run</button>' };
-    if (rp === me) return { text: '<b>You\'re checking off steps in another window.</b> This window is following. Choose Check off steps here to use this one; the other becomes view-only. ' + risk, ctl: '<button class="btn go" data-act="takeover">Check off steps here</button>' };
+    /* One sentence, and what taking it here does, and risks, on request (4.6). */
+    if (rp === me) return { text: '<b>You\'re checking off steps in another window.</b> <details class="rw-elsewhere" data-disc="rw-elsewhere"' + ((s.disc || {})['rw-elsewhere'] ? ' open' : '') + '><summary>Check off here instead?</summary> This window is following. Choose Check off steps here to use this one; the other becomes view-only. ' + risk + '</details>', ctl: '<button class="btn go" data-act="takeover">Check off steps here</button>' };
     /* Someone else's run (4.4): said in the step's own card, with the two ways on, whether or not that person has it open. */
     return { text: '', ctl: '', box: otherBox(ctx, r) };
   }
@@ -557,6 +563,13 @@
       words(gates.length, 'gate will need review', 'gates will need review', gates) ||
       '<p>No checked steps or gates will need another check.</p>';
   };
+  /* A blank detail, filled in where it's missed (4.6): the box and its own button, in the step or the gate that needs it. */
+  function setBox(r, map, field, go) {
+    var def = detailDef(r, map, field), attrs = 'data-enter="set-from-step" data-id="' + esc(field) + '"';
+    var box = def ? K.typedField('setd-' + field, field, def, '', def.kind === 'yes-no' ? '' : attrs, 'small') :
+      '<label class="small" for="setd-' + esc(field) + '">' + esc(field) + '<input id="setd-' + esc(field) + '" maxlength="120" ' + attrs + '></label>';
+    return '<span class="rw-setd" data-scope="setd:' + esc(field) + '">' + box + '<button type="button" class="btn' + (go ? ' go' : '') + '" data-act="set-from-step" data-id="' + esc(field) + '">Set ' + esc(field) + '</button></span>';
+  }
   function details(ctx, r, map, rec, fresh) {
     var s = ctx.state, waiting = R.openMigrations(r);
     var det = map.meta.context.map(function (f) {
@@ -586,7 +599,7 @@
        focus, so a newer read leaving the run to one person never takes the box away (K.findOn, code review round 20). */
     var alone = R.solo(r), roleRow = map.meta.roles.length ? (alone && !s.showRoles && !K.findOn(s, 'det-roles', false) ? (rec ? '<button class="mini" data-act="show-roles">' + I('people') + 'Add people</button>' : '') : roles) : '';
     var h = '<section class="rw-details" id="rw-details" aria-labelledby="rw-det-h"><div class="row between"><h2 id="rw-det-h" class="rw-h2" tabindex="-1">Details</h2><button type="button" class="mini" data-act="run-details">Hide</button></div>' +
-      '<p class="small">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) + ' · recorded by ' + esc(nameOf(ctx, r.recorder.person)) + ' · revision ' + (r.rev || 0) + '</p>' + (fresh ? '' : '<p class="small" id="fresh" data-k="strip">' + freshness(ctx, r, true) + '</p>') +
+      '<p class="small">' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) + ' · started ' + esc(U.when(r.created)) + ' · ' + esc(nameOf(ctx, r.recorder.person)) + ' checks off its steps · revision ' + (r.rev || 0) + '</p>' + (fresh ? '' : '<p class="small" id="fresh" data-k="strip">' + freshness(ctx, r, true) + '</p>') +
       (det ? '<div class="chips" role="group" aria-label="Run details">' + det + '</div>' : '') + (roleRow ? (roleRow === roles ? rolePaged.box : '') + '<div class="chips" role="group" aria-label="Roles">' + roleRow + '</div>' : '') +
       (rec ? '<p class="small">Changing a detail sends steps that used it back for a re-check, and gates that approved it need review.</p>' : '') + migrationsList(ctx, r, map);
     if (r.parent) { var pk = r.parent.process + '/' + r.parent.id, pr = ctx.findRun(pk); h += '<p class="small">' + I('nest') + ' Part of <b>' + esc(pr ? pr.title : r.parent.process) + '</b>. When this run ends, that run\'s step is checked (or blocked, if this one stops). ' + (pr ? '<button class="linkish" data-act="open-run" data-id="' + esc(pk) + '"' + (r.parent.item ? ' data-parent-loop="' + esc(r.parent.step) + '" data-item="' + esc(r.parent.item.key) + '"' : '') + '>Open it</button>' : '') + '</p>'; }
@@ -968,9 +981,9 @@
     else if (aState === 'blocked' || aState === 'recheck') h += '<div class="notice ' + (aState === 'blocked' ? 'bad' : 'warn') + ' rw-why"><span><b>' + (aState === 'blocked' ? 'Blocked' : 'Needs a re-check') + ':</b> ' + esc(a.reason) + (a.by ? ' · ' + esc(nameOf(ctx, a.by)) + ' ' + U.hm(a.at) : '') + '</span></div>';
 
     var missing = rec && work && !P && !s.pick && (aState === 'open' || aState === 'recheck') && !R.answerable(r, map, st.id, 'done') ? R.unsetDetails(r, map, st) : [];
-    if (missing.length) h += '<div class="notice warn"><span id="rw-missing-details">' + (missing.length === 1 ? 'Run detail ' : 'Run details ') + esc(missing.join(', ')) +
-      (missing.length === 1 ? ' is' : ' are') + ' still blank. If you check this step now, it will need another check after you fill in ' + (missing.length === 1 ? 'that detail' : 'those details') + '.</span><span class="row">' +
-      missing.map(function (field) { return '<button type="button" class="mini" data-act="set-from-step" data-id="' + esc(field) + '">Set ' + esc(field) + '</button>'; }).join('') + '</span></div>';
+    if (missing.length) h += '<div class="notice warn rw-missing"><span id="rw-missing-details">' + (missing.length === 1 ? 'Run detail ' : 'Run details ') + esc(missing.join(', ')) +
+      (missing.length === 1 ? ' is' : ' are') + ' still blank. If you check this step now, it will need another check after you fill in ' + (missing.length === 1 ? 'that detail' : 'those details') + '.</span>' +
+      missing.map(function (field, i) { return setBox(r, map, field, !i); }).join('') + '</div>';
 
     /* A report nobody has decided on comes first (4.5): deciding it can check the step, so the boxes for doing it by hand
        come after. Once decided, or on a step already answered, reports go back below. */
@@ -1066,7 +1079,8 @@
         /* While the Done differently form is open, its button is the answer: a second solid Done beside it is a wrong press. */
         else if (t.id !== 'run.process' && t.id !== 'for.each' && !(cf && cf.mode === 'differently')) {
           var check = missing.length ? 'Check without ' + (missing.length === 1 ? missing[0] : 'those details') : 'Done';
-          acts += '<button class="btn go" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '"' +
+          /* With a detail blank, setting it is the main way on; checking without it is the quieter one. */
+          acts += '<button class="btn' + (missing.length ? '' : ' go') + '" data-act="' + (showRec ? 'record' : 'toggle') + '" data-id="' + esc(st.id) + '"' +
             (missing.length ? ' aria-describedby="rw-missing-details"' : '') + '>' + I('check') + esc(check) + '</button>';
         }
         if (t.id !== 'run.process' && t.id !== 'for.each' && !filling && !reread) other += '<button class="mini" data-act="corr-open" data-mode="differently" data-id="' + esc(st.id) + '"' + (cf && cf.mode === 'differently' ? ' aria-expanded="true"' : '') + '>Done differently</button>';
