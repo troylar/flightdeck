@@ -77,6 +77,54 @@
         "where": "Finish, the receipt and Home"
       },
       {
+        "kind": "improved",
+        "area": "Getting started",
+        "title": "Starting out has one clear choice",
+        "now": "The choice to make is gold, and the examples card shows one of their runs as dots.",
+        "before": "Three boxes looked alike.",
+        "where": "The welcome"
+      },
+      {
+        "kind": "improved",
+        "area": "Checklists",
+        "title": "The checklists you used lately come first",
+        "now": "The last three you ran are bigger, each with its last run drawn. Which checklist? shows each one's picture, steps and last run, the latest first.",
+        "before": "Every checklist was the same card, and Which checklist? was a list of names.",
+        "where": "Checklists and Runs, Start a run"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Start and plan a run beside its steps",
+        "now": "The form sits next to the checklist's numbered phases, so you can read what you're about to do.",
+        "before": "The form stretched across the page with nothing beside it.",
+        "where": "Start, Plan and Review the plan"
+      },
+      {
+        "kind": "improved",
+        "area": "Checklists",
+        "title": "How runs go is easier to read",
+        "now": "Charts take the whole width, each phase has its number and color, and how the numbers are counted is under About these numbers.",
+        "before": "Small bars sat between long notes.",
+        "where": "A checklist's How runs go"
+      },
+      {
+        "kind": "improved",
+        "area": "Settings",
+        "title": "Settings puts your team first",
+        "now": "The team folder and people come first. The assistant's files are folded into one line until you open them.",
+        "before": "A long list of files pushed people down the page.",
+        "where": "More, Folder settings"
+      },
+      {
+        "kind": "improved",
+        "area": "Follow-ups",
+        "title": "A follow-up is one press when it's done",
+        "now": "Each open follow-up shows Done. Moved to a ticket, Moved to another run and Won't do are under Something else.",
+        "before": "Four buttons sat under every follow-up.",
+        "where": "Follow-ups, Home and a run"
+      },
+      {
         "kind": "fixed",
         "area": "Runs",
         "title": "Buttons and marks that couldn't be read now can",
@@ -131,6 +179,14 @@
         "now": "Copy for Jira and the other buttons stay on the screen, and a gate's mark keeps its shape.",
         "before": "Copy for Jira was cut off at the left edge.",
         "where": "A receipt on a phone"
+      },
+      {
+        "kind": "fixed",
+        "area": "Checklists",
+        "title": "The old word process is gone from Checklists",
+        "now": "The note that checklists were once called Processes no longer shows, and the example checklist is now New skill or checklist.",
+        "before": "The note stayed until you dismissed it in each browser.",
+        "where": "Checklists"
       }
     ]
   },

@@ -137,7 +137,9 @@ const BUDGETS = {
   /* Raised by 2 in 2.11 on purpose: the Find a checklist box's label. Raised in 4.1 on purpose: the example folder gains the
      Ship a service change family, four checklists in a new group (Engineering / Changes): 23 words, 4 buttons. */
   /* Raised in 4.3 on purpose: Recent, the four checklists run last, each with its last run and two buttons (61 words, 8 buttons). */
-  processes: { words: 86, buttons: 27, chips: 2, target: { chips: 8 } },
+  /* Raised in 4.6 on purpose: Used lately leads with the three checklists run last, each saying in words when it was run and
+     by whom (16 words). */
+  processes: { words: 102, buttons: 27, chips: 2, target: { chips: 8 } },
   /* The harness also counts the CSS-hidden phone picker and skip links, so its run and process numbers sit above the browser's. */
   'process page as a non-owner': { words: 343, buttons: 22, chips: 0, target: { words: 260, buttons: 16, chips: 12 } },
   'process page as its owner': { words: 361, buttons: 24, chips: 2, target: { words: 430 } },
@@ -195,7 +197,7 @@ async function screens() {
   const take = name => { out[name] = measure(app.html()); };
   app.choose('person-casey'); await app.tick();
   app.click('nav', 'home'); await app.tick(); take('home');
-  app.click('nav', 'processes'); await app.tick(); app.click('renamed-ok'); await app.tick(); take('processes');
+  app.click('nav', 'processes'); await app.tick(); take('processes');
   app.click('open-process', 'release'); await app.tick(); take('process page as its owner');
   app.choose('person-morgan'); await app.tick(); app.click('open-process', 'release'); await app.tick(); take('process page as a non-owner');
   app.choose('person-casey'); await app.tick();

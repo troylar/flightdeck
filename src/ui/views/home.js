@@ -246,8 +246,15 @@
     var h = '<div class="overlay" data-act="close-overlay"><div class="ev-box wc-box" role="dialog" aria-modal="true" aria-labelledby="wc-h"><div class="ev-bar"><h2 id="wc-h" tabindex="-1">Which checklist?</h2><button type="button" class="mini" data-act="close-overlay">Close</button></div>';
     if (!pubs.length) return h + '<p>No published checklists yet.</p><div class="row">' + V.backc('runs-which', '', 'Checklists') + '</div></div></div>';
     h += K.findBox(st, 'which', 'Find a checklist', found.length, pubs.length, 'checklist');
-    h += K.list(st, 'which', found, { keyOf: function (p) { return p.id; }, focusOf: function (k) { return K.byAct('runs-which', k); }, empty: '',
-      draw: function (shown) { return '<ul class="wc-list">' + shown.map(function (p) { return '<li><button type="button" class="wc-row" data-act="runs-which" data-id="' + esc(p.id) + '"><b>' + esc(p.title) + '</b> <span class="small">v' + esc(p.latest.info.version) + '</span></button></li>'; }).join('') + '</ul>'; } });
+    /* Each row shows what its card shows: its picture, its steps and when it was last run (4.6). The last used come first. */
+    var last = lastRuns(ctx), types = (ctx.data.stepTypes || {}).types, when = function (p) { return (last[p.id] && last[p.id].created) || p.lastRun || ''; };
+    var order = found.slice().sort(function (a, b) { return when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0; });
+    h += K.list(st, 'which', order, { keyOf: function (p) { return p.id; }, focusOf: function (k) { return K.byAct('runs-which', k); }, empty: '',
+      draw: function (shown) { return '<ul class="wc-list">' + shown.map(function (p) {
+        var map = p.latest.map, n = M.steps(map).length;
+        return '<li><button type="button" class="wc-row" data-act="runs-which" data-id="' + esc(p.id) + '"><span class="ico">' + I(K.listIcon(map, types)) + '</span><span class="nm"><b>' + esc(p.title) + '</b>' + K.stepDots(map) +
+          '<span class="small">' + (n > 14 ? '' : n + ' step' + (n === 1 ? '' : 's') + ' · ') + (when(p) ? 'last run ' + esc(U.day(when(p))) : 'not run yet') + '</span></span><span class="small">v' + esc(p.latest.info.version) + '</span></button></li>';
+      }).join('') + '</ul>'; } });
     return h + '</div></div>';
   }
   V.whichDialog = whichDialog;
@@ -322,12 +329,11 @@
   /* The tag filter, as a Find box's count says it applies too. */
   function tagWords(chosen) { return !chosen.length ? '' : chosen.length === 1 ? 'with the tag you chose' : 'with the tags you chose'; }
   /* ---------- Processes: the templates, in the team's hierarchy ---------- */
-  /* The checklists run last, on top (4.3), when there are enough of them to look for: the newest 3, each with its last run. One still
-     going is opened, never started again beside itself by a press here. */
-  function recent(ctx, procs, card) {
-    if (procs.length < MANY) return '';
-    var top = procs.filter(function (p) { return p.lastRun && p.latest; }).sort(function (a, b) { return a.lastRun < b.lastRun ? 1 : a.lastRun > b.lastRun ? -1 : 0; }).slice(0, 3);
-    return top.length ? '<section class="plain recent" aria-labelledby="procs-recent"><h2 id="procs-recent">Used lately</h2><ul class="cks">' + top.map(card).join('') + '</ul></section>' : '';
+  /* The checklists run last lead the page (4.3, and from 4 checklists on since 4.6): the newest 3, larger, each with its last run
+     drawn. One still going is opened, never started again beside itself by a press here. */
+  function recent(procs) {
+    if (procs.length < 4) return [];
+    return procs.filter(function (p) { return p.lastRun && p.latest; }).sort(function (a, b) { return a.lastRun < b.lastRun ? 1 : a.lastRun > b.lastRun ? -1 : 0; }).slice(0, 3);
   }
   /* The newest run of each checklist, tests left out. */
   function lastRuns(ctx) {
@@ -337,7 +343,7 @@
   }
   function processesPage(ctx) {
     var st = ctx.state, procs = ctx.processes(), has = hasTags(ctx);
-    var h = V.slab(pageHead('Start a checklist', 'Start a checklist', '', '<button class="mini" data-act="nav" data-id="skills">' + I('spark') + 'Skills</button><button class="mini" data-act="nav" data-id="types">Step types</button><button class="btn" data-act="new-process">' + I('plus') + 'New checklist</button>')) + notices(ctx) + (st.renamed ? '' : '<p class="notice renamed" role="note"><span>Checklists were called Processes before 2.10.</span><button type="button" class="mini" data-act="renamed-ok">Got it</button></p>');
+    var h = V.slab(pageHead('Start a checklist', 'Start a checklist', '', '<button class="mini" data-act="nav" data-id="skills">' + I('spark') + 'Skills</button><button class="mini" data-act="nav" data-id="types">Step types</button><button class="btn" data-act="new-process">' + I('plus') + 'New checklist</button>')) + notices(ctx);
     /* More than one is one notice, announced once, with a way to each in a fold 50 at a time (2.11); every editor's text is kept. */
     var lost = ctx.lostDrafts ? ctx.lostDrafts() : [];
     if (lost.length === 1) h += '<div class="notice warn" role="status"><span>You have unsaved edits to <b>' + esc(lost[0]) + '</b>, whose draft was removed from the folder.</span><button class="mini" data-act="open-process" data-id="' + esc(lost[0]) + '">Open it</button></div>';
@@ -350,7 +356,7 @@
     /* One card a checklist (4.6): its picture, its name, its steps as dots or that it's going, and Start or Open. The card opens
        the checklist. What the row said before (its version, its last run) is in its hidden words and on its page. */
     var last = lastRuns(ctx), types = (ctx.data.stepTypes || {}).types;
-    var card = function (p) {
+    var card = function (p, lead) {
       PF.perf.add('procs.rows');
       var pub = p.latest, info = pub ? 'v' + pub.info.version : p.proposedOnly ? 'Proposed, not drafted yet' : 'Not published yet';
       var flags = [];
@@ -365,14 +371,18 @@
       }).join('') + (more > 0 ? '<span class="small">+' + more.toLocaleString('en-US') + ' more skill' + (more === 1 ? '' : 's') + '</span>' : '') + '</div>' : '';
       var r = last[p.id], going = r && !r.ended, who = r && r.recorder && r.recorder.person, day = r ? (U.day(r.created) === U.day(new Date(ctx.now()).toISOString()) ? 'today' : U.day(r.created)) : p.lastRun ? U.day(p.lastRun) : '';
       var did = day ? (going ? 'started ' : 'last run ') + day + (who ? ' by ' + (who === st.me ? 'you' : K.nameOf(ctx, who)) : '') : '';
-      return '<li class="ck"><div class="ck-c"><span class="ico">' + I(K.listIcon(pub && pub.map, types)) + '</span><span class="nm"><button class="t" data-act="open-process" data-id="' + esc(p.id) + '" title="' + esc(info + (did ? ' · ' + did : '')) + '">' + esc(p.title) + '</button>' +
-        (going ? K.stat('work', 'Going now') : pub ? K.stepDots(pub.map) : '<span class="small">' + info + '</span>') + (flags.length ? '<span class="small warn">' + esc(flags.join(' · ')) + '</span>' : '') + '<span class="sr">' + (pub ? info : '') + (did ? ', ' + esc(did) : '') + '</span></span>' +
+      /* A lead card draws its last run, and says when in words the others keep for screen readers. */
+      var pic = lead && r ? K.runLine(r, PF.run.mapOf(r), 16) + (going ? K.stat('work', 'Going now') : '') + '<span class="small">' + esc(did.charAt(0).toUpperCase() + did.slice(1)) + '</span>' : going ? K.stat('work', 'Going now') : pub ? K.stepDots(pub.map) : '<span class="small">' + info + '</span>';
+      return '<li class="ck' + (lead ? ' lead' : '') + '"><div class="ck-c"><span class="ico">' + I(K.listIcon(pub && pub.map, types)) + '</span><span class="nm"><button class="t" data-act="open-process" data-id="' + esc(p.id) + '" title="' + esc(info + (did ? ' · ' + did : '')) + '">' + esc(p.title) + '</button>' +
+        pic + (flags.length ? '<span class="small warn">' + esc(flags.join(' · ')) + '</span>' : '') + '<span class="sr">' + (pub ? info : '') + (did && !lead ? ', ' + esc(did) : '') + '</span></span>' +
         (going ? '<button class="btn" data-act="open-run" data-id="' + esc(K.runKey(r)) + '" aria-label="Open the run of ' + esc(p.title) + '">Open</button>' : pub ? '<button class="btn" data-act="start" data-id="' + esc(p.id) + '" aria-label="Start a run of ' + esc(p.title) + '">Start</button>' : '') + '</div>' + skills + '</li>';
     };
-    if (!q && !chosen.length) h += recent(ctx, procs, card);
-    /* With a few checklists, one heading for each top group; with many, every level is a fold. */
-    var few = procs.length < MANY;
-    h += '<section class="plain cklist" id="procs-all"><h2 class="sr">All checklists</h2>' + (K.findOn(st, 'processes', procs.length > 0) ? K.findBox(st, 'processes', 'Find a checklist', found.length, tagged.length, 'checklist', { by: tagWords(chosen) }) : '') + K.tagBar(allTags(ctx, chosen), chosen, st.disc, st) + (procs.length ? K.treeList(st, 'processes', found, function (p) { var g = p.group && p.group.length ? p.group : [p.category]; return few ? g.slice(0, 1) : g; }, function (p) {
+    var top = !q && !chosen.length ? recent(procs) : [];
+    if (top.length) h += '<section class="plain recent" aria-labelledby="procs-recent"><h2 id="procs-recent">Used lately</h2><ul class="cks">' + top.map(function (p) { return card(p, true); }).join('') + '</ul></section>';
+    /* With a few checklists, one heading for each top group, and the ones above aren't listed twice; with many, every level is
+       a fold, and the folds keep every checklist. */
+    var few = procs.length < MANY, listed = few && top.length ? found.filter(function (p) { return top.indexOf(p) < 0; }) : found;
+    h += '<section class="plain cklist" id="procs-all"><h2 class="sr">' + (listed.length < found.length ? 'Other checklists' : 'All checklists') + '</h2>' + (K.findOn(st, 'processes', procs.length > 0) ? K.findBox(st, 'processes', 'Find a checklist', found.length, tagged.length, 'checklist', { by: tagWords(chosen) }) : '') + K.tagBar(allTags(ctx, chosen), chosen, st.disc, st) + (procs.length ? K.treeList(st, 'processes', listed, function (p) { var g = p.group && p.group.length ? p.group : [p.category]; return few ? g.slice(0, 1) : g; }, function (p) {
       return card(p);
     /* Scoped to this list: the lost-drafts notice above can have a button for the same checklist (2.11). */
     }, { keyOf: function (p) { return p.id; }, focusOf: function (id) { return '#procs-all ' + K.byAct('open-process', id); } }) : '<p class="small">No checklists yet. Choose <b>New checklist</b>, or ask your AI assistant: <code>/flightdeck-new-checklist</code>.</p>') + '</section>';

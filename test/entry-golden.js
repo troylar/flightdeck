@@ -12,8 +12,9 @@ function golden(H) {
   const PF = H.load(), P = PF.publish, R = PF.run, EX = H.exampleSetup(PF), people = JSON.parse(H.example('people.json'));
   const nameOf = PF.appjson.names(people), out = {};
   DRAFTS.forEach((id, k) => {
-    /* The 4.4 lines that say how a detail is asked aren't in 2.4.0's drafts; without them everything is as it was. */
-    const md = H.example('maps/drafts/' + id + '.md').replace(/^ask-.*\n/gm, '');
+    /* The 4.4 lines that say how a detail is asked aren't in 2.4.0's drafts, and 4.6.0 renamed one example so it no longer says
+       process; without those everything is as it was. */
+    const md = H.example('maps/drafts/' + id + '.md').replace(/^ask-.*\n/gm, '').replace('title: New skill or checklist\ncategory: Skills & checklists', 'title: New skill or process\ncategory: Skills & processes');
     const b = P.build(md, { people, ...EX, by: 'person-avery', changes: 'First', existing: [], now: NOW, rand: 'gold000' + k, app: '0.0.0-golden' });
     if (!b.folder) { out[id] = { refused: b.errors || b }; return; }
     const pub = P.verify(b.folder, b.files, H.exactOf(PF, b.files));

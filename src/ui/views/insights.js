@@ -88,12 +88,27 @@
       '<li><span class="big">' + link('runs:all', I.num(r.n), r.n) + '</span><span class="small">' + (r.n === 1 ? 'run' : 'runs') + ' of v' + f.version + '</span></li>' +
       outs.map(function (o) { return '<li><span class="big">' + link('runs:o:' + o, I.num(r.outcomes[o].length), 1) + '</span><span class="small">' + esc(o.toLowerCase()) + '</span></li>'; }).join('') +
       (r.running ? '<li><span class="big">' + link('runs:running', I.num(r.running), 1) + '</span><span class="small">still going</span></li>' : '') + '</ul>';
+    h += outcomeSquares(r);
+    if (res.pool.n && !I.rated(res.pool.n)) h += '<p class="small">' + esc(I.FEW) + ' Under 5 runs, only counts are shown.</p>';
+    /* How they're counted and what they leave out, folded (4.6). The summary says when runs are left out. */
+    var out = res.excluded.length;
+    h += '<details class="ins-about" data-disc="ins-about"' + ((ctx.state.disc || {})['ins-about'] ? ' open' : '') + '><summary class="small">About these numbers' + (out ? ' · ' + out + (out === 1 ? ' reason' : ' reasons') + ' a run isn\'t counted' : '') + '</summary>';
     h += '<p class="small">As of ' + esc(hms(res.now)) + '. Every number counts runs of this version only, says how many runs it\'s out of, and opens the runs behind it.' + (res.pool.note ? ' ' + esc(res.pool.note) : '') + '</p>';
     /* A run never read has no copy to show: Folder health lists its file. */
     if (res.excluded.length) h += '<ul class="small ins-ex">' + res.excluded.map(function (e) { return '<li>' + esc(e.text) + ' ' + (e.why === 'unknown' ? '<button class="linkish" data-act="health">Folder health</button>' : link('ex:' + e.why, e.keys.length === 1 ? 'Show it' : 'Show them', 1)) + '</li>'; }).join('') + '</ul>';
     if (res.history.incomplete.length) h += '<p class="small">' + esc(plural(res.history.incomplete.length, 'run')) + ' started before Flightdeck kept a full record of what went off-script, so the "ever" numbers count ' + (res.history.incomplete.length === 1 ? 'it' : 'them') + ' apart as history incomplete, never as clean.</p>';
-    if (res.pool.n && !I.rated(res.pool.n)) h += '<p class="small">' + esc(I.FEW) + ' Under 5 runs, only counts are shown.</p>';
-    return h + '</section>';
+    return h + '</details></section>';
+  }
+  /* A square for each run of this version, by how it went: the same squares as Runs' weeks. Past 60 they're one bar. */
+  var SQUARES = 60;
+  function outcomeSquares(r) {
+    var done = (r.outcomes.Completed || []).length, stop = Object.keys(r.outcomes).reduce(function (n, o) { return n + (o === 'Completed' ? 0 : r.outcomes[o].length); }, 0), all = done + stop + r.running;
+    if (!all) return '';
+    var kinds = [['done', done], ['stop', stop], ['on', r.running]];
+    var squares = '';
+    if (all <= SQUARES) kinds.forEach(function (k) { for (var i = 0; i < k[1]; i++) squares += '<i class="' + k[0] + '"></i>'; });
+    var pic = all <= SQUARES ? squares : kinds.map(function (k) { return k[1] ? '<i class="' + k[0] + '" style="flex:' + k[1] + '"></i>' : ''; }).join('');
+    return '<div class="bx ins-bx' + (all > SQUARES ? ' run' : '') + '" aria-hidden="true">' + pic + '</div>';
   }
 
   /* Completed runs as dots on one line, to scale from zero to the longest, with the median marked. Each dot opens its run
@@ -102,19 +117,20 @@
   var DOTS = 300;
   function dotStrip(ctx, all, median) {
     var values = all.length > DOTS ? all.slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).slice(0, DOTS) : all;
-    var W = 600, R0 = 6, pad = 10, max = Math.max.apply(null, all.map(function (v) { return v.ms; }).concat([1]));
-    var x = function (ms) { return pad + (W - 2 * pad) * ms / max; }, rows = [], dots = '';
+    var W = 600, R0 = 9, pad = 12, max = Math.max.apply(null, all.map(function (v) { return v.ms; }).concat([1]));
+    /* Across in percent of W, so the chart takes the panel's width and the dots keep their size. W is what dots are kept apart in. */
+    var x = function (ms) { return pad + (W - 2 * pad) * ms / max; }, pc = function (n) { return (100 * n / W).toFixed(2) + '%'; }, rows = [], dots = '';
     values.slice().sort(function (a, b) { return a.ms - b.ms; }).forEach(function (v) {
       var cx = x(v.ms), row = 0;
       while (row < 2 && rows[row] != null && cx - rows[row] < 2 * R0 + 1) row++;
       rows[row] = cx;
       var r = ctx.findRun ? ctx.findRun(v.key) : null, name = (r ? r.title : v.key) + ', ' + about(v.ms);
-      dots += '<a href="#" class="ins-dot-a" tabindex="-1" data-act="go" data-view="run" data-run="' + esc(v.key) + '" aria-label="' + esc(name) + '"><title>' + esc(name) + '</title><circle class="ins-hit" cx="' + cx.toFixed(1) + '" cy="' + (38 - row * 13) + '" r="12"/><circle class="ins-dot" cx="' + cx.toFixed(1) + '" cy="' + (38 - row * 13) + '" r="' + R0 + '"/></a>';
+      dots += '<a href="#" class="ins-dot-a" tabindex="-1" data-act="go" data-view="run" data-run="' + esc(v.key) + '" aria-label="' + esc(name) + '"><title>' + esc(name) + '</title><circle class="ins-hit" cx="' + pc(cx) + '" cy="' + (64 - row * 20) + '" r="14"/><circle class="ins-dot" cx="' + pc(cx) + '" cy="' + (64 - row * 20) + '" r="' + R0 + '"/></a>';
     });
     var mx = x(median);
-    return '<div class="ins-chart"><svg class="ins-strip" viewBox="0 0 ' + W + ' 48" role="group" aria-label="Completed runs by active time, from 0 to ' + esc(about(max)) + '">' +
-      '<line class="ins-axis" x1="' + pad + '" x2="' + (W - pad) + '" y1="46" y2="46"/>' +
-      '<line class="ins-mid" x1="' + mx.toFixed(1) + '" x2="' + mx.toFixed(1) + '" y1="2" y2="46"><title>Median ' + esc(about(median)) + '</title></line>' + dots + '</svg>' +
+    return '<div class="ins-chart"><svg class="ins-strip" role="group" aria-label="Completed runs by active time, from 0 to ' + esc(about(max)) + '">' +
+      '<line class="ins-axis" x1="' + pc(pad) + '" x2="' + pc(W - pad) + '" y1="76" y2="76"/>' +
+      '<line class="ins-mid" x1="' + pc(mx) + '" x2="' + pc(mx) + '" y1="4" y2="76"><title>Median ' + esc(about(median)) + '</title></line>' + dots + '</svg>' +
       '<div class="ins-ticks small" aria-hidden="true"><span>0</span><span>' + esc(about(max)) + '</span></div>' +
       (all.length > DOTS ? '<p class="small">The latest ' + DOTS + ' of ' + I.num(all.length) + ' completed runs are drawn; the table has them all.</p>' : '') + '</div>';
   }
@@ -143,7 +159,8 @@
       h += '<h3 id="ins-ph-h" tabindex="-1">Each phase</h3>' + K.list(ctx.state, 'ins-ph', res.phases, { keyOf: function (x) { return 'ins-ph-' + x.id; }, focusOf: function (k) { return K.byId('ins_ph_' + k.slice(7)); }, draw: function (shown) { return '<ul class="ins-phases">' + shown.map(function (x) {
         PF.perf.add('ins.phase');
         var w = x.median != null ? Math.max(1, Math.round(1000 * x.median / top) / 10) : 0;
-        return '<li><div class="ins-row"><span class="ins-lab" id="' + esc('ins_ph_' + x.id) + '" tabindex="-1">' + esc(x.title) + '</span>' +
+        var pi = res.phases.indexOf(x);
+        return '<li class="' + K.phaseBand(pi).replace('ph-band ', '') + '"><div class="ins-row"><span class="ins-lab" id="' + esc('ins_ph_' + x.id) + '" tabindex="-1">' + K.phaseNum(pi) + '<span>' + esc(x.title) + '</span></span>' +
           (x.n ? '<svg class="ins-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="ins-track" width="100" height="8" rx="2"/><rect class="ins-fill" width="' + w + '" height="8" rx="2"/></svg>' : '<span class="ins-nobar"></span>') +
           '<span class="ins-num">' + (x.n ? '<b>' + esc(about(x.median)) + '</b>' + (x.q1 != null ? ' <span class="small">(' + esc(about(x.q1)) + ' to ' + esc(about(x.q3)) + ')</span>' : '') + ' · ' : '') + link('phase:' + x.id, I.num(x.n) + ' of ' + plural(x.of, 'run'), x.n) + '</span></div>' +
           qualLine(x.q) +

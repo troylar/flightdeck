@@ -172,7 +172,7 @@ async function joined(who, edit) {
 rule('Home, a teammate who just joined: only her own drafts and the plan for everyone, not the team\'s drafts and skills', async () => {
   const app = await joined('person-morgan');
   assert.deepStrictEqual(todos(app.html()).sort().map(t => t.replace(/\. .*$/, '')), [
-    'draft: New skill or process: Its draft has unpublished changes',
+    'draft: New skill or checklist: Its draft has unpublished changes',
     'draft: Weekly Jira cleanup: Its draft has unpublished changes',
     'plan: Release 2026.10.24: AI assistant planned it'
   ]);
@@ -357,7 +357,8 @@ rule('Processes: tags fold into Filter by tag (N), a few checklists have one hea
   const fold = /<details class="tagfold" data-disc="tags"><summary class="small">Filter by tag \((\d+)\)<\/summary>/.exec(html);
   assert.ok(fold && +fold[1] >= 10, 'the tags are one closed line');
   assert.ok(!shown(html, /data-act="tag"/) && /data-act="tag" data-id="jira"/.test(html), 'folded, still there');
-  assert.ok(/<span class="t">Operations<\/span><\/summary>/.test(html), 'one heading, with no count of 1');
+  /* Which group is down to one depends on what "Used lately" took above it (4.6). */
+  assert.ok(/<span class="t">[^<]+<\/span><\/summary>/.test(html), 'one heading, with no count of 1');
   assert.ok(!/<span class="small">1<\/span><\/summary>/.test(html), 'no counts of 1');
   const rows = visible(between(html, 'class="plist tree"', '</section>'));
   assert.ok(!/class="tag"/.test(rows) && !/published by/.test(rows), 'no tags or publisher on rows');

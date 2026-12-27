@@ -594,7 +594,8 @@
   function settings(ctx) {
     var st = ctx.state, fs = st.fs, d = ctx.data, rel = ctx.releases;
     var h = V.slab(V.backRow(V.backc('go-back', '#/more', 'More')) + V.pageHead('Folder settings', 'Folder settings', '')) + notices(ctx);
-    h += '<section class="panel stack" aria-labelledby="set-folder"><h2 id="set-folder">' + I('doc') + 'Team folder</h2>';
+    /* The folder and its people first, then the tools around it (4.6); two columns where there's room. */
+    h += '<div class="set-cols"><div><section class="panel stack" aria-labelledby="set-folder"><h2 id="set-folder">' + I('doc') + 'Team folder</h2>';
     if (fs && fs.kind === 'folder') h += '<p>Using <b>' + esc(fs.name) + '</b>' + (st.folderErr ? ', which can\'t be read right now: ' + esc(st.folderErr) : ', read ' + esc(U.hm(st.runReadAt || new Date().toISOString())) + '.') + '</p>';
     else if (st.needsReconnect) h += '<p>The team folder needs your OK again.</p><div class="row"><button class="btn go" data-act="reconnect">Reconnect</button></div>';
     else h += '<p>You\'re using the <b>examples</b>, saved in this browser only.</p>';
@@ -602,9 +603,9 @@
       '<p class="small">Pick a shared OneDrive folder set to <i>Always keep on this device</i>.</p>'
       : '<p class="small">This browser can\'t open folders. Use Edge or Chrome on a computer.</p>';
     h += '</section>';
-    h += assistantFiles(ctx);
     h += V.peoplePanel(ctx);
-    h += V.teamValuesPanel(ctx);
+    h += V.teamValuesPanel(ctx) + '</div><div>';
+    h += assistantFiles(ctx);
     /* Jira workflows and Keyboard are rarely changed: under More settings, except that a workflow problem stays on show. */
     var jw = d.jira || { workflows: {}, errors: [] }, jbad = (jw.errors || []).length || Object.keys(jw.workflows || {}).some(function (k) { return jw.workflows[k].invalid; });
     if (jbad) h += V.teamSetup(ctx);
@@ -617,7 +618,7 @@
     h += '<section class="panel stack" aria-labelledby="set-links"><h2 id="set-links">Your other tools</h2><p class="small">Link Sightline or Dailies to switch between them from the top corner. Saved in this browser only.</p><form id="links-form" class="stack"><div class="grid2">' +
       box('sightline', 'Sightline', 'Web address, or where the file is') + box('dailies', 'Dailies', 'http://127.0.0.1:8765/now') + '</div><div class="row"><button class="btn">Save links</button></div></form></section>';
     h += '<details class="panel fold" data-disc="set-more"' + ((st.disc || {})['set-more'] ? ' open' : '') + '><summary><h2>More settings</h2></summary>' + (jbad ? '' : V.teamSetup(ctx)) +
-      '<section aria-labelledby="set-keys"><h2 id="set-keys">Keyboard</h2><div class="row"><button class="btn" data-act="toggle-keys" aria-pressed="' + (st.keys !== false) + '">' + (st.keys !== false ? 'Single-key shortcuts are on' : 'Single-key shortcuts are off') + '</button><span class="small">Press ? anywhere to see them.</span></div></section></details>';
+      '<section aria-labelledby="set-keys"><h2 id="set-keys">Keyboard</h2><div class="row"><button class="btn" data-act="toggle-keys" aria-pressed="' + (st.keys !== false) + '">' + (st.keys !== false ? 'Single-key shortcuts are on' : 'Single-key shortcuts are off') + '</button><span class="small">Press ? anywhere to see them.</span></div></section></details></div></div>';
     h += '<p class="small">Install or update from a terminal: <code>npm install -g @troylar/flightdeck</code>, then <code>flightdeck install &lt;team folder&gt;</code>.</p>';
     return h;
   }
@@ -661,7 +662,9 @@
     if (!l && !af.loading && tg.fs && !ro) h += '<div class="row"><button type="button" class="btn" data-act="af-load"' + off + '>Check the files</button></div>';
     if (l && !ro && (todo || stage || l.recordDue)) h += '<div class="row"><button type="button" class="btn go" data-act="af-update"' + wait + '>' + (todo ? 'Update ' + todo + ' file' + (todo === 1 ? '' : 's') : stage ? 'Get ' + stage + ' new default' + (stage === 1 ? '' : 's') + ' ready to merge' : 'Save the record of these files') + '</button></div>';
     if (m.words) h += m.words.kind === 'warn' ? '<p class="small af-err" role="alert">' + esc(m.words.text) + '</p>' : '<p class="small" role="status">' + esc(m.words.text) + '</p>';
-    h += '<ul class="af-list">' + tg.files.map(function (f) {
+    /* The file rows are folded: the line above says what needs doing. A file waiting to merge opens them, until you close them. */
+    var shut = (ctx.state.disc || {})['set-af'], open = shut === undefined ? merge > 0 : shut;
+    h += '<details class="af-fold" data-disc="set-af"' + (open ? ' open' : '') + '><summary>' + tg.files.length + ' file' + (tg.files.length === 1 ? '' : 's') + '</summary><ul class="af-list">' + tg.files.map(function (f) {
       var it = byKey[f.key], st = it ? it.status : '', word = st ? AF_WORD[st] + (st === 'merge' ? afWaiting(it.waiting) : '') : '', peek = af.peek === f.key, dk = K.domKey(f.key);
       return '<li class="af-row" id="af-row-' + dk + '"' + (st ? ' data-af-row="' + esc(f.rel) + '" data-af-status="' + esc(st) + '"' : '') + '><div class="row between"><span><code>' + esc(f.rel) + '</code>' + (word ? ' <span class="cat">' + esc(word) + '</span>' : '') + '</span>' +
         '<span class="row"><button type="button" class="mini" data-act="af-peek" data-id="' + esc(f.key) + '" aria-expanded="' + peek + '" aria-controls="af-pre-' + dk + '">' + (peek ? 'Hide' : 'Show') + '</button><button type="button" class="mini" data-act="af-copy" data-id="' + esc(f.key) + '">Copy</button>' +
@@ -669,7 +672,7 @@
         '</span></div>' +
         (it && it.old && it.old.length ? '<p class="small">' + esc(afOld(it.old)) + '</p>' : '') +
         '<pre id="af-pre-' + dk + '" class="source" tabindex="0"' + (peek ? '' : ' hidden') + '>' + (peek ? esc(f.text) : '') + '</pre></li>';
-    }).join('') + '</ul><pre id="af-brief-pre" class="source" tabindex="0"' + (af.briefShown ? '' : ' hidden') + '>' + esc(af.briefShown || '') + '</pre><p class="small"><span id="copy-msg" role="status"></span></p></section>';
+    }).join('') + '</ul></details><pre id="af-brief-pre" class="source" tabindex="0"' + (af.briefShown ? '' : ' hidden') + '>' + esc(af.briefShown || '') + '</pre><p class="small"><span id="copy-msg" role="status"></span></p></section>';
     return h;
   }
 
