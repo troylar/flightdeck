@@ -94,7 +94,9 @@ rule('Choosing a week lists the runs started in it', async () => {
   const app = await casey(); app.click('nav', 'runs'); await app.tick();
   const m = /<button data-act="runs-week" data-id="(\d{4}-\d\d-\d\d)\/(\d{4}-\d\d-\d\d)" aria-label="This week: ([^"]+)"><b>(\d+)</.exec(app.html()); assert.ok(m, 'this week has runs');
   app.click('runs-week', m[1] + '/' + m[2]); await app.tick();
-  const h = app.html(); assert.ok(h.includes('Started from ' + m[1]) && h.includes('Started through ' + m[2]));
+  const h = app.html(), day = d => U.dayOf(d, Date.now());
+  assert.ok(h.includes('Started from ' + day(m[1])) && h.includes('Started through ' + day(m[2])), 'the week\'s days, in words');
+  assert.ok(!h.includes('Started from ' + m[1]), 'never the folder\'s date form');
   assert.ok(new RegExp('Matching runs[\\s\\S]{0,60}?' + m[4] + '<').test(h), 'as many as the week said');
 });
 rule('A checklist\'s phases show the same off-script runs How runs go counts, in words too', async () => {

@@ -156,4 +156,32 @@ rule('The welcome, the start forms, How runs go, Which checklist? and an open fo
   assert.deepStrictEqual(out, []);
 });
 
+rule('Search, an empty export, the editor, a step type, health, recovery and a blank detail can be read, light and dark', async () => {
+  const out = [], app = await casey();
+  app.click('nav', 'runs'); await app.tick(); assert.ok(/class="rl-grp"/.test(app.html()), 'set-up: grouped'); out.push(...faint(app, 'runs, grouped'));
+  app.keyOn('k', { ctrlKey: true }); await app.tick(40);
+  const q = app.el('sx-q'); q.tagName = 'INPUT'; q.type = 'search'; app.input('sx-q', 'release'); await app.tick(80);
+  assert.ok(/class="stat /.test(app.overlay()), 'set-up: runs found'); out.push(...faint(app, 'search')); app.key('Escape'); await app.tick();
+  app.click('health'); await app.tick(200); app.click('ev-range'); await app.tick();
+  app.set('ev-proc', 'release').set('ev-from', '2000-01-01').set('ev-through', '2000-01-02'); app.click('ev-check'); await app.tick(300);
+  assert.ok(/Change the days/.test(app.overlay()), 'set-up: nothing in those days'); out.push(...faint(app, 'an empty export')); app.click('close-overlay'); await app.tick();
+  app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'edit'); await app.tick(60); out.push(...faint(app, 'the editor'));
+  app.click('ob-sel', 'flags'); await app.tick(); out.push(...faint(app, 'the editor, a step'));
+  app.click('ob-sel-gate', 'prep'); await app.tick(); out.push(...faint(app, 'the editor, a gate')); app.click('ob-done'); await app.tick();
+  app.click('nav', 'types'); await app.tick(); app.click('edit-type', 'change.request'); await app.tick(60); out.push(...faint(app, 'a step type'));
+  app.click('connection'); await app.tick(120); out.push(...faint(app, 'connection'));
+  app.click('recovery', ''); await app.tick(); out.push(...faint(app, 'what went wrong'));
+  app.click('start', 'release'); await app.tick(80); app.set('run-title', 'No commit yet'); app.chooseApprovers().submitForm('start-form', {}); await app.tick(180);
+  const file = runFile(app, 'release', r => r.title === 'No commit yet');
+  await edit(app, file, r => { r.details.commit = ''; r.rev++; });
+  const map = R.mapOf(JSON.parse(app.fs.files[file].t)), first = map.phases[0];
+  app.click('select', first.steps.filter(s => s.binds.includes('commit'))[0].id); await app.tick();
+  assert.ok(/id="rw-missing-details"/.test(app.html()), 'set-up: the step asks'); out.push(...faint(app, 'a step missing a detail'));
+  await edit(app, file, (r, m) => { const done = sampleDone(PF); m.phases[0].steps.forEach(s => done(r, m, s.id, 'person-casey', new Date().toISOString())); r.rev++; });
+  app.click('goto', 'gate-' + first.gate.id); await app.tick();
+  assert.ok(/id="rw-gate-missing"/.test(app.html()), 'set-up: the gate says it'); out.push(...faint(app, 'a gate missing a detail'));
+  /* A detail box's mirror paints only the marks behind the box; the words are the box's own, above it. */
+  assert.deepStrictEqual(out.filter(x => !/ <(div class="dbx-mirror"|mark class="dbx-t[^"]*")>$/.test(x)), []);
+});
+
 run();

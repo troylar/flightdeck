@@ -125,6 +125,70 @@
         "where": "Follow-ups, Home and a run"
       },
       {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Going runs are grouped by what needs you",
+        "now": "Going runs sit under Needs you, Stuck, Waiting and Paused, each with a count. A long name takes two lines, and the dots of each phase are set apart.",
+        "before": "One long list, long names cut off, and dots stretched across the page.",
+        "where": "Runs"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Set a missing detail right on the step",
+        "now": "When a step needs a detail nobody has set, you type it there. Set is the main button, and checking the step without it is the second one.",
+        "before": "The big button checked the step without it, and Set opened Details at the top of the page and left it open.",
+        "where": "A run, on the step"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "A gate says which details are missing",
+        "now": "When a gate would approve something that has no value yet, it says which detail is not set and lets you set it there. You can still pass the gate.",
+        "before": "You could pass a gate that read \"(branch not set)\" with no warning.",
+        "where": "A run, at a gate"
+      },
+      {
+        "kind": "improved",
+        "area": "Editor",
+        "title": "The editor says Gate, with names and icons instead of symbols",
+        "now": "The editor calls a gate a gate, shows each run detail by its name, and draws parts and roles as icons.",
+        "before": "The editor said Approval where the rest of Flightdeck said gate, and showed ##, [ ], ^ and @.",
+        "where": "Editing a checklist"
+      },
+      {
+        "kind": "improved",
+        "area": "Search",
+        "title": "Search shows runs the way Runs does",
+        "now": "A run in Search has the same icon, words and status mark as on Runs.",
+        "before": "Every result had a flag, and runs had words of their own.",
+        "where": "Search"
+      },
+      {
+        "kind": "improved",
+        "area": "Everywhere",
+        "title": "The Ask bar suggests a question for the page you are on",
+        "now": "Each page suggests something worth asking there.",
+        "before": "Settings, More and other pages all suggested asking what is left before a release.",
+        "where": "The Ask bar"
+      },
+      {
+        "kind": "improved",
+        "area": "Lists",
+        "title": "What went wrong folds by cause",
+        "now": "Each cause is one line with a count. Open the one that fits, or type in the Find box to see every match.",
+        "before": "Every problem was listed at once, with the same weight.",
+        "where": "More, When something goes wrong"
+      },
+      {
+        "kind": "improved",
+        "area": "Phones",
+        "title": "Buttons are big enough to tap, and a run shows the step sooner",
+        "now": "On a phone, most buttons and boxes are at least 44 pixels tall, and the run page takes less room above the step.",
+        "before": "Many buttons were 20 to 36 pixels, and a run's step started far down the screen.",
+        "where": "Any page on a phone"
+      },
+      {
         "kind": "fixed",
         "area": "Runs",
         "title": "Buttons and marks that couldn't be read now can",
@@ -144,7 +208,7 @@
         "kind": "fixed",
         "area": "Everywhere",
         "title": "A reload asks before it drops your typing",
-        "now": "If you have typed a note, a correction, a reason, a new checklist or a new step type that isn't saved, the browser asks first.",
+        "now": "If you have typed a note, a correction, a reason, a new checklist, a step type, a team value or your Getting started names and it isn't saved, the browser asks first, even after a form is refused.",
         "before": "Only the checklist editor asked.",
         "where": "Any screen with a box to type in"
       },
@@ -187,6 +251,62 @@
         "now": "The note that checklists were once called Processes no longer shows, and the example checklist is now New skill or checklist.",
         "before": "The note stayed until you dismissed it in each browser.",
         "where": "Checklists"
+      },
+      {
+        "kind": "fixed",
+        "area": "Runs",
+        "title": "Calendar days are written in words, and an empty export says why",
+        "now": "Run filters and the export say \"Dec 1\" and name the checklist. When no run started on the days you chose, the export says so and offers to change them.",
+        "before": "Days showed as 2026-12-01, checklists by their ID, and an empty range offered Try again.",
+        "where": "Runs and Export evidence"
+      },
+      {
+        "kind": "fixed",
+        "area": "Checklists",
+        "title": "The key explains the ! mark",
+        "now": "The key above a checklist says that ! means Must do.",
+        "before": "A red ! stood alone and the key did not name it.",
+        "where": "A checklist"
+      },
+      {
+        "kind": "fixed",
+        "area": "Checklists",
+        "title": "Empty parts of a checklist page take one line",
+        "now": "Ready for a skill? sits under Versions until there is something to sign, and Used by and similar is one line when there is nothing to show.",
+        "before": "Each had a half-page card that said nothing was there.",
+        "where": "A checklist"
+      },
+      {
+        "kind": "fixed",
+        "area": "Runs",
+        "title": "The notice about another window is one sentence",
+        "now": "It says you are checking off steps in another window. Open Check off here instead? for the rest.",
+        "before": "A long notice in small type.",
+        "where": "A run"
+      },
+      {
+        "kind": "fixed",
+        "area": "Runs",
+        "title": "Your name is said the same way everywhere",
+        "now": "Finish and a run's details say who is checking off steps.",
+        "before": "Some screens still said \"Recording as\" and \"recorded by\".",
+        "where": "Finish and a run's details"
+      },
+      {
+        "kind": "fixed",
+        "area": "Everywhere",
+        "title": "Small layout faults are gone",
+        "now": "Skill pills and the phone editor fit, the More menu's rows are even, the publish buttons line up, gates use one diamond icon, step types' Edit is a round button, and the thick colored edges on cards are gone.",
+        "before": "Pills stretched, text ran out of its box, rows were uneven and two icons meant a gate.",
+        "where": "Skills, the editor, a run and publishing"
+      },
+      {
+        "kind": "fixed",
+        "area": "Everywhere",
+        "title": "The stripes show, and headings no longer get a focus box",
+        "now": "The four stripes under the top bar are 5 pixels each, with a light edge in dark. A heading no longer draws a box when a page opens.",
+        "before": "The stripes looked thin, olive vanished on dark, and a box surrounded the headline.",
+        "where": "The top of each page"
       }
     ]
   },

@@ -30,7 +30,10 @@
     var verItems = all.map(function (v) { return { v: v.folder, t: 'v' + v.info.version + (v === p.latest ? ' (current)' : '') + ' · ' + v.info.changes.slice(0, 50), place: v.folder }; })
       .concat(gone.map(function (b, i) { return { v: '', t: 'v' + PF.publish.versionOf(b.folder) + ' · can\'t be used here: ' + String(b.why).slice(0, 200), place: b.folder, disabled: true, key: i }; }));
     var verSel = K.select(st, 'map-ver', verItems, cur, { attrs: ' class="ver-pick" data-bound', lead: hasDraft ? '<option value="draft"' + (cur === 'draft' ? ' selected' : '') + '>Draft (not published)</option>' : '', noun: 'version' });
-    var h = '<section class="panel mapview" aria-labelledby="cl-h"><div class="row between"><h2 id="cl-h" tabindex="-1" style="margin:0"' + (shown.draft ? '' : ' class="sr"') + '>' + (shown.draft ? 'The draft' : 'The checklist') + '</h2>' + (nums && nums.marks && view === 'list' ? '<span class="offkey small"><i aria-hidden="true"></i>A run that went off-script here' + (nums.version !== (shown.draft ? null : shown.pub.info.version) ? ' (v' + nums.version + ')' : '') + '</span>' : '<span></span>') +
+    var map = view === 'md' ? null : shown.draft ? M.parse(shown.md) : shown.pub.map;
+    var h = '<section class="panel mapview" aria-labelledby="cl-h"><div class="row between"><h2 id="cl-h" tabindex="-1" style="margin:0"' + (shown.draft ? '' : ' class="sr"') + '>' + (shown.draft ? 'The draft' : 'The checklist') + '</h2>' + '<span class="ckeys">' + (nums && nums.marks && view === 'list' ? '<span class="offkey small"><i aria-hidden="true"></i>A run that went off-script here' + (nums.version !== (shown.draft ? null : shown.pub.info.version) ? ' (v' + nums.version + ')' : '') + '</span>' : '') +
+      /* The "!" beside a step is said here too, so it's never a mark on its own. */
+      (map && view === 'list' && M.steps(map).some(function (x) { return x.step.must; }) ? '<span class="offkey small"><span class="mustmark" aria-hidden="true">!</span>Must do</span>' : '') + '</span>' +
       '<div class="row">' + (K.findOn(st, 'map-ver', all.length + (hasDraft ? 1 : 0) + gone.length > 1) ? verSel.box + '<label class="sr" for="map-ver">Version to show</label>' + verSel.select + verSel.more : '<span class="small">' + (shown.draft ? 'Draft' : 'v' + shown.pub.info.version) + '</span>') +
       /* One switch for the three ways to see the same version: the checklist, its flight plan, or its Markdown source. */
       '<div class="seg" role="group" aria-label="Show as">' + [['list', 'Checklist'], ['plan', 'Flight plan'], ['md', 'Markdown']].map(function (x) { return '<button type="button" data-act="flight" data-id="' + x[0] + '" aria-pressed="' + (view === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -42,7 +45,7 @@
     if (!shown.current) h += '<div class="notice warn"><span>You\'re looking at v' + shown.pub.info.version + ', an older version. Runs that used it keep it.</span></div>';
     if (st.pick && st.pick.kind === 'restore' && shown.pub && st.pick.id === shown.pub.folder) h += '<div class="notice warn"><span>' + (st.pick.dirty ? 'You have unsaved edits in the draft, and they\'ll be lost. ' : '') + 'The draft has changes that aren\'t published. Replace it with v' + shown.pub.info.version + '?</span><button class="btn stop" data-act="restore-draft" data-id="' + esc(shown.pub.folder) + '" data-sure="1">Replace the draft</button><button class="mini" data-act="unpick">Cancel</button></div>';
     if (view === 'md') return h + '<div class="row"><p class="small" style="margin:0">The ' + (shown.draft ? 'draft' : 'v' + shown.pub.info.version) + ' as written, read-only. Edit changes it.</p><button class="mini" data-act="copy-map">' + I('copy') + 'Copy</button><span id="copy-msg" class="small" role="status"></span></div><pre class="source" id="map-source" tabindex="0" aria-label="Markdown of this version">' + esc(shown.md) + '</pre></section>';
-    var map = shown.draft ? M.parse(shown.md) : shown.pub.map, types = shown.draft ? (ctx.data.stepTypes || {}).types : shown.pub.types;
+    var types = shown.draft ? (ctx.data.stepTypes || {}).types : shown.pub.types;
     if (view === 'plan') return h + V.flightPlan(ctx, p, map, shown) + '</section>';
     return h + (map.phases.length ? V.mapPreview(map, types, p.skills, 'cl-ph-', null, null, { pid: p.id, disc: st.disc, time: nums ? nums.time : {}, off: nums ? nums.off : {} }) : '<p class="small">No phases yet. Choose Edit to add one.</p>') + '</section>';
   }
@@ -134,7 +137,7 @@
       (p.draft ? V.publishNeeds(ctx, p) + V.publishCorrections(ctx, p) : '') +
       '<p class="small">Anyone can publish. It\'s logged with your name, the time and the change note, and runs already started keep their version.</p>' +
       '<p class="err small" role="alert" id="pub-err">' + esc(o.err || '') + '</p>' +
-      '<div class="row"><button type="button" class="btn go" data-act="publish" data-id="' + esc(p.id) + '"' + lock('publish') + '>' + label('publish', 'Publish v' + next, 'Publishing…') + '</button>' +
+      '<div class="row pub-acts"><button type="button" class="btn go" data-act="publish" data-id="' + esc(p.id) + '"' + lock('publish') + '>' + label('publish', 'Publish v' + next, 'Publishing…') + '</button>' +
       '<div class="pub-stage">' + '<button type="button" class="btn" data-act="stage-draft" data-id="' + esc(p.id) + '" aria-describedby="pub-stage-why"' + lock('stage') + '>' + label('stage', 'Stage for testing instead', 'Staging…') + '</button>' +
       '<p class="small pub-stage-why" id="pub-stage-why">Only test runs use it until someone makes it the default.</p></div>' +
       '<button type="button" class="mini" data-act="close-overlay"' + lock('cancel') + '>Cancel</button></div></div></div>';

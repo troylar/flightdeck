@@ -3787,7 +3787,7 @@ rule('App: a part dragged onto a line in the outline is added there, selected, w
 rule('App: a dragged part dropped where it can\'t go is refused and nothing changes', async () => {
   const app = await builderOn();
   dragPart(app, 'gate', 'before:flags', 'gate'); await app.tick();
-  assert.ok(/Approval can.t go there/.test(app.live()) && !/Draft: not saved\. Save it before you publish\./.test(app.html()), 'refused');
+  assert.ok(/Gate can.t go there/.test(app.live()) && !/Draft: not saved\. Save it before you publish\./.test(app.html()), 'refused');
   dragPart(app, 'lanes', 'lane:deploy:0', 'lanes'); await app.tick();
   assert.ok(/Parallel lanes can.t go there/.test(app.live()) && !/Draft: not saved\. Save it before you publish\./.test(app.html()), 'a lane that isn\'t there');
   app.click('ob-part', 'step'); await app.tick();
@@ -3825,7 +3825,7 @@ rule('App: with nowhere to go, placing says why and offers Cancel', async () => 
   app.click('ob-sel-gate', 'verify'); await app.tick();
   app.set('ob-g-title', 'Release done'); enter(app, 'ob-g-title', 'Release done'); await app.tick();
   app.click('ob-part', 'gate'); await app.tick();
-  assert.ok(/<b>Nowhere to put an approval\.<\/b> Every phase already has an approval\. Select one to edit it\./.test(app.html()));
+  assert.ok(/<b>Nowhere to put a gate\.<\/b> Every phase already has a gate\. Select one to edit it\./.test(app.html()));
   assert.strictEqual(app.focused(), 'ob-place-cancel');
   app.click('ob-place-cancel'); await app.tick();
   assert.ok(!/ob-placing/.test(app.html()));
@@ -9206,11 +9206,11 @@ rule('Draft editor: a new checklist opens on Preview with Add your first step, a
   assert.strictEqual(tabOf(), 'preview', 'a draft with no steps is a new start again');
 });
 
-rule('Approval: + Add approval opens its name alone; naming it writes the same line as 2.9.0 and shows Who approves? (2.10)', async () => {
+rule('Gate: + Add a gate opens its name alone; naming it writes the same line as 2.9.0 and shows Who approves? (2.10)', async () => {
   const app = await builderOn(), before = releaseText(app);
   app.click('ob-sel-gate', 'verify'); await app.tick();
   assert.strictEqual(app.focused(), 'ob-g-title', 'focus on the name');
-  assert.ok(/for="ob-g-title">Approval name</.test(app.html()) && !/id="ob-g-owner"/.test(app.html()), 'only the name before it exists');
+  assert.ok(/for="ob-g-title">Gate name</.test(app.html()) && !/id="ob-g-owner"/.test(app.html()), 'only the name before it exists');
   app.set('ob-g-title', 'Release done'); enter(app, 'ob-g-title', 'Release done'); await app.tick();
   assert.ok(/id="ob-g-owner"/.test(app.html()), 'the rest of the form appears');
   assert.strictEqual(app.focused(), 'ob-g-owner', 'focus moves to Who approves?');
@@ -9236,13 +9236,13 @@ rule('Approval: its selection survives a rename, an owner change, Undo and Redo;
   app.set('ob-g-title', 'Ready to ship'); enter(app, 'ob-g-title', 'Ready to ship'); await app.tick();
   assert.ok(onGate() && onGate()[1] === 'Ready to ship', 'renamed, still the approval form');
   app.select('ob-g-owner', ''); await app.tick();
-  assert.ok(onGate() && /id="why-ob-g-owner">No approval role is named\./.test(app.html()), 'owner cleared: the help line changes');
+  assert.ok(onGate() && /id="why-ob-g-owner">No role passes this gate\./.test(app.html()), 'owner cleared: the help line changes');
   app.click('tl-undo', 'draft'); await app.tick(); assert.ok(onGate(), 'Undo keeps it');
   app.click('tl-undo', 'draft'); await app.tick(); assert.ok(onGate() && onGate()[1] === 'Ready to deploy', 'Undo again');
   app.click('tl-redo', 'draft'); await app.tick(); assert.ok(onGate() && onGate()[1] === 'Ready to ship', 'Redo keeps it');
   app.click('ob-gate-remove', 'prep'); await app.tick();
   assert.ok(/<input id="ob-ph-title"[^>]*value="Before production changes"/.test(app.html()) && !/id="ob-g-owner"/.test(app.html()), 'the phase form');
-  assert.strictEqual(app.focused(), '[data-act="ob-sel-gate"][data-id="prep"]', 'focus on + Add approval');
+  assert.strictEqual(app.focused(), '[data-act="ob-sel-gate"][data-id="prep"]', 'focus on + Add a gate');
   app.click('tl-undo', 'draft'); await app.tick();
   app.click('ob-sel-gate', 'prep'); await app.tick(); app.click('ob-done'); await app.tick();
   assert.strictEqual(app.focused(), '[data-act="ob-sel-gate"][data-id="prep"]', 'Close returns to the approval, not the phase heading');
@@ -9700,7 +9700,8 @@ rule('Review: a run with every step done offers Finish the run once', async () =
 
 rule('Review: Done isn\'t offered beside Mark done differently', async () => {
   const app = await starting(), step = app.nextStep();
-  const done = new RegExp('<button class="btn go[^"]*" data-act="(toggle|record)" data-id="' + step + '"');
+  /* The step's detail is blank here, so its button is the plain "Check without …" one. */
+  const done = new RegExp('<button class="btn[^"]*" data-act="(toggle|record)" data-id="' + step + '"');
   app.click('select', step); await app.tick();
   assert.ok(done.test(app.html()), 'set-up: Done is offered');
   app.click('corr-open', step, { mode: 'differently' }); await app.tick();
@@ -9711,6 +9712,43 @@ rule('Review: an empty note says what to write instead of doing nothing', async 
   const app = await starting();
   app.click('add-note', app.nextStep()); await app.tick();
   assert.ok(/Write the note or attach a file first\./.test(app.html()), app.live());
+});
+
+rule('Review: a reload still asks after New checklist is refused, until it\'s cancelled or saved', async () => {
+  const type = (app, id, v) => { app.set(id, v); app.input(id, v); };
+  const a = await casey(); a.click('new-process'); await a.tick();
+  type(a, 'np-title', 'Weekly check-in'); type(a, 'np-id', 'check-in'); a.submitForm('new-process-form'); await a.tick(100);
+  assert.ok(/There\'s already a checklist called/.test(a.live()), 'set-up: refused as a duplicate');
+  assert.ok(a.leaveWarns(), 'the refused form still holds what was typed');
+  a.click('nav', 'home'); await a.tick(); assert.ok(a.leaveWarns(), 'kept for coming back, so still asked');
+  a.click('new-process'); await a.tick(); a.click('np-cancel'); await a.tick(); assert.ok(!a.leaveWarns(), 'cancelled: nothing to lose');
+  const b = await casey(); b.click('new-process'); await b.tick();
+  type(b, 'np-group', 'Operations'); b.submitForm('new-process-form'); await b.tick(100);
+  assert.ok(b.leaveWarns(), 'refused for no title: the group is still there');
+  const c = await casey(); c.click('new-process'); await c.tick();
+  type(c, 'np-title', 'A brand new one'); c.submitForm('new-process-form'); c.click('nav', 'home'); await c.tick(200);
+  assert.ok(Object.keys(c.fs.files).includes('maps/drafts/a-brand-new-one.md'), 'set-up: saved after they left the form');
+  assert.ok(!c.leaveWarns(), 'the draft holds it now');
+});
+
+rule('Review: a reload asks while a team value edit or Getting started holds typed text, refused or not', async () => {
+  const { example } = require('./harness');
+  const type = (app, id, v) => { app.set(id, v); app.input(id, v); };
+  const files = { 'people.json': example('people.json'), 'team-values.json': JSON.stringify({ format: 'flightdeck-team-values/1', values: { base: { value: 'one', about: 'First' } } }) };
+  const a = boot({ picker: folderHandle('Team', files), indexedDB: memoryIDB() }); await a.tick(60);
+  a.click('connect'); await a.tick(200); a.choose('person-avery'); await a.tick(); a.click('nav', 'settings'); await a.tick(40);
+  a.click('team-edit', 'base'); await a.tick(40);
+  assert.ok(/id="team-edit-form"/.test(a.html()) && !a.leaveWarns(), 'set-up: an untouched edit asks nothing');
+  type(a, 'tv-e-value', ''); type(a, 'tv-e-about', 'Half an edit'); a.submitForm('team-edit-form'); await a.tick(60);
+  assert.ok(a.leaveWarns(), 'a refused edit');
+  a.click('team-cancel'); await a.tick(); assert.ok(!a.leaveWarns(), 'cancelled');
+  const b = boot({ firstRun: true, picker: folderHandle('New', {}), indexedDB: memoryIDB() }); await b.tick(80);
+  b.click('setup-mode', 'start'); await b.tick(); b.click('setup-pick'); await b.tick(200); b.click('setup-next', 'people'); await b.tick();
+  assert.ok(/id="setup-people-form"/.test(b.html()) && !b.leaveWarns(), 'set-up: an empty form');
+  type(b, 'su-me-name', 'Casey Nguyen'); type(b, 'su-me-email', 'not-an-email'); b.submitForm('setup-people-form'); await b.tick(60);
+  assert.ok(b.leaveWarns(), 'refused: the name is still only here');
+  type(b, 'su-me-email', 'casey@example.com'); b.submitForm('setup-people-form'); await b.tick(300);
+  assert.ok(!b.leaveWarns(), 'the team is created: people.json holds it');
 });
 
 rule('Review: a reload asks first while a typed note, a new checklist or a new step type would be lost', async () => {
@@ -9798,7 +9836,10 @@ rule('Review: saving an evidence pack says it went to the downloads', async () =
 });
 
 rule('Review: an empty week on Runs says why it opens nothing', async () => {
-  const app = await casey();
+  /* The examples are dated back from now, so which weeks are empty depends on the day: one fixed Wednesday, which has gaps. */
+  const Real = Date, offset = new Real(2026, 0, 14, 12).getTime() - Real.now();
+  class Wednesday extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + offset); } static now() { return Real.now() + offset; } }
+  const app = boot({ Date: Wednesday }); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.click('nav', 'runs'); await app.tick();
   assert.ok(/<button disabled data-act="runs-week"/.test(app.html()), 'set-up: a week with no runs');
   assert.ok(/A week with no runs has nothing to open\./.test(app.html()));

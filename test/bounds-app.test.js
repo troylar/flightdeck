@@ -158,13 +158,13 @@ const REGISTRY = [
   { name: 'the builder, what a linked step\'s child needs (ob-link-rows), 20 and the ones being filled in', rows: n => n.tag === 'div' && cls(n, 'ob-link-row'), bound: 20 },
   { name: 'practice, Sample details (pr-samples), 20 and the ones not accepted', rows: n => n.tag === 'label' && n.parent && cls(n.parent, 'pr-fields'), bound: 20 },
   { name: 'the builder outline\'s Checklist details card, its run details (ob-det-context), 50 names', count: joinedIn('class="ob-details', '</button>', /class="ob-chip"/g), bound: 50 },
-  { name: 'the builder outline\'s Checklist details card, its roles (ob-det-roles), 50 names', count: joinedIn('class="ob-details', '</button>', /@r\d+/g), bound: 50 },
+  { name: 'the builder outline\'s Checklist details card, its roles (ob-det-roles), 50 names', count: joinedIn('class="ob-role ob-roles">', '</span>', /\br\d+\b/g), bound: 50 },
   { name: 'Start and Plan, the approvals in a role\'s label (start-approves), 50 names', count: joinedIn('<span class="small">Approves ', '</span>', /Approval \d+/g), bound: 50 },
   { name: 'Start and Plan, On my own\'s who approves (start-approvals), 50 names', count: joinedIn('including who approves ', '</p>', /Approval \d+/g), bound: 50 },
   /* Found in code review round 11: a step's or a lane's roles, joined into one line in the builder, the previews and a run, drew
      every role its author gave it; and a linked step's run details its child doesn't have drew a notice each. */
-  { name: 'the builder outline, a step\'s roles (ob-step-roles), 50 names', count: joinedIn('<span class="ob-role">', '</span>', /@w\d+/g), bound: 50 },
-  { name: 'the builder outline, a lane\'s roles (ob-lane-roles), 50 names', count: joinedIn('<div class="ob-lane-h">', '</div>', /@w\d+/g), bound: 50 },
+  { name: 'the builder outline, a step\'s roles (ob-step-roles), 50 names', count: h => Math.max(0, ...Array.from(h.matchAll(/<span class="ob-role"><span class="ic"[^>]*>[\s\S]*?<\/span>([^<]*)<\/span>/g), m => (m[1].match(/\bw\d+\b/g) || []).length)), bound: 50 },
+  { name: 'the builder outline, a lane\'s roles (ob-lane-roles), 50 names', count: joinedIn('<div class="ob-lane-h">', '</div>', /\bw\d+\b/g), bound: 50 },
   { name: 'the builder, Who does it for a step in a lane, the lane\'s roles (ob-lane-roles), 50 names', count: joinedIn('Uses this lane', '</span>', /@w\d+/g), bound: 50 },
   { name: 'the checklist preview, a step\'s and a lane\'s roles (pv-step-roles, pv-lane-roles), 50 names', count: h => Math.max(joinedIn('<span class="pv-role">', '</span>', /@w\d+/g)(h), joinedIn('<p><b>Who</b>', '</p>', /@w\d+/g)(h), joinedIn('<p class="phl-h">', '</p>', /@w\d+/g)(h)), bound: 50 },
   { name: 'the flight plan, a lane\'s roles (pv-lane-roles), 50 names', count: h => Math.max(joinedIn('<p class="fp-slane-h">', '</p>', /@w\d+/g)(h), joinedIn('<li class="fp-lane">', '</li>', /@w\d+/g)(h)), bound: 50 },

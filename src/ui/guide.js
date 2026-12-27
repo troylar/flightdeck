@@ -137,7 +137,7 @@ PF.guide = (function () {
     'ph-mode': e('How is it worked?', '', 'Read, then do: one step at a time. Do, then confirm: do it all, then confirm together.', true),
     'ph-note': e('Anything to know before this stage?', 'Bring the signed offer letter', 'Shown at the top of the stage in runs. Left empty, nothing is shown.', true),
     'ph-when': e('Only when…?', '^hotfix is yes', 'When it isn\'t true, the whole stage is Not needed. Left empty, the stage adds no condition of its own; it\'s still Not needed when every step in it is.', true),
-    'g-title': e('Approval name', 'Manager sign-off', 'Shown on the approval in runs. Needed: an empty name is refused.', true),
+    'g-title': e('Gate name', 'Manager sign-off', 'Shown on the gate in runs. Needed: an empty name is refused.', true),
     'g-owner': e('Who approves?', '', 'You pick the person for this role when the checklist starts. Whoever checks off the steps records the approval.', true),
     'g-approves': e('What does passing it approve?', 'release ^tag to production', 'Asked as "Approve …?" when it\'s passed; ^details are filled in. Left empty, it asks "Pass …?" with the gate\'s name.', true),
     'tr-title': e('What\'s this lane called?', 'Database', 'Shown as the lane\'s heading. Needed: an empty name is refused.', true),

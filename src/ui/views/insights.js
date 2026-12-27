@@ -267,8 +267,8 @@
     if (f.process) chips.push(['process', 'Checklist: ' + ctx.processTitle(f.process)]);
     if (f.folder) { var fv = vers.filter(function (x) { return x.folder === f.folder; })[0]; chips.push(['folder', 'Version: ' + (fv ? verLabel(fv) : f.folder)]); }
     if (f.outcome) chips.push(['outcome', 'Outcome: ' + OUTCOMES.filter(function (o) { return o[0] === f.outcome; })[0][1]]);
-    if (f.from) chips.push(['from', 'Started from ' + f.from]);
-    if (f.through) chips.push(['through', 'Started through ' + f.through]);
+    if (f.from) chips.push(['from', 'Started from ' + U.dayOf(f.from, ctx.now())]);
+    if (f.through) chips.push(['through', 'Started through ' + U.dayOf(f.through, ctx.now())]);
     var open = active(f) || (st.disc || {}).rf;
     return '<details class="panel rf" data-disc="rf"' + (open ? ' open' : '') + '><summary><h2>Filter runs</h2></summary><div class="rf-row">' +
       rfSel('rf-process', 'Checklist', procs.map(function (pid) { return { v: pid, t: ctx.processTitle(pid), place: pid }; }), f.process, 'checklist') +

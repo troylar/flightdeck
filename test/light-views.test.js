@@ -69,7 +69,8 @@ rule('Process page, its owner and its backup owner: Ready for a skill? and Skill
   for (const who of ['person-casey', 'person-avery']) {
     const app = await releaseAs(who), html = app.html();
     assert.ok(!/data-disc="sk:release"/.test(html) && folded(html, 'fx:release'), who + ': skills open, the changes as lines');
-    assert.ok(/<section class="panel" aria-labelledby="rd-h">/.test(html) && /<section class="panel" aria-labelledby="sk-h">/.test(html) && shown(html, /needs update/), who + ': readiness and skills open');
+    /* "Not yet" is a line under Versions, not a card of its own (4.6); either way it's on show. */
+    assert.ok(shown(html, /<h[23][^>]*>Ready for a skill\?/) && shown(html, /Not yet\. \d+ of \d+ clean runs/) && /<section class="panel" aria-labelledby="sk-h">/.test(html) && shown(html, /needs update/), who + ': readiness and skills open');
     const id = /data-act="fix-open" data-id="([^"]+)"/.exec(html)[1]; app.click('fix-open', id); await app.tick();
     assert.ok(opened(app.html(), 'fx:release') && shown(app.html(), /Copy correction brief/), who + ': the whole list, in place'); assert.ok(app.focused().indexOf('fxg-' + id) >= 0, 'on that change');
   }

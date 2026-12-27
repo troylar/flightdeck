@@ -172,6 +172,24 @@
   function byStanding(ctx, runs) {
     return runs.map(function (r) { return { r: r, s: STANDS[R.standing(r, R.mapOf(r), ctx.state.me).s] || 0 }; }).sort(function (a, b) { return a.s - b.s || ((a.r.created || '') < (b.r.created || '') ? 1 : (a.r.created || '') > (b.r.created || '') ? -1 : 0); }).map(function (x) { return x.r; });
   }
+  /* The Runs page's going runs under how each stands for the person reading, each group with its count (4.6). One group needs
+     no heading. */
+  var GROUP_WORDS = { need: 'Needs you', stuck: 'Stuck', wait: 'Waiting', pause: 'Paused' };
+  function grouped(ctx, all) {
+    var of = function (r) { var s = R.standing(r, R.mapOf(r), ctx.state.me).s; return GROUP_WORDS[s] ? s : 'wait'; }, counts = Object.create(null);
+    all.forEach(function (r) { var s = of(r); counts[s] = (counts[s] || 0) + 1; });
+    return function (shown) {
+      if (Object.keys(counts).length < 2) return K.runRows(ctx, shown);
+      var out = '', i = 0;
+      while (i < shown.length) {
+        var s = of(shown[i]), j = i + 1;
+        while (j < shown.length && of(shown[j]) === s) j++;
+        out += '<h3 class="rl-grp">' + GROUP_WORDS[s] + ' · ' + counts[s].toLocaleString('en-US') + '</h3>' + K.runRows(ctx, shown.slice(i, j));
+        i = j;
+      }
+      return out;
+    };
+  }
   function goingPanel(ctx, runs) {
     if (!runs.length) return ctx.state.reading ? '' : '<p class="small going-none"><button class="linkish" data-act="nav" data-id="runs">Nothing is running. See finished runs</button></p>';
     var shown = byStanding(ctx, runs).slice(0, HOME_RUNS), n = runs.length.toLocaleString('en-US');
@@ -282,7 +300,7 @@
     /* The filters come after what's running and planned (4.4), and on top once they decide what's listed. */
     if (only) return h + (cohort ? '' : V.runsFilterBar(ctx)) + only;
     h += '<section class="plain" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div></div>';
-    h += (running.length ? K.paged(st, 'runs-running', byStanding(ctx, running), cards, runKey) : '<p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : (st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.')) + '</p>') + '</section>';
+    h += (running.length ? K.paged(st, 'runs-running', byStanding(ctx, running), grouped(ctx, running), runKey) : '<p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : (st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.')) + '</p>') + '</section>';
     /* 50 at a time, soonest first (2.11). Copies of one plan that differ are each shown; only the first keeps the card's id, so
        ids stay unique, and none does while the plan is in Just planned above. */
     var nth = Object.create(null);

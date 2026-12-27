@@ -176,8 +176,11 @@
       hits += list.length; return { name: g.name, list: list };
     }).filter(function (g) { return g.list.length; });
     h += '<div class="rv-find"><label class="field" for="rv-find">Find a problem<input id="rv-find" type="search" maxlength="80" autocomplete="off" placeholder="For example OneDrive" value="' + esc(q) + '"></label><p class="small" role="status">' + (q ? (hits ? plural(hits, 'problem') + ' found' : 'Nothing found. Try one word you see on the screen.') : '') + '</p></div>';
+    /* A group for each place a problem shows up, folded to its name and count, so the page is a short index (4.6). The first
+       is open, and a Find opens every group it matched. */
     return h + '<div class="lk-cols flow">' + groups.map(function (g, i) {
-      return '<section aria-labelledby="rv-g' + i + '"><h2 id="rv-g' + i + '">' + esc(g.name) + '</h2><ul class="lk-list">' + g.list.map(function (s) { return '<li><button type="button" class="lk" data-act="recovery" data-id="' + esc(s.id) + '"><b>' + esc(s.title) + '</b></button></li>'; }).join('') + '</ul></section>';
+      var k = 'rv:' + g.name, was = (st.disc || {})['rv:' + g.name], open = q ? true : was === undefined ? !i : !!was;
+      return '<details class="rv-g" data-disc="' + esc(k) + '"' + (open ? ' open' : '') + '><summary><h2 id="rv-g' + i + '">' + esc(g.name) + '</h2><span class="rv-n">' + g.list.length + '</span></summary><ul class="lk-list">' + g.list.map(function (s) { return '<li><button type="button" class="lk" data-act="recovery" data-id="' + esc(s.id) + '"><b>' + esc(s.title) + '</b></button></li>'; }).join('') + '</ul></details>';
     }).join('') + '</div>';
   }
 
