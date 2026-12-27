@@ -1214,9 +1214,10 @@
     opts = opts || {};
     var st = ctx.state, f = x.f, me = st.me, pick = st.fuPick && st.fuPick.key === x.key ? st.fuPick : null, days = PF.followups.ageDays(x, ctx.now());
     var meta = [];
-    if (x.owner) meta.push(esc(nameOf(ctx, x.owner)));
+    /* A name and an age stay whole when the line wraps. */
+    if (x.owner) meta.push('<span class="fu-bit">' + esc(nameOf(ctx, x.owner)) + '</span>');
     if (opts.run) meta.push((x.test ? 'Test run · ' : '') + '<button class="linkish" data-act="open-run" data-id="' + esc(x.runKey) + '">' + esc(x.runTitle) + '</button>');
-    if (opts.age && x.status === 'open') meta.push(days === 0 ? 'added today' : 'open ' + days + ' day' + (days === 1 ? '' : 's'));
+    if (opts.age && x.status === 'open') meta.push('<span class="fu-bit">' + (days === 0 ? 'added today' : 'open ' + days + ' day' + (days === 1 ? '' : 's')) + '</span>');
     var h = '<li class="fu' + (opts.removed ? ' fu-gone' : '') + '" id="fu-' + esc(x.key.replace(/\//g, '--')) + '"><div class="fu-main"><span class="fu-text" id="' + esc(fuTextId(x.key)) + '" tabindex="-1">' + esc(f.text) + (f.ticket ? ' <span class="cat">' + esc(f.ticket) + '</span>' : '') + '</span>' + (opts.removed ? '' : fuPill(x)) +
       (meta.length ? '<span class="small fu-meta">' + meta.join(' · ') + '</span>' : '') + '</div>' + (opts.removed ? '' : fuDecided(ctx, x));
     /* A row kept for its open form (2.11) says when it no longer matches: someone decided it, or it left the folder. */

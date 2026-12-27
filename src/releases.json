@@ -302,6 +302,22 @@
       },
       {
         "kind": "fixed",
+        "area": "Any run",
+        "title": "On a phone, Done comes sooner",
+        "now": "The top of a run is tighter, so the Done button is higher up. On a large phone it shows without scrolling on the example release. A small phone scrolls a little. Nothing is hidden or moved.",
+        "before": "Done sat below the first screen.",
+        "where": "A run on a phone"
+      },
+      {
+        "kind": "fixed",
+        "area": "Follow-ups",
+        "title": "Follow-ups reads evenly on a phone",
+        "now": "The line under each follow-up wraps like ordinary text, and a name stays whole.",
+        "before": "The line broke into pieces with wide gaps, and a name could split.",
+        "where": "Follow-ups on a phone"
+      },
+      {
+        "kind": "fixed",
         "area": "Everywhere",
         "title": "The stripes show, and headings no longer get a focus box",
         "now": "The four stripes under the top bar are 5 pixels each, with a light edge in dark. A heading no longer draws a box when a page opens.",

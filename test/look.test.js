@@ -388,4 +388,23 @@ rule('A phone\'s buttons and boxes are 44 pixels tall, and the stripes are four 
   assert.ok(!/\.(hz-issue|cx-card|ob-ph-head|headline\[data-s\])[^{}]*\{[^}]*border-left:\s*[3-9]px solid/.test(css), 'no colored left edges on cards');
 });
 
+rule('Follow-ups on a phone: the line under a follow-up wraps like text, a name and an age stay whole, and its link keeps a 44px target', async () => {
+  const app = boot(); await app.tick(60);
+  app.choose('person-casey'); await app.tick(); app.click('nav', 'followups'); await app.tick();
+  assert.ok(/<span class="fu-bit">Casey Nguyen<\/span>[^]*?<span class="fu-bit">open \d+ days?<\/span>/.test(app.html()), 'owner and age are each one piece');
+  const css = styles();
+  assert.ok(/\.fu-bit \{ display: inline-block; \}/.test(css), 'a piece never splits');
+  assert.ok(/\.fu-meta button\.linkish \{ min-height: 0; display: inline-block; padding-block: calc\(22px - \.5lh\); margin-block: calc\(\.5lh - 22px\); \}/.test(css), '22px above and below the middle of the line, and the margin takes it back');
+});
+
+rule('A phone run: the header and the step card stand close so Done comes sooner, the stripes stay under the text, and nothing is under 44px', () => {
+  const css = styles();
+  assert.ok(/\.fpe\.rw > header\.hd\.rw-head \{ padding-block: 6px 10px; \}/.test(css), 'header');
+  assert.ok(/\.rw-head \.hd-id \.hd-st \{ margin: 0 0 0 calc\(-1 \* var\(--sep-w\)\); \}/.test(css), 'the checklist\'s name starts under the title, so who you are fits beside it');
+  assert.ok(/\.rw-card \.rw-ins-body \{ gap: 8px; \}/.test(css), 'card');
+  const target = re => +(re.exec(css) || [0, 0])[1];
+  assert.ok(target(/\.rw-card \.vals \.val \{[^}]*min-height: (\d+)px/) >= 44, 'values to copy');
+  assert.ok(target(/\.rw-card :is\(input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\), select\) \{ min-height: (44)px; \}/) === 44, 'boxes');
+});
+
 run();
