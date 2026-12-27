@@ -73,7 +73,7 @@ For a team rehearsal, see [staging, clean test runs and sign-off](../README.md#2
 
 In the examples, Casey has two releases with similar names. **Release 2026.10.16** is already running on v1. **Release 2026.10.23** is a plan for v2. On Home, choose **Review the plan** beside the second release.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/review-dark.png"><img src="images/review-light.png" alt="Review the plan shows the scheduled time, saved assignments, editable details and With others. Start early, Leave plan unchanged and Decline this plan have different effects." width="1000"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/review-dark.png"><img src="images/review-light.png" alt="Review the plan shows the scheduled time, saved assignments, editable details and With others, beside the checklist's 15 steps." width="1000"></picture>
 
 Read the **version**, **scheduled time** and **saved assignments** first. The time uses your computer's time zone. A plan with assignments opens **With others**. **On my own** gives you every role, including approvals.
 

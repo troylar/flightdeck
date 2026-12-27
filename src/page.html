@@ -540,6 +540,7 @@ table.grid td.cold { color: var(--muted); }
 /* Form fields need a 3:1 boundary to be findable (WCAG 1.4.11); decorative lines stay soft. */
 input:not([type="checkbox"]):not([type="file"]):not([type="hidden"]), select, textarea { --field-edge: var(--field); border-color: var(--field-edge) !important; }
 input[type="checkbox"] { accent-color: var(--go); width: 16px; height: 16px; }
+input[type="radio"] { accent-color: var(--go); margin-right: 6px; }
 .ferr { margin: 0; color: var(--stop); font-weight: 600; font-size: 14px; }
 .linkish { border: 0; background: none; padding: 0; color: var(--focus); text-decoration: underline; font-size: 14px; }
 .check-label { display: inline-flex; gap: 6px; align-items: center; }
@@ -1128,7 +1129,11 @@ pre.source { white-space: pre-wrap; word-break: break-word; max-height: 70vh; ov
 .fulist:last-child { margin-bottom: 0; }
 .fu-main { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-width: 0; }
 .fu-text { overflow-wrap: anywhere; min-width: 0; }
-.fu-meta { flex-basis: 100%; }
+.fu-meta { flex-basis: 100%; } .fu-bit { display: inline-block; }
+@media screen and (max-width: 800px) {
+  /* The run's link stays 44px to press without making its line 44px tall: the room is padding, taken back by the margin. */
+  :is(body, #no-such) .fu-meta button.linkish { min-height: 0; display: inline-block; padding-block: calc(22px - .5lh); margin-block: calc(.5lh - 22px); }
+}
 .fu-dec { overflow-wrap: anywhere; }
 .fu-acts { flex-wrap: wrap; gap: 6px; }
 .fu-form { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; max-width: 560px; }
@@ -1272,11 +1277,15 @@ p.pv-when { margin: 0 0 4px; }
 .ob-metalist .ob-role, .ob-metalist .ob-chip { overflow-wrap: anywhere; }
 .ob-metalist li { flex-wrap: wrap; }
 .ob-metalist li > .ob-chip, .ob-metalist li > .ob-role { flex: 0 0 auto; max-width: 100%; }
-/* A run detail's row: its name, the "used in" note, Rename and Remove on one row; only the note wraps when the inspector is narrow. */
-.ob-metalist li:has(> [data-act="ob-ren"]) { display: grid; grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr) auto auto; gap: 4px; align-items: center; width: 100%; }
-.ob-metalist li.ob-ren { display: flex; flex-direction: column; align-items: stretch; flex-basis: 100%; gap: 6px; text-align: left; }
+/* A run detail: its name and "used in" note, then its actions together on their own line. A name wraps only when it's wider than the panel. */
+.ob-metalist li.ob-d { width: 100%; flex-wrap: wrap; column-gap: 10px; row-gap: 4px; margin-bottom: 8px; }
+.ob-d > .small { white-space: nowrap; }
+.ob-d > .ob-acts { flex-basis: 100%; }
+.ob-acts { display: inline-flex; flex: none; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.ob-metalist .ob-acts .mini { padding-inline: 9px; }
+.ob-metalist li.ob-ren { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; flex-basis: 100%; gap: 6px; text-align: left; }
 .ob-ren .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.ob-ren .row input { flex: 1 1 10em; min-width: 0; }
+.ob-ren .row input { flex: 1 1 12em; min-width: 0; }
 .ob-ren-deps { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .ob-ren-deps .bad { color: var(--stop); }
 #ob-note, #ob-q-text { width: 100%; font: inherit; resize: vertical; }
@@ -2325,6 +2334,7 @@ html.work-on .top { display: none; }
   .ph-n { flex: none; min-width: 34px; height: 34px; border-radius: 17px; padding: 0 6px; display: grid; place-items: center; background: var(--cream); color: var(--on-tool); font: 700 18px/1 var(--body); font-variant-numeric: tabular-nums; }
   .phc h3.ph-band, .rw .phase .placard.ph-band, .rw .phase .rw-line.ph-band { background: var(--ph); color: var(--on-ph); border: 2px solid var(--ph-edge); border-radius: 14px; padding: 6px 10px 6px 6px; }
   .rw .phase .placard.ph-band { margin: 8px 0 4px; gap: 12px; } .rw .phase .ph-band .p-title { flex: 1; }
+  .rw .phase .ph-band .e { max-width: 100%; white-space: normal; }
   .rw .phase .rw-line.ph-band { flex-wrap: wrap; margin: 4px 0; } .rw .phase .ph-band .n { flex: 1 1 9em; font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
   .phc h3.ph-band .small, .rw .phase .ph-band :is(.p-count, .e) { background: var(--cream); color: var(--on-tool); border-radius: 99px; padding: 2px 10px; }
   .rw .phase .ph-band .rw-mark { border-color: var(--on-tool); background: var(--cream); color: var(--on-tool); } .rw .phase .ph-band .rw-mark.d { background: var(--on-tool); color: var(--cream); }
@@ -2654,14 +2664,15 @@ html.work-on .top { display: none; }
     .rw-ins > .rw-card { padding: 12px 16px 6px; }
     /* Done comes sooner on a phone (4.6): the checklist and who you are share a header row, the step arrows sit beside where
        you are, the values to copy sit side by side, and the card's parts stand closer. */
-    .rw-head .hd-id { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; } .rw-head .hd-id h1 { flex: 1 1 100%; } .rw-head .hd-id .hd-st { margin: 0; } .rw-head .hd-id .hd-un { padding-right: 0; }
+    .rw-head .hd-id { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; } .rw-head .hd-id h1 { flex: 1 1 100%; } .rw-head .hd-id .hd-st { margin: 0 0 0 calc(-1 * var(--sep-w)); } .rw-head .hd-id .hd-un { padding-right: 0; }
     /* The list right below says 7 of 15 done, so the header doesn't squeeze the title for it. */
     .rw-head:not(:has(.hd-r .btn)) .hd-prog { display: none; }
-    .rw-panes .rw-ins { padding-top: 4px; } .rw-ins > .rw-card { padding-top: 8px; }
-    .rw-card .rw-ins-top { gap: 8px; } .rw-card .rw-ins-top .ico1 { width: 36px; height: 36px; border-radius: 10px; } .rw-card .rw-where { order: 1; flex: 1 1 0; min-width: 0; } .rw-card .rw-steps { order: 2; flex: none; } .rw-card .rw-ins-top > :not(.ico1, .rw-where, .rw-steps) { order: 3; }
-    .rw-card .rw-ins-body { gap: 10px; }
+    .rw-panes .rw-ins { padding-top: 4px; } .rw-ins > .rw-card { padding-top: 6px; }
+    .rw-card .rw-ins-top { gap: 2px 8px; } .rw-card .rw-ins-top .ico1 { width: 36px; height: 36px; border-radius: 10px; } .rw-card .rw-where { order: 1; flex: 1 1 0; min-width: 0; } .rw-card .rw-steps { order: 2; flex: none; } .rw-card .rw-ins-top > :not(.ico1, .rw-where, .rw-steps) { order: 3; }
+    .rw-card .rw-ins-body { gap: 8px; }
+    .rw-card .rw-box { gap: 6px; } .rw-card .time { line-height: 1.25; } .rw-card .fields { margin-top: 0; } .rw-box .pick.record { row-gap: 8px; } .rw-card :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 44px; } .rw-act { padding: 0; }
     .rw-card .vals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 0; } .rw-card .vals > :not(.val) { grid-column: 1 / -1; justify-self: start; }
-    .rw-card .vals .val { grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; min-height: 58px; padding: 6px 10px; } .rw-card .vals .val b { font-size: 18px; } .rw-card .vals .val .ic { width: 18px; height: 18px; }
+    .rw-card .vals .val { grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; min-height: 52px; padding: 4px 10px; } .rw-card .vals .val b { font-size: 18px; } .rw-card .vals .val .ic { width: 18px; height: 18px; }
     .rw-act > .row { flex-wrap: nowrap; } .rw-act > .row > .btn.go { min-width: 0; flex: 1; } .rw-act > .row:has(> :nth-child(3)) { flex-wrap: wrap; } .rw-act > .row:has(> :nth-child(3)) > :is(.btn, .rw-else) { flex: 1 1 40%; min-width: 0; justify-content: center; padding-inline: 10px; white-space: nowrap; } .rw-act > .row:has(> :nth-child(3)) > .rw-else { padding: 0; } .rw-act > .row:has(> :nth-child(3)) > .btn.go { flex: 1 1 100%; } .rw-act > .row > .rw-else { flex: 1; } .rw-else > summary { width: 100%; justify-content: center; padding-inline: 10px; font-size: 15px; white-space: nowrap; }
     .rw .rw-else > summary::after { margin-left: 6px; }
     .as-w { display: none; } .as-n { display: inline; white-space: pre; }
@@ -2670,9 +2681,11 @@ html.work-on .top { display: none; }
     .rw .step .s-meta:not(:has(.face)) { display: none; }
     .rw .hd-prog .rw-bar { display: none; }
     .rw-head .hd-l { gap: 10px; flex: 1 1 100%; } .rw-head .hd-l > .backc { width: 44px; padding: 0; justify-content: center; border-radius: 50%; } .rw-head .hd-l > .backc :is(.backc-t, .backc-v) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .fpe.rw > header.hd.rw-head { padding-block: 10px; } .rw-head .hd-l { align-items: flex-start; }
+    .fpe.rw > header.hd.rw-head { padding-block: 6px 10px; } .rw-head .hd-l { align-items: flex-start; }
+    /* An ended run's buttons stand on their own line, so they end above the 20px of stripes. */
+    .fpe.rw > header.hd.rw-head:has(.hd-r .btn) { padding-bottom: 26px; }
     .rw-head .hd-id h1 { padding-right: 74px; min-height: 44px; align-items: center; }
-    .rw-head .hd-r { position: absolute; inset: 10px clamp(18px, 4vw, 48px) 10px auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; pointer-events: none; } .rw-head .hd-r > * { pointer-events: auto; }
+    .rw-head .hd-r { position: absolute; inset: 6px clamp(18px, 4vw, 48px) 10px auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; pointer-events: none; } .rw-head .hd-r > * { pointer-events: auto; }
     .pr-head .hd-prog { display: none !important; }
     .rw-head .hd-prog { order: 2; min-height: 32px; display: flex; align-items: center; } .rw-head .hd-un { padding-right: 60px; min-width: 0; }
     .rw-head:has(.hd-r .btn) .hd-id h1 { padding-right: 0; } .rw-head .hd-r:has(.btn) { position: static; flex: 1 1 100%; flex-direction: row; align-items: center; } .rw-head .hd-r:has(.btn) .hd-prog { order: 0; }

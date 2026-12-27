@@ -859,10 +859,13 @@
         focusOf: function (n) { return '[data-act="ob-meta-del"][data-key="' + key + '"][data-id="' + K.cssStr(n) + '"]'; }, draw: function (shown) { return '<ul class="ob-metalist" aria-labelledby="' + lid + '">' + shown.map(function (n) {
         if (renaming(n)) return rn.ask ? askRow(ctx, ren, n) : renameRow(ctx, ren, n);
         var used = key === 'context' && ren && ren.o ? O.usesOf(ren.o, 'context', n).length : -1;
-        return '<li><span class="' + cls + '">' + mark + esc(n) + '</span>' + (used >= 0 ? '<span class="small">' + (used ? 'used in ' + used + ' place' + (used === 1 ? '' : 's') : 'not used yet') + '</span>' : '') +
-          (used >= 0 ? '<button type="button" class="mini" data-act="ob-askd" data-id="' + esc(n) + '" aria-label="How to ask for ' + mark + esc(n) + '">How to ask</button>' : '') +
-          (used >= 0 ? '<button type="button" class="mini" data-act="ob-ren" data-id="' + esc(n) + '" aria-label="Rename ' + mark + esc(n) + '">Rename</button>' : '') +
-          '<button type="button" class="mini" data-act="ob-meta-del" data-key="' + key + '" data-id="' + esc(n) + '" aria-label="Remove ' + mark + esc(n) + '">Remove</button></li>';
+        var name = '<span class="' + cls + '">' + mark + esc(n) + '</span>';
+        var del = '<button type="button" class="mini" data-act="ob-meta-del" data-key="' + key + '" data-id="' + esc(n) + '" aria-label="Remove ' + mark + esc(n) + '">Remove</button>';
+        if (used < 0) return '<li>' + name + del + '</li>';
+        /* The name and its count, then the three actions together. */
+        return '<li class="ob-d">' + name + '<span class="small">' + (used ? 'used in ' + used + ' place' + (used === 1 ? '' : 's') : 'not used yet') + '</span>' +
+          '<span class="ob-acts"><button type="button" class="mini" data-act="ob-askd" data-id="' + esc(n) + '" aria-label="How to ask for ' + mark + esc(n) + '">How to ask</button>' +
+          '<button type="button" class="mini" data-act="ob-ren" data-id="' + esc(n) + '" aria-label="Rename ' + mark + esc(n) + '">Rename</button>' + del + '</span></li>';
       }).join('') + '</ul>'; } }) : '<span class="small">' + (q ? 'No ' + noun + ' matches.' : 'None yet.') + '</span>') +
       '<div class="row"><label class="sr" for="' + addId + '">' + esc(g.q) + '</label><input id="' + addId + '" maxlength="60" autocomplete="off"' + egOf(g) + ' data-enter="ob-meta-add" data-id="' + key + '"' + describe(ctx, addId, g) + '>' +
       '<button type="button" class="mini" data-act="ob-meta-add" data-id="' + key + '">' + I('plus') + 'Add</button></div>' + whyOf(addId, g) + errMsg(ctx, addId) + '</div>';
@@ -882,7 +885,7 @@
     var id = 'ob-ren-ctx', note = 'Every ^' + n + ' in this checklist follows: step text, gate approvals, fields, only when and sets. Runs already started keep the old name.';
     return '<li class="ob-ren stack"><label for="' + id + '">New name for ^' + esc(n) + '</label>' +
       '<div class="row"><input id="' + id + '" maxlength="60" autocomplete="off" spellcheck="false" value="' + esc(n) + '" data-enter="ob-ren-go" data-id="' + esc(n) + '" aria-describedby="ob-ren-note' + (ctx.state.fieldErr && ctx.state.fieldErr.field === id ? ' ferr-' + id : '') + '">' +
-      '<button type="button" class="mini primary" data-act="ob-ren-go" data-id="' + esc(n) + '">Rename</button><button type="button" class="mini" data-act="ob-ren-cancel" data-id="' + esc(n) + '">Cancel</button></div>' +
+      '<span class="ob-acts"><button type="button" class="mini primary" data-act="ob-ren-go" data-id="' + esc(n) + '">Rename</button><button type="button" class="mini" data-act="ob-ren-cancel" data-id="' + esc(n) + '">Cancel</button></span></div>' +
       errMsg(ctx, id) +
       '<p class="small" id="ob-ren-note">' + esc(note) + (used.length ? ' Used in ' + esc(K.capJoin(used)) + '.' : '') + '</p>' + depsList(ctx, deps) + '</li>';
   }

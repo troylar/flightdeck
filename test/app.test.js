@@ -8593,7 +8593,7 @@ rule('Checklist details: Rename a run detail follows it everywhere as one Undo s
   const app = await builderOn();
   app.click('ob-sel-details'); await app.tick();
   let html = app.html();
-  assert.ok(/<span class="ob-chip">\^tag<\/span><span class="small">used in \d+ places<\/span><button type="button" class="mini" data-act="ob-askd" data-id="tag" aria-label="How to ask for \^tag">How to ask<\/button><button type="button" class="mini" data-act="ob-ren" data-id="tag" aria-label="Rename \^tag">Rename<\/button>/.test(html), 'each run detail: how often it\'s used, and Rename');
+  assert.ok(/<span class="ob-chip">\^tag<\/span><span class="small">used in \d+ places<\/span><span class="ob-acts"><button type="button" class="mini" data-act="ob-askd" data-id="tag" aria-label="How to ask for \^tag">How to ask<\/button><button type="button" class="mini" data-act="ob-ren" data-id="tag" aria-label="Rename \^tag">Rename<\/button>/.test(html), 'each run detail: how often it\'s used, and Rename');
   app.click('ob-ren', 'tag'); await app.tick();
   html = app.html();
   assert.ok(/<label for="ob-ren-ctx">New name for \^tag<\/label>/.test(html) && /id="ob-ren-ctx"[^>]*value="tag"/.test(html), 'the new-name box, holding the name');

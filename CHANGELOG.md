@@ -48,6 +48,11 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **The notice about another window is one sentence** (Runs). It says you are checking off steps in another window. Open Check off here instead? for the rest. *Where:* A run
 - **Your name is said the same way everywhere** (Runs). Finish and a run's details say who is checking off steps. *Where:* Finish and a run's details
 - **Small layout faults are gone** (Everywhere). Skill pills and the phone editor fit, the More menu's rows are even, the publish buttons line up, gates use one diamond icon, step types' Edit is a round button, and the thick colored edges on cards are gone. *Where:* Skills, the editor, a run and publishing
+- **On a phone, Done comes sooner** (Any run). The top of a run is tighter, so the Done button is higher up. On a large phone it shows without scrolling on the example release. A small phone scrolls a little. Nothing is hidden or moved. *Where:* A run on a phone
+- **Follow-ups reads evenly on a phone** (Follow-ups). The line under each follow-up wraps like ordinary text, and a name stays whole. *Where:* Follow-ups on a phone
+- **Run details line up in the editor** (Editor). Each name stays whole, how many places use it is on one line, and its buttons sit together. *Where:* Editing a checklist, Checklist details
+- **An ended run and its phases read in full on a phone** (Phones). Receipt and More sit above the stripes, and each phase shows its whole count and gate. *Where:* A run on a phone
+- **Radio buttons use Flightdeck's colors** (Everywhere). Radio buttons match the checkboxes, light and dark. *Where:* Forms with a choice of one
 - **The stripes show, and headings no longer get a focus box** (Everywhere). The four stripes under the top bar are 5 pixels each, with a light edge in dark. A heading no longer draws a box when a page opens. *Where:* The top of each page
 
 ## 4.5.0 · Dec 24, 2026
