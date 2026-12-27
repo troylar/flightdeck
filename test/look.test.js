@@ -349,6 +349,7 @@ rule('A phone\'s buttons and boxes are 44 pixels tall, and the stripes are four 
   const css = styles();
   assert.ok(/:is\(button:not\(\.todo-go, \.t, \.link, \.linkish\), summary, select, input:not\([^)]*\)\) \{ min-height: 44px; \}/.test(css), 'phone targets');
   assert.ok(/\.ob-check \{[^}]*flex-shrink: 0/.test(css) || /\.ob-check[^{]*\{[^}]*flex-shrink: 0/.test(css), 'Must be done keeps its box');
+  assert.ok(/\.rw-ins \.gate > \.row:has\(input, \[id\^="gwhy-"\]\) \{ flex-wrap: wrap; \}/.test(css), 'a gate that says why it can\'t pass yet wraps, so nothing runs off the card');
   assert.ok(/border-bottom: 2px solid var\(--dark-edge\)/.test(css) && /20px/.test(css), 'stripes');
   assert.ok(!/\.(hz-issue|cx-card|ob-ph-head|headline\[data-s\])[^{}]*\{[^}]*border-left:\s*[3-9]px solid/.test(css), 'no colored left edges on cards');
 });
