@@ -501,8 +501,8 @@
       "reviewed": "Group 1 of the remaining pages: settings columns and folded file rows, follow-up Done with Something else, which-checklist rows, lead cards, insights charts, start form beside phases, welcome gold choice; checked for direct writes and unconditional deletes"
     },
     "src/ui/views/insights.js": {
-      "sha256": "16d9fefb89644f5439c0ab3a0d93d231c6c6fc88bda45e62978e62cce115ebfa",
-      "reviewed": "Group 1 of the remaining pages: settings columns and folded file rows, follow-up Done with Something else, which-checklist rows, lead cards, insights charts, start form beside phases, welcome gold choice; checked for direct writes and unconditional deletes"
+      "sha256": "315318d07d878dfe8c239a4d30ce23881e9c5ead4609bce5b6ebf7ee4fa2945c",
+      "reviewed": "4.6 group 1: two lines rewritten for the guard rules (outcome squares built in a loop, a fold key written with its prefix); checked for direct writes and unconditional deletes: none"
     },
     "src/ui/views/manage.js": {
       "sha256": "1a2f866444582633eb62981806dfed508d2eddc9e3a31b1a0a5bb7a8bedeb4d7",
@@ -529,8 +529,8 @@
       "reviewed": "command-guide.md: what report targets says of each step is its own paragraph; reports.js: the two skill notices are written out one by one (4.5); checked for direct writes and unconditional deletes: none"
     },
     "src/ui/views/run.js": {
-      "sha256": "160c85b72a73be90c14c9a843746ab4c21ada3ed7314a820e56810bbe557c53a",
-      "reviewed": "Group 1 of the remaining pages: settings columns and folded file rows, follow-up Done with Something else, which-checklist rows, lead cards, insights charts, start form beside phases, welcome gold choice; checked for direct writes and unconditional deletes"
+      "sha256": "88a4a0bfb175838d1395511f9831e5f7b893ae29b5d149addd901060f4bbeea3",
+      "reviewed": "4.6 group 1: two lines rewritten for the guard rules (outcome squares built in a loop, a fold key written with its prefix); checked for direct writes and unconditional deletes: none"
     },
     "src/ui/views/setup.js": {
       "sha256": "4f2002f73e1f249364d492293396ebb6bad763d9394b04ff39716733a5e5e657",

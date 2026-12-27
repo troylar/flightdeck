@@ -1217,7 +1217,7 @@
           return '<button class="mini" data-act="fu-pick" data-id="' + esc(x.key) + '" data-status="' + k + '" aria-expanded="' + on + '"' + (on ? ' aria-controls="' + PF.followups.formId(x.key) + '-form"' : '') + '>' + FU_FORM[k] + '</button>';
         };
         /* Done is what usually became of it (4.6). The other three are one press further, and stay open while one is filled in. */
-        var other = 'fu-else:' + x.key, shown = (st.disc || {})[other] || (!!pick && pick.status !== 'done');
+        var other = 'fu-else:' + x.key, shown = (st.disc || {})['fu-else:' + x.key] || (!!pick && pick.status !== 'done');
         acts = say('done') + '<details class="fin-else" data-disc="' + esc(other) + '"' + (shown ? ' open' : '') + '><summary>Something else</summary><div class="row">' + say('ticket') + say('moved') + say('wont') + '</div></details>';
       }
       if (x.status !== 'open' || x.tie) acts += '<button class="mini" data-act="fu-reopen" data-id="' + esc(x.key) + '"' + (st.fuSaving && st.fuSaving[x.key] ? ' disabled' : '') + '>Reopen</button>';

@@ -105,7 +105,9 @@
     var done = (r.outcomes.Completed || []).length, stop = Object.keys(r.outcomes).reduce(function (n, o) { return n + (o === 'Completed' ? 0 : r.outcomes[o].length); }, 0), all = done + stop + r.running;
     if (!all) return '';
     var kinds = [['done', done], ['stop', stop], ['on', r.running]];
-    var pic = all <= SQUARES ? kinds.map(function (k) { return new Array(k[1] + 1).join('<i class="' + k[0] + '"></i>'); }).join('') : kinds.map(function (k) { return k[1] ? '<i class="' + k[0] + '" style="flex:' + k[1] + '"></i>' : ''; }).join('');
+    var squares = '';
+    if (all <= SQUARES) kinds.forEach(function (k) { for (var i = 0; i < k[1]; i++) squares += '<i class="' + k[0] + '"></i>'; });
+    var pic = all <= SQUARES ? squares : kinds.map(function (k) { return k[1] ? '<i class="' + k[0] + '" style="flex:' + k[1] + '"></i>' : ''; }).join('');
     return '<div class="bx ins-bx' + (all > SQUARES ? ' run' : '') + '" aria-hidden="true">' + pic + '</div>';
   }
 
