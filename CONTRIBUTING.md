@@ -60,7 +60,7 @@ Every test file runs its rules through `test/harness.js`, so these work in any f
 | `example-folder/` | A complete example team folder | Synthetic people only. Also built into the app as the examples. Its `AGENTS.md` and `.flightdeck/skills/` are what every team folder gets. |
 | `test/` | 55 suites, all in `test/run.sh`: rules for the core (`rules`, `envelope`, `typed`, `conditions`, `staging`, `test-runs`, `readiness-stage`, `pins`, `practice`, `run-polish`, `next-step`, `scale`, `reports`, `insights`, `outline`, `timeline`, `search`, `guide`, `skills-parity`); storage (`folder`, `failed-reads`, `sync`, `perf`); screens without a browser (`views`, `light-views`, `ui-states`, `contrast`); the built app (`app`, `app-reports`, `staging-app`, `test-runs-app`, `readiness-stage-app`, `propose-app`, `live-app`, `shots-app`, `practice-app`, `scale-app`, `guide-editor`, `light`, `wrong-record`); the command, the checker and the package (`cli`, `checker`, `evidence`, `build`, `readers`, `docs`); older releases (`compat`, `compat-bridge`, `compat-formats`, `compat-pins`, `compat-typed`, `compat-conditions`, `compat-staging`, `old-bundles`). Helpers: `harness.js`, `app-harness.js`, `compat-harness.js`, `compat-matrix.js`, `compat-readers.js`, `big-folder.js`, `read-fixture.js`, `evidence-fixture.js`, `entry-golden.js`, `contrast.js` (text against what is behind it, from the built page's styles), `check_pack.py`. | Tests read like rules. |
 | `test/fixtures/` | Run files from earlier versions; `folders/<tag>/`, team folders written by each older release (`tools/old-folders.js`); `old-bundles/record.json`, the commit and SHA-256 of each older release the tests run; `v2/`, the frozen 2.0 samples and probes; `entry-boxes/`, the 2.4.0 type definitions and outputs the entry-box guide must not change | Never edit one; add a new fixture when the run format changes, so old runs keep loading. |
-| `tools/` | Small scripts | `type-table.js` writes the step-type table in `docs/map-format.md` and copies the file into the skills; `baselines.js` records the shipped `AGENTS.md` and skills in `src/baselines.json`; `old-bundles.js` and `old-folders.js` keep the older releases the cross-version tests run (below); `v2-samples.js` writes the frozen 2.0 samples; `readers.js` is the lint that every JSON parse reaches a checked reader (run by `test/readers.test.js`); `big-folder.js` makes a big synthetic team folder for the perf tests (`--out <dir>` writes one to try); `scale-limits.js` turns browser measurements into Folder health's run limits (docs/design.md section 25). |
+| `tools/` | Small scripts | `type-table.js` writes the step-type table in `docs/map-format.md` and copies the file into the skills; `baselines.js` records the shipped `AGENTS.md` and skills in `src/baselines.json`; `old-bundles.js` and `old-folders.js` keep the older releases the cross-version tests run (below); `v2-samples.js` writes the frozen 2.0 samples; `readers.js` is the lint that every JSON parse reaches a checked reader (run by `test/readers.test.js`); `big-folder.js` makes a big synthetic team folder for the perf tests (`--out <dir>` writes one to try); `scale-limits.js` turns browser measurements into Folder health's run limits (docs/design.md section 25); `pictures.js` retakes `docs/images`, drawing its non-screen pictures from `drawings.js` (below, *Retake the pictures*). |
 
 `build.py` joins the files in a fixed order (`CORE` and `APP` at its top) into one HTML file, and checks `src/releases.json`.
 
@@ -107,6 +107,19 @@ Every test file runs its rules through `test/harness.js`, so these work in any f
 - **Change what other apps read** (the `--json` commands, docs/apps.md): change the shape and its `SCHEMA` in `src/core/appjson.js` and the command in `bin/flightdeck.js`, document the field in `docs/apps.md` (a build test checks every field, problem kind and exit code is there), and add a rule to `test/cli.test.js`. Adding a field is fine; removing one or changing what it means needs a new contract version. Reading must stay read-only and must name every file it couldn't read or understand: note it in the ledger (`repo.ledger`) rather than leaving it out or using a default.
 - **Change saving or loading:** add a case to `test/sync.test.js`. Its two simulated computers sync only when told to, which is how OneDrive behaves on release night. `test/perf.test.js` counts folder calls on a 2,000-run folder; its ceilings may only go down (lower them when a change earns it). `PERF=big` adds the 6,000-run profile.
 - **A long list on a page:** page it with `PF.vk.paged` (50 at a time, Show 50 more) rather than drawing everything; the first view of Runs draws at most 100 cards.
+
+## Retake the pictures
+
+The pictures in `docs/images` are the built app with its made-up examples, plus a few drawings (`tools/drawings.js`). Retake them when a screen they show changes. The script needs Playwright and its Chromium, which Flightdeck doesn't depend on, so install them outside the repository:
+
+```bash
+npm install --prefix /tmp/pictures playwright && npx --prefix /tmp/pictures playwright install chromium
+python3 build.py
+NODE_PATH=/tmp/pictures/node_modules node tools/pictures.js            # every picture, light and dark
+NODE_PATH=/tmp/pictures/node_modules node tools/pictures.js run runs   # only these
+```
+
+Each picture keeps its name and size. The clock is fixed, so the examples' dates don't move. `--out <folder>` writes somewhere else to compare first. Look at what changed before you commit it, and update the picture's description in the page that shows it.
 
 ## Older releases: the cross-version tests
 
