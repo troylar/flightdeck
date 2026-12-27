@@ -631,6 +631,8 @@
       return '<div class="rw-next" data-k="step" role="region" aria-label="Next up"><div class="rw-next-t"><div class="small">Next up · ' + hint + '</div><b>' + mainHtml(r, map, main) + '</b>' + (tail ? '<div class="small">Also open: ' + tail + '</div>' : '') + '</div>' + btn + '</div>';
     }
     if (big && !main) { hint = 'What\'s next'; main = hl.text; }
+    /* The card's button already says Finish the run; the line above it is for the person who got there. */
+    if (big && nx.kind === 'complete' && rec && !ctx.practice) main = 'Nice work.';
     if (big) return '<div class="rw-next big" data-k="' + esc(nx.kind) + '"><h2 class="rw-ins-h" id="ins-h" tabindex="-1">' + esc(hint) + '</h2><p>' + mainHtml(r, map, main) + '</p>' + (nx.kind === 'ended' ? '<p class="small">Choose a step in the checklist to see what was recorded.</p>' : '') + (btn ? '<div class="row">' + btn + '</div>' : '') + '</div>';
     return '<div class="rw-next" data-k="' + esc(nx.kind) + (nx.status ? ' ' + esc(nx.status) : '') + '" role="region" aria-label="Next up"><div class="rw-next-t"><div class="small">' + esc(hint) + '</div><b>' + mainHtml(r, map, main) + '</b></div>' + btn + '</div>';
   }
@@ -930,9 +932,9 @@
     var said = jd && ja && ja.s === 'done' && jd.step.id !== id && rec && !r.paused && R.phaseOpen(r, map, jd.phaseIndex) && jd.step.type !== 'run.process' && jd.step.type !== 'for.each' ? '<p class="rw-said"><span>Checked: ' + K.stepHtml(jd.step, K.refValue(r, map), false) + '</span><button type="button" class="linkish" data-act="toggle" data-id="' + esc(jd.step.id) + '" data-undo="1">Undo</button></p>' : '';
     if (gpi >= 0) {
       var gp = map.phases[gpi], gnext = nx.kind === 'gate' && nx.phaseIndex === gpi;
-      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card"><div class="rw-ins-top"><span class="ico1">' + I('gate') + '</span><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + other0 + '</div></div></section>';
+      return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step">' + said + (gnext || !nx.step ? '' : nextBar(ctx, r, map, nx, rec)) + '<div class="rw-card' + (rec && !r.paused && !(prOf(ctx) && prOf(ctx).paused) && gnext && R.canPass(r, map, gpi) ? ' gold' : '') + '"><div class="rw-ins-top"><span class="ico1">' + I('gate') + '</span><div class="rw-where">' + (gnext ? NOW : '') + '<span>' + (gp.gate.implicit ? 'The end of ' : 'Gate at the end of ') + esc(gp.title) + '</span></div></div><div class="rw-ins-body">' + gateBlock(ctx, r, map, gpi, rec, schedBy['gate:' + gp.gate.id]) + other0 + '</div></div></section>';
     }
-    if (!x) return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step"><div class="rw-card"><div class="rw-ins-body">' + nextBar(ctx, r, map, nx, rec, true) + other0 + '</div></div></section>';
+    if (!x) return '<section class="fpe-pane rw-ins" id="rw-ins" aria-label="Current step"><div class="rw-card' + (rec && !prOf(ctx) && nx.kind === 'complete' ? ' gold' : '') + '"><div class="rw-ins-body">' + nextBar(ctx, r, map, nx, rec, true) + other0 + '</div></div></section>';
     var st = x.step, t = T.get(st.type, r.types) || { id: st.type, label: st.type, icon: 'check', hint: '', fields: {} }, a = r.steps[st.id] || null, aState = stateOf(r, st), now = ctx.now(), P = prOf(ctx), pm = P ? P.steps[st.id] || {} : null;
     var work = canWork(ctx, r, map, x), all = M.steps(map), i = all.map(function (y) { return y.step.id; }).indexOf(st.id), prev = all[i - 1], next = all[i + 1];
     var ph = map.phases[x.phaseIndex], inPhase = ph.steps.map(function (y) { return y.id; }).indexOf(st.id) + 1, track = st.track ? (ph.tracks || []).filter(function (tr) { return tr.id === st.track; })[0] : null;
@@ -945,7 +947,8 @@
     /* Where the step is shares the top row with Previous and Next, so the step's own sections start higher (2.16.1). */
     /* When it's due, and how long it has run. */
     var ran = P ? '' : timerOf(ctx, r, st, a, now, true), bar = /^<span class="time"/.test(ran);
-    h += '<div class="rw-card"><div class="rw-ins-top"><span class="ico1">' + I(aState === 'done' ? 'check' : t.icon) + '</span>' +
+    var todo = isNow && work && !r.paused && !(P && P.paused) && (aState === 'open' || aState === 'recheck');
+    h += '<div class="rw-card' + (todo ? ' gold' : '') + '"><div class="rw-ins-top"><span class="ico1">' + I(aState === 'done' ? 'check' : t.icon) + '</span>' +
       '<nav class="rw-where" aria-label="Where it is">' + (isNow ? NOW : '') + '<ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' + (bar ? ran : '') +
       (P && P.canEdit(st.id) ? '<button class="mini rw-ins-edit" data-act="pr-edit" data-id="' + esc(st.id) + '">' + I('edit') + 'Edit step</button>' : '') +
       '<nav class="row rw-steps" aria-label="Other steps">' +
@@ -1508,11 +1511,11 @@
       var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), locked = gst === 'locked', id = esc(p.id), can = done || locked, folded = can && !s.unfold[p.id];
       var head = function (state) { return '<section class="phase" id="phase-' + id + '" data-s="' + state + '"' + (pi === cur ? ' data-cur="true"' : '') + (folded ? ' data-folded="true"' : '') + ' aria-labelledby="ph-' + id + '">'; };
       /* Conditions (2.1): a phase that isn't needed is its name and why; no steps, no gate. */
-      if (gst === 'skipped') return head('done') + '<div class="rw-line"><span class="rw-mark" aria-hidden="true">–</span><h2 class="n" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="e">Not needed · ' + esc(R.applies(r, map, pi).why.replace(/\^/g, '')) + '</span></div></section>';
+      if (gst === 'skipped') return head('done') + '<div class="rw-line">' + K.phaseNum(pi) + '<span class="rw-mark" aria-hidden="true">–</span><h2 class="n" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="e">Not needed · ' + esc(R.applies(r, map, pi).why.replace(/\^/g, '')) + '</span></div></section>';
       var one = R.solo(r), hint = folded ? '' : p.mode === 'READ-DO' ? (one ? 'Read each step, then do it.' : 'Read each step aloud, then do it.') : p.mode === 'DO-CONFIRM' ? (one ? 'Do the work, then stop and confirm each step.' : 'Do the work, then stop and confirm each step together.') : '';
       var h = head(done ? 'done' : locked ? 'locked' : 'open');
-      if (can) h += '<h2 class="rw-ph-h" id="ph-' + id + '" tabindex="-1"><button type="button" class="rw-line" data-act="' + (folded ? 'unfold' : 'fold') + '" data-id="' + id + '" aria-expanded="' + !folded + '" title="' + esc(p.title) + '"><span class="rw-mark' + (done ? ' d' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span><span class="n">' + esc(p.title) + '</span>' + (folded && locked && schedBy['gate:' + p.gate.id] ? '<span class="badges">' + schedBadge(schedBy['gate:' + p.gate.id]) + '</span>' : '') + '<span class="e">' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') : tally(r, p, info) + ' · ' + GATE_WORD[gst].toLowerCase()) + '</span></button></h2>' + (locked && !folded ? '<p class="small rw-hint">A preview: these open after the gate above.</p>' : '');
-      else h += '<div class="placard"><h2 class="p-title" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + ' of ' + info.total + '</span></div>';
+      if (can) h += '<h2 class="rw-ph-h" id="ph-' + id + '" tabindex="-1"><button type="button" class="rw-line ' + K.phaseBand(pi) + '" data-act="' + (folded ? 'unfold' : 'fold') + '" data-id="' + id + '" aria-expanded="' + !folded + '" title="' + esc(p.title) + '">' + K.phaseNum(pi) + '<span class="n">' + esc(p.title) + '</span><span class="rw-mark' + (done ? ' d' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span>' + (folded && locked && schedBy['gate:' + p.gate.id] ? '<span class="badges">' + schedBadge(schedBy['gate:' + p.gate.id]) + '</span>' : '') + '<span class="e">' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') : tally(r, p, info) + ' · ' + GATE_WORD[gst].toLowerCase()) + '</span></button></h2>' + (locked && !folded ? '<p class="small rw-hint">A preview: these open after the gate above.</p>' : '');
+      else h += '<div class="placard ' + K.phaseBand(pi) + '">' + K.phaseNum(pi) + '<h2 class="p-title" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + ' of ' + info.total + '</span></div>';
       if (hint) h += '<p class="small rw-hint">' + hint + '</p>';
       if (!folded) h += phaseNote(ctx, p) + stepsHtml(ctx, r, p, row(p, pi, R.phaseOpen(r, map, pi)), map, pi, pi === cur);
       if (!P) h += todoBlock(ctx, r, map, pi, at, folded);

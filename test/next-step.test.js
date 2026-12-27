@@ -113,4 +113,9 @@ rule('Nothing from a checklist or a person reaches the new parts unescaped', asy
   const h = K.runRow(ctx, r) + V.howLong(ctx, { id: 'release' }, [r]);
   assert.ok(!/<img|<u>|<b>C<|>\s*<i>\s*</.test(h), h.slice(0, 400));
 });
+rule('Who took part in a run: its recorder, its role holders, and whoever answered a step or decided a gate, each once', () => {
+  const r = { recorder: { person: 'person-casey' }, roles: { lead: 'person-casey', qa: 'person-morgan', spare: '' }, steps: { a: { by: 'person-avery' }, b: { by: 'person-morgan' }, c: {} }, gates: { g: { by: 'person-blake' } } };
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(PF.run.involved(r))), ['person-casey', 'person-morgan', 'person-avery', 'person-blake']);
+});
+
 run();

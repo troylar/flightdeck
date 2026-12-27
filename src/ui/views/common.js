@@ -19,9 +19,8 @@ PF.vk = (function () {
   /* named: the name is right beside it, so the letters are a picture and a screen reader skips them. */
   function avatar(ctx, id, lg, named) {
     var p = person(ctx, id), ini = p ? p.initials : String(id || '?').slice(0, 2).toUpperCase();
-    /* The same person is the same color everywhere (4.6). The letters say who; the color only helps the eye. */
-    var n = 0, k = String(id || ''); for (var i = 0; i < k.length; i++) n = (n * 33 + k.charCodeAt(i)) % 9973;
-    return '<span class="avatar av' + n % 4 + (lg ? ' lg' : '') + '"' + (named ? ' aria-hidden="true"' : '') + ' title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
+    /* Plain initials for everyone (4.6): color means something else on these screens. */
+    return '<span class="avatar' + (lg ? ' lg' : '') + '"' + (named ? ' aria-hidden="true"' : '') + ' title="' + esc(nameOf(ctx, id)) + '">' + esc(ini) + '</span>';
   }
   /* The shapes of DESIGN.md, Status and words, always beside their word; Paused, Stopped early and Canceled share its circle. */
   var RING = '<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/>';
@@ -35,6 +34,10 @@ PF.vk = (function () {
   };
   function shape(k) { return '<svg class="shp" viewBox="0 0 20 20" aria-hidden="true">' + (SHAPE[k] || SHAPE.left) + '</svg>'; }
   function stat(k, words) { return '<span class="stat s-' + k + '">' + shape(k) + '<span title="' + esc(words) + '">' + esc(words) + '</span></span>'; }
+  /* A phase's number and its band: terracotta, rust, olive, then again. The number and name say which phase; the color only
+     helps the eye. */
+  function phaseBand(pi) { return 'ph-band ph-b' + pi % 3; }
+  function phaseNum(pi) { return '<span class="ph-n"><span class="sr">Phase </span>' + (pi + 1) + '</span>'; }
   /* A run's state in the shared words, for the person reading. */
   function runStat(ctx, r, map) {
     var s = PF.run.standing(r, map, ctx.state.me), out = r.ended ? (s.s === 'done' ? 'Done' : outcomeWord(r.ended.outcome)) + ' ' + U.day(r.ended.at) : '';
@@ -577,7 +580,7 @@ PF.vk = (function () {
   }
   function unsavedWords(ps) { return ps && ps.saved ? 'its run was saved and has changed since' : ps && ps.certain === false ? 'Flightdeck couldn\'t confirm whether its run saved' : 'its run didn\'t save'; }
   function valueText(def, v) { return !def ? String(v == null ? '' : v) : PF.values.kindOf(def) === 'yes-no' ? PF.values.show(def, v) : PF.values.both(def, v); }
-  return { stepDots: stepDots, fillFrom: fillFrom, unsavedWords: unsavedWords, refValue: refValue, stepHtml: stepHtml, stepPlain: stepPlain, shownOpt: shownOpt, headline: headline, gateWord: gateWord, typedField: typedField, valueText: valueText, keepers: keepers, keeps: keeps, person: person, nameOf: nameOf, avatar: avatar, shape: shape, stat: stat, runStat: runStat, listIcon: listIcon, runLine: runLine, runRow: runRow, runRows: runRows, stepTime: stepTime, notices: notices, followUpReopen: followUpReopen, tabOnly: tabOnly, ago: ago, runKey: runKey, freshness: freshness, tree: tree, treeList: treeList, findQ: findQ, findOn: findOn, finds: finds, findBox: findBox, drewAny: drewAny, roleRows: roleRows, byAct: byAct, tagBar: tagBar, tagButtons: tagButtons, tagChips: tagChips, mustMark: mustMark, modeWord: modeWord, MODE_WORD: MODE_WORD, detailWords: detailWords, whenWords: whenWords, outcomeWord: outcomeWord, hlText: hlText, paged: paged, list: list, joined: joined, capJoin: capJoin, atRoles: atRoles, select: select, SEL_MORE: SEL_MORE, isSelMore: isSelMore, byId: byId, cssStr: cssStr, PAGE: PAGE, PAGE_OFF: null, ARRIVE: null, TRACE: null, focusAt: null, domKey: domKey, uniqKeys: uniqKeys, testTag: testTag, verWord: verWord };
+  return { stepDots: stepDots, fillFrom: fillFrom, unsavedWords: unsavedWords, refValue: refValue, stepHtml: stepHtml, stepPlain: stepPlain, shownOpt: shownOpt, headline: headline, gateWord: gateWord, typedField: typedField, valueText: valueText, keepers: keepers, keeps: keeps, person: person, nameOf: nameOf, avatar: avatar, shape: shape, stat: stat, runStat: runStat, listIcon: listIcon, phaseBand: phaseBand, phaseNum: phaseNum, runLine: runLine, runRow: runRow, runRows: runRows, stepTime: stepTime, notices: notices, followUpReopen: followUpReopen, tabOnly: tabOnly, ago: ago, runKey: runKey, freshness: freshness, tree: tree, treeList: treeList, findQ: findQ, findOn: findOn, finds: finds, findBox: findBox, drewAny: drewAny, roleRows: roleRows, byAct: byAct, tagBar: tagBar, tagButtons: tagButtons, tagChips: tagChips, mustMark: mustMark, modeWord: modeWord, MODE_WORD: MODE_WORD, detailWords: detailWords, whenWords: whenWords, outcomeWord: outcomeWord, hlText: hlText, paged: paged, list: list, joined: joined, capJoin: capJoin, atRoles: atRoles, select: select, SEL_MORE: SEL_MORE, isSelMore: isSelMore, byId: byId, cssStr: cssStr, PAGE: PAGE, PAGE_OFF: null, ARRIVE: null, TRACE: null, focusAt: null, domKey: domKey, uniqKeys: uniqKeys, testTag: testTag, verWord: verWord };
 })();
 (function () {
   'use strict';

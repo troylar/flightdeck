@@ -14,6 +14,9 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **Start a checklist from its card** (Checklists). Every checklist is a card with Start, or Open while a run of it is going. The rest of the card opens the checklist. *Where:* Checklists
 - **See a whole checklist, and where runs go wrong** (Checklists). Phases are side by side, with their usual times and a mark beside a step for each run that went off-script there. How long runs take and who has done each part are on the same page. Choose a step for who does it and its skills. *Where:* A checklist's page
 - **Suggested changes are one line each** (Checklists). Each line says the change, where it goes and how many runs asked. Review them opens the whole list as before. *Where:* A checklist's page
+- **Gold marks the one thing to do now** (Everywhere). Home's next step, the step in your run, a gate that's ready and Finish are gold, with one dark button. A page with nothing to do has no gold. People are plain initials, and the Ask bar's Copy is outlined. *Where:* Home, a run and Finish
+- **Phases are numbered and colored** (Checklists). Each phase has its number and name on a band of terracotta, rust or olive, on a checklist and in a run. *Where:* A checklist's page and a run
+- **Finishing a run shows what you did** (Runs). Finish shows the run's steps, time and people with one button. Other endings are under Something else. The receipt leads with how it ended, and Home shows the run for a day. *Where:* Finish, the receipt and Home
 
 ### Fixed
 
@@ -23,6 +26,7 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **Focus stays where you are** (Keyboard). Keyboard help opens at its top. Closing History returns to History. Tab stays in Add a part, and Check again keeps its button and says what it found. *Where:* Keyboard help, the editor and Folder health
 - **Every box looks like a box, and says what it needs** (Forms). Export evidence, the decline reason and Add role have the same fields as the rest. A missing checklist title is said under its box. *Where:* Forms and dialogs
 - **Lists say what they show** (Lists). A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads. *Where:* Follow-ups, Checklists, Runs and How runs go
+- **A receipt fits a phone** (Receipts). Copy for Jira and the other buttons stay on the screen, and a gate's mark keeps its shape. *Where:* A receipt on a phone
 
 ## 4.5.0 · Dec 24, 2026
 

@@ -53,6 +53,30 @@
         "where": "A checklist's page"
       },
       {
+        "kind": "improved",
+        "area": "Everywhere",
+        "title": "Gold marks the one thing to do now",
+        "now": "Home's next step, the step in your run, a gate that's ready and Finish are gold, with one dark button. A page with nothing to do has no gold. People are plain initials, and the Ask bar's Copy is outlined.",
+        "before": "Gold, rust and olive marked steps, people and buttons alike.",
+        "where": "Home, a run and Finish"
+      },
+      {
+        "kind": "improved",
+        "area": "Checklists",
+        "title": "Phases are numbered and colored",
+        "now": "Each phase has its number and name on a band of terracotta, rust or olive, on a checklist and in a run.",
+        "before": "Phase headings looked alike.",
+        "where": "A checklist's page and a run"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Finishing a run shows what you did",
+        "now": "Finish shows the run's steps, time and people with one button. Other endings are under Something else. The receipt leads with how it ended, and Home shows the run for a day.",
+        "before": "Finish was a short form with three buttons, and Home dropped the run.",
+        "where": "Finish, the receipt and Home"
+      },
+      {
         "kind": "fixed",
         "area": "Runs",
         "title": "Buttons and marks that couldn't be read now can",
@@ -99,6 +123,14 @@
         "now": "A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads.",
         "before": "The count didn't change, the list could look empty, and saving said nothing.",
         "where": "Follow-ups, Checklists, Runs and How runs go"
+      },
+      {
+        "kind": "fixed",
+        "area": "Receipts",
+        "title": "A receipt fits a phone",
+        "now": "Copy for Jira and the other buttons stay on the screen, and a gate's mark keeps its shape.",
+        "before": "Copy for Jira was cut off at the left edge.",
+        "where": "A receipt on a phone"
       }
     ]
   },

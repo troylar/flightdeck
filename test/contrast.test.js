@@ -83,7 +83,36 @@ rule('A run\'s confirm buttons, its Blocked mark, its ready gate and Finish can 
   app.click('finish'); await app.tick();
   assert.ok(/data-act="end"/.test(app.html()), 'set-up: Finish is open');
   out.push(...faint(app, 'Finish'));
+  app.click('end', 'Completed'); await app.tick(200);
+  assert.ok(/Ended: Completed/.test(app.html()), 'set-up: the receipt');
+  out.push(...faint(app, 'the receipt just ended'));
+  app.click('nav', 'home'); await app.tick(60);
+  assert.ok(/Just finished/.test(app.html()), 'set-up: Home has the run just finished');
+  out.push(...faint(app, 'home after finishing'));
+  app.click('start', 'check-in'); await app.tick(80);
+  app.set('run-title', 'Early'); app.click('just-me'); await app.tick();
+  app.chooseApprovers().submitForm('start-form'); await app.tick(180);
+  app.click('finish'); await app.tick();
+  assert.ok(/Not finished yet/.test(app.html()), 'set-up: Finish before the gates');
+  out.push(...faint(app, 'Finish early'));
   assert.deepStrictEqual(out, []);
+});
+
+rule('Words straight on a terracotta band are 20px bold or larger: ink reads there only in large type', async () => {
+  const app = await casey(), small = [];
+  let seen = 0;
+  const look = name => {
+    const parts = { top: app.top(), app: app.html(), overlay: app.overlay(), bodyClass: app.bodyClasses().join(' ') };
+    for (const view of VIEWS) measure(parts, view, t => {
+      if (t.behind !== '#c2734a') return;
+      seen++;
+      if (t.size < 20 || t.weight < 700) small.push(`${name} (${view.theme}, ${view.width}px): "${t.text}" ${t.size}px ${t.weight}`);
+    });
+  };
+  app.click('open-process', 'release'); await app.tick(); look('a checklist');
+  app.click('open-run', keyOf(runFile(app, 'release', r => !r.ended))); await app.tick(80); look('a run');
+  assert.ok(seen > 0, 'set-up: a terracotta band is on screen');
+  assert.deepStrictEqual(small, []);
 });
 
 rule('A conflict copy\'s Delete confirm and a practice run can be read, light and dark', async () => {
