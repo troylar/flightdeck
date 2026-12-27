@@ -690,9 +690,10 @@ rule('Polish: a header with no view switch gives its title the room: two columns
   assert.ok(R('.hd:has(> .hd-c:empty)', /^@media \(min-width: 801px\)$/).some(r => decl(r.body, 'grid-template-columns') === 'minmax(0, 1fr) auto'));
   assert.ok(R('.hd-c:empty', /^@media \(min-width: 801px\)$/).some(r => decl(r.body, 'display') === 'none'));
 });
-rule('Polish: a run detail\'s Rename and Remove stay on its row; only the "used in" note wraps when the inspector is narrow', () => {
-  const g = R('.ob-metalist li:has(> [data-act="ob-ren"])');
-  assert.ok(g.some(r => decl(r.body, 'display') === 'grid' && decl(r.body, 'grid-template-columns') === 'minmax(0, max-content) minmax(min-content, 1fr) auto auto'), 'one row: name, note, Rename, Remove');
+rule('Polish: a run detail\'s name and "used in" note stay whole, and its actions sit together on their own line', () => {
+  assert.ok(R('.ob-d > .small').some(r => decl(r.body, 'white-space') === 'nowrap'), 'the count is one line');
+  assert.ok(R('.ob-d > .ob-acts').some(r => decl(r.body, 'flex-basis') === '100%'), 'the actions take their own line');
+  assert.ok(R('.ob-acts').some(r => decl(r.body, 'display') === 'inline-flex' && decl(r.body, 'max-width') === '100%'), 'and never run off a narrow panel');
 });
 
 rule('Polish: the step\'s top row wraps, and where the step is takes the room left of Previous and Next', () => {

@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "64ba3bd98db1cac4731add1d0d9dcaff54b963e18aeca4e9ac44d75af8b7e57f",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "529163d2714650f6ddb8b6a56ed0377725ba518aac99174ce0a1baff9280d08e",
+      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "33ef9265e64e3219b56873cd7010c7233ab36761dbb04d39223aacfdf54026ac",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "395d0cae07d93791e571d5e2c874f0b12bd256d5bc47a4e255eaeb61c26e3645",
+      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -437,12 +437,12 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "24c832b7f936dda354939df34353c75502173bf25b7a902bb6302bd14cb0650a",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "b2c1bc67e3a456b5e15fc2fb496ea63264230445cb057b0e4c07f0ee480a7deb",
+      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "src/releases.json": {
-      "sha256": "0575ac7274bf3902a89b7043dbb5c9b10221acbabe607f7f36100980416341db",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "9b5bd216af207df09407edd9a267c57a08e34b2eba0271abebf6c9a57fa99d0b",
+      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -473,8 +473,8 @@
       "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/builder.js": {
-      "sha256": "20a0dee3f486b51b6ca92075b6f58ae2073d93745f9801e9573c980d47c46d08",
-      "reviewed": "B12 pressed styles moved inside @media screen; builder lane headers use the role chip instead of @names; checked for direct writes and unconditional deletes"
+      "sha256": "348ee534babc5a8b71fcd3e670b868a9eb403218cca037f6eaef7447d1c9b748",
+      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/common.js": {
       "sha256": "bf9182cfe61164c05e324a7c7e43b9b261505cd9b1c7a6bc8c418796965f6688",
@@ -557,8 +557,8 @@
       "reviewed": "New: checks the colors and fonts in src/ against DESIGN.md. A maintainer tool, not shipped; with --lower it writes only tools/design.json; checked for direct writes and unconditional deletes: none in the team folder"
     },
     "tools/drawings.js": {
-      "sha256": "ed49a40ed47cd1826034ba13a63c00bcaf68e157adbcfd4387f950519a54189d",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "9700c1cde4986e970b47a8f317103a9aae5126be9a48ca1288a7459fbf78a0a2",
+      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "tools/old-bundles.js": {
       "sha256": "bea5256b20012c46324473c3da3cede94ea99cf0b84af592dcb125ff99bd2cfd",

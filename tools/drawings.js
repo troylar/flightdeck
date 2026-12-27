@@ -41,22 +41,33 @@ const BASE = `
 `;
 
 function banner() {
-  const arcs = [['--cream', 200], ['--terracotta', 160], ['--dailies', 120], ['--sightline', 80]]
-    .map(([c, r]) => `<circle cx="220" cy="220" r="${r}" fill="none" stroke="var(${c})" stroke-width="30"/>`).join('');
+  /* A short piece of a run: the step to do now beside its checklist. */
+  const row = (mark, text, word) => `<div class="line ${word.toLowerCase()}">${shape(mark)}<span>${text}</span><b>${word}</b></div>`;
   return `<style>
-    .top { height: 282px; position: relative; color: var(--on-tool); padding: 52px 80px 0; overflow: hidden; }
+    .top { height: 282px; position: relative; color: var(--on-tool); padding: 52px 80px 0; }
     .name { display: flex; align-items: center; gap: 22px; }
     .name svg { width: 92px; height: 92px; }
     h1 { font-size: 104px; line-height: 1.05; }
     h2 { font-size: 40px; line-height: 1.2; margin-top: 22px; }
-    .arcs { position: absolute; right: 56px; bottom: 0; width: 440px; height: 220px; }
+    .piece { position: absolute; right: 80px; top: 36px; width: 456px; height: 212px; display: grid; grid-template-columns: 172px 1fr; gap: 10px; padding: 12px; background: var(--paper); color: var(--ink); border-radius: 18px; }
+    .step { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; background: var(--tool); color: var(--on-tool); border-radius: 12px; padding: 14px; }
+    .step .status { font-size: 17px; --mark-bg: var(--tool); }
+    .step h3 { font-size: 26px; line-height: 1.15; }
+    .step .done { background: var(--on-tool); color: var(--tool); border-radius: 22px; padding: 6px 18px; font-size: 17px; font-weight: 700; }
+    .lines { display: grid; grid-template-rows: repeat(4, 1fr); }
+    .line { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 17px; white-space: nowrap; border-radius: 10px; }
+    .line b { margin-left: auto; font-size: 15px; color: var(--muted); }
+    .line.now { background: var(--tool); color: var(--on-tool); font-weight: 700; --mark-bg: var(--tool); }
+    .line.now b { color: var(--on-tool); }
+    .line.now .shape { --mark-bg: var(--tool); }
     .under { display: flex; justify-content: space-between; align-items: center; gap: 40px; padding: 22px 80px 0; }
     .under p { font-size: 21px; line-height: 1.45; max-width: 900px; color: var(--muted); }
     .under .row { display: flex; gap: 10px; }
     .under .pill { font-size: 16px; padding: 6px 16px; }
   </style>
   <div class="top"><div class="name">${MARK}<h1>Flightdeck</h1></div><h2>Fly it by hand. Then put it on autopilot.</h2>
-    <svg class="arcs" viewBox="0 0 440 220" aria-hidden="true">${arcs}</svg></div>${STRIPES}
+    <div class="piece"><div class="step"><span class="status">${shape('working')}Do this now</span><h3>Start the deploy</h3><span class="done">✓ Done</span></div>
+      <div class="lines">${row('done', 'Merge the branch', 'Done')}${row('done', 'Tests are green', 'Done')}${row('working', 'Start the deploy', 'Now')}${row('empty', 'Check the site', 'Next')}</div></div></div>${STRIPES}
   <div class="under"><p>Turn your team's processes into checklists you run and prove. Then your AI assistant builds skills from them, and Flightdeck flags the ones a new version changes.</p>
     <div class="row"><span class="pill">Checklist</span><span class="pill">Run</span><span class="pill">Skill</span></div></div>`;
 }

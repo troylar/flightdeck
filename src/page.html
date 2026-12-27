@@ -540,6 +540,7 @@ table.grid td.cold { color: var(--muted); }
 /* Form fields need a 3:1 boundary to be findable (WCAG 1.4.11); decorative lines stay soft. */
 input:not([type="checkbox"]):not([type="file"]):not([type="hidden"]), select, textarea { --field-edge: var(--field); border-color: var(--field-edge) !important; }
 input[type="checkbox"] { accent-color: var(--go); width: 16px; height: 16px; }
+input[type="radio"] { accent-color: var(--go); margin-right: 6px; }
 .ferr { margin: 0; color: var(--stop); font-weight: 600; font-size: 14px; }
 .linkish { border: 0; background: none; padding: 0; color: var(--focus); text-decoration: underline; font-size: 14px; }
 .check-label { display: inline-flex; gap: 6px; align-items: center; }
@@ -1276,11 +1277,15 @@ p.pv-when { margin: 0 0 4px; }
 .ob-metalist .ob-role, .ob-metalist .ob-chip { overflow-wrap: anywhere; }
 .ob-metalist li { flex-wrap: wrap; }
 .ob-metalist li > .ob-chip, .ob-metalist li > .ob-role { flex: 0 0 auto; max-width: 100%; }
-/* A run detail's row: its name, the "used in" note, Rename and Remove on one row; only the note wraps when the inspector is narrow. */
-.ob-metalist li:has(> [data-act="ob-ren"]) { display: grid; grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr) auto auto; gap: 4px; align-items: center; width: 100%; }
-.ob-metalist li.ob-ren { display: flex; flex-direction: column; align-items: stretch; flex-basis: 100%; gap: 6px; text-align: left; }
+/* A run detail: its name and "used in" note, then its actions together on their own line. A name wraps only when it's wider than the panel. */
+.ob-metalist li.ob-d { width: 100%; flex-wrap: wrap; column-gap: 10px; row-gap: 4px; margin-bottom: 8px; }
+.ob-d > .small { white-space: nowrap; }
+.ob-d > .ob-acts { flex-basis: 100%; }
+.ob-acts { display: inline-flex; flex: none; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.ob-metalist .ob-acts .mini { padding-inline: 9px; }
+.ob-metalist li.ob-ren { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; flex-basis: 100%; gap: 6px; text-align: left; }
 .ob-ren .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.ob-ren .row input { flex: 1 1 10em; min-width: 0; }
+.ob-ren .row input { flex: 1 1 12em; min-width: 0; }
 .ob-ren-deps { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .ob-ren-deps .bad { color: var(--stop); }
 #ob-note, #ob-q-text { width: 100%; font: inherit; resize: vertical; }
@@ -2329,6 +2334,7 @@ html.work-on .top { display: none; }
   .ph-n { flex: none; min-width: 34px; height: 34px; border-radius: 17px; padding: 0 6px; display: grid; place-items: center; background: var(--cream); color: var(--on-tool); font: 700 18px/1 var(--body); font-variant-numeric: tabular-nums; }
   .phc h3.ph-band, .rw .phase .placard.ph-band, .rw .phase .rw-line.ph-band { background: var(--ph); color: var(--on-ph); border: 2px solid var(--ph-edge); border-radius: 14px; padding: 6px 10px 6px 6px; }
   .rw .phase .placard.ph-band { margin: 8px 0 4px; gap: 12px; } .rw .phase .ph-band .p-title { flex: 1; }
+  .rw .phase .ph-band .e { max-width: 100%; white-space: normal; }
   .rw .phase .rw-line.ph-band { flex-wrap: wrap; margin: 4px 0; } .rw .phase .ph-band .n { flex: 1 1 9em; font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
   .phc h3.ph-band .small, .rw .phase .ph-band :is(.p-count, .e) { background: var(--cream); color: var(--on-tool); border-radius: 99px; padding: 2px 10px; }
   .rw .phase .ph-band .rw-mark { border-color: var(--on-tool); background: var(--cream); color: var(--on-tool); } .rw .phase .ph-band .rw-mark.d { background: var(--on-tool); color: var(--cream); }
@@ -2676,6 +2682,8 @@ html.work-on .top { display: none; }
     .rw .hd-prog .rw-bar { display: none; }
     .rw-head .hd-l { gap: 10px; flex: 1 1 100%; } .rw-head .hd-l > .backc { width: 44px; padding: 0; justify-content: center; border-radius: 50%; } .rw-head .hd-l > .backc :is(.backc-t, .backc-v) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .fpe.rw > header.hd.rw-head { padding-block: 6px 10px; } .rw-head .hd-l { align-items: flex-start; }
+    /* An ended run's buttons stand on their own line, so they end above the 20px of stripes. */
+    .fpe.rw > header.hd.rw-head:has(.hd-r .btn) { padding-bottom: 26px; }
     .rw-head .hd-id h1 { padding-right: 74px; min-height: 44px; align-items: center; }
     .rw-head .hd-r { position: absolute; inset: 6px clamp(18px, 4vw, 48px) 10px auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; pointer-events: none; } .rw-head .hd-r > * { pointer-events: auto; }
     .pr-head .hd-prog { display: none !important; }

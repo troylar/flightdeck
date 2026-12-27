@@ -407,4 +407,32 @@ rule('A phone run: the header and the step card stand close so Done comes sooner
   assert.ok(target(/\.rw-card :is\(input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\), select\) \{ min-height: (44)px; \}/) === 44, 'boxes');
 });
 
+rule('Checklist details: a run detail\'s name and count, then How to ask, Rename and Remove together; Rename and Cancel together', async () => {
+  const app = boot(); await app.tick(60);
+  app.choose('person-casey'); await app.tick();
+  app.click('open-process', 'release'); await app.tick(); app.click('ptab', 'edit'); await app.tick();
+  app.click('ob-sel-details'); await app.tick();
+  const button = text => '<button[^>]*>' + text + '</button>';
+  assert.ok(new RegExp('<li class="ob-d"><span class="ob-chip">\\^tag</span><span class="small">used in \\d+ places</span><span class="ob-acts">' + button('How to ask') + button('Rename') + button('Remove') + '</span></li>').test(app.html()), 'the three actions are one group');
+  app.click('ob-ren', 'tag'); await app.tick();
+  assert.ok(new RegExp('<input id="ob-ren-ctx"[^>]*><span class="ob-acts">' + button('Rename') + button('Cancel') + '</span>').test(app.html()), 'the box, then both buttons as one group');
+  const css = styles();
+  assert.ok(/\.ob-d > \.small \{ white-space: nowrap; \}/.test(css), 'the count is one line');
+  assert.ok(/\.ob-d > \.ob-acts \{ flex-basis: 100%; \}/.test(css), 'the actions take their own line, so the name keeps the first one');
+  assert.ok(/\.ob-metalist li\.ob-ren \{[^}]*flex-wrap: nowrap;/.test(css), 'the rename box has no empty second line');
+});
+
+rule('Radios take the design\'s own color, light and dark, not the browser\'s', () => {
+  assert.ok(/input\[type="radio"\] \{ accent-color: var\(--go\);/.test(styles()));
+});
+
+rule('A phone\'s ended run: Receipt and More end above the 20px of stripes', () => {
+  const pad = /\.fpe\.rw > header\.hd\.rw-head:has\(\.hd-r \.btn\) \{ padding-bottom: (\d+)px; \}/.exec(styles());
+  assert.ok(pad && +pad[1] > 20, String(pad && pad[0]));
+});
+
+rule('A phase\'s band says its tally and its gate in full: never cut, whatever the width', () => {
+  assert.ok(/\.rw \.phase \.ph-band \.e \{ max-width: 100%; white-space: normal; \}/.test(styles()));
+});
+
 run();

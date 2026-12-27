@@ -318,6 +318,30 @@
       },
       {
         "kind": "fixed",
+        "area": "Editor",
+        "title": "Run details line up in the editor",
+        "now": "Each name stays whole, how many places use it is on one line, and its buttons sit together.",
+        "before": "Names split, the count ran down the panel and Remove dropped to its own line.",
+        "where": "Editing a checklist, Checklist details"
+      },
+      {
+        "kind": "fixed",
+        "area": "Phones",
+        "title": "An ended run and its phases read in full on a phone",
+        "now": "Receipt and More sit above the stripes, and each phase shows its whole count and gate.",
+        "before": "The buttons sat in the stripes, and a long count was cut off.",
+        "where": "A run on a phone"
+      },
+      {
+        "kind": "fixed",
+        "area": "Everywhere",
+        "title": "Radio buttons use Flightdeck's colors",
+        "now": "Radio buttons match the checkboxes, light and dark.",
+        "before": "They were the browser's blue.",
+        "where": "Forms with a choice of one"
+      },
+      {
+        "kind": "fixed",
         "area": "Everywhere",
         "title": "The stripes show, and headings no longer get a focus box",
         "now": "The four stripes under the top bar are 5 pixels each, with a light edge in dark. A heading no longer draws a box when a page opens.",
