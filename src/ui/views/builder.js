@@ -257,7 +257,7 @@
         body += slot(B, 'div', 'lanes', 'lane:' + ph.key + ':' + k, 'v') +
           '<section class="ob-lane' + (tsel ? ' sel' : '') + (isNew(ctx, 'track', ph.key, k) ? ' ob-new' : '') + '" aria-label="Lane: ' + esc(name) + '"><div class="ob-lane-h">' +
           '<button type="button" class="ob-lane-name" data-act="ob-sel-track" data-id="' + esc(ph.key) + '" data-track="' + k + '" aria-pressed="' + !!tsel + '">' + esc(name) + '</button>' +
-          (tr.roles.length ? '<span class="small">' + esc(K.atRoles(tr.roles, 'ob-lane-roles')) + '</span>' : '<span class="small">No role</span>') + '</div>' +
+          (tr.roles.length ? roleChip(tr.roles, 'ob-lane-roles') : '<span class="small">No role</span>') + '</div>' +
           groupList(ctx, p, ph, k, sel, add, B, 'Steps in the ' + name + ' lane') + '</section>';
       });
       body += slot(B, 'div', 'lanes', 'lane:' + ph.key + ':end', 'v') + '</div></div>';

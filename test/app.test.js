@@ -9700,7 +9700,8 @@ rule('Review: a run with every step done offers Finish the run once', async () =
 
 rule('Review: Done isn\'t offered beside Mark done differently', async () => {
   const app = await starting(), step = app.nextStep();
-  const done = new RegExp('<button class="btn go[^"]*" data-act="(toggle|record)" data-id="' + step + '"');
+  /* The step's detail is blank here, so its button is the plain "Check without …" one. */
+  const done = new RegExp('<button class="btn[^"]*" data-act="(toggle|record)" data-id="' + step + '"');
   app.click('select', step); await app.tick();
   assert.ok(done.test(app.html()), 'set-up: Done is offered');
   app.click('corr-open', step, { mode: 'differently' }); await app.tick();

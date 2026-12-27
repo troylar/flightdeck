@@ -2167,8 +2167,10 @@ html.work-on .top { display: none; }
   .rw-menu > summary:hover { background-image: linear-gradient(var(--hov), var(--hov)); }
 }
 /* A press shows, on the who menu and on a link in a header's status line (4.6). */
-.rw-menu > summary:active { background-image: linear-gradient(var(--hov), var(--hov)), linear-gradient(var(--hov), var(--hov)); }
-:is(.hd-st .act, .hd-st .act :is(a, button), .link, .linkish):active { background-image: linear-gradient(var(--hov), var(--hov)); }
+@media screen {
+  .rw-menu > summary:active { background-image: linear-gradient(var(--hov), var(--hov)), linear-gradient(var(--hov), var(--hov)); }
+  :is(.hd-st .act, .hd-st .act :is(a, button), .link, .linkish):active { background-image: linear-gradient(var(--hov), var(--hov)); }
+}
 /* R1 pressed outranks hover, explicitly: hover above excludes :active, and this rule comes last. A 12 % black overlay for
    pointer-down (hovered or not), keyboard activation and touch, so it sits outside the hover media. Focus never changes the fill. */
 @media screen {
