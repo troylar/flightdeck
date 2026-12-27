@@ -10449,7 +10449,10 @@
       if (!map || !ctx.recording(r) || R.unsetDetails(r, map, { binds: [id] }).indexOf(id) < 0) return;
       var v = val('setd-' + id);
       if (!String(v).trim()) { state.focus = 'setd-' + id; say('Type the ' + id + ' first.', 'warn'); render(); return; }
-      mutate(function (rr, m, me, now) { var n = R.setDetail(rr, m, id, v, me, now); if (n) say(n + ' step' + (n === 1 ? ' needs' : 's need') + ' a re-check because ' + id + ' changed. Gates that approved the old value need review.', 'warn'); });
+      var editing = state.edit === 'detail:' + id && document.getElementById('edit-input');
+      if (editing && !changedControl(editing)) state.edit = null;
+      /* This box answers one blank detail, so it closes nothing else: a Details edit or a reason half typed stays. */
+      mutate(function (rr, m, me, now) { var n = R.setDetail(rr, m, id, v, me, now); if (n) say(n + ' step' + (n === 1 ? ' needs' : 's need') + ' a re-check because ' + id + ' changed. Gates that approved the old value need review.', 'warn'); }, { only: '' });
     },
     edit: function (id) { childEpoch++; state.edit = id; render(); },
     unedit: function () { childEpoch++; state.edit = null; render(); },
@@ -10640,7 +10643,7 @@
     'team-edit': function (id) {
       var tv = data.teamValues, e = tv && tv.doc && tv.doc.values && Object.prototype.hasOwnProperty.call(tv.doc.values, id) ? tv.doc.values[id] : null;
       if (!e) return;
-      state.teamEdit = { name: id, value: e.value, about: e.about || '', base: { hash: tv.hash, text: tv.text } }; state.pick = null; state.fieldErr = null; state.focus = 'tv-e-value'; render();
+      state.teamEdit = { name: id, value: e.value, about: e.about || '', was: [String(e.value), e.about || ''], base: { hash: tv.hash, text: tv.text } }; state.pick = null; state.fieldErr = null; state.focus = 'tv-e-value'; render();
     },
     'team-cancel': function () { state.teamEdit = null; state.fieldErr = null; render(); },
     'team-remove': function (id) { changeTeam(function (doc) { if (!Object.prototype.hasOwnProperty.call(doc.values, id)) throw new Error('"' + id + '" isn\'t a team value anymore.'); delete doc.values[id]; return id; }, function () { say('Removed the team value ' + id + '.', 'good'); }); },
@@ -11743,6 +11746,7 @@
     queued(function () { return repo.saveDraft(sfs, f.id + '.md', md, null, { lock: LOCKS ? lock : null, expectText: null }); }).then(function (res) {
       if (g !== gen) return;
       if (res.conflict) { say('A draft for "' + f.id + '" appeared in the folder meanwhile. Open it from Checklists.', 'warn'); render(); return; }
+      if (state.newProc && state.newProc.token === mine) state.newProc.saved = true;
       logSave(sfs, fsKey(), { kind: 'draft-edit', id: f.id, from: null, to: res.hash, before: '', after: md, source: 'new', units: ['Created the draft'], items: [] });
       var here = function () { return state.view === 'new-process' && state.newProc && state.newProc.token === mine; };
       /* Open the new draft only if the person is still on the form they submitted; otherwise say where it is. */
@@ -12186,7 +12190,7 @@
       if (was !== !!state.obPending) scheduleRender();
     }
     /* Typing in a New process form after Create the draft makes it a newer form: a late creation then leaves it alone. */
-    if (/^np-/.test(e.target.id || '') && state.newProc) state.newProc.token = ++npToken;
+    if (/^np-/.test(e.target.id || '') && state.newProc) { state.newProc.token = ++npToken; delete state.newProc.saved; }
     /* The file name follows the title as it's typed, drawn beside the box (never into it). */
     if ((e.target.id === 'np-title' || e.target.id === 'np-id') && state.view === 'new-process') {
       var npf = state.newProc = state.newProc || { token: ++npToken }, ty = npf.typed = npf.typed || {};
@@ -13081,18 +13085,30 @@
   }
   /* Typing a refresh would lose: what's in a box on screen, and what's kept in this window for another step or screen (a
      note, a correction, a reason, the New checklist and step-type forms). No file holds any of it, so the browser asks. */
+  /* A refused form is redrawn with what was typed as each box's own value, so no box differs from its page: these answer from
+     what the form keeps. Once a draft is saved, or the team created, a file holds it. */
+  function newProcUnsaved(np, said) {
+    if (!np || np.saved) return false;
+    var t = np.typed || {};
+    return said(t.title) || said(t.id) || ['title', 'id', 'group', 'tags', 'context', 'roles'].some(function (k) { return said(np[k]); });
+  }
+  function setupUnsaved(su, said) {
+    if (!su || su.created) return false;
+    return [su.me, su.request || {}].concat(su.team).some(function (x) { return said(x.name) || said(x.email); });
+  }
   function typedAtRisk() {
     var said = function (v) { return v != null && v !== false && String(v).trim() !== ''; };
     var some = function (o, f) { return Object.keys(o || {}).some(function (k) { return !!o[k] && f(o[k]); }); };
     var corrTyped = function (f) { return !!f && (said(f.text) || said(f.why) || said(f.happened)); };
-    var o = state.overlay, np = state.newProc, pa = state.peopleAdd, ta = state.teamAdd;
+    var o = state.overlay, np = state.newProc, pa = state.peopleAdd, ta = state.teamAdd, te = state.teamEdit;
     harvest();
     /* The draft and step-type editors answer for their own boxes (spaces at the ends of a builder box aren't a change). */
     var editing = state.view === 'types' || (state.view === 'process' && state.ptab === 'edit');
     return (!editing && !!pendingBox()) || !!(o && o.held && o.held()) || state.pendingFiles.length > 0 ||
       some(state.stepDrafts, function (d) { return said(d.note) || some(d.record, said) || some(d.fields, said); }) ||
       corrTyped(state.corrForm) || some(state.corrDrafts, corrTyped) || some(state.repDrafts, function (d) { return some(d, said); }) ||
-      !!(np && np.typed && (said(np.typed.title) || said(np.typed.id))) || !!(pa && (said(pa.name) || said(pa.email))) || !!(ta && (said(ta.name) || said(ta.value) || said(ta.about))) ||
+      newProcUnsaved(np, said) || setupUnsaved(state.setup, said) || !!(pa && (said(pa.name) || said(pa.email))) || !!(ta && (said(ta.name) || said(ta.value) || said(ta.about))) ||
+      !!(te && (String(te.value) !== te.was[0] || String(te.about) !== te.was[1])) ||
       some(typeForms, typeFormChanged) || !!(state.typeForm && typeFormChanged(state.typeForm));
   }
   window.addEventListener('beforeunload', function (e) {

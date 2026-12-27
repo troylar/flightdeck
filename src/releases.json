@@ -208,7 +208,7 @@
         "kind": "fixed",
         "area": "Everywhere",
         "title": "A reload asks before it drops your typing",
-        "now": "If you have typed a note, a correction, a reason, a new checklist or a new step type that isn't saved, the browser asks first.",
+        "now": "If you have typed a note, a correction, a reason, a new checklist, a step type, a team value or your Getting started names and it isn't saved, the browser asks first, even after a form is refused.",
         "before": "Only the checklist editor asked.",
         "where": "Any screen with a box to type in"
       },

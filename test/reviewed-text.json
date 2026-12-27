@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "49207f91add1e83ec863891014b6fea469ad16624f6e84b9cf3e1004499b1cde",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "807792fc34bf4ee26cdc031afe4b84484ebdf0bd8a0e9068c503aaaa8287647d",
+      "reviewed": "4.6.0 release note now says a reload asks before dropping a team value or Getting started names; CHANGELOG regenerated; checked for direct writes and unconditional deletes"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "ac64e6a60b38d13680c16574a983b97465141f7c411a7477fcbf64a348ac4926",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "27e0e7fd5870dcfe1732761491b8d3e8fac145797a4fba73b7dda49550ed34d3",
+      "reviewed": "Set on a missing detail closes no other form; the leave warning covers refused New checklist, team value edits and Getting started; no new writes or deletes"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -441,8 +441,8 @@
       "reviewed": "B12 pressed styles moved inside @media screen; builder lane headers use the role chip instead of @names; checked for direct writes and unconditional deletes"
     },
     "src/releases.json": {
-      "sha256": "c0fc020d51992da6f956b885e812e2588ebafed02a0e924e7f47dcfdc0b33456",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "8faa80637926f6194078bf812d4653393e852988b3046158900839cf1ea61cf6",
+      "reviewed": "Set on a missing detail closes no other form; the leave warning covers refused New checklist, team value edits and Getting started; no new writes or deletes"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -453,8 +453,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "bad5fd3228d988db30fe769f1426096f40e0ff693c6d464ea488db6778926cc7",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "b6217471278e3da9506d36080eeafe0f8ffe83bfa39d4d11b756d64c0dfdaa84",
+      "reviewed": "Set on a missing detail closes no other form; the leave warning covers refused New checklist, team value edits and Getting started; no new writes or deletes"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",

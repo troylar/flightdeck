@@ -300,6 +300,40 @@ rule('A step that needs a detail asks for it there: Set is the main button, chec
   assert.ok(!/class="notice warn rw-missing"/.test(app.html()) && !/data-scope="edit:detail:commit"/.test(app.html()), 'and Details doesn\'t open');
 });
 
+rule('Set on a step keeps an unsaved Details edit, the step\'s own boxes and the note', async () => {
+  const app = await casey(), file = await withoutCommit(app), map = PF.run.mapOf(JSON.parse(app.fs.files[file].t)), st = stepNeeding(map);
+  app.click('select', st.id); await app.tick();
+  const box = (app.html().match(/<input id="((?!setd-)[^"]*)"[^>]*data-enter="record"/) || [])[1];
+  assert.ok(box && /id="note-text"/.test(app.html()), 'set-up: the step has an evidence box and a note');
+  app.input(box, '412'); app.input('note-text', 'Half a note');
+  app.click('run-details'); await app.tick();
+  app.click('edit', 'detail:tag'); await app.tick();
+  app.input('edit-input', 'v9.9.9-typed');
+  app.input('setd-commit', '0a1b2c3'); app.click('set-from-step', 'commit'); await app.tick(160);
+  assert.strictEqual(JSON.parse(app.fs.files[file].t).details.commit, '0a1b2c3', 'set');
+  assert.ok(/data-scope="edit:detail:tag"/.test(app.html()), 'the other edit is still open');
+  assert.strictEqual(app.el('edit-input').value, 'v9.9.9-typed', 'and holds what was typed');
+  assert.strictEqual(app.el(box).value, '412', 'the evidence box');
+  assert.strictEqual(app.el('note-text').value, 'Half a note', 'the note');
+  app.click('save-edit'); await app.tick(160);
+  assert.strictEqual(JSON.parse(app.fs.files[file].t).details.tag, 'v9.9.9-typed', 'and it can still be saved');
+});
+
+rule('Set on a gate keeps the reason being typed in another open form', async () => {
+  const app = await casey(), file = await withoutCommit(app), gate = PF.run.mapOf(JSON.parse(app.fs.files[file].t)).phases[0].gate;
+  await edit(app, file, (r, m) => { answer(r, m, 1); r.details.environment = ''; r.rev++; });
+  app.click('goto', 'gate-' + gate.id); await app.tick();
+  app.click('pick', gate.id, { kind: 'fail' }); await app.tick();
+  assert.ok(/id="pick-input"/.test(app.html()) && /id="setd-commit"/.test(app.html()), 'set-up: a reason and the blank detail on screen together');
+  app.input('pick-input', 'The pipeline is red');
+  app.input('setd-environment', 'production');
+  app.input('setd-commit', '0a1b2c3'); app.click('set-from-step', 'commit'); await app.tick(160);
+  assert.strictEqual(JSON.parse(app.fs.files[file].t).details.commit, '0a1b2c3', 'set');
+  assert.ok(/id="pick-input"/.test(app.html()), 'the form is still open');
+  assert.strictEqual(app.el('pick-input').value, 'The pipeline is red');
+  assert.strictEqual(app.el('setd-environment').value, 'production', 'the other blank box keeps its text');
+});
+
 rule('A gate that would approve a blank detail says which and offers to set it, and can still be passed', async () => {
   const app = await casey(), file = await withoutCommit(app), gate = PF.run.mapOf(JSON.parse(app.fs.files[file].t)).phases[0].gate;
   assert.ok(/\^commit/.test(gate.approves), 'set-up: the approval names the commit');

@@ -9714,6 +9714,43 @@ rule('Review: an empty note says what to write instead of doing nothing', async 
   assert.ok(/Write the note or attach a file first\./.test(app.html()), app.live());
 });
 
+rule('Review: a reload still asks after New checklist is refused, until it\'s cancelled or saved', async () => {
+  const type = (app, id, v) => { app.set(id, v); app.input(id, v); };
+  const a = await casey(); a.click('new-process'); await a.tick();
+  type(a, 'np-title', 'Weekly check-in'); type(a, 'np-id', 'check-in'); a.submitForm('new-process-form'); await a.tick(100);
+  assert.ok(/There\'s already a checklist called/.test(a.live()), 'set-up: refused as a duplicate');
+  assert.ok(a.leaveWarns(), 'the refused form still holds what was typed');
+  a.click('nav', 'home'); await a.tick(); assert.ok(a.leaveWarns(), 'kept for coming back, so still asked');
+  a.click('new-process'); await a.tick(); a.click('np-cancel'); await a.tick(); assert.ok(!a.leaveWarns(), 'cancelled: nothing to lose');
+  const b = await casey(); b.click('new-process'); await b.tick();
+  type(b, 'np-group', 'Operations'); b.submitForm('new-process-form'); await b.tick(100);
+  assert.ok(b.leaveWarns(), 'refused for no title: the group is still there');
+  const c = await casey(); c.click('new-process'); await c.tick();
+  type(c, 'np-title', 'A brand new one'); c.submitForm('new-process-form'); c.click('nav', 'home'); await c.tick(200);
+  assert.ok(Object.keys(c.fs.files).includes('maps/drafts/a-brand-new-one.md'), 'set-up: saved after they left the form');
+  assert.ok(!c.leaveWarns(), 'the draft holds it now');
+});
+
+rule('Review: a reload asks while a team value edit or Getting started holds typed text, refused or not', async () => {
+  const { example } = require('./harness');
+  const type = (app, id, v) => { app.set(id, v); app.input(id, v); };
+  const files = { 'people.json': example('people.json'), 'team-values.json': JSON.stringify({ format: 'flightdeck-team-values/1', values: { base: { value: 'one', about: 'First' } } }) };
+  const a = boot({ picker: folderHandle('Team', files), indexedDB: memoryIDB() }); await a.tick(60);
+  a.click('connect'); await a.tick(200); a.choose('person-avery'); await a.tick(); a.click('nav', 'settings'); await a.tick(40);
+  a.click('team-edit', 'base'); await a.tick(40);
+  assert.ok(/id="team-edit-form"/.test(a.html()) && !a.leaveWarns(), 'set-up: an untouched edit asks nothing');
+  type(a, 'tv-e-value', ''); type(a, 'tv-e-about', 'Half an edit'); a.submitForm('team-edit-form'); await a.tick(60);
+  assert.ok(a.leaveWarns(), 'a refused edit');
+  a.click('team-cancel'); await a.tick(); assert.ok(!a.leaveWarns(), 'cancelled');
+  const b = boot({ firstRun: true, picker: folderHandle('New', {}), indexedDB: memoryIDB() }); await b.tick(80);
+  b.click('setup-mode', 'start'); await b.tick(); b.click('setup-pick'); await b.tick(200); b.click('setup-next', 'people'); await b.tick();
+  assert.ok(/id="setup-people-form"/.test(b.html()) && !b.leaveWarns(), 'set-up: an empty form');
+  type(b, 'su-me-name', 'Casey Nguyen'); type(b, 'su-me-email', 'not-an-email'); b.submitForm('setup-people-form'); await b.tick(60);
+  assert.ok(b.leaveWarns(), 'refused: the name is still only here');
+  type(b, 'su-me-email', 'casey@example.com'); b.submitForm('setup-people-form'); await b.tick(300);
+  assert.ok(!b.leaveWarns(), 'the team is created: people.json holds it');
+});
+
 rule('Review: a reload asks first while a typed note, a new checklist or a new step type would be lost', async () => {
   const app = await starting(), step = app.nextStep();
   assert.ok(!app.leaveWarns(), 'nothing typed, nothing asked');
@@ -9799,7 +9836,10 @@ rule('Review: saving an evidence pack says it went to the downloads', async () =
 });
 
 rule('Review: an empty week on Runs says why it opens nothing', async () => {
-  const app = await casey();
+  /* The examples are dated back from now, so which weeks are empty depends on the day: one fixed Wednesday, which has gaps. */
+  const Real = Date, offset = new Real(2026, 0, 14, 12).getTime() - Real.now();
+  class Wednesday extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + offset); } static now() { return Real.now() + offset; } }
+  const app = boot({ Date: Wednesday }); await app.tick(60); app.choose('person-casey'); await app.tick();
   app.click('nav', 'runs'); await app.tick();
   assert.ok(/<button disabled data-act="runs-week"/.test(app.html()), 'set-up: a week with no runs');
   assert.ok(/A week with no runs has nothing to open\./.test(app.html()));
