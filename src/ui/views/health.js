@@ -26,7 +26,7 @@
     var st = ctx.state, hs = st.healthScan, busy = st.healthBusy, fs = st.fs;
     var rep = ctx.health ? ctx.health(true) : null, n = rep ? rep.counts : { stop: 0, warn: 0, info: 0 };
     var h = V.slab(back(ctx, 'health') + V.pageHead('Folder health', 'Folder health', 'What in the team folder needs a person, and what\'s fine. Flightdeck never fixes files by itself; each problem says what you can do.',
-      '<button type="button" class="btn" data-act="health-again"' + (busy ? ' disabled' : '') + '>' + I('swap') + 'Check again</button><button type="button" class="btn" data-act="health-copy"' + (rep && rep.scanned && !busy ? '' : ' disabled') + '>' + I('copy') + 'Copy details</button><span class="small" id="copy-msg" role="status"></span>', 'page-h')) + notices(ctx);
+      '<button type="button" class="btn" data-act="health-again"' + (busy ? ' aria-disabled="true"' : '') + '>' + I('swap') + 'Check again</button><button type="button" class="btn" data-act="health-copy"' + (rep && rep.scanned && !busy ? '' : ' disabled') + '>' + I('copy') + 'Copy details</button><span class="small" id="copy-msg" role="status"></span>', 'page-h')) + notices(ctx);
     var kind = busy && !(rep && rep.scanned) ? 'busy' : n.stop ? 'stop' : n.warn ? 'warn' : 'ok';
     var head = kind === 'busy' ? 'Checking every file…' : n.stop ? plural(n.stop, 'thing needs', 'things need') + ' action' : n.warn ? plural(n.warn, 'thing is', 'things are') + ' worth a look' : 'All clear';
     var sub = kind === 'busy' ? (st.healthFound ? plural(st.healthFound, 'file') + ' found so far.' : 'Listing the folder.') + ' A big folder takes a minute.'

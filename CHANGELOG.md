@@ -15,6 +15,15 @@ Your next step first: less to read, more to see, and nothing taken away.
 - **See a whole checklist, and where runs go wrong** (Checklists). Phases are side by side, with their usual times and a mark beside a step for each run that went off-script there. How long runs take and who has done each part are on the same page. Choose a step for who does it and its skills. *Where:* A checklist's page
 - **Suggested changes are one line each** (Checklists). Each line says the change, where it goes and how many runs asked. Review them opens the whole list as before. *Where:* A checklist's page
 
+### Fixed
+
+- **Buttons and marks that couldn't be read now can** (Runs). Yes, take over, a gate's Fail, the Blocked mark and Edit step in practice show their words in light and dark. *Where:* A run and practice
+- **A run's keys and buttons do one thing** (Runs). B opens Blocked without typing a b. After Start, focus is on the step to do. Finish the run shows once, Done hides while you mark a step done differently, and an empty note says what to write. *Where:* A run
+- **A reload asks before it drops your typing** (Everywhere). If you have typed a note, a correction, a reason, a new checklist or a new step type that isn't saved, the browser asks first. *Where:* Any screen with a box to type in
+- **Focus stays where you are** (Keyboard). Keyboard help opens at its top. Closing History returns to History. Tab stays in Add a part, and Check again keeps its button and says what it found. *Where:* Keyboard help, the editor and Folder health
+- **Every box looks like a box, and says what it needs** (Forms). Export evidence, the decline reason and Add role have the same fields as the rest. A missing checklist title is said under its box. *Where:* Forms and dialogs
+- **Lists say what they show** (Lists). A Find on Follow-ups counts what it found, a checklist that is gone clears an old Find, a week with no runs says so, and saving an evidence pack says it went to your downloads. *Where:* Follow-ups, Checklists, Runs and How runs go
+
 ## 4.5.0 · Dec 24, 2026
 
 Skills and checklists stay in step: a run says when a skill is behind, and a waiting report comes first.

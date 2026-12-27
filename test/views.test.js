@@ -802,7 +802,7 @@ rule('How runs go: every number that left out a run it should have counted, or h
     if (line) assert.ok(html.indexOf(U.esc(line)) >= 0, name + ': "' + line + '"');
   });
   assert.ok(checked >= 6, 'the page had problems to say: ' + checked);
-  assert.ok(res.phases[1].gate.failed.hits === 0 && /failed at least once in (\d+% · )?0 of 6 runs<span class="small ins-q">Not counted: 1 run, its log says a gate with this title failed/.test(html), 'a failure the log can\'t place shows with no runs failed');
+  assert.ok(res.phases[1].gate.failed.hits === 0 && /failed at least once in (\d+% · )?0 of 6 runs <span class="small ins-q">Not counted: 1 run, its log says a gate with this title failed/.test(html), 'a failure the log can\'t place shows with no runs failed');
 });
 rule('Runs: a filter keeps the alert about run files that can\'t be read above its results', () => {
   const { ctx, state } = insightsSetup(2);
@@ -1851,7 +1851,7 @@ rule('Folder health: Needs action first, one button per problem, all clear after
 rule('Folder health while checking shows progress, and an all-clear folder says so', () => {
   const busy = healthCtx((ctx, st) => { st.healthScan = null; st.healthBusy = true; st.healthFound = 340; ctx.health = () => null; });
   const h1 = V.health(busy.ctx);
-  assert.ok(/Checking every file…/.test(h1) && /340 files found so far/.test(h1) && /data-act="health-again" disabled/.test(h1));
+  assert.ok(/Checking every file…/.test(h1) && /340 files found so far/.test(h1) && /data-act="health-again" aria-disabled="true"/.test(h1));
   const ok = healthCtx((ctx, st, r) => { r._conflicts = []; });
   const h2 = V.health(ok.ctx);
   assert.ok(/class="hz-sum ok"/.test(h2) && />All clear</.test(h2) && !/Needs action ·/.test(h2));
@@ -3073,7 +3073,8 @@ rule('One header: the run primary slot follows the ladder, exclusions first, com
   assert.deepStrictEqual(fills(x), ['finish'], 'A2 fills Finish');
   assert.ok(btnsOf(x.slot).some(b => b.act === 'resume' && !/\bgo\b/.test(b.cls)), 'A2 keeps Resume outlined');
   x = look(r => { complete(r); });
-  assert.deepStrictEqual(fills(x), ['finish'], 'A2 unpaused: Finish alone');
+  assert.deepStrictEqual(fills(x), [], 'A2 unpaused: the card holds Finish, so the header doesn\'t repeat it');
+  assert.strictEqual((x.h.match(/data-act="finish">Finish the run</g) || []).length, 1, 'once on the screen');
   // A1: ended: Receipt is the primary, once, and Finish is gone.
   x = look(r => { complete(r); r.ended = { outcome: 'Completed', at: NOW, by: 'person-casey' }; });
   assert.deepStrictEqual(fills(x), ['receipt'], 'A1 fills Receipt');

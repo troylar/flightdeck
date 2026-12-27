@@ -159,6 +159,7 @@ test/shots-app.test.js -
 test/docs.test.js -
 test/guide-editor.test.js 0/2
 test/ui-states.test.js -
+test/contrast.test.js -
 test/look.test.js -
 test/next-step.test.js -
 test/design.test.js -

@@ -215,16 +215,17 @@
     };
     var h = V.slab(V.backRow((function (o) { return V.backc('go-back', o.hash, o.place); })(ctx.libOrigin ? ctx.libOrigin('followups') : { hash: '#/runs', place: 'Runs' })) +
       pageHead('Runs', 'Follow-ups', 'Work runs turned up that outlives them. Anyone on the team can say what became of one: done, moved to a ticket or another run, or won\'t do.', '', 'page-h')) + notices(ctx);
-    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 id="fu-list-h" tabindex="-1" style="margin:0">' + label + ' · ' + shown.length + '</h2><div class="row">' +
-      chips('Follow-up status', 'fu-filter', [['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All statuses']], filter) +
-      chips('Follow-up owner', 'fu-owner', [['everyone', 'Everyone'], ['mine', 'Yours']], mine ? 'mine' : 'everyone') + '</div></div>';
-    if (!me && shown.length) h += '<p class="small">Choose your name at the top to say what became of a follow-up.</p>';
     /* Find a follow-up (2.11): by its text, its run, its owner and its step, over the chip's whole list; 50 at a time. */
     var q = K.findQ(st, 'fu'), hit = K.finds(q), stepOf = function (x) { if (!x.f.step) return ''; var r = ctx.findRun ? ctx.findRun(x.runKey) : null, y = r ? M.findStep(R.mapOf(r), x.f.step) : null; return y ? K.stepPlain(y.step, null) : x.f.step; };
     var found = q ? shown.filter(function (x) { return hit([x.text, x.runTitle, x.owner ? nameOf(ctx, x.owner) : '', x.f.ticket, stepOf(x)]); }) : shown;
-    /* With no match, the count says which chip applies too, and "No other" beside the row kept for its open form. */
+    /* The heading counts what's listed: under a Find, how many of the chip's list it left. */
+    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 id="fu-list-h" tabindex="-1" style="margin:0">' + label + ' · ' + (q ? found.length.toLocaleString('en-US') + ' of ' + shown.length.toLocaleString('en-US') : shown.length) + '</h2><div class="row">' +
+      chips('Follow-up status', 'fu-filter', [['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All statuses']], filter) +
+      chips('Follow-up owner', 'fu-owner', [['everyone', 'Everyone'], ['mine', 'Yours']], mine ? 'mine' : 'everyone') + '</div></div>';
+    if (!me && shown.length) h += '<p class="small">Choose your name at the top to say what became of a follow-up.</p>';
+    /* With no match, the words say which chips apply too, and "No other" beside the row kept for its open form. */
     var fuRows = V.fuPaged(ctx, 'fu', found, all);
-    if (K.findOn(st, 'fu', shown.length > 0)) h += K.findBox(st, 'fu', 'Find a follow-up', found.length, shown.length, 'follow-up', { by: mine ? 'with Yours on' : filter === 'open' ? 'with Open on' : filter === 'resolved' ? 'with Resolved on' : '', kept: !found.length && !!fuRows });
+    if (K.findOn(st, 'fu', shown.length > 0)) h += K.findBox(st, 'fu', 'Find a follow-up', found.length, shown.length, (filter === 'open' ? 'open ' : filter === 'resolved' ? 'resolved ' : '') + 'follow-up' + (mine ? ' of yours' : ''), { kept: !found.length && !!fuRows });
     h += fuRows || (shown.length ? '' : '<p class="muted">' + (mine && !me ? 'Choose your name to see yours.' : 'No follow-ups match these filters.') + '</p>');
     return h + '</section>';
   }
@@ -306,7 +307,7 @@
       var name = i === WEEKS - 1 ? 'This week' : MONTHS[w.a.getMonth()] + ' ' + w.a.getDate(), said = kinds.filter(function (k) { return w[k[0]]; }).map(function (k) { return w[k[0]] + ' ' + k[1].toLowerCase(); }).join(', ');
       var pic = kinds.map(function (k) { var n = w[k[0]]; if (!n) return ''; if (top > WK_BOXES) return '<i class="' + k[0] + '" style="height:' + Math.max(4, Math.round(n / top * 104)) + 'px"></i>'; var s = ''; for (var j = 0; j < n; j++) s += '<i class="' + k[0] + '"></i>'; return s; }).join('');
       return '<button' + (w.n ? '' : ' disabled') + ' data-act="runs-week" data-id="' + w.id + '" aria-label="' + (i === WEEKS - 1 ? name : 'Week of ' + name) + ': ' + (said || 'none') + '"><b>' + w.n.toLocaleString('en-US') + '</b><span class="bx' + (top > WK_BOXES ? ' tall' : '') + '" aria-hidden="true">' + pic + '</span><small>' + name + '</small></button>';
-    }).join('') + '</div><p class="keys" aria-hidden="true">' + kinds.map(function (k) { return '<span class="bx"><i class="' + k[0] + '"></i>' + k[1] + '</span>'; }).join('') + '</p></section>';
+    }).join('') + '</div><p class="keys" aria-hidden="true">' + kinds.map(function (k) { return '<span class="bx"><i class="' + k[0] + '"></i>' + k[1] + '</span>'; }).join('') + '</p>' + (ws.some(function (w) { return !w.n; }) ? '<p class="small">A week with no runs has nothing to open.</p>' : '') + '</section>';
   }
 
   /* The tag filter, as a Find box's count says it applies too. */

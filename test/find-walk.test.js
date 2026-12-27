@@ -183,7 +183,7 @@ rule('Walkthrough: K.findBox says another filter and a kept row in its count, th
   assert.strictEqual(count(K.roleRows(rs, 'r', ['a', 'b'], { row: r => r }).box, 'r'), 'No role matches "zzz"', 'nothing kept: as before');
 });
 
-rule('Walkthrough: Follow-ups: with Yours or Open on, "No follow-up matches" says so; beside a row kept for its open form, "No other"', async () => {
+rule('Walkthrough: Follow-ups: an empty Find says which chips are on; beside a row kept for its open form, "No other"', async () => {
   const app = await fresh(small({ followUps: 40 }));
   app.click('nav', 'followups'); await app.tick(10);
   app.click('fu-filter', 'all'); await app.tick(5);
@@ -192,9 +192,9 @@ rule('Walkthrough: Follow-ups: with Yours or Open on, "No follow-up matches" say
   const key = /<li class="fu[^"]*" id="fu-([^"]+)"/.exec(app.html())[1].replace(/--/g, '/');
   app.click('fu-owner', 'mine'); await app.tick(5);
   assert.strictEqual(fuRows(app.html()), 0, 'set-up: it isn\'t yours');
-  assert.strictEqual(count(app.html(), 'fu'), 'No follow-up matches "Follow up 23" with Yours on');
+  assert.strictEqual(count(app.html(), 'fu'), 'No follow-up of yours matches "Follow up 23"');
   await typeFind(app, 'fu', 'nothing like it');
-  assert.strictEqual(count(app.html(), 'fu'), 'No follow-up matches "nothing like it" with Yours on');
+  assert.strictEqual(count(app.html(), 'fu'), 'No follow-up of yours matches "nothing like it"');
   app.click('fu-owner', 'everyone'); await app.tick(5);
   assert.strictEqual(count(app.html(), 'fu'), 'No follow-up matches "nothing like it"', 'All: Find text alone');
   await typeFind(app, 'fu', 'Follow up 23');
@@ -204,7 +204,7 @@ rule('Walkthrough: Follow-ups: with Yours or Open on, "No follow-up matches" say
   assert.ok(/You(&#39;|')re editing this one/.test(h) && fuRows(h) === 1, 'set-up: the row being edited is kept');
   assert.strictEqual(count(h, 'fu'), 'No other follow-up matches "nothing like it"');
   app.click('fu-filter', 'open'); await app.tick(5);
-  assert.strictEqual(count(app.html(), 'fu'), 'No other follow-up matches "nothing like it" with Open on');
+  assert.strictEqual(count(app.html(), 'fu'), 'No other open follow-up matches "nothing like it"');
   app.click('fu-cancel', key); await app.tick(5);
   /* Done under Open: it leaves the chip's list, and the zero is the chip's. */
   await typeFind(app, 'fu', 'Follow up 23');
@@ -213,7 +213,7 @@ rule('Walkthrough: Follow-ups: with Yours or Open on, "No follow-up matches" say
   app.click('fu-save', key); await app.tick(60);
   h = app.html();
   assert.strictEqual(fuRows(h), 0, 'set-up: done, it leaves Open');
-  assert.strictEqual(count(h, 'fu'), 'No follow-up matches "Follow up 23" with Open on');
+  assert.strictEqual(count(h, 'fu'), 'No open follow-up matches "Follow up 23"');
 });
 
 rule('Walkthrough: Checklists and Skills: with a tag chosen, "No … matches" says the tag applies too', async () => {
