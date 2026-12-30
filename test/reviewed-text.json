@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "529163d2714650f6ddb8b6a56ed0377725ba518aac99174ce0a1baff9280d08e",
-      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
+      "sha256": "9d56858524ee3e52ae78961c93ee455e8d90605213c75c3bb040d66237d58e52",
+      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "8519b90ba79a619e036a1db91e00e47748c87173d7137231ef0f3bc6a9326aee",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "328caccbc5b96e9dff555f8ef838ef006bbad0fe59d2349b8707bdeb07cde533",
+      "reviewed": "README manual download link moved to 4.6.1; text only. Checked for direct writes and unconditional deletes: none."
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -209,8 +209,8 @@
       "reviewed": "Round 20, at 64e1c01: the file list npm packs (npm pack --dry-run on a mirror of the tree), read in full: CHANGELOG.md, LICENSE, README.md, bin/flightdeck.js, the two dist files, package.json. Each is pinned whole or checked by parity. No new text."
     },
     "package.json": {
-      "sha256": "50950af29a5b5d9f4b12234af4ab16501982062d030021f4cd05c51154fcc941",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "881856e6afd58326c91643b78ba14388f6eb414b879e7c3dec355cfe52073c2a",
+      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
     },
     "rendered: the merge README, AGENTS.md held": {
       "sha256": "ca61341e8d4461ada03912261431c19ced334404bf4b9483fb1bbad84ef1bde7",
@@ -229,8 +229,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as rendered as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 2 sentences here, each read by hand: a description of the staged copies, or a delete that says only if nobody changed the copy, never a direct write for an assistant."
     },
     "src/baselines.json": {
-      "sha256": "62829bbb5ff58b8a32cdff7cd051da42f9622225f980a70213c21dcc594efaae",
-      "reviewed": "4.6.0, the next step first: Home, Runs, a run, Checklists and a checklist's page redrawn; readers R.marks, R.standing, U.ofWords, durationOf; actions runs-week and fix-open change what is shown only; checked for direct writes and unconditional deletes"
+      "sha256": "e71dc6ebdfabee85390b53e82ecb5bb02edcee29daade729f2d4c998077e7d23",
+      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
     },
     "src/core/appjson.js": {
       "sha256": "45b86d08e512cea0fd9957fc139bdceeccd4e20e02e7ad24ba95c56f85695a95",
@@ -441,8 +441,8 @@
       "reviewed": "Run and Practice lists under their step end rows at 760px on every stacked layout above 800px wide, short windows included; a style and a look test only. Checked for direct writes and unconditional deletes: none."
     },
     "src/releases.json": {
-      "sha256": "9b5bd216af207df09407edd9a267c57a08e34b2eba0271abebf6c9a57fa99d0b",
-      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
+      "sha256": "1d482108e5faf8ab8a914955ced4d335a9273925d848d91c26d97bb403ca6ca5",
+      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
