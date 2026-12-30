@@ -4,6 +4,7 @@
 // the checklist's active owner reviews, applies or declines it. Placing and rewording go through flightdeck todo keep.
 'use strict';
 require('./virtual-clock');
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');
@@ -388,9 +389,9 @@ rule('Two keeps clicked at once in one window count one at a time: the second se
 rule('A group over 500 stays recoverable: its owner sees the overflow and withdraws members no decision names; Apply stays refused until then', async () => {
   const app = await setup(), id = await added(app, 'Post the release notes'), PF = app.PF;
   const recs = await keeps499(app, id), people = JSON.parse(app.fs.files['people.json'].t), r0 = PF.run.sanitize(theRun(app));
-  /* Two more filed at once on other computers: 501. */
+  /* Two more filed at once on other computers, a minute after the others (the newest, so drawn first): 501. */
   const base = (await PF.repo.loadAll(app.fs, {})).todos.filter(x => x.kind !== 'keep');
-  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date().toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); const rec = Object.assign(K.record, { _file: K.name }); recs.push(rec); base.push(rec); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
+  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date(Date.now() + 60000).toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); const rec = Object.assign(K.record, { _file: K.name }); recs.push(rec); base.push(rec); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
   assert.strictEqual(app.files('proposals/req-keep-').length, 501, 'set-up: 501 keeps');
   app.choose('person-morgan'); await app.tick(80); await refresh(app, 1500); await openPage(app);
   const h = txt(app.html());
@@ -632,7 +633,7 @@ rule('A place pushed past 500 by keeps declined on two computers stays recoverab
   const app = await setup(), id = await added(app, 'Post the release notes'), PF = app.PF;
   const recs = await keeps499(app, id), people = JSON.parse(app.fs.files['people.json'].t), r0 = PF.run.sanitize(theRun(app));
   const base = (await PF.repo.loadAll(app.fs, {})).todos.filter(x => x.kind !== 'keep'), late = [];
-  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date().toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); late.push(Object.assign(K.record, { _file: K.name })); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
+  for (const w of ['Late wording A', 'Late wording B']) { const K = PF.learn.prepare(r0, { source: { todo: id }, text: w, by: { person: 'person-casey' }, records: base, unread: [], people, at: new Date(Date.now() + 60000).toISOString(), app: '4.0.0' }); assert.ok(!K.why, K.why); late.push(Object.assign(K.record, { _file: K.name })); app.fs.files['proposals/' + K.name] = { t: PF.todos.text(K.file), m: Date.now() }; }
   const d = await PF.repo.loadAll(app.fs, {}), g = PF.corrections.forProcess(d.runs, 'release-notes', d.corrDecisions, null, PF.learn.members(d.todos, d.runs, 'release-notes'))[0];
   assert.strictEqual(g.members.length, 501, 'set-up: one group of 501');
   /* Each computer declined the 500 it had. */

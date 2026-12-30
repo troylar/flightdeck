@@ -5,6 +5,7 @@
 // written. Linking a to-do and anything more complex goes through flightdeck todo.
 'use strict';
 require('./virtual-clock');
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');
