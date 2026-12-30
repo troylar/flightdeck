@@ -2758,6 +2758,8 @@ html.work-on .top { display: none; }
   .st-side .phs { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
   .mission .gates li { display: grid; grid-template-columns: minmax(0, 260px) auto; justify-content: start; }
 }
+/* Practice with its list under the step: each row ends beside its own button, not across the window. */
+@media screen and (min-width: 801px) and (max-width: 1024px) { .pr-run .rw-list :is(.step, .rw-gl) { max-width: 640px; } }
 @media screen and (min-width: 1180px) { :root { --hd-px: 48px; } }
 @media not screen { #ask, .tools { display: none; } }
 @media screen and (forced-colors: active) { #ask, .tool { border: 1px solid; } }
