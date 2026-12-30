@@ -162,7 +162,8 @@ rule('test/run.sh runs failed jobs again side by side, and each first failure st
   });
   fs.rmSync(dir, { recursive: true, force: true });
   assert.strictEqual(got.code, 1, got.out);
-  assert.ok(/passed when run again \(the failure stands[^\n]*\n  test\/links\.test\.js\n  test\/refs\.test\.js\n/.test(got.out), got.out);
+  const both = /passed when run again \(the failure stands[^\n]*\n((?:  \S+\n)+)/.exec(got.out);
+  assert.deepStrictEqual(both && both[1].trim().split(/\s+/).sort(), ['test/links.test.js', 'test/refs.test.js'], got.out);
   assert.ok(/2 test jobs run, 2 failed/.test(got.out), got.out);
 });
 
