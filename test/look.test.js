@@ -67,6 +67,17 @@ rule('What the Ask bar says after Copy sits beside the button on a wide screen, 
   assert.ok(/html\.asks \{ --ask-h: 65px;/.test(page), 'the height kept free');
 });
 
+rule('Pages stop at one width, 1320px, and the top bar, the page, the Ask bar and the run screen share its edges', () => {
+  const css = page.slice(page.indexOf('<style>'), page.indexOf('</style>'));
+  assert.strictEqual(css.split('1320px').length - 1, 1, 'the width is written once');
+  assert.ok(/--page-w: 1320px;/.test(css) && /--page-l: max\([^;]*var\(--page-w\)/.test(css) && /--page-r: max\([^;]*var\(--page-w\)/.test(css));
+  assert.ok(/<header class="top wrap">/.test(page) && /<main class="wrap" id="app">/.test(page) && /\.wrap \{ padding-left: var\(--page-l\); padding-right: var\(--page-r\); \}/.test(css), 'the top bar and the page');
+  assert.ok(/#ask \{[^}]*padding: 10px var\(--page-r\) [^;]*var\(--page-l\);/.test(css), 'the Ask bar');
+  for (const sel of ['.fpe.rw > :is(.hd, .tr, .fpe-alerts, .fpe-panes):not(:empty)', '.cx-foot']) assert.ok(css.includes(sel + ' { padding-left: var(--page-l); padding-right: var(--page-r); }'), sel);
+  assert.ok(!/(^|[\s,}])(main|\.top-in) \{[^}]*max-width/m.test(css), 'no second limit, and nothing that takes this one away');
+  assert.ok(/html:is\(\.fpe-on, \.tfe-on\) \{ --page-w: 100%; \}/.test(css) && /\.mapview:has\(> \.fp\) \{ margin-inline: /.test(css), 'the editors and the Flight plan have the whole window');
+});
+
 /* ---------- 4.6, docs/design.md section 49: gold, one meaning for each color, numbered phases, the end of a run ---------- */
 
 async function casey() { const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); return app; }

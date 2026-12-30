@@ -276,7 +276,7 @@ img { max-width: 100%; }
 
 .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .top { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
-.top-in { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding-block: 10px; max-width: 1480px; margin: 0 auto; }
+.top-in { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding-block: 10px; }
 .runstrip { flex-basis: 100%; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-width: 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; }
 .runstrip .rs-title { font-family: var(--body); font-size: 16px; letter-spacing: .01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
 .runstrip .rs-sub { color: var(--muted); }
@@ -300,7 +300,7 @@ img { max-width: 100%; }
 .me { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .me select, .me input { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 5px 8px; max-width: 170px; }
 
-main { max-width: 1480px; margin: 0 auto; padding-block: 22px 70px; }
+main { padding-block: 22px 70px; }
 .eyebrow { font-family: var(--label); font-size: 14px; font-weight: 600; color: var(--muted); }
 h1 { font-family: var(--headline); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.05; margin: 2px 0 0; text-wrap: balance; }
 h2 { font-family: var(--headline); font-size: 21px; margin: 0 0 10px; }
@@ -1895,7 +1895,7 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
 .cx-from li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; }
 .cx-spacer { height: 84px; }
 .cx-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(22,32,42,.06); padding: 10px max(16px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)); }
-.cx-foot-in { max-width: 1480px; margin: 0 auto; display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.cx-foot-in { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .cx-foot-in .small { flex: 1 1 260px; }
 .cx-ask { background: var(--plan-soft); border: 1px solid var(--plan); }
 .rv-sec { margin-bottom: 14px; scroll-margin-top: 90px; max-width: 900px; }
@@ -2384,7 +2384,13 @@ html.work-on .top { display: none; }
 @media screen {
   body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; font-size: 16px; font-weight: 500; line-height: 1.45; }
   main { width: 100%; flex: 1 0 auto; padding-top: 24px; }
-  .wrap { padding-left: max(clamp(18px, 4vw, 48px), env(safe-area-inset-left, 0px)); padding-right: max(clamp(18px, 4vw, 48px), env(safe-area-inset-right, 0px)); }
+  /* One width for every page. The space left over is padding, so the color bands still run edge to edge, and the top bar,
+     the page and the Ask bar share their left and right edges. The editors have the whole window. */
+  :root { --page-w: 1320px; --page-edge: clamp(18px, 4vw, 48px);
+    --page-l: max(var(--page-edge), (100% - var(--page-w)) / 2, env(safe-area-inset-left, 0px));
+    --page-r: max(var(--page-edge), (100% - var(--page-w)) / 2, env(safe-area-inset-right, 0px)); }
+  html:is(.fpe-on, .tfe-on) { --page-w: 100%; }
+  .wrap { padding-left: var(--page-l); padding-right: var(--page-r); }
   h1, h2, .brand, .big, .p-title, .fp-name, .ob-ph-h { letter-spacing: -.02em; }
   h2 { font-size: 22px; line-height: 1.2; }
   .small, .muted, .eyebrow { text-wrap: pretty; }
@@ -2406,8 +2412,7 @@ html.work-on .top { display: none; }
   .hd :is(.more-list, .rw-menu-list) :is(button, .mini, summary) { color: var(--ink); }
 
   .top { background: var(--tool); border-bottom: 0; }
-  .top-in { max-width: none; gap: 8px 22px; padding-block: 12px; min-height: 68px; }
-  main { max-width: none; }
+  .top-in { gap: 8px 22px; padding-block: 12px; min-height: 68px; }
   .brand { font-size: 24px; gap: 12px; }
   /* A real folder adds its name, the time and Refresh: under 1600px the bar drops the shortcut and the version to stay one row. */
   @media (max-width: 1600px) { .top-in { gap: 8px 14px; } .mainnav { gap: 0 18px; } .top .sx-btn kbd { display: none; } .folder { gap: 6px; }
@@ -2887,7 +2892,7 @@ html.work-on .top { display: none; }
   .s-next { border-radius: 99px; padding: 1px 10px; box-shadow: inset 0 0 0 1px var(--on-amber); }
 
   /* The Ask bar. Flightdeck has no assistant inside it, so its button copies. */
-  #ask { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px clamp(18px, 4vw, 48px) calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bar); color: #F3EDE1; border-top: 1px solid var(--line); --focus: #F3EDE1; }
+  #ask { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px var(--page-r) calc(10px + env(safe-area-inset-bottom, 0px)) var(--page-l); background: var(--bar); color: #F3EDE1; border-top: 1px solid var(--line); --focus: #F3EDE1; }
   #ask label { font-size: 17px; font-weight: 700; }
   #ask input { flex: 1 1 150px; min-width: 0; height: 44px; padding: 0 18px; border: 0 !important; border-radius: 22px; background: var(--bar-field); color: #F3EDE1; font-size: 16px; }
   #ask input::placeholder { color: var(--bar-hint); opacity: 1; }
@@ -2915,6 +2920,35 @@ html.work-on .top { display: none; }
     .top .folder:not(.bad) { display: none; } .top .sx-btn { margin-left: auto; }
     .slab .runhead > .row { width: 100%; }
   }
+}
+/* Wider than a phone: the run screen and the pinned footer keep the page's edges, and in a row related things sit together
+   with the spare width at its end. Columns have a top width, not a fit to their words, so they still line up down a list. */
+@media screen and (min-width: 801px) {
+  .fpe.rw > :is(.hd, .tr, .fpe-alerts, .fpe-panes):not(:empty) { padding-left: var(--page-l); padding-right: var(--page-r); }
+  .cx-foot { padding-left: var(--page-l); padding-right: var(--page-r); }
+  /* The Flight plan is a diagram: it takes the whole window. */
+  .mapview:has(> .fp) { margin-inline: min(0px, (100% - 100vw) / 2 + var(--page-edge)); }
+  .rl:not(.plan, .ended) { grid-template-columns: 44px minmax(150px, 340px) minmax(160px, 420px) 32px 220px; justify-content: start; }
+  .rl.ended { grid-template-columns: 44px minmax(0, 340px) 32px 220px; justify-content: start; }
+  /* A run with many steps on a narrower window: its round marks give up width before they run into who and how it stands. */
+  .rl .ln i:not(.now, .g) { flex-shrink: 1; min-width: 4px; }
+  .fin-part .ln { max-width: calc(var(--n) * 60px); }
+  .tcard > .row.between { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; }
+  .plist > li > button:has(> .pill) { grid-template-columns: minmax(0, 320px) max-content; justify-content: start; }
+  .plist > li > button > .pill { justify-self: start; }
+  .plist > li > button:has(> .pill) > :not(.t, .pill) { grid-column: 1 / -1; }
+  .lk-cols { grid-template-columns: repeat(2, minmax(0, 440px)); }
+  .lk-cols.flow { max-width: 928px; }
+  :is(.notice, .notice.who-ask, .todo, .fulist li, .su-runs li, .cx-foot-in, .hz-issue, .cx-card > .row.between, .af-row > .row.between) { justify-content: flex-start; }
+  .cx-foot-in .small { flex: 0 1 auto; }
+  .hz-main { flex: 0 1 auto; max-width: 72ch; }
+  .hz-sum { grid-template-columns: auto minmax(0, 520px) auto; justify-content: start; }
+  .hz-links { grid-template-columns: repeat(auto-fit, minmax(240px, 440px)); }
+  .who table { width: auto; } .who :is(th, td) { padding-right: 40px; }
+  .mission .msteps li { grid-template-columns: 34px minmax(0, 600px) auto; justify-content: start; }
+  .rl-how { flex: 0 1 24em; }
+  .st-side .phs { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+  .mission .gates li { display: grid; grid-template-columns: minmax(0, 260px) auto; justify-content: start; }
 }
 @media screen and (min-width: 1180px) { :root { --hd-px: 48px; } }
 @media not screen { #ask, .tools { display: none; } }
