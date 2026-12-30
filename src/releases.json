@@ -1,5 +1,20 @@
 [
   {
+    "version": "4.6.1",
+    "date": "2026-12-30",
+    "headline": "Wide screens are easier to read",
+    "changes": [
+      {
+        "kind": "fixed",
+        "area": "Everywhere",
+        "title": "Rows keep their things together",
+        "now": "Pages stop at a comfortable width, and each row keeps its name, progress and status together, also on small laptops. The checklist editor, step type editor and Flight plan still use the whole window.",
+        "before": "On wide screens, rows stretched from one edge of the window to the other.",
+        "where": "Every page"
+      }
+    ]
+  },
+  {
     "version": "4.6.0",
     "date": "2026-12-26",
     "headline": "Your next step first: less to read, more to see, and nothing taken away",
