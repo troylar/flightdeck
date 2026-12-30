@@ -75,6 +75,8 @@ rule('Pages stop at one width, 1320px, and the top bar, the page, the Ask bar an
   assert.ok(/#ask \{[^}]*padding: 10px var\(--page-r\) [^;]*var\(--page-l\);/.test(css), 'the Ask bar');
   for (const sel of ['.fpe.rw > :is(.hd, .tr, .fpe-alerts, .fpe-panes):not(:empty)', '.cx-foot']) assert.ok(css.includes(sel + ' { padding-left: var(--page-l); padding-right: var(--page-r); }'), sel);
   assert.ok(!/(^|[\s,}])(main|\.top-in) \{[^}]*max-width/m.test(css), 'no second limit, and nothing that takes this one away');
+  const stacked = '@media screen and (min-width: 801px) and (max-width: 1024px), screen and (min-width: 801px) and (max-height: 700px) { .rw .rw-list :is(.step, .rw-gl, .rw-line:not(.ph-band)) { max-width: 760px; } }';
+  assert.ok(css.includes(stacked), 'a list under its step ends its rows early, on a narrow window and on a short one');
   assert.ok(/html:is\(\.fpe-on, \.tfe-on\) \{ --page-w: 100%; \}/.test(css) && /\.mapview:has\(> \.fp\) \{ margin-inline: /.test(css), 'the editors and the Flight plan have the whole window');
 });
 

@@ -437,8 +437,8 @@
       "reviewed": "4.3.0 look: a new header, colors and type, an Ask your assistant bar that copies text, a switcher between tools, and release notes; checked for direct writes and unconditional deletes"
     },
     "src/page.html": {
-      "sha256": "196fe3b5ba64989aab813d4f27dc8d92710c6346c6b36a8dafb1a02b353f4a3f",
-      "reviewed": "Practice rows end at 640px at 801 to 1024 wide (one CSS rule, built app); checked for direct writes and unconditional deletes: none, styles only"
+      "sha256": "3007b1ded856bb1b7ecdab7c5884df98078e4160406bbf31bbc6f939dc3376ac",
+      "reviewed": "Run and Practice lists under their step end rows at 760px on every stacked layout above 800px wide, short windows included; a style and a look test only. Checked for direct writes and unconditional deletes: none."
     },
     "src/releases.json": {
       "sha256": "9b5bd216af207df09407edd9a267c57a08e34b2eba0271abebf6c9a57fa99d0b",
