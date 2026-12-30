@@ -428,8 +428,6 @@ function boot(opts) {
   app = {
     PF, store, session, fs: null, tick,
     close() { closed = true; pending.forEach(id => appClearTimeout(id)); pending.clear(); if (globalThis.__virtualClock) globalThis.__virtualClock.closed(app); },
-    /* Closed already: by the test, or by test/virtual-clock.js when the rule that opened it ended. */
-    get closed() { return closed; },
     // With opts.timers: move the app's clock by ms, firing every delayed timer that comes due, in order; and the ones waiting.
     advanceTimers(ms) { const until = clock.now + ms; for (;;) { timerQ.sort((x, y) => x.at - y.at); const t = timerQ[0]; if (!t || t.at > until) break; timerQ.shift(); clock.now = t.at; t.fn(); } clock.now = until; },
     pendingTimers: () => timerQ.map(t => ({ in: t.at - clock.now })),
