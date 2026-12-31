@@ -1,5 +1,60 @@
 [
   {
+    "version": "4.7.0",
+    "date": "2026-12-31",
+    "headline": "A new look that shows where to look first. Your files and checklists are unchanged.",
+    "changes": [
+      {
+        "kind": "improved",
+        "area": "Everywhere",
+        "title": "Every page has one thing that leads",
+        "now": "New colors and a new font, with lines between rows instead of boxes. Yellow now means only one thing: this is happening now, or it needs you. Everything you could do before is still here, and your files and checklists are unchanged.",
+        "before": "Pages were built from cards and colored stripes, and several things competed for your eye.",
+        "where": "Every page"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "The step to do is one card, with the whole run drawn above it",
+        "now": "Every step is in one strip: done on the left, to go on the right. Steps with no time are dotted, never guessed. Finished steps fold into one line with Show. The card and the step list now scroll together as one page.",
+        "before": "The step list and the step's details were two panes that scrolled apart.",
+        "where": "Any run"
+      },
+      {
+        "kind": "improved",
+        "area": "Home",
+        "title": "Home shows your next step, what's running and what just finished",
+        "now": "The last three finished runs are listed, whatever the day. On a wide window, your follow-ups show three at a time beside what needs you. Phones still show ten.",
+        "before": "Finished runs showed for a day, and follow-ups showed ten at a time.",
+        "where": "Home"
+      },
+      {
+        "kind": "improved",
+        "area": "Runs",
+        "title": "Runs and checklists put what needs you first",
+        "now": "A run that needs you is at the top and says why. Some details are now one press away, such as the other counts for a step in How runs go. With no finished runs, Filter runs and Export evidence are left out until one finishes.",
+        "before": "More was on the page at once.",
+        "where": "Runs, Checklists, How runs go and Flight plan"
+      },
+      {
+        "kind": "fixed",
+        "area": "Printing",
+        "title": "A receipt prints cleanly, also from dark mode",
+        "now": "A printed receipt is always dark text on light paper, with the full title and none of the page's buttons.",
+        "before": "A printed receipt showed buttons and cut long titles. From dark mode it used pale ink.",
+        "where": "Receipt"
+      },
+      {
+        "kind": "improved",
+        "area": "Folder health",
+        "title": "The headline says what you will find",
+        "now": "When only notes are listed, the headline says Nothing needs action, and counts them. The action buttons line up on the right.",
+        "before": "It could say All clear above a list of things worth a look.",
+        "where": "More, Folder health"
+      }
+    ]
+  },
+  {
     "version": "4.6.1",
     "date": "2026-12-30",
     "headline": "Wide screens are easier to read",

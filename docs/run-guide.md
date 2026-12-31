@@ -90,7 +90,7 @@ To make a plan, open a published checklist, choose **Plan a run**, fill in what 
 
 Open the example **Release 2026.10.16** as Casey and choose **Pick up this run**. Read the screen in this order.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/run-dark.png"><img src="images/run-light.png" alt="Casey is checking off Production release v1. The step to do now is the production deploy job for tag v2026.10.16, with one Done button. The checklist beside it shows the finished phase on one line." width="1000"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/run-dark.png"><img src="images/run-light.png" alt="Casey is checking off Production release v1. A strip across the top shows 7 of 15 steps done, with Show, and 8 to go. The step to do now is the production deploy job for tag v2026.10.16, on a yellow card with one Done button." width="1000"></picture>
 
 1. **Who is checking off the steps?** Check the name at the top. Open **More → Details** and confirm the version, ticket, commit, tag and environment with the team.
 2. **What needs attention?** The step marked **Now** is the one the run needs. Selecting another row lets you inspect it. **Back to it** takes you back.

@@ -1,16 +1,16 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "9d56858524ee3e52ae78961c93ee455e8d90605213c75c3bb040d66237d58e52",
-      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
+      "sha256": "6c3e4f9acd9ea9922c41196c8cb0a83721a87d03b0485271f4f52113d6ebd031",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "02b9a52254aa8c233652d08af305cafc6f3caa07eadcf444ced3dea2e7ab4353",
-      "reviewed": "Split look (GH-184): new font and license, strip wording and styles; wording and CSS only, checked for direct writes and unconditional deletes: none added"
+      "sha256": "b03b4cf501d2bef8905066a6cb8e3efd13bb86860bfbca8edef7cb50b930e35c",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
@@ -49,16 +49,16 @@
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "docs/run-guide.md": {
-      "sha256": "293287df0c8d073c0a441d064bc42c60743c14ae32020be4e75c2fdd90d107da",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "5dc63113bada26c72a84bc37e9d7bee31c8ab896d9570bd632d3079c345835bf",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "docs/skills.md": {
       "sha256": "226f04a445695d3a0bc321dfbe5ba2126f6c8e9612c2ece561cfc0550c332f7d",
       "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
     },
     "docs/updating.md": {
-      "sha256": "a1da0029812997438326d5683990faee3be9148820bbcdfc91a9dd3518cfa580",
-      "reviewed": "4.4: plain wording for menus, start boxes and who checks off steps; ask- lines in the example checklists; checked for direct writes and unconditional deletes"
+      "sha256": "eb98721e098f38decd5d7ffcd6f04dedf78187ead30507062570077fd78b8f7a",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "example-folder/.flightdeck/skills/_flightdeck/check_folder.py": {
       "sha256": "90c5b6167dd9f8def0c8ff809b1638d7a5f1f7c3ba4a161b7ae9bdb87cbf94c3",
@@ -209,8 +209,8 @@
       "reviewed": "Round 20, at 64e1c01: the file list npm packs (npm pack --dry-run on a mirror of the tree), read in full: CHANGELOG.md, LICENSE, README.md, bin/flightdeck.js, the two dist files, package.json. Each is pinned whole or checked by parity. No new text."
     },
     "package.json": {
-      "sha256": "881856e6afd58326c91643b78ba14388f6eb414b879e7c3dec355cfe52073c2a",
-      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
+      "sha256": "49f45c57093767eb5e993b4e91224ff631e05f9a9c6ffebb5e7694367b84de90",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "rendered: the merge README, AGENTS.md held": {
       "sha256": "ca61341e8d4461ada03912261431c19ced334404bf4b9483fb1bbad84ef1bde7",
@@ -229,8 +229,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded at f2888f5 and reviewed: passed the delete guard as rendered as of f2888f5. Check g does not run here (it reads the skills pack); its reader flags 2 sentences here, each read by hand: a description of the staged copies, or a delete that says only if nobody changed the copy, never a direct write for an assistant."
     },
     "src/baselines.json": {
-      "sha256": "e71dc6ebdfabee85390b53e82ecb5bb02edcee29daade729f2d4c998077e7d23",
-      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
+      "sha256": "daa1888af0e20ee92804f41cb4b32554b1d0c3af9da4e0863e0f78fde9c04a53",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "src/core/appjson.js": {
       "sha256": "45b86d08e512cea0fd9957fc139bdceeccd4e20e02e7ad24ba95c56f85695a95",
@@ -433,8 +433,8 @@
       "reviewed": "Which checklist chevron room, Folder health button alignment and headline, link-confirm wrapping, plain screenshot backdrop; checked for direct writes and unconditional deletes: none added"
     },
     "src/releases.json": {
-      "sha256": "1d482108e5faf8ab8a914955ced4d335a9273925d848d91c26d97bb403ca6ca5",
-      "reviewed": "Release 4.6.1 entry for the page width fix, with the regenerated changelog, version and baselines; no code change. Checked for direct writes and unconditional deletes: none."
+      "sha256": "88fb51dd87bbdc27d87433e98c91e9ad244ed7a53a33df448b8a37b37c5addc4",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -549,8 +549,8 @@
       "reviewed": "New: checks the colors and fonts in src/ against DESIGN.md. A maintainer tool, not shipped; with --lower it writes only tools/design.json; checked for direct writes and unconditional deletes: none in the team folder"
     },
     "tools/drawings.js": {
-      "sha256": "9700c1cde4986e970b47a8f317103a9aae5126be9a48ca1288a7459fbf78a0a2",
-      "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
+      "sha256": "da9124d0687a07c39cdf6901c45df637d6bde34b53ef381ae63e9c395c322a8c",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "tools/old-bundles.js": {
       "sha256": "bea5256b20012c46324473c3da3cede94ea99cf0b84af592dcb125ff99bd2cfd",
@@ -561,8 +561,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. A maintainer tool, not shipped. Not read line by line."
     },
     "tools/pictures.js": {
-      "sha256": "3c951615af79510806dec4fd46e72ddf9a32cdcd340afa58001e5c4c52014cf7",
-      "reviewed": "Phone layout for Follow-ups and the run header and card, picture captions, scripts that retake docs/images and how to run them; checked for direct writes and unconditional deletes: tools/pictures.js writes only PNGs in docs/images or the --out folder and deletes nothing"
+      "sha256": "b26369e53eb5ef62a1d4084549ce0532ec22fba97a1a41690c276c0812572a19",
+      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
     },
     "tools/readers.js": {
       "sha256": "889f4aa2a1e47c6e991fbf27a3f84af72e669ac1c263b08b7d69ade14ea2b105",
