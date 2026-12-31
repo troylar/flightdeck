@@ -1,6 +1,7 @@
 // 2.16 in the built app: one way to move around (docs/design.md section 29). The checklist page's view strip, the
 // workspace's shared header (Edit | Practice and its one primary), the way back named for where it goes, Back and Escape.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot, bus, locks, folderHandle, memoryIDB } = require('./app-harness');

@@ -140,6 +140,33 @@ rule('test/run.sh: the only failure that can end in exit 0 is a segfault with no
   });
 });
 
+/* Each file fails its first attempt. Its second passes only if the other file's second attempt is running too, which it
+   can't be when the reruns go one after another. */
+rule('test/run.sh runs failed jobs again side by side, and each first failure still stands', async () => {
+  if (!hasBash) return console.log('  (skipped: no bash)');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flightdeck-runner-'));
+  const shim = '#!/usr/bin/env bash\n' +
+    'case "$1" in\n' +
+    '  test/links.test.js|test/refs.test.js) n="$(basename "$1" .test.js)"; if [ ! -f "$SHIM_DIR/$n.first" ]; then touch "$SHIM_DIR/$n.first"; echo "FAIL: a rule"; echo "0 passed, 1 failed"; exit 1; fi\n' +
+    '    other=links; [ "$n" = links ] && other=refs; touch "$SHIM_DIR/$n.again"\n' +
+    '    for i in $(seq 1 200); do if [ -f "$SHIM_DIR/$other.again" ]; then echo "1 passed, 0 failed"; exit 0; fi; sleep 0.05; done; echo "FAIL: alone"; exit 1;;\n' +
+    '  tools/old-bundles.js) exit 0;;\n' +
+    'esac\nexec "$SHIM_REAL" "$@"\n';
+  fs.writeFileSync(path.join(dir, 'node'), shim, { mode: 0o755 });
+  const env = Object.assign({}, process.env, { PATH: dir + path.delimiter + process.env.PATH, SHIM_DIR: dir, SHIM_REAL: process.execPath, SKIP_BUILD: '1', ONLY: 'links,refs', TIER: '', RULE: '', LIST: '', TIMES: '', KEEP_LOGS: '', BUDGETS: '', SHARD: '', JOBS: '2' });
+  const got = await new Promise((res) => {
+    let out = '';
+    const p = cp.spawn('bash', [path.join(__dirname, 'run.sh')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
+    p.on('close', code => res({ code, out }));
+  });
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.strictEqual(got.code, 1, got.out);
+  const both = /passed when run again \(the failure stands[^\n]*\n((?:  \S+\n)+)/.exec(got.out);
+  assert.deepStrictEqual(both && both[1].trim().split(/\s+/).sort(), ['test/links.test.js', 'test/refs.test.js'], got.out);
+  assert.ok(/2 test jobs run, 2 failed/.test(got.out), got.out);
+});
+
 /* A file that makes temp folders, run by hand in its own empty temp folder. how: "exit" ends normally; "idle" waits to be
    killed; "busy" reads a file, then is killed in the middle of synchronous work. */
 function tempMaker(how) {

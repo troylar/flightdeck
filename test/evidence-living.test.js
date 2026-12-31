@@ -4,6 +4,7 @@
 // run.json and refuses a pack that calls itself complete without it. A run with no to-dos is packed exactly as in 3.0, and
 // making a pack never writes to the folder.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const crypto = require('crypto');
 const { rule, run } = require('./harness');

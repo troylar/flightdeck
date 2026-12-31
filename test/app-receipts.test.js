@@ -3,6 +3,7 @@
 // when the receipt can't say what was done; a run without to-dos ends exactly as in 3.0; what arrives after the end is shown
 // apart and never changes the receipt or the outcome.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');

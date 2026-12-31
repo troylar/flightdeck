@@ -3,6 +3,7 @@
 // loop is approved, with any dependency absent, unreadable, malformed or newer, keeps its gate from Ready, Pass saves
 // nothing, and a fresh good read makes it Ready again. (A link has no meaning in a browser folder.)
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const F = require('./app-spread-fixture');

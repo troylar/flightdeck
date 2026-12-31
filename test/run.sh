@@ -21,7 +21,7 @@
 # longest files are split into shards (SHARD=i/n in test/harness.js). Rules that assert a wall-clock budget (budget() in
 # test/harness.js) never run in the parallel jobs: they run once each, alone at the end, and any failure there fails the run.
 #
-# A first failure stands, even when the job then passes alone (that rerun is only a diagnosis). One thing can end in exit 0: a
+# A first failure stands, even when the job then passes when run again (that rerun is only a diagnosis). One thing can end in exit 0: a
 # parallel job where node itself crashed with a segfault (exit 139) and no rule failed, which then passes every rule when run
 # again. The final output lists it. A crash in a budget job is final.
 #
@@ -38,212 +38,216 @@ JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
 # Longest first, so the jobs that decide how long the run takes start while CPUs are free: ordered by a full run's job times
 # (TIMES=1). Re-sort when a job's time changes a lot; a long job listed late sets the run's length on its own.
 ALL_JOBS="$(cat <<'JOBS_LIST'
-test/app-learn.test.js 3/8
-test/app-learn.test.js 4/8
-test/app-detours.test.js -
-test/app-learn.test.js 7/8
-test/app-learn.test.js 2/8
-test/app-learn.test.js 0/8
-test/app-spreads.test.js 3/8
-test/app-spreads.test.js 6/8
-test/app-spreads.test.js 5/8
-test/app-spreads.test.js 4/8
-test/app-spreads.test.js 0/8
-test/app-spreads.test.js 1/8
-test/app-spreads.test.js 2/8
-test/app-learn.test.js 1/8
-test/app-learn.test.js 6/8
-test/app-learn.test.js 5/8
-test/app-facts.test.js -
-test/app-spreads.test.js 7/8
-test/evidence-living.test.js -
 test/bounds-app.test.js 4/8
-test/find-notes.test.js 2/5
 test/bounds-app.test.js 3/8
+test/app-spreads.test.js 0/12
+test/app-spreads.test.js 1/12
+test/app-spreads.test.js 2/12
+test/app-spreads.test.js 3/12
+test/app-spreads.test.js 4/12
+test/app-spreads.test.js 5/12
+test/app-spreads.test.js 6/12
+test/app-spreads.test.js 7/12
+test/app-spreads.test.js 8/12
+test/app-spreads.test.js 9/12
+test/app-spreads.test.js 10/12
+test/app-spreads.test.js 11/12
+test/bounds-app.test.js 1/8
+test/app-loops.test.js 2/6
 test/app-loops.test.js 4/6
 test/app-loops.test.js 0/6
 test/app-loops.test.js 3/6
-test/assistant-files.test.js -
 test/app-loops.test.js 1/6
 test/app-loops.test.js 5/6
-test/find-notes.test.js 3/5
-test/app-loops.test.js 2/6
-test/bounds-app.test.js 1/8
-test/find-process.test.js 0/6
-test/app-receipts.test.js 0/2
-test/find-notes.test.js 0/5
-test/bounds-app.test.js 2/8
-test/nav-app.test.js -
+test/app-learn.test.js 3/8
 test/run-corpus.test.js -
-test/find-notes.test.js 1/5
-test/find-process.test.js 2/6
-test/find-process.test.js 3/6
-test/find-process.test.js 4/6
-test/app-receipts.test.js 1/2
-test/bounds-app.test.js 6/8
-test/bounds-app.test.js 7/8
+test/app-learn.test.js 2/8
+test/bounds-app.test.js 2/8
+test/app-learn.test.js 7/8
+test/evidence-living.test.js -
+test/app-learn.test.js 4/8
+test/app-detours.test.js -
+test/find-process.test.js 0/6
 test/bounds-app.test.js 0/8
-test/app-spread-deps.test.js 2/4
-test/app-spread-deps.test.js 3/4
-test/app-spread-deps.test.js 0/4
-test/app-spread-deps.test.js 1/4
-test/bounds-app.test.js 5/8
+test/bounds-app.test.js 7/8
+test/bounds-app.test.js 6/8
+test/app-learn.test.js 1/8
+test/app-learn.test.js 0/8
+test/app-learn.test.js 5/8
+test/app-learn.test.js 6/8
+test/find-notes.test.js 2/5
+test/find-process.test.js 4/6
+test/find-process.test.js 2/6
+test/find-notes.test.js 0/5
 test/assistant-start.test.js 0/2
-test/find-notes.test.js 4/5
-test/app.test.js 2/12
-test/assistant-start.test.js 1/2
-test/find-runs.test.js 2/6
+test/assistant-files.test.js -
+test/bounds-app.test.js 5/8
 test/find-process.test.js 5/6
-test/spread-cli.test.js -
-test/find-runs.test.js 0/6
-test/find-runs.test.js 1/6
+test/find-process.test.js 3/6
 test/find-process.test.js 1/6
+test/app-facts.test.js -
+test/assistant-start.test.js 1/2
+test/app.test.js 11/12
+test/find-notes.test.js 3/5
+test/spread-cli.test.js -
+test/find-notes.test.js 1/5
+test/find-runs.test.js 2/6
+test/nav-app.test.js -
+test/find-runs.test.js 0/6
+test/find-notes.test.js 4/5
+test/find-runs.test.js 1/6
 test/compat.test.js 0/6
+test/compat.test.js 3/6
 test/compat.test.js 5/6
 test/compat.test.js 1/6
 test/compat.test.js 4/6
-test/find-runs.test.js 5/6
-test/guide-editor.test.js 1/2
-test/compat.test.js 3/6
 test/compat.test.js 2/6
 test/practice-app.test.js -
-test/app-todos.test.js -
+test/app.test.js 0/12
+test/guide-editor.test.js 1/2
+test/find-runs.test.js 5/6
 test/spread-deps.test.js 0/4
-test/app-reports.test.js -
-test/app.test.js 3/12
-test/find-runs.test.js 4/6
+test/compat-bridge.test.js -
 test/spread-deps.test.js 1/4
 test/spread-deps.test.js 2/4
-test/app.test.js 9/12
-test/spread-deps.test.js 3/4
 test/compat-receipts.test.js -
-test/perf.test.js -
+test/spread-deps.test.js 3/4
 test/cli.test.js -
-test/readiness-stage-app.test.js -
+test/app.test.js 7/12
+test/app-receipts.test.js 0/2
 test/find.test.js -
-test/app-teamvalues.test.js -
+test/app-todos.test.js -
+test/app-reports.test.js -
+test/find-runs.test.js 4/6
+test/perf.test.js -
+test/app.test.js 9/12
 test/app.test.js 10/12
+test/readiness-stage-app.test.js -
 test/scale-app.test.js 1/3
-test/app.test.js 4/12
-test/compat-bridge.test.js -
-test/app.test.js 0/12
+test/app-teamvalues.test.js -
+test/app.test.js 1/12
 test/scale-app.test.js 0/3
 test/app.test.js 8/12
-test/app.test.js 11/12
-test/app.test.js 1/12
+test/app.test.js 2/12
+test/app.test.js 6/12
+test/app.test.js 5/12
 test/find-runs.test.js 3/6
+test/old-bundles.test.js -
+test/guards.test.js -
 test/scale-app.test.js 2/3
 test/search-app.test.js -
-test/guards.test.js -
-test/app.test.js 7/12
-test/app.test.js 5/12
-test/app.test.js 6/12
-test/app-todos-inbox.test.js -
-test/live-app.test.js -
-test/cli-parity.test.js -
-test/find-roles-diff.test.js -
-test/old-bundles.test.js -
-test/light-views.test.js -
-test/propose-app.test.js -
-test/detours-cli.test.js -
 test/agents-inventory.test.js -
-test/app-todos-ui.test.js -
-test/skills-parity.test.js -
+test/app.test.js 4/12
+test/app.test.js 3/12
+test/cli-parity.test.js -
+test/app-receipts.test.js 1/2
+test/live-app.test.js -
+test/find-roles-diff.test.js -
+test/detours-cli.test.js -
+test/app-todos-inbox.test.js -
 test/patch-2111.test.js -
-test/views.test.js -
-test/build.test.js -
+test/propose-app.test.js -
+test/light-views.test.js -
+test/skills-parity.test.js -
 test/learn-cli.test.js -
+test/app-todos-ui.test.js -
+test/views.test.js -
 test/fact-cli.test.js -
-test/checker.test.js -
-test/shots-app.test.js -
+test/build.test.js -
 test/docs.test.js -
-test/guide-editor.test.js 0/2
-test/ui-states.test.js -
-test/contrast.test.js -
+test/app-spread-deps.test.js 2/4
+test/app-spread-deps.test.js 1/4
 test/look.test.js -
-test/next-step.test.js -
-test/design.test.js -
-test/find-r20.test.js -
+test/app-spread-deps.test.js 3/4
+test/app-spread-deps.test.js 0/4
+test/shots-app.test.js -
+test/checker.test.js -
 test/evidence.test.js -
+test/ui-states.test.js -
+test/find-r20.test.js -
+test/guide-editor.test.js 0/2
 test/find-r21.test.js -
 test/light.test.js -
+test/facts.test.js -
+test/contrast.test.js -
 test/wrong-record.test.js -
 test/test-runs-app.test.js -
-test/run-polish.test.js -
-test/facts.test.js -
 test/compat-staging.test.js -
 test/loop-cli.test.js -
+test/find-twins.test.js 0/2
+test/run-polish.test.js -
 test/find-twins.test.js 1/2
 test/staging-app.test.js -
-test/app-results.test.js -
 test/find-r22.test.js -
-test/find-walk.test.js -
-test/find-twins.test.js 0/2
+test/app-results.test.js -
 test/todo-cli.test.js -
+test/find-walk.test.js -
 test/spreads.test.js 1/4
 test/spreads.test.js 0/4
-test/spreads.test.js 2/4
 test/type-cli.test.js -
+test/spreads.test.js 2/4
 test/type-guards.test.js -
 test/spreads.test.js 3/4
 test/find-r15.test.js -
-test/find-r18.test.js -
-test/find-r16.test.js -
 test/compat-pins.test.js -
+test/find-r18.test.js -
 test/compat-formats.test.js -
-test/failed-reads.test.js -
-test/rules.test.js -
-test/find-selectors.test.js -
-test/checker-todos.test.js -
-test/search-linked.test.js -
+test/find-r16.test.js -
 test/compat-conditions.test.js -
-test/folder.test.js -
-test/compat-loops.test.js -
-test/find-r19.test.js -
-test/compat-results.test.js -
+test/failed-reads.test.js -
+test/find-selectors.test.js -
+test/search-linked.test.js -
 test/compat-typed.test.js -
-test/clarity-compat.test.js -
+test/compat-loops.test.js -
+test/folder.test.js -
+test/next-step.test.js -
+test/compat-results.test.js -
+test/find-r19.test.js -
+test/checker-todos.test.js -
 test/compat-typesave.test.js -
+test/rules.test.js -
+test/compat-todos.test.js -
+test/clarity-compat.test.js -
 test/compat-teamvalues.test.js -
 test/compat-pass.test.js -
-test/compat-todos.test.js -
+test/design.test.js -
 test/patterns.test.js -
-test/sync.test.js -
 test/results.test.js -
+test/sync.test.js -
+test/outline.test.js -
+test/learn.test.js -
 test/staging.test.js -
 test/pins.test.js -
-test/learn.test.js -
-test/outline.test.js -
 test/readiness-stage.test.js -
 test/loops.test.js -
-test/test-runs.test.js -
-test/search-consumers.test.js -
 test/todos-rules.test.js -
+test/search-consumers.test.js -
+test/test-runs.test.js -
 test/find-tiers.test.js -
-test/scale.test.js -
 test/practice.test.js -
-test/guide.test.js -
-test/receipts.test.js -
 test/todos.test.js -
+test/scale.test.js -
+test/receipts.test.js -
+test/guide.test.js -
 test/conditions.test.js -
 test/detours.test.js -
 test/envelope.test.js -
-test/teamvalues.test.js -
+test/insights.test.js -
 test/typed.test.js -
 test/search-runs.test.js -
 test/search-screen.test.js -
-test/search.test.js -
-test/insights.test.js -
-test/search-reports.test.js -
 test/reports.test.js -
-test/timeline.test.js -
+test/teamvalues.test.js -
 test/links.test.js -
+test/search.test.js -
+test/search-reports.test.js -
 test/refs.test.js -
+test/timeline.test.js -
+test/jira-search.test.js -
 test/library.test.js -
 test/search-practice.test.js -
-test/readers.test.js -
-test/jira-search.test.js -
 test/link-fields.test.js -
+test/readers.test.js -
 test/save.test.js -
 JOBS_LIST
 )"
@@ -305,8 +309,8 @@ logs="$(mktemp -d "$base/flightdeck-run.XXXXXX")"
 tmp="$logs/tmp"; mkdir "$tmp"; export TMPDIR="$tmp" TEMP="$tmp" TMP="$tmp"   # TEMP and TMP: Node's temp folder on Windows
 if [ -n "${KEEP_LOGS:-}" ]; then echo "logs: $logs, temp files: $tmp"; else trap 'rm -rf "$logs"' EXIT; fi
 touch "$logs/status" "$logs/times"
-job() { # file, and its shard i/n, - for the whole file, or budgets for its budget rules alone
-  local f="$1" s="$2" name what rc=0 t0 mode=skip sh=
+job() { # file, and its shard i/n, - for the whole file, or budgets for its budget rules alone; the results file it adds to
+  local f="$1" s="$2" out="$3" name what rc=0 t0 mode=skip sh=
   case "$s" in
     -) name="$(basename "$f" .js)"; what="$f";;
     budgets) name="$(basename "$f" .js).budgets"; what="$f (budgets)"; mode=only;;
@@ -317,25 +321,33 @@ job() { # file, and its shard i/n, - for the whole file, or budgets for its budg
   BUDGETS="$mode" SHARD="$sh" node "$f" > "$logs/$name.log" 2>&1 < /dev/null || rc=$?
   # A failed rule is a failure whatever the exit code says, and so is a file that stopped before saying how its rules went.
   if [ "$rc" = 0 ] && { grep -q '^FAIL' "$logs/$name.log" || ! grep -Eq '^[0-9]+ passed, 0 failed$' "$logs/$name.log"; }; then rc=1; fi
-  printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "$logs/status"
+  # Always one of this run's own files, named by the caller: never a variable the caller's shell happens to have.
+  printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "$out"
   printf '%s\t%s\n' "$(( $(now_ms) - t0 ))" "$name" >> "$logs/times"
 }
 export -f job now_ms; export logs
 # The older releases are cached once, before any job reads them (tools/old-bundles.js); its own errors show in the tests.
 node tools/old-bundles.js > "$logs/old-bundles.log" 2>&1 || true
-if [ -n "$plain" ]; then printf '%s' "$plain" | xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1"'; fi
-# A job that failed is run again on its own, to help diagnose it. Its first result stands, unless node itself crashed with no
-# rule failed: then a full pass when run again replaces it, and the final output says so.
-mv "$logs/status" "$logs/status.par"; touch "$logs/status"; alone=(); crashed=()
+if [ -n "$plain" ]; then printf '%s' "$plain" | xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1" "$logs/status"'; fi
+# A job that failed is run again, to help diagnose it. Its first result stands, unless node itself crashed with no rule failed:
+# then a full pass when run again replaces it, and the final output says so. The reruns go side by side, as the first pass
+# did: one after another, a few crashed long shards used to add most of an hour to a run.
+mv "$logs/status" "$logs/status.par"; touch "$logs/status" "$logs/status.again"; alone=(); crashed=(); rerun=""
+while IFS=$'\t' read -r rc what name; do
+  if [ "$rc" = 0 ]; then continue; fi
+  f="${what%% *}"; s="-"; case "$what" in *"(shard "*) s="${what##*shard }"; s="${s%)}";; esac
+  cp "$logs/$name.log" "$logs/$name.parallel.log"; rerun="$rerun$f $s"$'\n'
+done < "$logs/status.par"
+if [ -n "$rerun" ]; then printf '%s' "$rerun" | xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1" "$logs/status.again"'; fi
 while IFS=$'\t' read -r rc what name; do
   if [ "$rc" = 0 ]; then printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "$logs/status"; continue; fi
-  f="${what%% *}"; s="-"; case "$what" in *"(shard "*) s="${what##*shard }"; s="${s%)}";; esac
-  crash=; if [ "$rc" = 139 ] && ! grep -q '^FAIL' "$logs/$name.log"; then crash=1; fi
-  cp "$logs/$name.log" "$logs/$name.parallel.log"; job "$f" "$s"
-  again="$(tail -n 1 "$logs/status")"; again="${again%%$'\t'*}"
-  if [ -n "$crash" ] && [ "$again" = 0 ] && tail -n 1 "$logs/$name.log" | grep -Eq '^[1-9][0-9]* passed, 0 failed$'; then crashed+=("$what: exit 139 (segfault) in the parallel run, no rule failed, then passed in full"); continue; fi
+  crash=; if [ "$rc" = 139 ] && ! grep -q '^FAIL' "$logs/$name.parallel.log"; then crash=1; fi
+  again="$(awk -F'\t' -v n="$name" '$3 == n { r = $1 } END { print r }' "$logs/status.again")"
+  if [ -n "$crash" ] && [ "$again" = 0 ] && tail -n 1 "$logs/$name.log" | grep -Eq '^[1-9][0-9]* passed, 0 failed$'; then
+    printf '0\t%s\t%s\n' "$what" "$name" >> "$logs/status"
+    crashed+=("$what: exit 139 (segfault) in the parallel run, no rule failed, then passed in full"); continue
+  fi
   cp "$logs/$name.log" "$logs/$name.alone.log"; cp "$logs/$name.parallel.log" "$logs/$name.log"
-  sed -i.bak '$d' "$logs/status" && rm -f "$logs/status.bak"
   printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "$logs/status"
   if [ "$again" = 0 ]; then alone+=("$what"); fi
 done < "$logs/status.par"
@@ -348,7 +360,7 @@ if [ -n "$budgets" ]; then
   before="$(machine --wait "$wait_s")"
   echo "speed budgets: machine $before"
   for f in $budgets; do
-    job "$f" budgets
+    job "$f" budgets "$logs/status"
     last="$(tail -n 1 "$logs/status")"
     if [ "${last%%$'\t'*}" != 0 ]; then over+=("$f"); fi
   done
@@ -364,7 +376,7 @@ if [ "$have" != "$want" ]; then failed+=("$((want - have)) of $want jobs left no
 secs="$(( ($(now_ms) - started) / 1000 ))"
 echo "$(wc -l < "$logs/status" | tr -d ' ') test jobs run, ${#failed[@]} failed, ${secs}s ($(( secs / 60 ))m $(( secs % 60 ))s)"
 if [ -n "${TIMES:-}" ]; then echo "Job times, slowest first (ms; parallel jobs compete for the CPUs):"; sort -t$'\t' -k1,1nr "$logs/times" | awk -F'\t' '{printf "  %8d  %s\n", $1, $2}'; fi
-if [ ${#alone[@]} -gt 0 ]; then echo "FAILED in the parallel run, then passed alone (the failure stands; timing under load, or a real race):"; printf '  %s\n' "${alone[@]}"; fi
+if [ ${#alone[@]} -gt 0 ]; then echo "FAILED in the parallel run, then passed when run again (the failure stands; timing under load, or a real race):"; printf '  %s\n' "${alone[@]}"; fi
 if [ ${#over[@]} -gt 0 ]; then
   echo "SPEED BUDGET RULES FAILED, which fails this run. A time miss may be the load, not the code: confirm with TIER=perf on a quiet machine. That is a separate run and doesn't change this result."
   echo "  machine before the pass: $before"; echo "  machine after the pass: $after"; printf '  %s\n' "${over[@]}"

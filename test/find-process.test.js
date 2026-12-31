@@ -2,6 +2,7 @@
 // reveals, the run's corrections and reports, Finish and Receipt, Join, versions, stages, incomplete publications, Compare
 // versions, the roles grid and Each phase, on the big folder (test/bounds-fixture.js).
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const fs = require('fs');

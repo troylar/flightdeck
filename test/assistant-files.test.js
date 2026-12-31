@@ -1,6 +1,7 @@
 // AI assistant files in the app (2.12.0): one set of contract rules in core, mirrored by the command, and the Settings
 // screen that installs and updates them from the app.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const { execFileSync } = require('child_process');

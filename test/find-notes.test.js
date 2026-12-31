@@ -2,6 +2,7 @@
 // joined into one line. The step-note thread is the newest 20 with Show earlier; a note is found by its id and its whole
 // content (PF.search.noteFind), so notes sharing an id are told apart, in the thread, in a step's Corrections and in search.
 'use strict';
+require('./virtual-clock');
 const assert = require('assert');
 const { rule, run } = require('./harness');
 const { boot } = require('./app-harness');

@@ -1,0 +1,49 @@
+# The test suite on every pull request, drafts too, and on every push to main, so a change isn't gated on one computer.
+#
+# Two runners split the suite: TIER=fast and TIER=rest together are every job of a full run except the speed budgets
+# (test/run.sh). The budgets assert wall-clock times and need a quiet computer, which a shared runner is not, so they stay a
+# local check (TIER=perf).
+name: Test Suite
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [fast, rest]
+    steps:
+      # The cross-version tests build every recorded release from its git tag, so the checkout needs history and tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run the suite
+        env:
+          TIER: ${{ matrix.tier }}
+          CI: '1'
+        run: bash test/run.sh
+      # The build is committed with each change: what was committed must be what build.py makes from src/.
+      - name: The committed build matches the source
+        if: matrix.tier == 'fast'
+        run: git diff --exit-code -- dist/flightdeck.html CHANGELOG.md package.json
