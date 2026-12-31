@@ -563,12 +563,14 @@
       status: [{ kind: 'd', html: pub ? stepsWords(M.steps(pub.map).length) + (nums && nums.usual != null ? ', usually ' + esc(V.about(nums.usual)) : '') : 'Not published yet' }],
       views: viewStrip(ctx, p),
       acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '">Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '">' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
-    var allRuns = runs.length > 3 ? '<button class="btn" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length.toLocaleString('en-US') + ' runs</button>' : '';
+    var allLabel = 'All ' + runs.length.toLocaleString('en-US') + ' runs';
+    var allRuns = runs.length > 3 ? '<button class="btn" data-act="runs-of" data-id="' + esc(p.id) + '">' + allLabel + '</button>' : '';
     var shownActive = active.slice(0, 3), slots = 3 - shownActive.length;
     /* A run that needs you leads the page, above the checklist, as one row; the rest stay under it (DESIGN.md, Where to look). */
     var needs = shownActive.filter(function (r) { return R.standing(r, R.mapOf(r), st.me).s === 'need'; })[0], others = shownActive.filter(function (r) { return r !== needs; });
     var going = others.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, others) + '</section>' : '';
-    var needRow = needs ? '<section class="cl-needs gold" aria-label="A run that needs you">' + K.runRows(ctx, [needs]) + (others.length ? '' : allRuns) + '</section>' : '';
+    var needRow = needs ? '<section class="cl-needs gold" aria-label="A run that needs you">' + K.runRows(ctx, [needs]) + '<button type="button" class="btn go" data-act="open-run" data-id="' + esc(runKey(needs)) + '">Open the run</button>' +
+      (!others.length && runs.length > 3 ? '<button type="button" class="linkish" data-act="runs-of" data-id="' + esc(p.id) + '">' + allLabel + '</button>' : '') + '</section>' : '';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them

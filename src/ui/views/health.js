@@ -33,7 +33,6 @@
       : hs && hs.scan ? (!n.stop && !n.warn && n.info ? plural(n.info, 'note', 'notes') + ' below · ' : '') + 'Checked ' + esc(U.hm(hs.scan.at)) + ' · ' + plural(hs.scan.files, 'file') + ' in ' + (hs.scan.ms < 1000 ? 'under a second' : Math.round(hs.scan.ms / 1000) + ' s') + (fs ? ' · ' + esc(fs.name) : '') + (busy ? ' · checking again…' : '') : '';
     if (st.healthErr) h += '<div class="notice bad" role="alert"><span><b>The check didn\'t finish.</b> ' + esc(st.healthErr) + '</span><button class="btn" data-act="health-again">Try again</button></div>';
     h += '<section class="hz-sum ' + kind + '" aria-live="polite"><span class="hz-mark" aria-hidden="true">' + (kind === 'ok' ? I('check') : kind === 'busy' ? I('pulse') : I('flag')) + '</span><div><div class="hz-head">' + head + '</div><div class="small">' + sub + '</div></div>' +
-      (rep && rep.scanned ? '<ul class="hz-counts" aria-label="Summary"><li class="stop"><b>' + n.stop + '</b> need action</li><li class="warn"><b>' + (n.warn + n.info) + '</b> worth a look</li><li class="ok"><b>' + rep.clear.length + '</b> all clear</li></ul>' : '') +
       (kind === 'busy' ? '<span class="hz-busy" aria-hidden="true"></span>' : '') + '</section>';
     if (!rep || (!rep.scanned && busy)) return h + links();
     var stop = rep.issues.filter(function (i) { return i.severity === 'stop'; }), look = rep.issues.filter(function (i) { return i.severity !== 'stop'; });
@@ -72,13 +71,6 @@
     var rows = CN.results(st.connSent || [], list, st.connSeen || {}, now), title = function (k) { var r = ctx.findRun(k); return r ? r.title : k; };
     var h = V.slab(back(ctx, 'connection') + V.pageHead('Connection check', 'Connection check', 'Check that files travel between this computer and another one through the team folder, in both directions, and how long it takes.', '', 'page-h')) + notices(ctx);
     if (st.fs && st.fs.kind !== 'folder') h += '<div class="notice warn"><span><b>You\'re looking at the examples</b>, kept in this browser only, so only another tab of this browser can answer. Open your team folder from Settings to check a real connection.</span></div>';
-    h += '<div class="cx-grid"><section class="panel stack" aria-labelledby="cx-how"><h2 id="cx-how">How it works</h2><ol class="howto">' +
-      '<li><b>Open this page on the other computer too.</b><span>More, then Connection check. While it\'s open there, it answers checks by itself.</span></li>' +
-      '<li><b>Send a check from here.</b><span>It\'s a small file in <code>connection/</code>. Nothing else in the folder changes.</span></li>' +
-      '<li><b>Watch the answer come back.</b><span>Each leg is timed. Then send one from the other computer, so both directions are proven.</span></li></ol></section>';
-    h += '<section class="panel stack" aria-labelledby="cx-me"><h2 id="cx-me">This computer</h2><p><b>' + esc(me ? nameOf(ctx, me) : 'Nobody chosen yet') + '</b> · ' + esc(dev) + '</p>' +
-      '<div class="row"><label class="field" for="cx-name" style="flex:1;min-width:180px">Name this browser (optional)<input id="cx-name" maxlength="40" value="' + esc(st.deviceName || '') + '" placeholder="e.g. Release laptop" data-enter="conn-name"></label><button type="button" class="mini" data-act="conn-name" style="align-self:flex-end">Save name</button></div>' +
-      '<p class="small">Shown to whoever answers, so they can tell your computers apart. Kept in this browser only.</p></section></div>';
     if (st.connErr) h += '<div class="notice bad" role="alert"><span>' + esc(st.connErr) + '</span><button class="mini" data-act="dismiss-conn">Dismiss</button></div>';
     var skewed = [];
     rows.forEach(function (r) { r.answers.forEach(function (a) { if (a.skew) skewed.push(a); }); });
@@ -104,6 +96,13 @@
         (ans ? 'You answered at ' + esc(CN.hms(ans.at)) + '. ' + (seen ? 'Their computer has your answer.' : 'Their next check will say whether your answer reached them.') : (me ? 'Answering…' : 'Choose your name at the top to answer.')) + '</span></li>';
     }).join('') + '</ul>';
     h += '</section>';
+    h += '<div class="cx-grid"><section class="panel stack" aria-labelledby="cx-how"><h2 id="cx-how">How it works</h2><ol class="howto">' +
+      '<li><b>Open this page on the other computer too.</b><span>More, then Connection check. While it\'s open there, it answers checks by itself.</span></li>' +
+      '<li><b>Send a check from here.</b><span>It\'s a small file in <code>connection/</code>. Nothing else in the folder changes.</span></li>' +
+      '<li><b>Watch the answer come back.</b><span>Each leg is timed. Then send one from the other computer, so both directions are proven.</span></li></ol></section>';
+    h += '<section class="panel stack" aria-labelledby="cx-me"><h2 id="cx-me">This computer</h2><p><b>' + esc(me ? nameOf(ctx, me) : 'Nobody chosen yet') + '</b> · ' + esc(dev) + '</p>' +
+      '<div class="row"><label class="field" for="cx-name" style="flex:1;min-width:180px">Name this browser (optional)<input id="cx-name" maxlength="40" value="' + esc(st.deviceName || '') + '" placeholder="e.g. Release laptop" data-enter="conn-name"></label><button type="button" class="mini" data-act="conn-name" style="align-self:flex-end">Save name</button></div>' +
+      '<p class="small">Shown to whoever answers, so they can tell your computers apart. Kept in this browser only.</p></section></div>';
     h += '<div class="cx-spacer" aria-hidden="true"></div>';
     var can = !!me && !st.connSending;
     h += '<div class="cx-foot" role="region" aria-label="Send a check"><div class="cx-foot-in"><span class="small">' + (me ? 'This page looks for answers every 5 seconds and answers checks from other computers while it\'s open.' : 'Choose your name at the top first; checks say who sent them.') + '</span>' +
@@ -161,12 +160,20 @@
     if (rest.length) out.push({ name: out.length ? 'Other' : 'Problems', list: rest });
     return out;
   }
+  /* A problem is read under stress, so what to do comes first, then what not to do; what you see and what it means follow.
+     A section without those lead-ins is shown as written. */
+  function fixFirst(md) {
+    var parts = String(md || '').split(/\n(?=\*\*What )/), rank = function (p) { return /^\*\*What to do/.test(p) ? 0 : /^\*\*What not to do/.test(p) ? 1 : 2; };
+    if (!parts.some(function (p) { return rank(p) === 0; })) return block(md);
+    return parts.map(function (p, i) { return { p: p, i: i, r: rank(p) }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; })
+      .map(function (x) { return '<div class="rv-part rv-' + ['do', 'not', 'why'][x.r] + '">' + block(x.p) + '</div>'; }).join('');
+  }
   /* What went wrong? (4.4): the problems by where they show up, with a Find box, then one problem to a page. */
   function recoveryPage(ctx) {
     var st = ctx.state, doc = H.sections(ctx.recovery || ''), cur = doc.list.filter(function (s) { return s.id === st.recoveryAt; })[0];
     var label = st.recBack && st.recBack.label ? st.recBack.label : 'More', out = V.backc('recovery-back', null, label, '', ' id="rv-back"');
     if (cur) return V.slab(V.backRow(out + '<button type="button" class="linkish rv-all" data-act="recovery" data-id="">All problems</button>') + V.pageHead(esc(cur.title), esc(cur.title), '', '', 'page-h')) + notices(ctx) +
-      '<section class="panel rv-sec" id="rv-' + esc(cur.id) + '" aria-labelledby="page-h">' + block(cur.body) + '</section>';
+      '<section class="panel rv-sec" id="rv-' + esc(cur.id) + '" aria-labelledby="page-h">' + fixFirst(cur.body) + '</section>';
     var h = V.slab(V.backRow(out) + V.pageHead('What went wrong?', 'What went wrong?', 'Pick what you see. Nothing is lost yet in almost every case.', '', 'page-h')) + notices(ctx);
     if (!doc.list.length) return h + '<p class="muted">This copy of Flightdeck doesn\'t include the guide. It\'s in <code>docs/recovery.md</code>.</p>';
     /* Find looks in the whole text of each problem, so a word on screen finds it when the title doesn't have it. */

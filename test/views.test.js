@@ -1960,7 +1960,9 @@ rule('When something goes wrong: the folder size limits are a list, and the inde
   assert.strictEqual(PF.attach.MAX, 10 * 1024 * 1024, 'the attachment size the guide gives');
   assert.strictEqual(L.attachBytes, 1024 * 1024 * 1024);
   assert.ok(!/\|---|<table/.test(RECOVERY + html), 'no tables: the in-app renderer has none');
-  assert.ok(html.indexOf(sec) >= 0, 'the section shows it in the app');
+  /* The page puts "What to do" first, so the section is checked block by block. */
+  const blocks = sec.match(/<(p|ul|ol)>[\s\S]*?<\/\1>/g) || [];
+  assert.ok(blocks.length > 1 && blocks.every(b => html.indexOf(b) >= 0), 'the section shows it in the app');
   const intro = V.recoveryBlock(doc.intro), ids = new Set(doc.list.map(s => s.id));
   const links = [...intro.matchAll(/data-act="recovery" data-id="([^"]+)"/g)].map(x => x[1]);
   assert.ok(/<ul><li><strong>Runs:<\/strong> <button type="button" class="linkish" data-act="recovery" data-id="a-run-has-conflict-copies">/.test(intro), 'the index is a list of in-app links');

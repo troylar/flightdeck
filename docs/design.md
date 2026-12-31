@@ -1592,4 +1592,8 @@ Status: **Current** for the shared parts, Run, Home, the checklist pages, editin
 - **Start, Plan and Review** have no box round the form. What a run can't start without comes first and large, then its name, then what can wait. Planning asks *When* first. Reviewing a plan puts Start, Leave and Decline above the values.
 - **Finish and Receipt** look back, so the whole page is the past color, split by lines. Printing is always light, with the title in full and none of the page's buttons.
 - **Screen share** takes the screen's whole width: the step to do now, very large, on yellow, then the phase's steps, the gates and who's on what. A gate to pass is asked the same way; a paused, blocked or ended run is never yellow.
-- **On a checklist's page**, a run that needs you is one yellow row above the checklist.
+- **On a checklist's page**, a run that needs you is one yellow row above the checklist, with *Open the run* and a quiet link to all runs.
+- **Skills, step types and folder pages** are headings over one thin line, never boxes. A skill that needs an update is yellow: on its own page the whole status, in the list only the heading. Folder health leads with what needs action, on yellow, or one line; counts are in the section headings. Connection check shows the checks first and how it works after. A problem in *When something goes wrong* shows *What to do* first, then *What not to do*, then what you see and what it means.
+- **First use.** The welcome has one yellow choice; the other two are rows under it.
+- **Dialogs** have rows, not boxes. A search hit is bold and underlined, not yellow.
+- With nothing finished, Runs has one line in place of the finished part, with no tools and no chart. When every run in the six weeks started this week, one line replaces the chart.

@@ -190,7 +190,7 @@
       line = esc(ctx.processTitle(r.process)) + ' · ' + t.done + ' of ' + t.total + ' steps done' + (line ? '. ' + line : '');
       warn = x.warn ? '<p class="warn">' + esc(x.warn) + '</p>' : '';
     }
-    return '<section class="big1 ' + x.kind + (r && r.paused ? ' still' : '') + '" aria-label="Your next step"><div class="meta"><span class="ico1">' + I(icon) + '</span><span class="of">' + (x.lead ? K.stat('need', 'Needs you') + ' ' : '') + (name || '') + '</span>' + time + must + '</div><h2 id="next-h" tabindex="-1">' + h2 + '</h2>' + (line ? '<p>' + line + '</p>' : '') + warn +
+    return '<section class="big1 ' + x.kind + (r && r.paused ? ' still' : '') + '" aria-label="Your next step"><div class="meta"><span class="ico1">' + I(icon) + '</span><span class="of">' + (x.lead ? K.stat('need', 'Needs you') + ' <span>' + (name || '') + '</span>' : (name || '')) + '</span>' + time + must + '</div><h2 id="next-h" tabindex="-1">' + h2 + '</h2>' + (line ? '<p>' + line + '</p>' : '') + warn +
       '<div class="acts"><button class="btn go" id="next-go" data-act="' + x.act + '" data-id="' + esc(x.id) + '" aria-describedby="next-h">' + esc(go) + '</button></div></section>';
   }
   /* The runs going: yours first, then anyone's, and the paused ones last; the newest first within each. */
@@ -262,8 +262,8 @@
     var shown = filter === 'open' ? owned.filter(F.isOpen) : (filter === 'resolved' ? owned.filter(function (x) { return !F.isOpen(x); }) : owned.slice()).reverse();
     var label = filter === 'open' ? (mine ? 'Open and yours' : 'Open') : filter === 'resolved' ? (mine ? 'Resolved and yours' : 'Resolved') : mine ? 'Your follow-ups' : 'Every follow-up';
     var chips = function (label, act, options, current) {
-      return '<div class="filter" role="group" aria-label="' + label + '">' + options.map(function (f) {
-        return '<button class="chipbtn" data-act="' + act + '" data-id="' + f[0] + '" aria-pressed="' + (current === f[0]) + '">' + f[1] + '</button>';
+      return '<div class="seg" role="group" aria-label="' + label + '">' + options.map(function (f) {
+        return '<button type="button" data-act="' + act + '" data-id="' + f[0] + '" aria-pressed="' + (current === f[0]) + '">' + f[1] + '</button>';
       }).join('') + '</div>';
     };
     var h = V.slab(V.backRow((function (o) { return V.backc('go-back', o.hash, o.place); })(ctx.libOrigin ? ctx.libOrigin('followups') : { hash: '#/runs', place: 'Runs' })) +
@@ -330,8 +330,9 @@
     var cohort = st.runFilter && st.runFilter.cohort, only = V.runsFiltered(ctx, cards);
     /* The filters come after what's running and planned (4.4), and on top once they decide what's listed. */
     if (only) return h + (cohort ? '' : V.runsFilterBar(ctx)) + only;
-    var chips = '<div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div>';
-    h += '<section class="rl-live' + (list.length ? '' : ' bare') + '" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2>' + chips + '</div>';
+    var chips = '<div class="seg" role="group" aria-label="Show runs"><button type="button" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button type="button" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div>';
+    /* Nothing running at all: nothing for the switch to choose between, so no section. */
+    if (going) h += '<section class="rl-live' + (list.length ? '' : ' bare') + '" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2>' + chips + '</div>';
     if (lead) h += bigStep(ctx, { run: lead, act: 'open-run', id: runKey(lead), kind: 'run', label: 'Open the run', lead: true,
       warn: lead._conflicts && lead._conflicts.length ? 'Conflict copy found' : (st.missing || {})[runKey(lead)] ? 'Its file is gone from the team folder' : '' });
     if (rest.length) h += K.paged(st, 'runs-running', rest, grouped(ctx, rest, !!lead, wide), runKey);
@@ -339,7 +340,7 @@
       var none = st.reading ? 'None read yet.' : st.filter === 'all' ? (going ? 'Nothing is running.' : '') : st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.';
       if (none) h += '<p class="muted">' + none + '</p>';
     }
-    h += '</section>';
+    if (going) h += '</section>';
     /* 50 at a time, soonest first (2.11). Copies of one plan that differ are each shown; only the first keeps the card's id, so
        ids stay unique, and none does while the plan is in Just planned above. */
     var nth = Object.create(null);
@@ -355,6 +356,11 @@
     var warned = function (r) { return (r._conflicts && r._conflicts.length) || (st.missing || {})[runKey(r)]; };
     var flagged = ended.filter(function (r, i) { return i >= 8 && warned(r); }), older = ended.filter(function (r, i) { return i >= 8 && !warned(r); }), allOpen = (st.disc || {})['runs-older'];
     var ended_ = function (list) { return K.runRows(ctx, list, false, true); };
+    /* Nothing finished (DESIGN.md, Where to look): one line, no tools and no empty chart. */
+    if (!ended.length && !d.legacy.length) {
+      var nothing = st.reading ? 'None read yet.' : d.runs.length ? 'No finished runs yet.' : 'No runs yet.';
+      return '<div class="split-runs">' + h + '<section class="rl-past none" aria-label="Finished runs"><p class="small">' + nothing + '</p></section></div>';
+    }
     h += '<section class="rl-past" aria-labelledby="fin-h"><div class="sec"><h2 id="fin-h">Finished · ' + ended.length.toLocaleString('en-US') + '</h2></div>' +
       '<div class="rl-tools">' + V.runsFilterBar(ctx) + '<button class="mini" data-act="ev-range">' + I('doc') + 'Export evidence…</button></div><div class="rl-two"><div>' +
       (ended.length ? ended_(ended.slice(0, 8)) + (flagged.length ? K.paged(st, 'runs-flagged', flagged, ended_, runKey) : '') + (older.length ? '<details data-disc="runs-older"' + (allOpen ? ' open' : '') + '><summary class="small">Earlier finished runs (' + older.length + ')</summary>' + K.paged(st, 'runs-ended', older, ended_, runKey) + '</details>' : '') : '<p class="small">' + (st.reading ? 'None read yet.' : 'No finished runs yet.') + '</p>') +
@@ -376,6 +382,8 @@
       l.forEach(function (r) { var o = PF.insights.outcomeOf(r); w[!PF.insights.isEnded(r) ? 'on' : o === 'Completed' ? 'done' : 'stop']++; }); ws.push(w); top = Math.max(top, w.n);
     }
     if (!ws.some(function (w) { return w.n; })) return '<p class="small wks-none">No runs started in the last six weeks.</p>';
+    var now_ = ws[WEEKS - 1].n;
+    if (ws.every(function (w, i) { return i === WEEKS - 1 || !w.n; })) return '<p class="small wks-none">' + (now_ === 1 ? '1 run' : now_.toLocaleString('en-US') + ' runs') + ' started this week, none in the five weeks before.</p>';
     var kinds = [['done', 'Done'], ['stop', 'Stopped or canceled'], ['on', 'Still going']];
     return '<section class="plain wks" aria-labelledby="wk-h"><h2 id="wk-h">Runs started each week</h2><div class="wk">' + ws.map(function (w, i) {
       var name = i === WEEKS - 1 ? 'This week' : MONTHS[w.a.getMonth()] + ' ' + w.a.getDate(), said = kinds.filter(function (k) { return w[k[0]]; }).map(function (k) { return w[k[0]] + ' ' + k[1].toLowerCase(); }).join(', ');
@@ -478,7 +486,7 @@
     var seen = Object.create(null);
     skills.forEach(function (k) { var b = k.x.skill.file || k.x.skill.name; seen[b] = (seen[b] || 0) + 1; k.key = U.nthKey(b, seen[b]); });
     var skillKey = function (k) { return k.key; }, focusIn = function (pre) { return function (key) { return K.byId(pre + key); }; };
-    if (attention.length) h += '<section class="panel" aria-labelledby="att-h"><h2 id="att-h">Needs an update · ' + attention.length + '</h2><p class="small">Their checklist changed. Open one to copy the update brief.</p>' +
+    if (attention.length) h += '<section class="panel skills-need" aria-labelledby="att-h"><h2 id="att-h">Needs an update · ' + attention.length + '</h2><p class="small">Their checklist changed. Open one to copy the update brief.</p>' +
       K.list(st, 'sk-att', attention, { draw: function (shown) { return '<ul class="plist">' + shown.map(skillRow('sk-att-')).join('') + '</ul>'; }, keyOf: skillKey, focusOf: focusIn('sk-att-') }) + '</section>';
     /* A signed-off version that no skill implements yet: the one action is to brief the AI assistant. The row whose brief is
        open stays drawn. */

@@ -2870,7 +2870,15 @@ html.work-on .top { display: none; }
   .mission :is(.msteps, .gates) li { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--line); }
   .mission .msteps li[data-a="blocked"] { background: var(--stop-soft); }
   @media (min-width: 801px) { .mission .msteps li { grid-template-columns: 34px minmax(0, 1fr) auto; } }
-  @media (min-width: 1600px) { .mission .msteps { font-size: 28px; } .mission .gates { font-size: 22px; } }
+  /* A shared screen is read from across a room: the list, gates and people grow with it, not only the big step. */
+  @media (min-width: 1600px) {
+    .mission h2 { font-size: clamp(32px, 2vw, 52px); }
+    .mission .msteps { font-size: clamp(32px, 1.9vw, 52px); } .mission .gates { font-size: clamp(28px, 1.6vw, 44px); }
+    .mission .msteps li { grid-template-columns: 1.6em minmax(0, 1fr) auto; padding: .35em 0; }
+    .mission .gates li { grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; padding: .35em 0; }
+    .mission :is(.msteps, .gates) :is(.pill, .m-why, .small, .timer, .ric) { font-size: .8em; }
+    .mission :is(.msteps, .gates) .avatar { width: 1.5em; height: 1.5em; font-size: .7em; }
+  }
   .ms-one { display: block; padding: clamp(20px, 2.6vw, 56px) clamp(18px, 3vw, 72px); border: 0; border-radius: 12px; }
   .ms-one.gold { background: var(--now); color: var(--on-now); }
   .ms-one:not(.gold) .now { font-size: clamp(36px, 5.2vw, 140px); }
@@ -2880,7 +2888,9 @@ html.work-on .top { display: none; }
   .ms-sub { font-size: clamp(18px, 1.6vw, 40px); }
 
   .cl-needs { background: var(--now); color: var(--ink); border-radius: 8px; padding: 4px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-  .cl-needs > .rls { flex: 1 1 20em; min-width: 0; margin: 0; padding: 0; grid-template-columns: minmax(0, 1fr); }
+  .cl-needs { margin-bottom: 16px; }
+  .cl-needs > .linkish { color: var(--on-now); }
+  .cl-needs > .rls { flex: 1 1 26em; min-width: 0; margin: 0; padding: 0; grid-template-columns: minmax(0, 1fr); }
   .cl-needs .rl, .cl-next .cl-needs .rl { grid-template-columns: auto minmax(0, 1fr) auto auto; background: none; margin: 0; padding-inline: 0; }
   .cl-needs .rl .ico, .cl-needs .rl .nm, .cl-needs .rl .avatar, .cl-needs .rl .stat, .cl-next .cl-needs .rl :is(.ico, .nm, .avatar, .stat) { grid-area: auto; }
   .cl-needs .rl .ln, .cl-next .cl-needs .rl .ln { display: none; }
@@ -2893,10 +2903,19 @@ html.work-on .top { display: none; }
     .mapview .row:has(> .fp-all) > * { grid-column: 1 / -1; }
     .mapview .row:has(> .fp-all) > select { grid-column: 1; min-width: 0; }
     .mapview .row:has(> .fp-all) > .fp-all { grid-column: 2; }
-    .mapview .fp-step { padding-block: 12px; }
+    .mapview .fp-step { padding-block: 12px 2px; }
+    /* The tags sit under their name, not under the empty end of its 44 px button. */
+    .mapview .fp-sl .pv-meta { margin-top: -6px; padding-bottom: 6px; }
     .mapview .fp-sl > li > .ic { margin-top: 12px; }
     .ins-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
     .pr-run .rw-strip2 { padding-block: 12px 0; }
+    /* Where the step is takes its own row in Practice, over Edit step and the arrows, and the rows' buttons don't touch. */
+    .pr-run .rw-card .rw-ins-top .rw-where { flex: 1 1 calc(100% - 44px); }
+    .pr-run .rw-card .rw-ins-top .rw-steps { margin-left: auto; }
+    .pr-run .rw-list .step { padding-block: 4px; }
+    /* The end of a run keeps its whole title: it's what tells two runs apart. */
+    .fpe-type .hd-id h1 .hd-t { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+    html:has(main .finish) .hd-id h1 .hd-t, html:has(main .receipt) .hd-id h1 .hd-t { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
     .pr-run:has(.rw-ins > .rw-card.gold) .rw-list .step.next { display: none; }
   }
 
@@ -2917,6 +2936,7 @@ html.work-on .top { display: none; }
   .stf:not(.rv) > .grid2:first-of-type > .askbox:first-child > p { font-size: 16px; font-weight: 400; }
   .stf .btn.go { min-height: 56px; padding: 0 32px; font-size: 19px; }
   .stf.rv .stf-act { margin-bottom: 10px; }
+  .stf.rv .stf-act > .small { order: 1; flex-basis: 100%; }
   /* ---------- Runs: what needs you and what's going across the line, what's planned on the blank, what finished on the color ---------- */
   main.wrap:has(> .split-runs) { padding: 0; display: flex; flex-direction: column; }
   .split-runs { flex: 1 0 auto; display: flex; flex-direction: column; }
@@ -2932,6 +2952,7 @@ html.work-on .top { display: none; }
   .rl-planned { margin-block: 20px; } .rl-planned h2, .rl-past h2 { font-size: 20px; }
   .rl-planned .rls li + li { border-top: 1px solid var(--line); }
   .rl-past { flex: 1 0 auto; background: var(--past); padding: 18px var(--page-r) 40px var(--page-l); --line: var(--past-line); --card: var(--past); }
+  .rl-past.none { flex: 0 0 auto; background: none; padding-block: 6px 24px; }
   .rl-past .sec { margin: 0 0 8px; } .rl-past h2 { margin: 0; }
   .rl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
   .rl-tools > .rf.panel { margin: 0; border: 0; padding: 0; background: none; }
@@ -2945,6 +2966,66 @@ html.work-on .top { display: none; }
   .rl-past .rl.ended .ico { display: none; }
   .rl-past .rl.ended .of { min-width: 6ch; text-align: right; }
   .rl-past .wk button:disabled, .rl-past .wk button { background: none; }
+}
+/* ---------- Library, folder pages, first use and dialogs ---------- */
+@media screen {
+  .help.tdi > label { display: block; margin-top: 12px; }
+  .help.tdi > .rw-in { display: block; margin-top: 4px; }
+  .help.tdi > fieldset { margin: 12px 0 0; border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .help.tdi > .row { margin-top: 16px; }
+  .ca-col { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 0 0; }
+  /* No boxes inside boxes: a page's sections are headings over one thin line. */
+  main > .panel, main > details.panel, main > .set-cols > div > .panel, main > .cx-grid > .panel, main > .su > .panel { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 18px 0; margin-top: 0; }
+  main > .set-cols > div > .panel:first-child, main > .cx-grid > .panel:first-child { border-top: 0; }
+  main .tcard, main .hz-issue, main .cx-card, main .hz-links .tile, main .howto li { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-inline: 0; }
+  main .hz-list, main .howto, main .cx-grid .howto { gap: 0; }
+  main .hz-links { display: block; }
+  main .hz-links .tile { width: 100%; }
+  main :is(.panel, .tgroup) .plist:not(.tree) > li > button:not(.skillchip):not(.mini):not(.link):not(.linkish) { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding-inline: 0; }
+  main :is(.panel, .tgroup) .plist { gap: 0; }
+  /* Room for the chevron, which otherwise sits on the pill. */
+  main .cl-cards .plist > li > button:not(.skillchip):not(.mini):not(.link):not(.linkish), main :is(.panel, .tgroup) .plist:not(.tree) > li > button:not(.skillchip):not(.mini):not(.link):not(.linkish) { padding-right: 26px; }
+  /* A long name wraps; it never pushes its pill off a phone. */
+  main .plist > li > button[data-act="open-skill"] { grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; }
+  /* What needs you leads across the line: a skill behind its checklist, a folder problem that stops work. */
+  main > .status-card.panel:is([data-s="update"], [data-s="missing"]), main > .hz-sum.stop { background: var(--now); color: var(--on-now); border: 0; border-radius: 8px; padding: 18px 22px; margin-bottom: 18px; --line: var(--line-edge); }
+  main > :is(.status-card:is([data-s="update"], [data-s="missing"]), .hz-sum.stop) :is(.small, .muted, p, h2, .hz-head, code) { color: inherit; }
+  main > .status-card.panel:is([data-s="update"], [data-s="missing"]) .pill { background: none; color: inherit; border: 1px solid currentColor; }
+  main > .status-card:is([data-s="current"], [data-s="unaffected"]) { border-left: 0; }
+  /* Dialogs: rows over lines, no boxes inside the box. */
+  .wc-row { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding-inline: 2px; }
+  .rn-chg { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
+  /* A search hit is bold and underlined: yellow is for now and needs you. */
+  mark { background: var(--chip); color: inherit; font-weight: 800; text-decoration: underline; }
+  /* The old look's round outlines: chips, tags and pills are square-cornered like the buttons. */
+  .chipbtn, .pill, .tag, .plist .pskills button.skillchip, .sp-chip, .ob-chip, button.ob-chip, button.tag, .cnt, .tf-chip, .tf-chip button, .rn-tag, .s-next, .mainnav button { border-radius: 6px; }
+  .rw-bar, .rw-bar i { border-radius: 3px; }
+  /* A list of skills that need an update is named in yellow; its rows stay on the page, however many there are. */
+  main > .panel.skills-need > h2 { display: inline-block; background: var(--now); color: var(--on-now); border-radius: 6px; padding: 4px 12px; }
+  /* Folder health: what is wrong, or one line when nothing is. */
+  main > .hz-sum { background: none; border: 0; border-radius: 0; padding: 4px 0 18px; }
+  main > .hz-sum.stop { padding: 18px 22px; border-radius: 8px; }
+  main > .hz-sum .hz-head { font-family: var(--headline); font-size: clamp(28px, 3vw, 40px); font-weight: 800; line-height: 1.1; }
+  main > .hz-sum.stop .hz-mark { background: var(--on-now); color: var(--now); }
+  /* What to do leads; what you see and what it means come after, quieter. */
+  .rv-sec .rv-part + .rv-part { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+  .rv-sec .rv-do { font-size: 18px; } .rv-sec .rv-why { color: var(--muted); font-size: 15px; }
+  /* First use: one thing to do. The other ways in are quiet rows under it. */
+  .su-hero { background: none; color: var(--ink); padding: 8px 0 6px; margin-bottom: 14px; border-radius: 0; }
+  .su-hero::after { display: none; }
+  .su-hero .eyebrow { color: var(--muted); }
+  .su:has(> .su-hero) { max-width: 720px; }
+  .su .su-tips { border: 0; background: none; padding-left: 20px; }
+  .fpe-type .tf-card { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-inline: 0; }
+  .su-choices { display: flex; flex-direction: column; gap: 0; }
+  .su-choice.gold { order: -1; min-height: 0; border: 0; border-radius: 8px; margin-bottom: 14px; }
+  .su-choice:not(.gold) { min-height: 0; padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; }
+  .su-choice:not(.gold) > * { grid-column: 1; }
+  .su-choice:not(.gold) .su-ic { display: none; }
+  .su-choice:not(.gold) b { font-size: 19px; }
+  .su-choice:not(.gold) .su-cta { grid-column: 2; grid-row: 1 / 3; margin: 0; }
+  .su-choice:not(.gold) .su-run .ln { display: none; }
+  .su-card.panel { padding-inline: 0; }
 }
 /* Wider than a phone, the line runs down the page. */
 @media screen and (min-width: 801px) {
@@ -2961,6 +3042,8 @@ html.work-on .top { display: none; }
   .split-home > .big1, .rl-live > .big1 { margin-inline: 4%; }
   .rl-live .rl-grp { width: calc(50% - 28px); text-align: right; }
   .rl-live .big1 .meta > * { align-self: center; }
+  .rl-live .big1 .of { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+  .rl-live .big1 .of > .stat { flex: none; }
   .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .split-home > .slab:not(.quiet) { width: calc(50% - 28px); }
 }
@@ -2984,6 +3067,7 @@ html.work-on .top { display: none; }
   /* Where to look (DESIGN.md): no boxes inside boxes, one thin line between rows. */
   .cl-cards > .panel, .cl-cards > details.panel, .cl-past .cards > .panel { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0; }
   .cl-past .cards > .panel:first-child { border-top: 0; padding-top: 0; }
+  details[data-disc^="vers:"] { margin-bottom: 16px; }
   .cl-past .cards > .panel, .cl-past .cards > details.panel, .cl-past .plist > li > button { border-color: var(--past-line); }
   .cl-cards .plist { gap: 0; border: 0; } .cl-cards .plist > li > button:not(.skillchip):not(.mini):not(.link):not(.linkish) { background-color: transparent !important; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
   .cl-past .cl-cards .plist > li > button:not(.skillchip):not(.mini):not(.link):not(.linkish) { border-bottom-color: var(--past-line); }

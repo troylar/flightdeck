@@ -88,6 +88,55 @@ rule('Times and dates keep their own spacing: the font\'s tabular numbers open a
   assert.ok(!/tabular-nums|['"]tnum['"]/.test(page));
 });
 
+/* Just enough of WOFF2 to read which characters the font's tabular numbers swap for a wider form. */
+function tabularSwaps(file) {
+  const b = fs.readFileSync(file), known = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB'];
+  let at = 48;
+  const size = () => { let n = 0, x; do { x = b[at++]; n = n * 128 + (x & 127); } while (x & 128); return n; };
+  const dir = [];
+  for (let i = 0; i < b.readUInt16BE(12); i++) {
+    const flags = b[at++], named = (flags & 63) === 63, tag = named ? b.toString('latin1', at, at += 4) : known[flags & 63] || '?';
+    const length = size(), changed = tag === 'glyf' || tag === 'loca' ? flags >> 6 !== 3 : flags >> 6 !== 0;
+    dir.push([tag, changed ? size() : length]);
+  }
+  const data = require('zlib').brotliDecompressSync(b.subarray(at, at + b.readUInt32BE(20))), tables = {};
+  let from = 0;
+  dir.forEach(([tag, length]) => { tables[tag] = data.subarray(from, from += length); });
+  const u = (t, o) => t.readUInt16BE(o), chars = new Map(), cmap = tables.cmap;
+  for (let i = 0; i < u(cmap, 2); i++) {
+    const t = cmap.subarray(cmap.readUInt32BE(8 + i * 8));
+    if (u(t, 0) !== 4) continue;
+    const n = u(t, 6) / 2;
+    for (let s = 0; s < n; s++) {
+      const end = u(t, 14 + s * 2), start = u(t, 16 + n * 2 + s * 2), delta = u(t, 16 + n * 4 + s * 2), ro = 16 + n * 6 + s * 2, range = u(t, ro);
+      for (let c = start; c <= end && c < 0xffff; c++) { const g = range ? (u(t, ro + range + (c - start) * 2) + delta) & 0xffff : (c + delta) & 0xffff; if (g) chars.set(g, String.fromCharCode(c)); }
+    }
+  }
+  const gsub = tables.GSUB, features = gsub.subarray(u(gsub, 6)), lookups = gsub.subarray(u(gsub, 8)), swapped = new Set();
+  const covered = t => { const out = []; if (u(t, 0) === 1) for (let i = 0; i < u(t, 2); i++) out.push(u(t, 4 + i * 2)); else for (let i = 0; i < u(t, 2); i++) for (let g = u(t, 4 + i * 6); g <= u(t, 6 + i * 6); g++) out.push(g); return out; };
+  let found = 0;
+  for (let i = 0; i < u(features, 0); i++) {
+    if (features.toString('latin1', 2 + i * 6, 6 + i * 6) !== 'tnum') continue;
+    const f = features.subarray(u(features, 6 + i * 6));
+    for (let j = 0; j < u(f, 2); j++) {
+      const l = lookups.subarray(u(lookups, 2 + u(f, 4 + j * 2) * 2));
+      for (let k = 0; k < u(l, 4); k++) {
+        let t = l.subarray(u(l, 6 + k * 2)), type = u(l, 0);
+        if (type === 7) { type = u(t, 2); t = t.subarray(t.readUInt32BE(4)); }
+        assert.strictEqual(type, 1, 'tabular numbers are single swaps');
+        covered(t.subarray(u(t, 2))).forEach(g => { found++; swapped.add(chars.get(g)); });
+      }
+    }
+  }
+  assert.ok(found >= 10, 'the reader found the tabular digits');
+  return swapped;
+}
+rule('The font\'s tabular numbers leave punctuation its own width, so a time never reads "10 : 25"', () => {
+  const swapped = tabularSwaps(path.join(__dirname, '..', 'src', 'fonts', 'schibsted-grotesk.woff2'));
+  assert.deepStrictEqual(['.', ',', ':', ';', '#', '%', '!', '?'].filter(c => swapped.has(c)), []);
+  assert.ok(swapped.has('1'), 'digits still line up');
+});
+
 /* ---------- 4.6, docs/design.md section 49: gold, one meaning for each color, numbered phases, the end of a run ---------- */
 
 async function casey() { const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); return app; }
