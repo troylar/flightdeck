@@ -7,12 +7,12 @@ const { boot } = require('./app-harness');
 const PF = loadViews(), V = PF.views;
 const page = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', 'dist', 'flightdeck.html'), 'utf8');
 
-rule('Every page opens on its title, one h1, under the gold bar, and a page\'s notices come under it', async () => {
+rule('Every page opens on its title, one h1, under the top bar, and a page\'s notices come under it', async () => {
   const app = boot(); await app.tick(60);
   app.choose('person-casey'); await app.tick();
   for (const [act, id] of [['nav', 'home'], ['nav', 'runs'], ['nav', 'processes'], ['nav', 'settings'], ['nav', 'followups'], ['nav', 'skills'], ['nav', 'types'], ['open-process', 'release'], ['plan-run', 'release']]) {
     app.click(act, id); await app.tick();
-    const h = app.html(), at = h.search(/<div class="slab(?: quiet sr)?">|<header class="hd phd"/);
+    const h = app.html().replace(/^<div class="split-home">/, ''), at = h.search(/<div class="slab(?: quiet sr)?">|<header class="hd phd"/);
     assert.strictEqual(at, 0, id + ' opens on its title: ' + h.slice(0, 120));
     assert.strictEqual((h.match(/<h1\b/g) || []).length, 1, id + ': one h1');
     const note = h.indexOf('class="notice'); assert.ok(note < 0 || note > h.indexOf('<h1'), id + ': notices come after the headline');
@@ -392,12 +392,12 @@ rule('A checklist\'s key says what ! means, and what has nothing to show is one 
   assert.ok(/<details class="cards-note"[^>]*><summary class="small">[^]{0,400}?Used by and similar: none<\/summary>/.test(h), 'one line that opens');
 });
 
-rule('A phone\'s buttons and boxes are 44 pixels tall, and the stripes are four of 5 pixels with an edge in dark', () => {
+rule('A phone\'s buttons and boxes are 44 pixels tall, and the top bar has no stripes', () => {
   const css = styles();
   assert.ok(/:is\(button:not\(\.todo-go, \.t, \.link, \.linkish\), summary, select, input:not\([^)]*\)\) \{ min-height: 44px; \}/.test(css), 'phone targets');
   assert.ok(/\.ob-check \{[^}]*flex-shrink: 0/.test(css) || /\.ob-check[^{]*\{[^}]*flex-shrink: 0/.test(css), 'Must be done keeps its box');
   assert.ok(/\.rw-ins \.gate > \.row:has\(input, \[id\^="gwhy-"\]\) \{ flex-wrap: wrap; \}/.test(css), 'a gate that says why it can\'t pass yet wraps, so nothing runs off the card');
-  assert.ok(/border-bottom: 2px solid var\(--dark-edge\)/.test(css) && /20px/.test(css), 'stripes');
+  assert.ok(!/repeating-linear-gradient\([^;]*var\(--(?:terracotta|dailies|sightline)\)/.test(css), 'no stripes');
   assert.ok(!/\.(hz-issue|cx-card|ob-ph-head|headline\[data-s\])[^{}]*\{[^}]*border-left:\s*[3-9]px solid/.test(css), 'no colored left edges on cards');
 });
 

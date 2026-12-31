@@ -88,7 +88,7 @@
     var h = '', st = a ? a.s : 'open';
     if (words && a && a.started && st !== 'done' && st !== 'na') {
       var ex = U.duration(s.fields.expect), run = R.activeMs(r, a.started.at, now), wall = now - new Date(a.started.at).getTime(), by = a.started.by && a.started.by !== ctx.state.me ? ' by ' + esc(nameOf(ctx, a.started.by)) : '';
-      if (ex && !r.paused) h += '<span class="time" title="Started ' + esc(U.when(a.started.at)) + by + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * run / ex)) + '%"></i></i><span data-since="' + esc(a.started.at) + '" data-offset="' + (wall - run) + '" data-of="1" data-expect="' + ex + '">' + esc(U.ofWords(run, ex)) + '</span></span>';
+      if (ex && !r.paused) h += '<span class="time' + (run > ex ? ' over' : '') + '" title="Started ' + esc(U.when(a.started.at)) + by + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * run / ex)) + '%"></i></i><span data-since="' + esc(a.started.at) + '" data-offset="' + (wall - run) + '" data-of="1" data-usual="1" data-expect="' + ex + '">' + esc(U.ofWords(run, ex, true)) + '</span></span>';
       else h += '<span class="badge b-time" title="' + esc(U.when(a.started.at)) + '">' + (r.paused ? U.agoWords(wall) + ' · paused' : '<span data-since="' + esc(a.started.at) + '" data-offset="' + (wall - run) + '" data-words="1"' + (ex ? ' data-expect="' + ex + '"' : '') + '>' + U.agoWords(wall) + '</span>') + by + '</span>';
     } else
     if (a && a.started && st !== 'done' && st !== 'na') {
@@ -962,13 +962,15 @@
     var ran = P ? '' : timerOf(ctx, r, st, a, now, true), bar = /^<span class="time"/.test(ran);
     var todo = isNow && work && !r.paused && !(P && P.paused) && (aState === 'open' || aState === 'recheck');
     h += '<div class="rw-card' + (todo ? ' gold' : '') + '"><div class="rw-ins-top"><span class="ico1">' + I(aState === 'done' ? 'check' : t.icon) + '</span>' +
-      '<nav class="rw-where" aria-label="Where it is">' + (isNow ? NOW : '') + '<ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' + (bar ? ran : '') +
+      '<nav class="rw-where" aria-label="Where it is">' + (isNow ? NOW : '') + '<ol class="ob-crumbs"><li>' + esc(ph.title) + '</li>' + (track ? '<li>' + esc(track.title) + '</li>' : '') + '<li>Step ' + inPhase + ' of ' + ph.steps.length + '</li></ol></nav>' +
       (P && P.canEdit(st.id) ? '<button class="mini rw-ins-edit" data-act="pr-edit" data-id="' + esc(st.id) + '">' + I('edit') + 'Edit step</button>' : '') +
       '<nav class="row rw-steps" aria-label="Other steps">' +
       (prev ? '<button class="mini rw-arr" data-act="select" data-id="' + esc(prev.step.id) + '" data-nav="1" aria-label="Previous step" title="Previous step">' + I('back') + '</button>' : '') + (next ? '<button class="mini rw-arr fwd" data-act="select" data-id="' + esc(next.step.id) + '" data-nav="1" aria-label="Next step" title="Next step">' + I('back') + '</button>' : '') + '</nav>' +
       '<button class="linkish rw-skip" data-act="to-row" data-id="' + esc(st.id) + '">Back to the step list</button></div>';
     h += '<div class="rw-ins-body">';
     h += '<h2 id="ins-h" class="rw-ins-h" tabindex="-1">' + K.stepHtml(st, K.refValue(r, map)) + '</h2>';
+    if (bar) h += '<div class="rw-usual">' + ran + '</div>';
+    else if (todo && !P && !st.fields.expect) h += '<p class="rw-usual none">No usual time to compare.</p>';
     var metaRow = (who ? '<span class="small">' + who + '</span>' : '') + (st.must && aState !== 'done' ? '<span class="badge b-must">Must do</span>' : '') + (aState === 'open' && !(P && pm.status === 'assumed') ? '' :
       '<span class="badge rw-st s-' + esc(aState) + '">' + esc(P && pm.status === 'assumed' ? 'Assumed for practice' : aState === 'open' ? 'Not checked' : aState === 'done' ? 'Done' : aState === 'na' ? (P ? 'Not needed' : 'N/A') : aState === 'blocked' ? 'Blocked' : P ? 'Try it again' : 'Re-check') + '</span>') +
       (a && (a.s === 'done' || a.s === 'na') && !P ? '<span class="small">' + esc(nameOf(ctx, a.by)) + ' · ' + U.hm(a.at) + '</span>' : '');
@@ -1318,20 +1320,25 @@
   }
   /* The rows of a long list (4.3): in the current phase the answered steps at its start fold to one line past 3, and what
      comes after the next 8 folds too. A fold never hides the selected step, or one that needs something. */
-  function rowsHtml(ctx, r, list, row, fold, key) {
+  /* past: given for the current phase without tracks; its answered prefix goes there, the side for what happened. */
+  function rowsHtml(ctx, r, list, row, fold, key, past) {
     var s = ctx.state, sel = selOf(ctx), a = 0, z = list.length, flash = (s.flash && s.flash.ids) || [];
     var quiet = function (st) { return st.id !== sel && flash.indexOf(st.id) < 0; };
     if (fold) {
       while (a < list.length && quiet(list[a]) && /^(done|na)$/.test(stateOf(r, list[a]))) a++;
+      if (past && a) {
+        past.push(a > 3 && !s.unfold['done:' + key] ? foldLine('done:' + key, 'd', a + ' done') : '<ul class="steps">' + list.slice(0, a).map(row).join('') + '</ul>');
+        list = list.slice(a); z = list.length; a = 0;
+      }
       if (a <= 3 || s.unfold['done:' + key]) a = 0;
       if (z - a > 10 && !s.unfold['rest:' + key]) { while (z > a + 8 && quiet(list[z - 1]) && stateOf(r, list[z - 1]) === 'open') z--; if (list.length - z < 3) z = list.length; }
     }
     return (a ? foldLine('done:' + key, 'd', a + ' done') : '') + '<ul class="steps">' + list.slice(a, z).map(row).join('') + '</ul>' + (z < list.length ? foldLine('rest:' + key, '', (list.length - z) + ' more steps') : '');
   }
-  function stepsHtml(ctx, r, p, row, map, pi, fold) {
+  function stepsHtml(ctx, r, p, row, map, pi, fold, past) {
     /* Conditions (2.1): steps that aren't needed in this run fold to one quiet line at the end of the phase. */
     var nn = map ? (R.phaseInfo(r, map, pi).notNeeded || []) : [], needed = function (st) { return nn.indexOf(st) < 0; };
-    var loose = p.steps.filter(function (st) { return !st.track && needed(st); }), h = loose.length ? rowsHtml(ctx, r, loose, row, fold, p.id) : '';
+    var loose = p.steps.filter(function (st) { return !st.track && needed(st); }), h = loose.length ? rowsHtml(ctx, r, loose, row, fold, p.id, p.tracks && p.tracks.length ? null : past) : '';
     var folded = nn.length ? '<details class="folded not-needed"><summary class="small">' + nn.length + ' step' + (nn.length === 1 ? '' : 's') + ' not needed</summary><ul class="small">' + nn.map(function (st) { return '<li>' + K.stepHtml(st, K.refValue(r, map), false) + ' · ' + esc(R.applies(r, map, pi, st).why.replace(/\^/g, '')) + '</li>'; }).join('') + '</ul></details>' : '';
     if (!p.tracks || !p.tracks.length) return h + folded;
     return h + '<div class="tracks">' + p.tracks.map(function (t) {
@@ -1512,10 +1519,85 @@
   }
   V.planVsNow = planVsNow;
 
-  /* How far along, over the checklist (4.6): the count in words, and a mark for each step and gate. */
-  function progressHead(r, map) {
-    var t = R.totals(r, map);
-    return '<div class="rw-far"><h2>' + t.done + ' of ' + t.total + ' done</h2><div class="prog" aria-hidden="true">' + R.marks(r, map, 40).map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' f' : '') + '"></i>'; }).join('') + '</div></div>';
+  /* The run's steps by length (Split): what happened left of the line, what's to go right of it, one scale for both.
+     A done step is as long as it took, only if Start was pressed; a step to go, as long as the checklist expects.
+     Where a time was never kept, or none is expected, the segment is a short dotted mark, never a made-up length. */
+  var UNKNOWN_PX = 10, DENSE = 60, MARKS = 200;
+  function stripData(ctx, r, map, nx, now) {
+    var past = [], ahead = [], cur = null, unknownAhead = 0, knownAhead = 0;
+    map.phases.forEach(function (p, pi) {
+      if (R.gateStatus(r, map, pi) === 'skipped') return;
+      var nn = R.phaseInfo(r, map, pi).notNeeded || [];
+      p.steps.forEach(function (st) {
+        if (nn.indexOf(st) >= 0) return;
+        var a = r.steps[st.id] || null, ex = U.duration(st.fields.expect) || 0;
+        if (R.answered(r, st)) {
+          var took = a && a.started && a.s === 'done' ? R.activeMs(r, a.started.at, Date.parse(a.at)) : 0;
+          past.push({ ms: took > 0 ? took : 0, at: Date.parse(a && a.at) || 0, kind: 'done' });
+        } else if (!cur && nx.step && nx.step.id === st.id && !r.ended) {
+          /* Whole minutes, like the words beside it, so two draws a moment apart draw the same strip. */
+          var on = a && a.started ? Math.floor(R.activeMs(r, a.started.at, now) / 60000) * 60000 : 0;
+          cur = { on: Math.max(0, on), left: ex ? Math.max(0, ex - on) : 0, ex: ex, started: !!(a && a.started) };
+        } else { ahead.push({ ms: ex, kind: 'todo' }); if (ex) knownAhead += ex; else unknownAhead++; }
+      });
+    });
+    (r.pauses || []).forEach(function (q) {
+      var ms = Date.parse(q.to) - Date.parse(q.from);
+      if (ms > 0) past.push({ ms: ms, at: Date.parse(q.to), kind: 'paused' });
+    });
+    past.sort(function (a, b) { return a.at - b.at; });
+    return { past: past, cur: cur, ahead: ahead, knownAhead: knownAhead, unknownAhead: unknownAhead };
+  }
+  /* Past MARKS steps, each stretch of neighbors is one mark per kind and one for the steps with no time, so the page stays
+     light whatever the run's size. */
+  function grouped(list, size) {
+    var out = [];
+    for (var i = 0; i < list.length; i += size) {
+      var by = Object.create(null);
+      list.slice(i, i + size).forEach(function (x) {
+        var k = x.ms ? x.kind : 'unk';
+        if (!by[k]) out.push(by[k] = { ms: 0, kind: x.kind, n: 0 });
+        by[k].ms += x.ms;
+        by[k].n++;
+      });
+    }
+    return out;
+  }
+  /* In a long run, neighbors with no time share one mark, so the strip still fits. */
+  function merged(list) {
+    if (list.length <= DENSE) return list;
+    if (list.length > MARKS) list = grouped(list, Math.ceil(list.length / (MARKS / 2)));
+    var out = [];
+    list.forEach(function (x) {
+      var last = out[out.length - 1];
+      if (!x.ms && last && !last.ms) last.n++;
+      else out.push({ ms: x.ms, kind: x.kind, n: x.n || 1 });
+    });
+    return out;
+  }
+  function segment(x) {
+    if (!x.ms) return '<i class="sk-unk" style="flex-basis:' + Math.min(80, UNKNOWN_PX * (x.n || 1)) + 'px"></i>';
+    return '<i class="sk-' + x.kind + '" style="flex-grow:' + Math.round(x.ms / 1000) + '"></i>';
+  }
+  function sum(list) { return list.reduce(function (n, x) { return n + x.ms; }, 0); }
+  function steps(n) { return n + ' step' + (n === 1 ? '' : 's'); }
+  function lasting(ms) { var m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; }
+  function runStrip(ctx, r, map, nx) {
+    var s = ctx.state, now = +ctx.now(), d = stripData(ctx, r, map, nx, now), t = R.totals(r, map), c = d.cur;
+    var off = !!(s.folderErr || (s.missing || {})[runKey(r)] || ((s.unread || {}).runs || {})[runKey(r)] || Object.keys(ctx.data.failed || {}).length);
+    var at = U.hm(off ? s.runReadAt || ctx.data.readAt : new Date(now).toISOString());
+    var left = sum(d.past) + (c ? c.on : 0), right = d.knownAhead + (c ? c.left : 0), scale = Math.max(left, right, 1);
+    /* The shorter side is padded to the longer one's length, so a minute is as wide on both. */
+    var pad = function (n) { return scale - n > 999 ? '<b style="flex-grow:' + Math.round((scale - n) / 1000) + '"></b>' : ''; };
+    var mine = !c ? '' : c.on ? '<i class="sk-on" style="flex-grow:' + Math.round(c.on / 1000) + '"></i>' : '';
+    var rest = !c ? '' : c.left ? '<i class="sk-rest" style="flex-grow:' + Math.round(c.left / 1000) + '"></i>' : c.ex ? '' : '<i class="sk-unk sk-rest" style="flex-basis:' + UNKNOWN_PX * 3 + 'px"></i>';
+    var after = d.ahead.length ? 'Then ' + (d.unknownAhead ? d.knownAhead ? 'at least ' + lasting(d.knownAhead) + '. ' : '' : 'about ' + lasting(d.knownAhead) + '.') +
+      (d.unknownAhead ? steps(d.unknownAhead) + ' with no usual time.' : '') : '';
+    var label = t.done + ' of ' + t.total + ' steps done, ' + (t.total - t.done) + ' to go.';
+    return '<div class="rw-strip2' + (off ? ' off' : '') + (d.past.length + d.ahead.length > DENSE * 2 ? ' dense' : '') + '">' +
+      '<p class="rw-now"><em>' + (off ? 'As of ' : '') + esc(at) + '</em></p>' +
+      '<div class="rw-tk" role="img" aria-label="' + esc(label) + '"><span class="l">' + pad(left) + merged(d.past).map(segment).join('') + mine + '</span><span class="r">' + rest + merged(d.ahead).map(segment).join('') + pad(right) + '</span></div>' +
+      '<div class="rw-sides"><h2 class="l">' + t.done + ' of ' + t.total + ' done</h2><div class="r"><h2>' + (t.total - t.done) + ' to go</h2>' + (after && c ? '<p class="small">' + esc(after) + '</p>' : '') + '</div></div></div>';
   }
   /* The step to do now, then the checklist: the same for a run and Practice. */
   function panes(ctx, r, map, rec, nx, schedBy) {
@@ -1526,6 +1608,8 @@
     /* Where Add something to do sits: the current phase, else (every gate passed) the last phase that is needed. */
     var at = cur;
     if (at < 0) map.phases.forEach(function (p, pi) { if (R.gateStatus(r, map, pi) !== 'skipped') at = pi; });
+    /* The current phase's answered steps, drawn with the finished phases: what happened is on one side of the line. */
+    var curPast = [];
     /* One phase. Finished phases, and phases that can't start yet, are one line that opens, so the current one gets the room. */
     var phase = function (p, pi) {
       var gst = R.gateStatus(r, map, pi), info = R.phaseInfo(r, map, pi), done = R.gateOk(gst), locked = gst === 'locked', id = esc(p.id), can = done || locked, folded = can && !s.unfold[p.id];
@@ -1537,7 +1621,7 @@
       if (can) h += '<h2 class="rw-ph-h" id="ph-' + id + '" tabindex="-1"><button type="button" class="rw-line ' + K.phaseBand(pi) + '" data-act="' + (folded ? 'unfold' : 'fold') + '" data-id="' + id + '" aria-expanded="' + !folded + '" title="' + esc(p.title) + '">' + K.phaseNum(pi) + '<span class="n">' + esc(p.title) + '</span><span class="rw-mark' + (done ? ' d' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</span>' + (folded && locked && schedBy['gate:' + p.gate.id] ? '<span class="badges">' + schedBadge(schedBy['gate:' + p.gate.id]) + '</span>' : '') + '<span class="e">' + (locked ? info.total + ' step' + (info.total === 1 ? '' : 's') : tally(r, p, info) + ' · ' + GATE_WORD[gst].toLowerCase()) + '</span></button></h2>' + (locked && !folded ? '<p class="small rw-hint">A preview: these open after the gate above.</p>' : '');
       else h += '<div class="placard ' + K.phaseBand(pi) + '">' + K.phaseNum(pi) + '<h2 class="p-title" id="ph-' + id + '" tabindex="-1">' + esc(p.title) + '</h2><span class="p-count">' + info.done + ' of ' + info.total + '</span></div>';
       if (hint) h += '<p class="small rw-hint">' + hint + '</p>';
-      if (!folded) h += phaseNote(ctx, p) + stepsHtml(ctx, r, p, row(p, pi, R.phaseOpen(r, map, pi)), map, pi, pi === cur);
+      if (!folded) h += phaseNote(ctx, p) + stepsHtml(ctx, r, p, row(p, pi, R.phaseOpen(r, map, pi)), map, pi, pi === cur, pi === cur ? curPast : null);
       if (!P) h += todoBlock(ctx, r, map, pi, at, folded);
       if (!folded) h += gateLine(ctx, r, map, pi, schedBy['gate:' + p.gate.id], gpi === pi, nx.kind === 'gate' && nx.phaseIndex === pi);
       return h + '</section>';
@@ -1545,17 +1629,19 @@
     /* With more than 3 finished phases in front, or more than 4 to come, they're one line together (4.3). One someone opened,
        or that holds the selected step, keeps them all listed. */
     var plain = function (p) { return !s.unfold[p.id] && !p.steps.some(function (st) { return st.id === sel; }); };
-    var end = cur < 0 ? map.phases.length : cur, front = map.phases.slice(0, end), rest = map.phases.slice(end + 1), deck = '';
-    if (front.length > 3 && !s.unfold['phases:done'] && front.every(plain) && !(gpi >= 0 && gpi < end)) deck += foldLine('phases:done', 'd', front.length + ' phases done');
-    else deck += front.map(function (p, i) { return phase(p, i); }).join('');
+    var end = cur < 0 ? map.phases.length : cur, front = map.phases.slice(0, end), rest = map.phases.slice(end + 1), deck = '', behind = '';
+    if (front.length > 3 && !s.unfold['phases:done'] && front.every(plain) && !(gpi >= 0 && gpi < end)) behind += foldLine('phases:done', 'd', front.length + ' phases done');
+    else behind += front.map(function (p, i) { return phase(p, i); }).join('');
     if (cur >= 0) deck += phase(map.phases[cur], cur);
+    if (curPast.length) behind += '<h3 class="rw-past-h">' + esc(map.phases[cur].title) + '</h3>' + curPast.join('');
     var foldRest = rest.length > 4 && !s.unfold['phases:rest'] && rest.every(plain);
     deck += (foldRest ? rest.slice(0, 1) : rest).map(function (p, i) { return phase(p, end + 1 + i); }).join('');
     if (foldRest) deck += foldLine('phases:rest', '', (rest.length - 1) + ' more phases');
-    return '<div class="fpe-panes rw-panes">' + inspector(ctx, r, map, rec, nx, gpi, schedBy) +
+    return '<div class="fpe-panes rw-panes" id="rw-scroll">' + runStrip(ctx, r, map, nx) +
+      '<section class="rw-past" aria-label="Done">' + behind + '</section>' + inspector(ctx, r, map, rec, nx, gpi, schedBy) +
       '<section class="fpe-pane rw-list" id="rw-list" aria-label="Checklist">' + (sel ? '<button class="linkish rw-skip" data-act="to-ins">Skip to the selected step</button>' : '') +
       (P ? '' : (V.reportButton ? V.reportButton(ctx, r, 'list') : '') + timeline(ctx, r, map, R.schedule(r, map, ctx.now())) + followUps(ctx, r, rec) + (V.reportPanel ? V.reportPanel(ctx, r, map) : '') + counts(ctx, r, map)) +
-      progressHead(r, map) + '<div class="deck">' + deck + '</div>' + (P ? '' : linkedPanel(ctx, r, map)) + '</section></div>';
+      '<div class="deck">' + deck + '</div>' + (P ? '' : linkedPanel(ctx, r, map)) + '</section></div>';
   }
   /* Linked runs (4.1): a run with two or more linked steps lists them in one place, each with the run it started, how that
      run stands and its result (R.linkedRuns). Read-only: starting, linking and settling stay on each step. */

@@ -553,7 +553,7 @@ Flightdeck was called Preflight before 1.9.0. Team folders, runs and published v
 
 ## License
 
-[MIT](https://unpkg.com/@troylar/flightdeck/LICENSE). The embedded Fraunces and Rethink Sans fonts are licensed under the SIL Open Font License 1.1; see [`dist/FONT-LICENSE.txt`](https://unpkg.com/@troylar/flightdeck/dist/FONT-LICENSE.txt).
+[MIT](https://unpkg.com/@troylar/flightdeck/LICENSE). The embedded Schibsted Grotesk font is licensed under the SIL Open Font License 1.1; see [`dist/FONT-LICENSE.txt`](https://unpkg.com/@troylar/flightdeck/dist/FONT-LICENSE.txt).
 
 <div align="center">
 <br>

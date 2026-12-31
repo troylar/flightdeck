@@ -77,8 +77,8 @@ PF.vk = (function () {
   function stepTime(r, s, now) {
     var a = r.steps[s.id]; if (!a || !a.started) return '';
     var exp = U.duration(s.fields.expect), on = PF.run.activeMs(r, a.started.at, now), due = a.deadline ? ', due ' + U.hm(a.deadline.at) : '';
-    if (!exp) return '<span class="time"><span>' + esc(U.agoWords(on) + due) + '</span></span>';
-    return '<span class="time"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + esc(U.ofWords(on, exp) + due) + '</span></span>';
+    if (!exp) return '<span class="time none"><span>' + esc(U.agoWords(on) + due + '. No usual time to compare.') + '</span></span>';
+    return '<span class="time' + (on > exp ? ' over' : '') + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + esc(U.ofWords(on, exp, true) + due) + '</span></span>';
   }
   function runRows(ctx, list) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r); }).join('') + '</ul>'; }
   /* The examples in a browser that refuses storage live in this tab only. The page shell's badge says so, short on screen and
@@ -598,7 +598,8 @@ PF.vk = (function () {
   /* The same marks, in the same order, in all three tools. */
   var MARKS = { sightline: ['Sightline', '<path d="M4 15a8 8 0 0 1 16 0z"/><path d="M2 17.5h20v3H2z"/>'], flightdeck: ['Flightdeck', '<path d="M3 16h18v4H3zM9 10h12v4H9zM15 4h6v4h-6z"/>'], dailies: ['Dailies', '<path d="M3 9h4v11H3zM10 3h4v17h-4zM17 12h4v8h-4z"/>'] };
   function mark(tool) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + MARKS[tool][1] + '</svg>'; }
-  var MARK = '<span class="brand-mark" aria-hidden="true">' + mark('flightdeck') + '</span>';
+  /* The name's mark (Split): Flightdeck's color behind the yellow line, a blank page ahead. */
+  var MARK = '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 26 26"><rect width="26" height="26" rx="5" class="bm-page"/><path d="M5 0h8v26H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z" class="bm-past"/><rect x="11.5" width="3.4" height="26" class="bm-line"/><rect x=".5" y=".5" width="25" height="25" rx="4.5" class="bm-edge"/></svg></span>';
   /* The switcher: the other tools this viewer linked in Settings, with this one outlined between them. Nothing linked, no switcher. */
   function linkOf(s) {
     s = String(s == null ? '' : s).trim();

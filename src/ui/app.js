@@ -2275,7 +2275,7 @@
     if (v === 'process' && state.ptab === 'edit') { var epx = currentProcess(); if (epx && prs[edKey(epx.id)]) { prFollow(epx); prTargetNow(epx); } }
     /* A run's panes keep their scroll when a redraw replaces one showing the same step (on a phone the inspector is a sheet
        that scrolls on its own, and a note brought into view in it must stay in view; 2.11). */
-    var panes = ['rw-list', 'rw-ins'].map(function (id) { var el = document.getElementById(id); return el ? { id: id, el: el, scope: el.getAttribute('data-scope'), top: el.scrollTop } : null; }).filter(Boolean);
+    var panes = ['rw-scroll', 'rw-list', 'rw-ins'].map(function (id) { var el = document.getElementById(id); return el ? { id: id, el: el, scope: el.getAttribute('data-scope'), top: el.scrollTop } : null; }).filter(Boolean);
     patch(app, page);
     panes.forEach(function (w) { var el = document.getElementById(w.id); if (el && el !== w.el && w.top && el.getAttribute('data-scope') === w.scope && el.scrollTop !== w.top) el.scrollTop = w.top; });
     noteDrawn(page);
@@ -2609,9 +2609,10 @@
     if (de && de.classList) { if (work) de.classList.add('work-on'); else de.classList.remove('work-on'); }
     hdOffset();
     var keep = on && state.paneScroll && state.paneScroll.key === state.runKey ? state.paneScroll : null;
-    if (keep) { state.paneScroll = null; ['rw-list', 'rw-ins'].forEach(function (id) { var el = document.getElementById(id); if (el && keep[id] != null) el.scrollTop = keep[id]; }); }
+    if (keep) { state.paneScroll = null; ['rw-scroll'].forEach(function (id) { var el = document.getElementById(id); if (el && keep[id] != null) el.scrollTop = keep[id]; }); }
     /* A run opens with its selected step in view beside the inspector. */
-    if (on && state.revealSel) { state.revealSel = false; if (!oneCol() && state.sel) revealRun('#step-' + cssEsc(state.sel), 'center'); }
+    /* A run opens at its top (Split): the strip, what's done and the selected step's card are there. */
+    if (on && state.revealSel) state.revealSel = false;
   }
   /* Resizable sidebars (V.splitter). After each redraw and on a window resize, each panes container on screen is fitted as a
      whole (V.fitPanes) from its width and the widths chosen; a sidebar left at the layout's width is measured. A change redraws
@@ -2729,7 +2730,7 @@
     if (!sp || !V.PANES[sp.getAttribute('data-split')]) return;
     paneSet(sp.getAttribute('data-split'), null); paneDone(sp.getAttribute('data-split'));
   });
-  function savePanes() { var k = { key: state.runKey }; ['rw-list', 'rw-ins'].forEach(function (id) { var el = document.getElementById(id); if (el) k[id] = el.scrollTop; }); state.paneScroll = k; }
+  function savePanes() { var k = { key: state.runKey }; ['rw-scroll'].forEach(function (id) { var el = document.getElementById(id); if (el) k[id] = el.scrollTop; }); state.paneScroll = k; }
   /* On a phone the step panel covers the screen, so it behaves like a dialog: the rest is inert, focus moves into it, and
      closing returns focus to the step it came from. */
   var obSheetOpen = false, obInert = [];
@@ -2812,8 +2813,8 @@
     document.querySelectorAll('[data-since]').forEach(function (el) {
       var ms = now - new Date(el.dataset.since) - (+el.dataset.offset || 0), exp = +el.dataset.expect || 0;
       /* A step with an expected time (4.6): so many minutes of so many, and its bar. */
-      el.textContent = el.dataset.of ? U.ofWords(ms, exp) : el.dataset.words ? U.agoWords(now - new Date(el.dataset.since)) : U.clock(ms);
-      if (el.dataset.of) { var fill = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector('i > i') : null; if (fill && fill.style) fill.style.width = Math.min(100, Math.round(100 * ms / exp)) + '%'; }
+      el.textContent = el.dataset.of ? U.ofWords(ms, exp, !!el.dataset.usual) : el.dataset.words ? U.agoWords(now - new Date(el.dataset.since)) : U.clock(ms);
+      if (el.dataset.of) { var fill = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector('i > i') : null; if (fill && fill.style) fill.style.width = Math.min(100, Math.round(100 * ms / exp)) + '%'; if (el.parentNode && el.parentNode.classList) el.parentNode.classList.toggle('over', ms > exp); }
       el.classList.toggle('over', !!exp && ms > exp);
       if (exp && ms > exp) el.title = 'Longer than usual (' + U.clock(exp) + ')';
     });
@@ -6580,7 +6581,7 @@
     var bx = a.box && document.getElementById(a.box.id);
     if (bx && document.activeElement === bx) { if (bx.setSelectionRange && a.box.s != null) try { bx.setSelectionRange(a.box.s, a.box.e); } catch (err) { /* not a text field */ } if (a.box.top) bx.scrollTop = a.box.top; }
     var el = a.anchor ? document.getElementById('step-' + a.anchor.id) : a.reveal ? app.querySelector(a.reveal) : null;
-    if (a.anchor && el && el.getBoundingClientRect) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-list'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
+    if (a.anchor && el && el.getBoundingClientRect) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-scroll'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
     else if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
     /* The phone sheet restores its opener on close. Only then is the gate outside it available for focus. */
     var target = a.focus && app.querySelector(a.focus);
@@ -7796,7 +7797,7 @@
   function revealRun(sel, block) {
     /* Stacked, the step's own part is what's brought into view, never its row further down. */
     if (oneCol() && /^#(step|gate)-/.test(sel)) { reveal('#rw-ins', 'start'); return; }
-    var el = reveal(sel, block), list = el && el.closest ? el.closest('.rw-list') : null;
+    var el = reveal(sel, block), list = el && el.closest ? el.closest('.rw-panes') : null;
     if (!list || !list.getBoundingClientRect || !(list.scrollHeight > list.clientHeight) || oneCol()) return;
     var box = function (e) { var b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }, lr = list.getBoundingClientRect();
     var d = V.clearEdge({ under: lr.top, edge: lr.top + (parseFloat(getComputedStyle(list).scrollPaddingTop) || 0), bottom: lr.bottom },
@@ -10656,6 +10657,8 @@
       var go = (b && b.dataset && b.dataset.nav) || oneCol();
       if (go) state.focus = 'ins-h';
       render(); if (go) revealRun('#step-' + cssEsc(id));
+      /* The step's card and the list scroll together (Split), so a step chosen from the list brings its card into view. */
+      else reveal('#rw-ins', 'nearest');
     },
     unfold: function (id, b) { unfoldRun(id, b); },
     fold: function (id) { state.unfold[id] = false; state.focus = '[data-act="unfold"][data-id="' + cssEsc(id) + '"]'; render(); },

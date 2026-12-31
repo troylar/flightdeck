@@ -204,25 +204,26 @@ rule('Fresh coat: fields keep their resting 3:1 edge, and the edge follows hover
 
 /* ---------- 8. the body face ---------- */
 
-rule('The 70s look: Fraunces and Rethink Sans are embedded with their licenses, and headlines and text use them first', () => {
+rule('Split: Schibsted Grotesk is embedded with its license, and headlines and text use it first', () => {
   const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map(m => m[1]), licenses = fs.readFileSync(path.join(__dirname, '..', 'dist', 'FONT-LICENSE.txt'), 'utf8');
-  [['Fraunces Headline', '700', /The Fraunces Project Authors/], ['Rethink Sans', '400 800', /The Rethink Sans Project Authors/]].forEach(([name, weight, who]) => {
+  [['Schibsted Grotesk', '400 900', /The Schibsted-Grotesk Project Authors/]].forEach(([name, weight, who]) => {
     const own = faces.filter(f => f.indexOf("font-family:'" + name + "'") >= 0);
     assert.strictEqual(own.length, 1, 'one ' + name + ' face');
     assert.ok(new RegExp('font-weight:' + weight + ';').test(own[0]) && /src:url\(data:font\/woff2;base64,[A-Za-z0-9+/=]{1000,}/.test(own[0]), name + ': its weight, and in the file');
     assert.ok(who.test(css) && who.test(licenses), name + ': its license in the page and in FONT-LICENSE.txt');
   });
-  assert.strictEqual(faces.length, 2, 'no other face');
-  assert.ok(/--headline:\s*'Fraunces Headline'/.test(css) && /--body:\s*'Rethink Sans'/.test(css));
+  assert.strictEqual(faces.length, 1, 'no other face');
+  assert.ok(/--headline:\s*'Schibsted Grotesk'/.test(css) && /--body:\s*'Schibsted Grotesk'/.test(css));
 });
-rule('The 70s look: text reads on gold, on the page and on the solid block in both themes (4.5:1), and an edge that shows a control keeps 3:1', () => {
-  const b = rootBlocks(), gold = RULES.filter(r => r.sel.indexOf('.top') >= 0 && decl(r.body, '--card') === 'var(--tool)').map(r => r.body).join(';');
+rule('Split: text reads on yellow, on the page and on the solid block in both themes (4.5:1), and an edge that shows a control keeps 3:1', () => {
+  const b = rootBlocks(), gold = RULES.filter(r => r.sel.indexOf('.gold') >= 0 && decl(r.body, '--ink') === 'var(--on-now)').map(r => r.body).join(';');
   assert.ok(gold, 'the block sets the page\'s tokens again');
   [['light', b.bare], ['dark', b.sys], ['dark (chosen)', b.pick]].forEach(([name, body]) => {
     const t = n => token(body, n) || token(b.bare, n), ok = (fg, bg, min, what) => assert.ok(contrast(fg, bg) >= min, name + ', ' + what + ': ' + contrast(fg, bg).toFixed(2));
-    ['--ink', '--muted'].forEach(k => ok(token(gold, k), t('--tool'), 4.5, k + ' on gold'));
+    const g = n => { const x = token(gold, n), m = x && /^var\((--[\w-]+)\)$/.exec(x.trim()); return m ? t(m[1]) : x; };
+    ['--ink', '--muted'].forEach(k => ok(g(k), t('--now'), 4.5, k + ' on yellow'));
     /* A badge on the block has a soft background of its own: both of its colors come from the block, not one from the page. */
-    [['--ink', '--amber-soft'], ['--plan', '--plan-soft'], ['--go', '--go-soft'], ['--stop', '--stop-soft']].forEach(([fg, bg]) => { assert.ok(token(gold, bg), bg + ' is set on the block'); ok(token(gold, fg), token(gold, bg), 4.5, fg + ' on ' + bg + ', on gold'); });
+    [['--ink', '--amber-soft'], ['--plan', '--plan-soft'], ['--go', '--go-soft'], ['--stop', '--stop-soft']].forEach(([fg, bg]) => { assert.ok(token(gold, bg), bg + ' is set on the block'); ok(g(fg), g(bg), 4.5, fg + ' on ' + bg + ', on gold'); });
     ['--paper', '--card', '--chip', '--amber-soft', '--go-soft', '--stop-soft', '--plan-soft'].forEach(bg => ['--ink', '--muted'].forEach(k => ok(t(k), t(bg), 4.5, k + ' on ' + bg)));
     ['--inv-ink', '--inv-muted'].forEach(k => ok(t(k), t('--inv'), 4.5, k + ' on the solid block'));
     ok(t('--field'), t('--card'), 3, 'a field\'s edge'); ok(t('--on-tool'), t('--tool'), 4.5, 'a gold button');
@@ -467,8 +468,8 @@ rule('Fresh coat: every tab presses, the current one too, and a disabled tab nev
     assert.ok(/:not\(:disabled\)/.test(x) && /:not\(\[aria-disabled="true"\]\)/.test(x), 'guarded: ' + x);
   }));
 });
-rule('Fresh coat: emphasis never asks the body face for a weight it doesn\'t have (embedded 400–700)', () => {
-  const bad = RULES.filter(r => /font-weight:\s*(800|900|bolder)/.test(r.body)).map(r => r.sel.join(', '));
+rule('Fresh coat: emphasis never asks the body face for a weight it doesn\'t have (embedded 400–900)', () => {
+  const bad = RULES.filter(r => /font-weight:\s*(9[1-9]\d|1000|bolder)/.test(r.body)).map(r => r.sel.join(', '));
   assert.deepStrictEqual(bad, [], bad.join(' | '));
   assert.ok(RULES.some(r => !r.at.length && r.sel.indexOf('b') >= 0 && r.sel.indexOf('strong') >= 0 && /font-weight:\s*700/.test(r.body)), 'b and strong are 700, never the browser\'s bolder');
 });

@@ -129,7 +129,9 @@ const around = (h, at, open, close) => { if (at < 0) return ''; const s = h.last
 function surfaces(o, id) {
   const before = JSON.stringify(o), r = RV.sanitize(JSON.parse(before)), map = RV.mapOf(r), step = MV.findStep(map, id).step, out = {};
   const text = MV.shownText(step, MV.valuesOf(r)), ctx = viewCtx(r, id);
-  const page = V.run(ctx), rowAt = page.indexOf('data-act="toggle" data-id="' + id + '"', page.indexOf('id="rw-list"'));
+  /* A step's row is with what's done, ahead of the card, or in the list after it. The card has its own check. */
+  const page = V.run(ctx), toggle = 'data-act="toggle" data-id="' + id + '"', past = page.indexOf(toggle, page.indexOf('class="rw-past"'));
+  const rowAt = past >= 0 && past < page.indexOf('id="rw-ins"') ? past : page.indexOf(toggle, page.indexOf('id="rw-list"'));
   const row = around(page, rowAt, '<li', '</li>');
   out.row = /aria-checked="true"/.test(row);
   const ins = page.slice(page.indexOf('id="rw-ins"'), page.indexOf('id="rw-list"'));

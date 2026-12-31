@@ -44,6 +44,8 @@ const personSelect = s => s && s.tag === 'select' && s.kids.filter(k => k.tag ==
 /* The most names drawn in any one line that starts at from and ends at end. */
 const joinedIn = (from, end, re) => h => { let most = 0; for (let i = h.indexOf(from); i >= 0; i = h.indexOf(from, i + 1)) most = Math.max(most, (h.slice(i, h.indexOf(end, i)).match(re) || []).length); return most; };
 const REGISTRY = [
+  /* A run's strip: one mark per step, and past 200 steps a side, at most 100 groups of three kinds (run.js). */
+  { name: 'the run strip\'s marks', rows: n => n.tag === 'i' && n.parent && n.parent.tag === 'span' && within(n, x => cls(x, 'rw-tk')), bound: 300, per: 'parent' },
   /* Runs: Running 50, the 8 newest finished, Flagged 50, Earlier finished 50; a filtered or cohort list 50 instead. */
   { name: 'run rows (runs-running, runs-flagged, runs-ended, runs-filtered, runs-cohort)', rows: n => n.tag === 'li' && n.parent && n.parent.attrs.class === 'rls' && n.kids.some(k => k.attrs['data-act'] === 'open-run'), bound: 50 + 8 + 50 + 50 },
   { name: 'How runs go, the duration table (ins-dur)', rows: n => n.tag === 'tr' && /^ins-row-/.test(n.attrs.id || ''), bound: 50 },

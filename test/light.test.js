@@ -147,7 +147,9 @@ const BUDGETS = {
   /* Lowered in 4.3: a run shows one step at a time (docs/design.md section 47). */
   /* Raised in 4.4 on purpose: the open step says each box is needed, where it goes and when to add the link, and who is checking
      off steps (11 words). */
-  'run, just started': { words: 179, buttons: 21, chips: 1, target: { words: 164, buttons: 21, chips: 1 } },
+  /* Raised by 21 words for Split (GH-184): the strip says how many steps are done and to go and about how long is left, and a
+     step with no usual time says so. */
+  'run, just started': { words: 200, buttons: 21, chips: 1, target: { words: 164, buttons: 21, chips: 1 } },
   /* Raised by 3 words and 1 button in 2.16 on purpose (one header): the Finish page gains More (1 button) and its tool row
      says who is recording (Recording as <name>). */
   /* Raised by 3 in 4.6 on purpose: the tool row says You're checking off steps as <name>, not Recording as (F15). */
@@ -173,7 +175,7 @@ const BUDGETS = {
   'process page with conditions, a non-owner': { words: 334, buttons: 22, chips: 0 },
   /* Raised in 4.4 on purpose: the same words, and a run can't start without its environment, so the step that depends on it is listed
      with its two buttons. */
-  'run with conditions, just started': { words: 179, buttons: 21, chips: 1 },
+  'run with conditions, just started': { words: 200, buttons: 21, chips: 1 },
   'builder with conditions, a step selected': { words: 692, buttons: 76, inputs: 11 },
   'builder, a step without conditions selected': { words: 632, buttons: 76, inputs: 10 },
   /* A process with a staged version (2.1): staging lives in the closed All versions disclosure, so the page fits the process
@@ -183,7 +185,7 @@ const BUDGETS = {
   /* A process with a test run on its stage (2.1 slice 5): the test run is one more labeled line in Recent runs and one more
      "you're recording" on Home, as any run being recorded is; its run page is the stage's checklist with its label. The
      budgets above are unchanged. */
-  'run, a test run just started': { words: 146, buttons: 23, chips: 1 },
+  'run, a test run just started': { words: 167, buttons: 23, chips: 1 },
   'home with a test run': { words: 163, buttons: 16, chips: 2 },
   'process page with a test run, its owner': { words: 363, buttons: 24, chips: 2 },
   'process page with a test run, a non-owner': { words: 345, buttons: 22, chips: 0 },

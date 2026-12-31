@@ -117,16 +117,17 @@
     var examples = st.fs && st.fs.kind === 'memory' && !st.needsReconnect ? '<div class="notice"><span><b>You\'re looking at the examples</b>, a made-up team saved in this browser only.</span><button class="btn" data-act="setup-mode" data-id="welcome">Start or join a team</button></div>' : '';
     h += stillReading(ctx, true);
     if (V.setupHome) h += V.setupHome(ctx);
-    if (first) h += '<div class="two">' + bigStep(ctx, first) + (rest.length ? '<section class="needs" aria-labelledby="todo-h"><h2 id="todo-h">' + rest.length.toLocaleString('en-US') + ' more need' + (rest.length === 1 ? 's' : '') + ' you</h2>' +
-      K.list(st, 'home-todo', rest, { draw: function (shown) { return '<ul class="todos">' + shown.map(todo).join('') + '</ul>'; }, keyOf: function (x) { return x.key; }, focusOf: function (k) { return '#todo-' + K.domKey(k) + '-t'; }, page: NEEDS_PAGE }) + '</section>'
-      : '<section class="needs none" aria-labelledby="todo-h"><h2 id="todo-h">Nothing else needs you</h2></section>') + '</div>';
+    /* Split: the one thing to do now lies across the line; what happened is left of it, what's ahead is right of it. */
+    if (first) h += bigStep(ctx, first);
     else if (me && !st.reading) h += '<section class="big1 idle" aria-label="Your next step"><p>Start a checklist when you\'re ready.</p><div class="acts"><button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button></div></section>';
+    var behind = justFinished(ctx, d.runs) + acksPanel(ctx);
+    var ahead = !first ? '' : rest.length ? '<section class="needs" aria-labelledby="todo-h"><h2 id="todo-h">' + rest.length.toLocaleString('en-US') + ' more need' + (rest.length === 1 ? 's' : '') + ' you</h2>' +
+      K.list(st, 'home-todo', rest, { draw: function (shown) { return '<ul class="todos">' + shown.map(todo).join('') + '</ul>'; }, keyOf: function (x) { return x.key; }, focusOf: function (k) { return '#todo-' + K.domKey(k) + '-t'; }, page: NEEDS_PAGE }) + '</section>'
+      : '<section class="needs none" aria-labelledby="todo-h"><h2 id="todo-h">Nothing else needs you</h2></section>';
     /* Test runs (2.1) are never counted as real runs. */
-    h += justFinished(ctx, d.runs);
-    h += goingPanel(ctx, d.runs.filter(function (r) { return r.state === 'running' && !R.isTest(r); }));
-    h += acksPanel(ctx);
-    h += myFollowUps(ctx);
-    return h + examples;
+    ahead += goingPanel(ctx, d.runs.filter(function (r) { return r.state === 'running' && !R.isTest(r); })) + myFollowUps(ctx);
+    h += '<div class="sides"><div class="behind">' + behind + '</div><div class="ahead">' + ahead + '</div></div>';
+    return '<div class="split-home">' + h + examples + '</div>';
   }
   /* The last run this person was on that ended in the past day, so finishing one doesn't just make it vanish. */
   var JUST_MS = 24 * 60 * 60 * 1000;
