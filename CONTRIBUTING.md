@@ -24,6 +24,7 @@ That builds `dist/flightdeck.html` (`python3 build.py`), runs every test file in
 | `ONLY=<name>[,<name>]` | Just these jobs, printing only their results. A name is a file (every shard, and its budgets if it has any), one shard, or a file's budgets alone. A name no job has is an error. | `ONLY=app,find-walk ./test/run.sh`, `ONLY=app.2of12 ./test/run.sh`, `ONLY=perf.budgets ./test/run.sh` |
 | `TIER=fast` | Everything but the slowest files and the speed budgets, in about 2 minutes. | `TIER=fast ./test/run.sh` |
 | `TIER=rest` | The files `TIER=fast` leaves out. `fast`, `rest` and `perf` together are exactly the full run. | `TIER=rest ./test/run.sh` |
+| `PART=<i>/<n>` | With `TIER=fast` or `TIER=rest`: one of n parts of the tier. The parts together are the tier. | `TIER=fast PART=1/4 ./test/run.sh` |
 | `TIER=perf` | The speed budgets only, alone, after waiting for a quiet moment. | `TIER=perf ./test/run.sh` |
 | `RULE=<text>` | Only the rules whose names contain the text, in whichever jobs run. | `RULE='gate' ./test/run.sh` |
 | `TIMES=1` | Also prints every job's time, slowest first. | `TIMES=1 ./test/run.sh` |
@@ -32,7 +33,7 @@ That builds `dist/flightdeck.html` (`python3 build.py`), runs every test file in
 
 **A failure stands.** A job that fails in the parallel pass is run again, only to help diagnose it: the reruns go side by side, as the first pass did. The run still fails, and says when the job passed when run again. The one failure that can end in a passing run is node itself crashing with a segfault (exit 139) with no rule failed, when the job then passes every rule. The final output lists it under `NODE CRASHED`. A crash in a budget job fails the run.
 
-**On GitHub.** `.github/workflows/test.yml` runs `TIER=fast` and `TIER=rest` on every pull request, drafts too, and on every push to `main`. It leaves out the speed budgets, which need a quiet computer: run `TIER=perf` yourself.
+**On GitHub.** `.github/workflows/test.yml` runs `TIER=fast` in four parts and `TIER=rest` in two, on six runners, on every pull request, drafts too, and on every push to `main`. A new part needs only its line in the workflow. Each job prints a line as it starts and as it ends, so a run that is cut off shows what was still going. It leaves out the speed budgets, which need a quiet computer: run `TIER=perf` yourself.
 
 **A release** needs a full run with no failures. If the only failures were time misses under load, it also needs a clean `TIER=perf` on a quiet machine. `TIER=perf` is a manual, separate run, and it doesn't change the earlier run's result.
 

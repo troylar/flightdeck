@@ -1,7 +1,7 @@
 # The test suite on every pull request, drafts too, and on every push to main, so a change isn't gated on one computer.
 #
-# Two runners split the suite: TIER=fast and TIER=rest together are every job of a full run except the speed budgets
-# (test/run.sh). The budgets assert wall-clock times and need a quiet computer, which a shared runner is not, so they stay a
+# Six runners split the suite: TIER=fast in four parts and TIER=rest in two, which together are every job of a full run
+# except the speed budgets (test/run.sh). test/build.test.js checks the list below has every part. The budgets assert wall-clock times and need a quiet computer, which a shared runner is not, so they stay a
 # local check (TIER=perf).
 name: Test Suite
 
@@ -22,10 +22,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    name: test (${{ matrix.tier }} ${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
-        tier: [fast, rest]
+        include:
+          - { tier: fast, part: 1/4 }
+          - { tier: fast, part: 2/4 }
+          - { tier: fast, part: 3/4 }
+          - { tier: fast, part: 4/4 }
+          - { tier: rest, part: 1/2 }
+          - { tier: rest, part: 2/2 }
     steps:
       # The cross-version tests build every recorded release from its git tag, so the checkout needs history and tags.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,12 +45,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - name: Show the runner
+        run: nproc && lscpu | grep 'Model name' && free -h
       - name: Run the suite
         env:
           TIER: ${{ matrix.tier }}
+          PART: ${{ matrix.part }}
           CI: '1'
         run: bash test/run.sh
       # The build is committed with each change: what was committed must be what build.py makes from src/.
       - name: The committed build matches the source
-        if: matrix.tier == 'fast'
+        if: matrix.tier == 'fast' && matrix.part == '1/4'
         run: git diff --exit-code -- dist/flightdeck.html CHANGELOG.md package.json
