@@ -4,6 +4,7 @@
 #   bash test/run.sh                 the full run: every job in parallel, then the speed budgets alone
 #   TIER=fast bash test/run.sh       everything but the slowest jobs (FAST_LEAVES_OUT) and the budgets, about 2 minutes
 #   TIER=rest bash test/run.sh       the jobs TIER=fast leaves out; fast + rest + perf is exactly the full run
+#   TIER=fast PART=1/4 bash test/run.sh   one of 4 parts of a tier (fast or rest), for CI: the parts together are the tier
 #   TIER=perf bash test/run.sh       the speed budgets only, alone, after waiting for a quiet moment
 #   ONLY=app,find-walk bash test/run.sh   just these jobs, printing only their results. A name is a file (app, app.test.js,
 #                                    test/app.test.js: every shard, and its budgets if it has any), one shard (app.2of12)
@@ -17,6 +18,8 @@
 # (test/machine-load.js). SKIP_BUILD=1 uses dist/flightdeck.html as it is (test/build.test.js runs this script while other jobs
 # read it).
 #
+# Each job prints a line as it starts and another as it ends, with its time, so a run that's cut off shows which were going.
+#
 # Every job runs even after one fails, so a single failure never hides the rest; the failed ones are listed at the end. The
 # longest files are split into shards (SHARD=i/n in test/harness.js). Rules that assert a wall-clock budget (budget() in
 # test/harness.js) never run in the parallel jobs: they run once each, alone at the end, and any failure there fails the run.
@@ -29,10 +32,15 @@
 # clean TIER=perf on a quiet machine. TIER=perf is a separate run: it never changes the earlier run's result.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-TIER="${TIER:-full}"; only="${ONLY:-}"; unset ONLY
+TIER="${TIER:-full}"; only="${ONLY:-}"; part="${PART:-}"; unset ONLY PART
 if [ -n "${RULE:-}" ]; then export ONLY="$RULE"; fi
 case "$TIER" in full|fast|rest|perf) ;; *) echo "TIER=$TIER isn't a tier: use fast, rest, perf or full" >&2; exit 2;; esac
 if [ -n "$only" ] && [ "$TIER" != full ]; then echo "ONLY and TIER don't combine: ONLY names the jobs itself" >&2; exit 2; fi
+if [ -n "$part" ]; then
+  if ! [[ "$part" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then echo "PART=$part isn't i/n with 1 <= i <= n" >&2; exit 2; fi
+  at="${BASH_REMATCH[1]}"; of="${BASH_REMATCH[2]}"
+  case "$TIER" in fast|rest) ;; *) echo "PART splits a tier: use it with TIER=fast or TIER=rest" >&2; exit 2;; esac
+fi
 JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
 
 # Longest first, so the jobs that decide how long the run takes start while CPUs are free: ordered by a full run's job times
@@ -276,7 +284,7 @@ known() { # each name in ONLY is a job or a file's budgets
   done
 }
 if [ -n "$only" ]; then known || exit 2; fi
-plain=""; budgets=""
+plain=""; budgets=""; seen=0
 while read -r f s; do
   n="$(short "$f")"
   if [ -n "$only" ]; then named "$n" "$s" || continue
@@ -284,6 +292,12 @@ while read -r f s; do
     *" $n "*) case "$TIER" in full|rest) ;; *) continue;; esac;;
     *) case "$TIER" in full|fast) ;; *) continue;; esac;;
   esac; fi
+  # Jobs are dealt out to the parts back and forth (1..n, then n..1): the list is longest first, so the parts come out even.
+  if [ -n "$part" ]; then
+    k=$(( seen % (2 * of) )); seen=$(( seen + 1 ))
+    if [ "$k" -ge "$of" ]; then k=$(( 2 * of - 1 - k )); fi
+    [ "$k" = "$(( at - 1 ))" ] || continue
+  fi
   plain="$plain$f $s"$'\n'
 done <<< "$ALL_JOBS"
 for f in $BUDGET_FILES; do
@@ -317,17 +331,21 @@ job() { # file, and its shard i/n, - for the whole file, or budgets for its budg
     *) name="$(basename "$f" .js).${s/\//of}"; what="$f (shard $s)";;
   esac
   t0="$(now_ms)"
+  echo "start $(date -u +%H:%M:%S) $name"
   case "$s" in */*) sh="$s";; esac
   BUDGETS="$mode" SHARD="$sh" node "$f" > "$logs/$name.log" 2>&1 < /dev/null || rc=$?
   # A failed rule is a failure whatever the exit code says, and so is a file that stopped before saying how its rules went.
   if [ "$rc" = 0 ] && { grep -q '^FAIL' "$logs/$name.log" || ! grep -Eq '^[0-9]+ passed, 0 failed$' "$logs/$name.log"; }; then rc=1; fi
   # Always one of this run's own files, named by the caller: never a variable the caller's shell happens to have.
   printf '%s\t%s\t%s\n' "$rc" "$what" "$name" >> "$out"
-  printf '%s\t%s\n' "$(( $(now_ms) - t0 ))" "$name" >> "$logs/times"
+  local ms=$(( $(now_ms) - t0 ))
+  printf '%s\t%s\n' "$ms" "$name" >> "$logs/times"
+  echo "end   $(date -u +%H:%M:%S) $name $(( ms / 1000 ))s exit $rc"
 }
 export -f job now_ms; export logs
 # The older releases are cached once, before any job reads them (tools/old-bundles.js); its own errors show in the tests.
 node tools/old-bundles.js > "$logs/old-bundles.log" 2>&1 || true
+echo "$(printf '%s' "$plain" | wc -l | tr -d ' ') jobs${part:+ (TIER=$TIER part $part)}, $JOBS at a time"
 if [ -n "$plain" ]; then printf '%s' "$plain" | xargs -P "$JOBS" -L 1 bash -c 'job "$0" "$1" "$logs/status"'; fi
 # A job that failed is run again, to help diagnose it. Its first result stands, unless node itself crashed with no rule failed:
 # then a full pass when run again replaces it, and the final output says so. The reruns go side by side, as the first pass

@@ -167,6 +167,32 @@ rule('test/run.sh runs failed jobs again side by side, and each first failure st
   assert.ok(/2 test jobs run, 2 failed/.test(got.out), got.out);
 });
 
+/* The workflow's jobs: every { tier, part } it lists. */
+const ciParts = () => [...fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'test.yml'), 'utf8').matchAll(/^\s+- \{ tier: (\w+), part: (\d+)\/(\d+) \}$/gm)].map(m => ({ tier: m[1], i: +m[2], n: +m[3] }));
+rule('The GitHub jobs together run every job of the fast and rest tiers, each once: every part of each tier, none twice', () => {
+  if (!hasBash) return console.log('  (skipped: no bash)');
+  const list = (env) => { const r = runList(env); assert.strictEqual(r.status, 0, r.stderr); return r.stdout.split('\n').filter(Boolean); };
+  const parts = ciParts();
+  ['fast', 'rest'].forEach(tier => {
+    const mine = parts.filter(p => p.tier === tier);
+    assert.ok(mine.length, tier + ' has GitHub jobs');
+    const n = mine[0].n;
+    assert.deepStrictEqual(mine.map(p => p.i + '/' + p.n).sort(), Array.from({ length: n }, (x, i) => (i + 1) + '/' + n), tier + ': the workflow lists every part');
+    const got = [].concat(...mine.map(p => { const l = list({ TIER: tier, PART: p.i + '/' + p.n }); assert.ok(l.length, tier + ' part ' + p.i + ' has jobs'); return l; }));
+    assert.deepStrictEqual(got.sort(), list({ TIER: tier }).sort(), tier + ': its parts are exactly the tier');
+  });
+  assert.strictEqual(parts.length, parts.filter(p => p.tier === 'fast' || p.tier === 'rest').length, 'no other tier');
+  ['0/4', '5/4', '1', 'a/b'].forEach(p => assert.strictEqual(runList({ TIER: 'fast', PART: p }).status, 2, 'PART=' + p + ' is refused'));
+  assert.strictEqual(runList({ PART: '1/2' }).status, 2, 'PART needs a tier');
+});
+rule('test/run.sh prints a line as each job starts and as it ends, with its time, outside the job\'s own log', async () => {
+  if (!hasBash) return console.log('  (skipped: no bash)');
+  const got = await runnerWith({});
+  assert.strictEqual(got.code, 0, got.out);
+  assert.ok(/^start \d\d:\d\d:\d\d timeline\.test$/m.test(got.out), got.out);
+  assert.ok(/^end   \d\d:\d\d:\d\d timeline\.test \d+s exit 0$/m.test(got.out), got.out);
+});
+
 /* A file that makes temp folders, run by hand in its own empty temp folder. how: "exit" ends normally; "idle" waits to be
    killed; "busy" reads a file, then is killed in the middle of synchronous work. */
 function tempMaker(how) {
