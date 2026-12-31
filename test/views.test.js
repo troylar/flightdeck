@@ -3331,4 +3331,44 @@ rule('Draft builder: a step sentence with two run details reads in full, each de
   assert.ok(/@release-lead|Release lead|release-lead/.test(row), 'the role still shows');
 });
 
+/* The run's strip (Split): one mark per step, or one mark saying how many it stands for. A screen without a browser can't
+   measure it, so this holds the strip to what its styles can fit in half of a 360px phone. */
+const marksOf = html => {
+  const tk = html.slice(html.indexOf('class="rw-tk"'), html.indexOf('class="rw-sides"'));
+  const marks = [...tk.matchAll(/<i class="([^"]+)" data-n="(\d+)"/g)].map(m => ({ classes: m[1].split(' '), n: +m[2] }));
+  return { marks, sides: tk.split('<span class="r">').map(x => (x.match(/<i /g) || []).length), dense: /rw-strip2[^"]* dense/.test(html), all: (tk.match(/<i /g) || []).length };
+};
+const styles = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'page.html'), 'utf8');
+function fits(html, steps) {
+  const s = marksOf(html), HALF = 165;
+  assert.strictEqual(s.marks.length, s.all, 'every mark says how many steps it stands for');
+  assert.strictEqual(s.marks.reduce((n, m) => n + m.n, 0), steps, 'every step is in the strip once');
+  assert.ok(s.marks.every(m => m.classes.every(c => /^sk-/.test(c))), 'mark classes are the strip\'s own');
+  /* At their narrowest: 1px each with no gap when dense, else a dotted mark's two borders and the 2px gap. */
+  s.sides.forEach(n => assert.ok(n * (s.dense ? 1 : 5) <= HALF, n + ' marks fit on one side'));
+}
+rule('The run strip accounts for every step and clips none, in a short run', () => {
+  const { r, ctx } = setup();
+  fits(V.run(ctx), R.totals(r, R.mapOf(r)).total);
+});
+rule('The run strip accounts for every step and clips none, in a run of 390 steps with half of them done', () => {
+  const md = ['---', 'process: big', 'title: Big', 'owner: person-casey', '---', ''];
+  for (let p = 0; p < 13; p++) {
+    md.push('## Phase ' + p + ' {#p' + p + '}');
+    for (let i = 0; i < 30; i++) { md.push('- [ ] {confirm} Part ' + p + ' ' + i + ' {#s' + p + '-' + i + '}'); if (i % 3) md.push('  expect: ' + (1 + i % 7) + 'm'); }
+    md.push('', '## Gate: Check ' + p + ' {#g' + p + '}', '');
+  }
+  const b = P.build(md.join('\n'), { people, ...EX, by: 'person-avery', changes: 'First', existing: [], now: NOW, rand: 'view0390' });
+  const r = R.create(P.verify(b.folder, b.files, exactOf(PF, b.files)), { title: 'Big run', details: {}, roles: {}, by: 'person-casey', session: 'me', now: NOW, id: 'big1' });
+  const map = R.mapOf(r);
+  PF.map.steps(map).slice(0, 195).forEach((x, i) => { r.steps[x.step.id] = { s: 'done', by: 'person-casey', at: NOW }; if (i % 2) r.steps[x.step.id].started = { at: '2026-10-17T20:50:00.000Z', by: 'person-casey' }; });
+  map.phases.slice(0, 6).forEach(p => { r.gates[p.gate.id] = { s: 'passed', by: 'person-casey', at: NOW }; });
+  const { ctx } = setup(); ctx.run = () => r; ctx.data.runs = [r];
+  fits(V.run(ctx), 390);
+});
+rule('No style outside the strip reaches its marks', () => {
+  const outside = styles.split('\n').filter(l => /\.sk-[a-z]+[^{}]*\{/.test(l) && !/\.rw-tk/.test(l));
+  assert.deepStrictEqual(outside, []);
+});
+
 run();

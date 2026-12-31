@@ -57,21 +57,37 @@ PF.vk = (function () {
   }
   /* A run's steps as a line of dots, the big one where it is now (4.6). A picture only: the row's hidden words say the same. */
   var LINE_MAX = 26;
-  function runLine(r, map, max) {
+  function runLine(r, map, max, still) {
     /* max: fewer marks where the line has less room, each then standing for a bigger share of the run. */
     var m = PF.run.marks(r, map, max || LINE_MAX), now = -1, last = 0;
     m.forEach(function (x, i) { if (x.s === 'now') now = i; if (x.s === 'done') last = i; });
     /* Each phase's marks stand a little apart, and the line is only as long as its marks need. */
-    return '<span class="ln" aria-hidden="true" style="--n:' + m.length + ';--w:' + (m.length > 1 ? Math.round((now >= 0 ? now : last) / (m.length - 1) * 1000) / 10 : 0) + '%">' + m.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' ph' : '') + '"></i>'; }).join('') + '</span>';
+    return '<span class="ln' + (still ? ' still' : '') + '" aria-hidden="true" style="--n:' + m.length + ';--w:' + (m.length > 1 ? Math.round((now >= 0 ? now : last) / (m.length - 1) * 1000) / 10 : 0) + '%">' + m.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' ph' : '') + '"></i>'; }).join('') + '</span>';
   }
   /* One run as one row, the same on Home, Runs and a checklist's page. Its hidden words are everything the old card said. */
-  function runRow(ctx, r) {
+  /* The same line cut where the run is now (Split): what's done ends at the page's line, the current mark sits on it. */
+  function splitLine(r, map, still) {
+    var m = PF.run.marks(r, map, LINE_MAX), at = -1, done = 0;
+    m.forEach(function (x, i) { if (x.s === 'now') at = i; if (x.s === 'done') done++; });
+    if (at < 0) at = done;
+    var draw = function (cls, list) { return '<span class="ln ' + cls + (still ? ' still' : '') + '" aria-hidden="true">' + list.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' ph' : '') + '"></i>'; }).join('') + '</span>'; };
+    return { past: draw('past', m.slice(0, at)), ahead: draw('ahead', m.slice(at)) };
+  }
+  /* split: Home's row across the line, wider than a phone: the words left of it, the run's marks on both sides of it. */
+  function runRow(ctx, r, split) {
     var map = PF.run.mapOf(r), hl = headline(r, map), t = PF.run.totals(r, map), k = runKey(r);
     var warn = (r._conflicts && r._conflicts.length ? 'Conflict copy found' : '') || ((ctx.state.missing || {})[k] ? 'Its file is gone from the team folder' : '');
+    var how = PF.run.standing(r, map, ctx.state.me).s, still = how === 'wait' || how === 'pause';
+    var said = '<span class="sr">. ' + esc(hlText(r, hl)) + '. ' + t.done + ' of ' + t.total + ' steps. Started ' + esc(U.when(r.created)) + '. ' + esc(nameOf(ctx, r.recorder.person)) + ' checks off its steps.</span>';
+    if (split) {
+      var line = splitLine(r, map, still);
+      return '<li><button class="rl xl" data-act="open-run" data-id="' + esc(k) + '"><span class="xl-l"><span class="nm"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="xl-sub">' +
+        (warn ? '<span class="small warn">' + shape('stuck') + warn + '</span>' : runStat(ctx, r, map)) + '<span class="small">' + esc(ctx.processTitle(r.process)) + testTag(r) + '</span></span></span>' +
+        avatar(ctx, r.recorder.person, true, true) + line.past + '</span><span class="xl-r">' + line.ahead + '</span>' + said + '</button></li>';
+    }
     return '<li><button class="rl' + (r.ended ? ' ended' : '') + '" data-act="open-run" data-id="' + esc(k) + '"><span class="ico">' + I(listIcon(map, r.types)) + '</span>' +
       '<span class="nm"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="small">' + esc(ctx.processTitle(r.process)) + testTag(r) + '</span>' + (warn ? '<span class="small warn">' + shape('stuck') + warn + '</span>' : '') + '</span>' +
-      (r.ended ? '' : runLine(r, map)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) +
-      '<span class="sr">. ' + esc(hlText(r, hl)) + '. ' + t.done + ' of ' + t.total + ' steps. Started ' + esc(U.when(r.created)) + '. ' + esc(nameOf(ctx, r.recorder.person)) + ' checks off its steps.</span></button></li>';
+      (r.ended ? '' : runLine(r, map, 0, still)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) + said + '</button></li>';
   }
   /* How long a step has been going against how long it's expected to take, and when it's due: a bar and the words. */
   function stepTime(r, s, now) {
@@ -80,7 +96,7 @@ PF.vk = (function () {
     if (!exp) return '<span class="time none"><span>' + esc(U.agoWords(on) + due + '. No usual time to compare.') + '</span></span>';
     return '<span class="time' + (on > exp ? ' over' : '') + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + esc(U.ofWords(on, exp, true) + due) + '</span></span>';
   }
-  function runRows(ctx, list) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r); }).join('') + '</ul>'; }
+  function runRows(ctx, list, split) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r, split); }).join('') + '</ul>'; }
   /* The examples in a browser that refuses storage live in this tab only. The page shell's badge says so, short on screen and
      in full to screen readers; it holds nothing focusable, so it never traps or takes focus. */
   function tabOnly(ctx) {

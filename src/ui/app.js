@@ -205,6 +205,7 @@
     /* The runs a sign-off counts: every run shown, less those whose latest read failed or whose file is gone (their last copy
        stays on screen, but isn't what the folder holds), and none while the runs folder can't be read. */
     countedRuns: countedRuns,
+    wide: function () { return !narrowNow(); },
     recording: function (r) { return !!r && !!state.me && !r.ended && !r._unrunnable && r.recorder.person === state.me && r.recorder.session === SESSION; },
     /* Who may resolve conflict copies: the recorder's window while it runs; once it has ended, whoever recorded or ended it. */
     canRecover: function (r) { return !!r && !!state.me && !r._unrunnable && (ctx.recording(r) || (!!r.ended && (r.recorder.person === state.me || r.ended.by === state.me))); },
@@ -6675,7 +6676,12 @@
       if (f && f.focus) f.focus({ preventScroll: true });
     },
     'to-ins': function () { state.focus = 'ins-h'; render(); },
-    'to-row': function (id) { state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
+    'to-row': function (id) {
+      /* The step on the card has no row of its own on show: go to the first row after it. */
+      var row = document.getElementById('step-' + id);
+      state.focus = row && row.hidden ? '#rw-list .step:not([hidden]) [data-act="select"]' : '[data-act="select"][data-id="' + cssEsc(id) + '"]';
+      render();
+    },
     unfold: function (id, b) { unfoldRun(id, b); },
     fold: function (id) { state.unfold[id] = false; state.focus = '[data-act="unfold"][data-id="' + cssEsc(id) + '"]'; render(); },
     /* Only the forms practice has: Fill in, and Pass and Waive on a gate. */
@@ -10716,7 +10722,12 @@
     help: function () { openOverlay({ html: function () { return V.help(ctx); } }); },
     /* A quick way between the checklist and the selected step, for keyboards and screen readers. */
     'to-ins': function () { state.focus = 'ins-h'; render(); },
-    'to-row': function (id) { state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
+    'to-row': function (id) {
+      /* The step on the card has no row of its own on show: go to the first row after it. */
+      var row = document.getElementById('step-' + id);
+      state.focus = row && row.hidden ? '#rw-list .step:not([hidden]) [data-act="select"]' : '[data-act="select"][data-id="' + cssEsc(id) + '"]';
+      render();
+    },
     'retry-save': function () { var cur = ctx.run(), r = cur && state.unsaved[cur.id], g = gen, key = state.runKey; if (r) save(r, (state.saveOpts || {})[r.id]).then(function (ok) { if (ok && g === gen && state.runKey === key && r.ended && state.view === 'finish') { backMode(true); setView('receipt'); render(); } }); },
     'discard-unsaved': function () {
       var r = ctx.run(); if (!r || runBusy(r)) return;
@@ -12747,8 +12758,10 @@
        stood for. */
     var ul = b && b.previousElementSibling, last = /^rest:/.test(id) && ul && ul.lastElementChild ? ul.lastElementChild.id : '', m = /^phases:(\w+)$/.exec(id), was = m && b && b.previousElementSibling ? b.previousElementSibling.id : '';
     state.unfold[id] = true;
-    state.focus = /^(done|rest|phases):/.test(id) ? null : '[data-act="fold"][data-id="' + cssEsc(id) + '"]'; render();
-    if (state.focus !== null || !/^(done|rest|phases):/.test(id) || !document.querySelector) return;
+    /* Wider than a phone, what's done keeps its one button (Show, then Hide), so focus stays on it. */
+    var own = id === 'phases:past' || !/^(done|rest|phases):/.test(id);
+    state.focus = own ? '[data-act="fold"][data-id="' + cssEsc(id) + '"]' : null; render();
+    if (own || !document.querySelector) return;
     var pid = id.replace(/^\w+:/, '').split(':')[0], at = null;
     if (last) { at = document.getElementById(last); at = at && at.nextElementSibling; }
     else if (m) { at = was ? document.getElementById(was) : null; at = at ? at.nextElementSibling : document.querySelector('.deck > .phase'); }

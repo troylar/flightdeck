@@ -87,7 +87,7 @@ rule('A run\'s confirm buttons, its Blocked mark, its ready gate and Finish can 
   assert.ok(/Ended: Completed/.test(app.html()), 'set-up: the receipt');
   out.push(...faint(app, 'the receipt just ended'));
   app.click('nav', 'home'); await app.tick(60);
-  assert.ok(/Just finished/.test(app.html()), 'set-up: Home has the run just finished');
+  assert.ok(/id="just-h">Finished</.test(app.html()), 'set-up: Home lists the run just finished');
   out.push(...faint(app, 'home after finishing'));
   app.click('start', 'check-in'); await app.tick(80);
   app.set('run-title', 'Early'); app.click('just-me'); await app.tick();

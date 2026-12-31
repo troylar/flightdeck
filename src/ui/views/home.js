@@ -7,6 +7,8 @@
   /* Home's lists are a glance: 10 at a time, each linking to its full page (2.11). What else needs you is 5 at a time beside
      your next step (4.6), and the runs going are the first few, with a way to all of them. */
   var HOME_PAGE = 10, NEEDS_PAGE = 5, HOME_RUNS = 6;
+  /* Wider than a phone: the finished runs beside what needs you, and fewer follow-ups at a time so the page stays short. */
+  var DONE_SHOWN = 3, WIDE_FOLLOWUPS = 3;
   /* A Processes row shows this many skill chips (2.11). */
   var CHIPS = 5, MANY = 13;
   var SKILL_PILL = { current: ['passed', 'current'], unaffected: ['open', 'note version'], update: ['failed', 'needs update'], missing: ['failed', 'check it'], unmatched: ['failed', 'can\'t be matched'] };
@@ -120,13 +122,17 @@
     /* Split: the one thing to do now lies across the line; what happened is left of it, what's ahead is right of it. */
     if (first) h += bigStep(ctx, first);
     else if (me && !st.reading) h += '<section class="big1 idle" aria-label="Your next step"><p>Start a checklist when you\'re ready.</p><div class="acts"><button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button></div></section>';
-    var behind = justFinished(ctx, d.runs) + acksPanel(ctx);
-    var ahead = !first ? '' : rest.length ? '<section class="needs" aria-labelledby="todo-h"><h2 id="todo-h">' + rest.length.toLocaleString('en-US') + ' more need' + (rest.length === 1 ? 's' : '') + ' you</h2>' +
+    var wide = !!(ctx.wide && ctx.wide());
+    var needs = !first ? '' : rest.length ? '<section class="needs" aria-labelledby="todo-h"><h2 id="todo-h">' + rest.length.toLocaleString('en-US') + ' more need' + (rest.length === 1 ? 's' : '') + ' you</h2>' +
       K.list(st, 'home-todo', rest, { draw: function (shown) { return '<ul class="todos">' + shown.map(todo).join('') + '</ul>'; }, keyOf: function (x) { return x.key; }, focusOf: function (k) { return '#todo-' + K.domKey(k) + '-t'; }, page: NEEDS_PAGE }) + '</section>'
       : '<section class="needs none" aria-labelledby="todo-h"><h2 id="todo-h">Nothing else needs you</h2></section>';
     /* Test runs (2.1) are never counted as real runs. */
-    ahead += goingPanel(ctx, d.runs.filter(function (r) { return r.state === 'running' && !R.isTest(r); })) + myFollowUps(ctx);
-    h += '<div class="sides"><div class="behind">' + behind + '</div><div class="ahead">' + ahead + '</div></div>';
+    var going = goingPanel(ctx, d.runs.filter(function (r) { return r.state === 'running' && !R.isTest(r); }), wide);
+    var sides = function (behind, ahead) { return '<div class="sides"><div class="behind">' + behind + '</div><div class="ahead">' + ahead + '</div></div>'; };
+    /* Wide, the runs going cross the line, then what finished is left of it and what needs you is right. A phone keeps one
+       column: what finished today, what needs you, what's going. */
+    if (wide) h += going + sides(finished(ctx, d.runs) + acksPanel(ctx) + myFollowUps(ctx, WIDE_FOLLOWUPS), needs);
+    else h += sides(justFinished(ctx, d.runs) + acksPanel(ctx), needs + going + myFollowUps(ctx, HOME_PAGE));
     return '<div class="split-home">' + h + examples + '</div>';
   }
   /* The last run this person was on that ended in the past day, so finishing one doesn't just make it vanish. */
@@ -136,6 +142,16 @@
     if (!me) return '';
     var done = runs.filter(function (r) { return r.ended && !R.isTest(r) && at(r) >= since && R.involved(r).indexOf(me) >= 0; }).sort(function (a, b) { return at(b) - at(a); });
     return done.length ? '<section class="just" aria-labelledby="just-h"><div class="sec"><h2 id="just-h">Just finished</h2></div>' + K.runRows(ctx, done.slice(0, 1)) + '</section>' : '';
+  }
+  /* The last few runs that ended, whatever the day, each with when; Runs has the rest. */
+  function finished(ctx, runs) {
+    var at = function (r) { return new Date(r.ended.at).getTime() || 0; };
+    var done = runs.filter(function (r) { return r.ended && !R.isTest(r); }).sort(function (a, b) { return at(b) - at(a); });
+    if (!done.length) return ctx.state.reading ? '' : '<p class="small fin-none">No run has finished yet.</p>';
+    return '<section class="just" aria-labelledby="just-h"><div class="sec"><h2 id="just-h">Finished</h2><button class="btn" data-act="nav" data-id="runs">All finished</button></div><ul class="fin">' +
+      done.slice(0, DONE_SHOWN).map(function (r) {
+        return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="small">' + (r.ended.outcome === 'Completed' ? '' : esc(K.outcomeWord(r.ended.outcome)) + ' · ') + esc(U.day(r.ended.at)) + ', ' + U.hm(r.ended.at) + '</span></button></li>';
+      }).join('') + '</ul></section>';
   }
   /* A row's picture: the day of a plan, or an icon. */
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -165,7 +181,7 @@
       else if (nx.kind === 'complete') { icon = 'receipt'; h2 = esc(nx.hl.text); line = esc(nx.hl.sub); }
       else { icon = nx.kind === 'paused' ? 'pause' : 'stop'; var hl = K.headline(r, map); h2 = esc(hl.text); line = esc(hl.sub); }
     } else { var t = x.text(); icon = typeof x.pic === 'string' ? x.pic : 'clock'; name = x.kind === 'plan' ? 'Planned' : ''; h2 = t[0]; line = t[1]; }
-    return '<section class="big1 ' + x.kind + '" aria-label="Your next step"><div class="meta"><span class="ico1">' + I(icon) + '</span><span class="of">' + (name || '') + '</span>' + time + must + '</div><h2 id="next-h" tabindex="-1">' + h2 + '</h2>' + (line ? '<p>' + line + '</p>' : '') +
+    return '<section class="big1 ' + x.kind + (r && r.paused ? ' still' : '') + '" aria-label="Your next step"><div class="meta"><span class="ico1">' + I(icon) + '</span><span class="of">' + (name || '') + '</span>' + time + must + '</div><h2 id="next-h" tabindex="-1">' + h2 + '</h2>' + (line ? '<p>' + line + '</p>' : '') +
       '<div class="acts"><button class="btn go" id="next-go" data-act="' + x.act + '" data-id="' + esc(x.id) + '" aria-describedby="next-h">' + esc(go) + '</button></div></section>';
   }
   /* The runs going: yours first, then anyone's, and the paused ones last; the newest first within each. */
@@ -191,10 +207,10 @@
       return out;
     };
   }
-  function goingPanel(ctx, runs) {
+  function goingPanel(ctx, runs, split) {
     if (!runs.length) return ctx.state.reading ? '' : '<p class="small going-none"><button class="linkish" data-act="nav" data-id="runs">Nothing is running. See finished runs</button></p>';
     var shown = byStanding(ctx, runs).slice(0, HOME_RUNS), n = runs.length.toLocaleString('en-US');
-    return '<section class="going" aria-labelledby="go-h"><div class="sec"><h2 id="go-h">' + n + ' run' + (runs.length === 1 ? '' : 's') + ' going</h2><button class="btn" data-act="nav" data-id="runs">' + (runs.length > shown.length ? 'Show all ' + n : 'All runs') + '</button></div>' + K.runRows(ctx, shown) + '</section>';
+    return '<section class="going" aria-labelledby="go-h"><div class="sec"><h2 id="go-h">' + n + ' run' + (runs.length === 1 ? '' : 's') + ' going</h2><button class="btn" data-act="nav" data-id="runs">' + (runs.length > shown.length ? 'Show all ' + n : 'All runs') + '</button></div>' + K.runRows(ctx, shown, split) + '</section>';
   }
 
   /* Quiet news about this person's own corrections: published in a version, or declined by someone else. Each has View
@@ -221,11 +237,11 @@
   }
 
   /* Open follow-ups this person owns, however old; resolved ones drop off. Like acknowledgments, never counted in Needs you. */
-  function myFollowUps(ctx) {
+  function myFollowUps(ctx, page) {
     var me = ctx.state.me, all = V.fuList(ctx), mine = PF.followups.mine(all, me), open = all.filter(PF.followups.isOpen).length;
     if (!mine.length && !(ctx.state.fuPick && ctx.state.view === 'home')) return open ? '<p class="small fu-all"><button class="linkish" data-act="nav" data-id="followups">All open follow-ups · ' + open + '</button></p>' : '';
     return '<section class="plain" aria-labelledby="fu-home-h"><div class="sec"><h2 id="fu-home-h">Your follow-ups · ' + mine.length + '</h2><button class="btn" data-act="nav" data-id="followups">All open follow-ups · ' + open + '</button></div>' +
-      V.fuPaged(ctx, 'home-fu', mine, all, { page: HOME_PAGE }) + '</section>';
+      V.fuPaged(ctx, 'home-fu', mine, all, { page: page }) + '</section>';
   }
 
   /* ---------- Runs › Follow-ups: every follow-up across runs, and what became of it ---------- */

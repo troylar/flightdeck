@@ -147,8 +147,9 @@ rule('Finish is one part with the run\'s dots, time and people and one main butt
   assert.ok(/<section class="fin-part"[\s\S]*?<h2 id="rc-h">Ended: Completed<\/h2>[\s\S]*?class="ln"[\s\S]*?class="fin-who"/.test(h), 'the receipt leads with how it ended, its dots and its people');
 });
 
-rule('Home shows the run you just finished for a day, to the people who were on it', async () => {
-  const app = await casey(), file = await checkIn(app);
+rule('On a phone, Home shows the run you just finished for a day, to the people who were on it', async () => {
+  const app = boot({ narrow: true }); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const file = await checkIn(app);
   const home = async () => { app.click('nav', 'home'); await app.tick(60); const h = app.html(), at = h.indexOf('<section class="just"'); return at < 0 ? '' : h.slice(at, h.indexOf('</section>', at)); };
   assert.strictEqual(await home(), '', 'still going');
   await edit(app, file, (r, m) => { passAll(r, m); PF.run.end(r, m, 'Completed', 'person-casey', 'Casey Nguyen', new Date().toISOString()); r.rev++; });
@@ -157,6 +158,30 @@ rule('Home shows the run you just finished for a day, to the people who were on 
   app.choose('person-casey'); await app.tick();
   await edit(app, file, r => { r.ended.at = new Date(Date.now() - 25 * 3600000).toISOString(); r.rev++; });
   assert.strictEqual(await home(), '', 'gone after a day');
+});
+
+rule('Wider than a phone, Home lists the last three finished runs, whatever the day, each with when it ended', async () => {
+  const app = await casey(), file = await checkIn(app);
+  await edit(app, file, (r, m) => { passAll(r, m); PF.run.end(r, m, 'Completed', 'person-casey', 'Casey Nguyen', new Date().toISOString()); r.ended.at = new Date(Date.now() + 60000).toISOString(); r.rev++; });
+  app.click('nav', 'home'); await app.tick(60);
+  const h = app.html(), at = h.indexOf('<section class="just"'), list = h.slice(at, h.indexOf('</section>', at));
+  assert.ok(at >= 0 && /<h2 id="just-h">Finished<\/h2><button class="btn" data-act="nav" data-id="runs">All finished<\/button>/.test(list), 'a way to all of them');
+  assert.strictEqual((list.match(/<li>/g) || []).length, 3, 'three at most');
+  assert.ok(/<b title="Look">Look<\/b><span class="small">[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+, \d+:\d\d\s[AP]M<\/span>/.test(list), 'newest first, with when: ' + list.slice(0, 600));
+});
+
+rule('Wider than a phone, the done steps fold into one button that keeps focus as it shows and hides them', async () => {
+  const app = await casey(), file = await checkIn(app);
+  await edit(app, file, (r, m) => { answer(r, m, 1); PF.run.pass(r, m, 0, 'person-casey', new Date().toISOString()); r.rev++; });
+  app.click('nav', 'home'); await app.tick(); app.click('open-run', 'check-in/' + file.split('/')[2]); await app.tick(80);
+  const shut = () => /<section class="rw-past" aria-label="Done" hidden>/.test(app.html());
+  assert.ok(shut() && /data-act="unfold" data-id="phases:past" aria-expanded="false">\d+ done<span class="dot">[^<]*<\/span>Show</.test(app.html()), 'folded at first');
+  app.click('unfold', 'phases:past'); await app.tick();
+  assert.ok(!shut(), 'shown');
+  assert.ok(/data-act="fold"\]\[data-id="phases\\?:past"/.test(app.focused()), app.focused());
+  app.click('fold', 'phases:past'); await app.tick();
+  assert.ok(shut(), 'hidden again');
+  assert.ok(/data-act="unfold"\]\[data-id="phases\\?:past"/.test(app.focused()), app.focused());
 });
 
 rule('Phases are numbered, on terracotta, rust, olive and then again, on a checklist and in a run', async () => {

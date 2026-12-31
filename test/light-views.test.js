@@ -212,7 +212,7 @@ rule('Home: the runs going are lines, each opening its run, with a way to all of
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   const g = app.html().slice(app.html().indexOf('id="go-h"'));
   assert.ok(/3 runs going<\/h2><button class="btn" data-act="nav" data-id="runs">All runs<\/button>/.test(app.html()));
-  assert.strictEqual((g.split('</section>')[0].match(/class="rl" data-act="open-run"/g) || []).length, 3);
+  assert.strictEqual((g.split('</section>')[0].match(/class="rl xl" data-act="open-run"/g) || []).length, 3);
 });
 
 /* ---------- Top bar: four sections; Skills and Step types stay a click away ---------- */

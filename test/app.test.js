@@ -4946,7 +4946,7 @@ rule('App: What to do opens that section of the guide in the app, and Back retur
   assert.ok(/Back to the run/.test(html) && app.focused() === 'page-h', 'its heading takes focus');
   assert.ok(/aria-current="page">More</.test(app.top()), 'it belongs to More');
   app.click('recovery-back'); await app.tick(40);
-  assert.ok(/class="fpe rw"/.test(app.html()) && /Release 2026\.10\.16/.test(app.html()), 'back on the run');
+  assert.ok(/class="fpe rw( still)?"/.test(app.html()) && /Release 2026\.10\.16/.test(app.html()), 'back on the run');
 });
 
 rule('App: a run file that stops parsing stays on screen as last read, the Runs page lists it, and Folder health needs action', async () => {
