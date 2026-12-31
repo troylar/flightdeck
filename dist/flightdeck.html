@@ -168,6 +168,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --lift: none; --lift-hi: none; --pop: 0 10px 30px rgba(0,0,0,.45);
   --thumb: #f3f1ff; --thumb-on: #0c0a18; --track-off: #57518c; --track-on: #f3f1ff; --hero-eyebrow: #f3f1ff; --dark-edge: transparent;
   --rn-shadow: none; --rn-backdrop: rgba(12,10,24,.85); }
+/* Paper is light whatever the screen is: a browser prints no backgrounds, so dark ink colors would print pale on white.
+   A printed receipt has its title in full and none of the page's buttons. */
+@media print {
+  :root:root { --paper: #fbfaff; --card: #fbfaff; --cream: #fbfaff; --ink: #170f4a; --muted: #453d8a; --line: #e9e7fb; --chip: #e9e7fb; --field: #5a4fc4;
+    --past: #fbfaff; --past-line: #a8a1e4; --tool: #d2cefa; --on-tool: #170f4a; --amber-soft: #e9e7fb; --go: #170f4a; --go-soft: #e9e7fb; --stop: #170f4a; --stop-soft: #e9e7fb;
+    --plan: #453d8a; --plan-soft: #e9e7fb; --stripe: #170f4a; --amber: #6257c4; --on-amber: #fbfaff; color-scheme: light; }
+  html:has(.receipt) :is(.hd .btn, .hd .mini, .hd .backc, .hd .more-btn, .rw-strip) { display: none !important; }
+  html:has(.receipt) .hd .hd-t { white-space: normal !important; overflow: visible !important; }
+}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); }
@@ -2935,13 +2944,103 @@ html.work-on .top { display: none; }
   .split-home > .big1 { margin: 0 0 24px; }
   .sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 56px; align-items: start; }
   .sides > div { min-width: 0; }
-  .sides .rl, .sides .rl.ended, .cl-next .rl { grid-template-columns: 44px minmax(0, 1fr) auto; row-gap: 6px; }
-  :is(.sides, .cl-next) .rl .ico { grid-row: 1 / 3; align-self: start; } :is(.sides, .cl-next) .rl .avatar { grid-column: 3; grid-row: 1; }
-  :is(.sides, .cl-next) .rl .nm { grid-column: 2; grid-row: 1; } :is(.sides, .cl-next) .rl .stat { grid-column: 2 / 4; grid-row: 2; } :is(.sides, .cl-next) .rl .ln { grid-column: 1 / 4; grid-row: 3; }
+  .sides .rl, .sides .rl.ended, .cl-next .rl, .rl-live .rl { grid-template-columns: 44px minmax(0, 1fr) auto; row-gap: 6px; }
+  :is(.sides, .cl-next, .rl-live) .rl .ico { grid-row: 1 / 3; align-self: start; } :is(.sides, .cl-next, .rl-live) .rl .avatar { grid-column: 3; grid-row: 1; }
+  :is(.sides, .cl-next, .rl-live) .rl .nm { grid-column: 2; grid-row: 1; } :is(.sides, .cl-next, .rl-live) .rl .stat { grid-column: 2 / 4; grid-row: 2; } :is(.sides, .cl-next, .rl-live) .rl .ln { grid-column: 1 / 4; grid-row: 3; }
   .sides .sec { flex-wrap: wrap; } .sides .sec h2 { flex: 1 0 auto; } .sides .needs .paged { margin-top: 12px; } .sides .needs h2, .sides .sec h2 { font-size: 20px; }
   .big1 h2 { font-size: clamp(32px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -.035em; }
   .big1 .ico1 { width: 36px; height: 36px; border-radius: 6px; } .big1 .ico1 .ic { width: 22px; height: 22px; }
   .big1.idle { background: var(--paper); border: 1px solid var(--line); }
+  .fu-page.was { background: var(--past); border-radius: 8px; padding: 16px 20px; --line: var(--past-line); --card: var(--past); }
+  .fu-page .fulist li.fu + li.fu { border-top: 1px solid var(--line); border-radius: 0; }
+  .fu-page .fulist li.fu:first-child .fu-text { font-size: 22px; }
+  @media (min-width: 801px) {
+    .fu-page .fulist li.fu { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
+    .fu-page .fulist li.fu > * { grid-column: 1 / -1; }
+    .fu-page .fulist li.fu > .fu-main { grid-column: 1; grid-row: 1; }
+    .fu-page .fulist li.fu > .fu-acts { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  }
+  /* ---------- Screen share: one step, very large. It's read across a room, so it takes the whole screen's width ---------- */
+  main.wrap:has(.ms-one) { padding-left: var(--page-edge); padding-right: var(--page-edge); }
+  .mission :is(.msteps, .gates) { gap: 0; }
+  .mission :is(.msteps, .gates) li { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+  .mission .msteps li[data-a="blocked"] { background: var(--stop-soft); }
+  @media (min-width: 801px) { .mission .msteps li { grid-template-columns: 34px minmax(0, 1fr) auto; } }
+  @media (min-width: 1600px) { .mission .msteps { font-size: 28px; } .mission .gates { font-size: 22px; } }
+  .ms-one { display: block; padding: clamp(20px, 2.6vw, 56px) clamp(18px, 3vw, 72px); border: 0; border-radius: 12px; }
+  .ms-one.gold { background: var(--now); color: var(--on-now); }
+  .ms-one:not(.gold) .now { font-size: clamp(36px, 5.2vw, 140px); }
+  .ms-one.gold .now { font-size: clamp(20px, 1.8vw, 44px); }
+  .ms-big { font-family: var(--headline); font-weight: 800; font-size: clamp(40px, 5.6vw, 150px); line-height: 1.02; letter-spacing: -.035em; margin: .2em 0; text-wrap: balance; overflow-wrap: anywhere; }
+  .ms-big code { background: none; padding: 0; font: inherit; }
+  .ms-sub { font-size: clamp(18px, 1.6vw, 40px); }
+
+  .cl-needs { background: var(--now); color: var(--ink); border-radius: 8px; padding: 4px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .cl-needs > .rls { flex: 1 1 20em; min-width: 0; margin: 0; padding: 0; grid-template-columns: minmax(0, 1fr); }
+  .cl-needs .rl, .cl-next .cl-needs .rl { grid-template-columns: auto minmax(0, 1fr) auto auto; background: none; margin: 0; padding-inline: 0; }
+  .cl-needs .rl .ico, .cl-needs .rl .nm, .cl-needs .rl .avatar, .cl-needs .rl .stat, .cl-next .cl-needs .rl :is(.ico, .nm, .avatar, .stat) { grid-area: auto; }
+  .cl-needs .rl .ln, .cl-next .cl-needs .rl .ln { display: none; }
+  @media (max-width: 500px) { .cl-needs .rl, .cl-next .cl-needs .rl { grid-template-columns: minmax(0, 1fr) auto; } .cl-needs .rl .ico, .cl-needs .rl .avatar { display: none; } }
+
+  @media (max-width: 800px) {
+    /* Phone: the version and "Hide all steps" share a row, the view switch takes the next. A step's name starts at the top of
+       its 44 px button, so the gap above names is the same whether one takes a line or two. */
+    .mapview .row:has(> .fp-all) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .mapview .row:has(> .fp-all) > * { grid-column: 1 / -1; }
+    .mapview .row:has(> .fp-all) > select { grid-column: 1; min-width: 0; }
+    .mapview .row:has(> .fp-all) > .fp-all { grid-column: 2; }
+    .mapview .fp-step { padding-block: 12px; }
+    .mapview .fp-sl > li > .ic { margin-top: 12px; }
+    .ins-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
+    .pr-run .rw-strip2 { padding-block: 12px 0; }
+    .pr-run:has(.rw-ins > .rw-card.gold) .rw-list .step.next { display: none; }
+  }
+
+  /* ---------- Finish and Receipt look back: the color carries the whole page, with hairlines and no boxes ---------- */
+  html:has(main .finish) body, html:has(main .receipt) body { background: var(--past); }
+  .finish, .receipt { --line: var(--past-line); }
+  .finish > .panel, .receipt { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+  .finish > .panel { border-top: 1px solid var(--past-line); padding-top: 18px; }
+  .receipt .fin-part, .finish .fin-part:not(.gold) { background: none; border-radius: 0; padding: 4px 0 8px; }
+  .finish .fin-part.gold { padding-inline: 30px; }
+  .fin-part .ln { min-width: 0; } .fin-part .ln i:not(.now, .g) { flex-shrink: 1; min-width: 2px; }
+  @media (max-width: 500px) { .fin-part .ln i:not(.now, .g) { width: 9px; height: 9px; } }
+
+  /* ---------- Start, Plan, Review: blank carries what's next, with the one field or choice that matters first ---------- */
+  .stf-sum { margin-bottom: 18px; } .stf-sum h2 { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.08; margin: 0 0 4px; overflow-wrap: anywhere; } .stf-sum p { margin: 4px 0; }
+  .stf:not(.rv) > .grid2:first-of-type > :first-child { grid-column: 1 / -1; max-width: 620px; font-size: 20px; font-weight: 800; }
+  .stf:not(.rv) > .grid2:first-of-type > :first-child input:not([type="checkbox"]) { font-size: 24px; min-height: 58px; font-weight: 650; }
+  .stf:not(.rv) > .grid2:first-of-type > .askbox:first-child > p { font-size: 16px; font-weight: 400; }
+  .stf .btn.go { min-height: 56px; padding: 0 32px; font-size: 19px; }
+  .stf.rv .stf-act { margin-bottom: 10px; }
+  /* ---------- Runs: what needs you and what's going across the line, what's planned on the blank, what finished on the color ---------- */
+  main.wrap:has(> .split-runs) { padding: 0; display: flex; flex-direction: column; }
+  .split-runs { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .split-runs > * { min-width: 0; }
+  .split-runs > :not(.rl-live, .rl-past) { margin-inline: var(--page-l) var(--page-r); }
+  .split-runs > .slab { margin-top: 24px; }
+  .rl-live { padding: 0 var(--page-r) 24px var(--page-l); }
+  .rl-live .sec { justify-content: flex-end; min-height: 0; margin: 0 0 8px; } .rl-live .sec h2 { margin: 0; }
+  .rl-live > .big1 { margin: 0 0 16px; }
+  .rl-live.bare { background: none; padding-bottom: 0; }
+  .rl-live .rls li + li { border-top: 1px solid var(--line); }
+  .rl-live .rl-grp { margin: 14px 0 4px; font-size: 18px; }
+  .rl-planned { margin-block: 20px; } .rl-planned h2, .rl-past h2 { font-size: 20px; }
+  .rl-planned .rls li + li { border-top: 1px solid var(--line); }
+  .rl-past { flex: 1 0 auto; background: var(--past); padding: 18px var(--page-r) 40px var(--page-l); --line: var(--past-line); --card: var(--past); }
+  .rl-past .sec { margin: 0 0 8px; } .rl-past h2 { margin: 0; }
+  .rl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .rl-tools > .rf.panel { margin: 0; border: 0; padding: 0; background: none; }
+  .rl-tools > .rf.panel[open] { flex: 1 0 100%; order: 1; }
+  .rl-tools > .rf.panel > summary { line-height: 20px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--field); border-radius: 8px; font-weight: 650; }
+  .rl-tools > .rf > summary h2 { font: inherit; letter-spacing: 0; }
+  .rl-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 48px; align-items: start; }
+  .rl-two > * { min-width: 0; }
+  .rl-past ul.rls, .rl-planned .rls, .rl-live .rls { grid-template-columns: minmax(0, 1fr); } .rl-past .rls, .rl-planned .rls { gap: 0; margin: 0; padding: 0; } .rl-planned .rls .rl { margin-inline: 0; padding-inline: 0; } .rl-past .rls li + li { border-top: 1px solid var(--past-line); }
+  .rl-past .rl.ended { grid-template-columns: minmax(0, 1fr) auto auto auto; background: none; margin: 0; padding-inline: 0; }
+  .rl-past .rl.ended .ico { display: none; }
+  .rl-past .rl.ended .of { min-width: 6ch; text-align: right; }
+  .rl-past .wk button:disabled, .rl-past .wk button { background: none; }
 }
 /* Wider than a phone, the line runs down the page. */
 @media screen and (min-width: 801px) {
@@ -2954,8 +3053,10 @@ html.work-on .top { display: none; }
   .rw-past:empty { display: block; min-height: 12px; }
   .rw-panes > .rw-ins { position: relative; z-index: 2; width: min(90%, 1180px); margin: 0 auto; padding: 8px 0 0; }
   .rw-panes > .rw-list { margin: 0 0 0 50%; padding: 20px var(--page-r) 48px 28px; }
-  .split-home { background: var(--split); }
-  .split-home > .big1 { margin-inline: 4%; }
+  .split-home, .rl-live { background: var(--split); }
+  .split-home > .big1, .rl-live > .big1 { margin-inline: 4%; }
+  .rl-live .rl-grp { width: calc(50% - 28px); text-align: right; }
+  .rl-live .big1 .meta > * { align-self: center; }
   .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .split-home > .slab:not(.quiet) { width: calc(50% - 28px); }
 }
@@ -3044,7 +3145,10 @@ html.work-on .top { display: none; }
   .rw-panes > .rw-list { padding: 16px 18px 40px; margin: 0; }
   .rw-card .rw-ins-h { font-size: 36px; }
   .split-home { padding: 16px var(--page-r) 32px var(--page-l); }
-  .split-home > .big1 { margin-inline: calc(-1 * var(--page-l)) calc(-1 * var(--page-r)); border-radius: 0; }
+  .split-home > .big1, .rl-live > .big1 { margin-inline: calc(-1 * var(--page-l)) calc(-1 * var(--page-r)); border-radius: 0; }
+  .rl-past .rl.ended { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .rl-past .rl.ended .nm { grid-column: 1; grid-row: 1; } .rl-past .rl.ended .avatar { grid-column: 2; grid-row: 1; }
+  .rl-past .rl.ended .stat { grid-column: 1; grid-row: 2; } .rl-past .rl.ended .of { grid-column: 2; grid-row: 2; }
   .big1 h2 { font-size: 36px; }
 }
   /* A paused or waiting run's current mark is outlined: yellow is for now and needs you. */
@@ -3081,17 +3185,19 @@ html.work-on .top { display: none; }
     .fin button { display: flex; align-items: baseline; gap: 12px; width: 100%; min-height: 40px; padding: 8px 0; border: 0; border-top: 1px solid var(--past-line); background: none; color: inherit; text-align: left; }
     .fin b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .split-home > .going { margin-bottom: 20px; }
-    .split-home > .big1 { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; gap: 8px 24px; padding-block: 16px; margin-bottom: 14px; }
-    .split-home > .big1 > * { margin: 0; }
-    .split-home > .big1 > .meta, .split-home > .big1 > h2 { flex: 1 1 100%; }
-    .split-home > .big1 h2 { font-size: clamp(30px, 3.7vw, 52px); }
-    .split-home > .big1 > p { flex: 0 1 auto; }
-    .split-home > .big1 > .acts { flex: 0 0 auto; width: auto; margin: 0; }
-    .split-home > .big1 .btn.go { min-height: 48px; }
+    :is(.split-home, .rl-live) > .big1 { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; gap: 8px 24px; padding-block: 16px; margin-bottom: 14px; }
+    :is(.split-home, .rl-live) > .big1 > * { margin: 0; }
+    :is(.split-home, .rl-live) > .big1 > .meta, :is(.split-home, .rl-live) > .big1 > h2 { flex: 1 1 100%; }
+    :is(.split-home, .rl-live) > .big1 h2 { font-size: clamp(30px, 3.7vw, 52px); }
+    :is(.split-home, .rl-live) > .big1 > p { flex: 0 1 auto; }
+    :is(.split-home, .rl-live) > .big1 > .acts { flex: 0 0 auto; width: auto; margin: 0; }
+    :is(.split-home, .rl-live) > .big1 .btn.go { min-height: 48px; }
     main.wrap:has(> .split-home) .split-home { padding-bottom: 16px; }
     .split-home .sec h2 { margin-bottom: 0; }
   }
   /* Room for two columns: a step's facts and its boxes side by side, so Done comes up the page. */
+  @media screen and (min-width: 1000px) { .rl-two:has(> .wks) { grid-template-columns: minmax(0, 1fr) 340px; gap: 24px 32px; } .rl-two .wk { gap: 2px; } .rl-two .wk small { white-space: normal; text-align: center; line-height: 1.2; } }
+  @media screen and (min-width: 1200px) { .rl-two:has(> .wks) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px 48px; } }
   @media screen and (min-width: 1000px) {
     .rw-card .rw-ins-body:has(> [aria-labelledby="ins-rec"]):has(> [aria-labelledby="ins-do"]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
     .rw-card .rw-ins-body:has(> [aria-labelledby="ins-rec"]):has(> [aria-labelledby="ins-do"]) > * { grid-column: 1 / -1; }
@@ -29990,7 +30096,7 @@ PF.vk = (function () {
     return { past: draw('past', m.slice(0, at)), ahead: draw('ahead', m.slice(at)) };
   }
   /* split: Home's row across the line, wider than a phone: the words left of it, the run's marks on both sides of it. */
-  function runRow(ctx, r, split) {
+  function runRow(ctx, r, split, count) {
     var map = PF.run.mapOf(r), hl = headline(r, map), t = PF.run.totals(r, map), k = runKey(r);
     var warn = (r._conflicts && r._conflicts.length ? 'Conflict copy found' : '') || ((ctx.state.missing || {})[k] ? 'Its file is gone from the team folder' : '');
     var how = PF.run.standing(r, map, ctx.state.me).s, still = how === 'wait' || how === 'pause';
@@ -30003,7 +30109,7 @@ PF.vk = (function () {
     }
     return '<li><button class="rl' + (r.ended ? ' ended' : '') + '" data-act="open-run" data-id="' + esc(k) + '"><span class="ico">' + I(listIcon(map, r.types)) + '</span>' +
       '<span class="nm"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="small">' + esc(ctx.processTitle(r.process)) + testTag(r) + '</span>' + (warn ? '<span class="small warn">' + shape('stuck') + warn + '</span>' : '') + '</span>' +
-      (r.ended ? '' : runLine(r, map, 0, still)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) + said + '</button></li>';
+      (r.ended ? '' : runLine(r, map, 0, still)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) + (count && r.ended ? '<span class="small of" aria-hidden="true">' + t.done + ' of ' + t.total + '</span>' : '') + said + '</button></li>';
   }
   /* How long a step has been going against how long it's expected to take, and when it's due: a bar and the words. */
   function stepTime(r, s, now) {
@@ -30012,7 +30118,7 @@ PF.vk = (function () {
     if (!exp) return '<span class="time none"><span>' + esc(U.agoWords(on) + due + '. No usual time to compare.') + '</span></span>';
     return '<span class="time' + (on > exp ? ' over' : '') + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + esc(U.ofWords(on, exp, true) + due) + '</span></span>';
   }
-  function runRows(ctx, list, split) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r, split); }).join('') + '</ul>'; }
+  function runRows(ctx, list, split, count) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r, split, count); }).join('') + '</ul>'; }
   /* The examples in a browser that refuses storage live in this tab only. The page shell's badge says so, short on screen and
      in full to screen readers; it holds nothing focusable, so it never traps or takes focus. */
   function tabOnly(ctx) {
@@ -30962,9 +31068,11 @@ PF.vk = (function () {
     var me = ctx.state.me, r = x.run, icon, name, h2, line = '', go = x.label, time = '', must = '';
     if (r) {
       var map = R.mapOf(r), nx = R.nextUp(r, map, me), s = nx.step, mine = r.recorder.person === me ? null : R.myNext(r, map, me);
-      name = (R.isTest(r) ? 'Test run · ' : '') + esc(r.title);
+      name = x.lead ? esc(r.title) + (R.isTest(r) ? ' <span class="badge b-test">Test run</span>' : '') : (R.isTest(r) ? 'Test run · ' : '') + esc(r.title);
       if (nx.kind === 'step' && mine) s = mine.step;
-      if (nx.kind === 'step' && s) {
+      if (x.lead && !r.recorder.session && r.recorder.person === me && !r.paused) {
+        icon = 'people'; h2 = 'Pick up this run'; line = 'It\'s waiting for you to pick it up.'; go = 'Open the run';
+      } else if (nx.kind === 'step' && s) {
         icon = (T.get(s.type, r.types) || {}).icon || 'check'; h2 = K.stepHtml(s, K.refValue(r, map), false); go = 'Do this step'; time = K.stepTime(r, s, ctx.now());
         if (s.must) must = '<span class="tag">Must do</span>';
         var who = s.roles.map(function (ro) { return r.roles[ro]; }).filter(function (p) { return p && p !== me; });
@@ -30973,7 +31081,14 @@ PF.vk = (function () {
       else if (nx.kind === 'complete') { icon = 'receipt'; h2 = esc(nx.hl.text); line = esc(nx.hl.sub); }
       else { icon = nx.kind === 'paused' ? 'pause' : 'stop'; var hl = K.headline(r, map); h2 = esc(hl.text); line = esc(hl.sub); }
     } else { var t = x.text(); icon = typeof x.pic === 'string' ? x.pic : 'clock'; name = x.kind === 'plan' ? 'Planned' : ''; h2 = t[0]; line = t[1]; }
-    return '<section class="big1 ' + x.kind + (r && r.paused ? ' still' : '') + '" aria-label="Your next step"><div class="meta"><span class="ico1">' + I(icon) + '</span><span class="of">' + (name || '') + '</span>' + time + must + '</div><h2 id="next-h" tabindex="-1">' + h2 + '</h2>' + (line ? '<p>' + line + '</p>' : '') +
+    /* lead: the Runs page's card says that it needs you, and which checklist and how far along the run is. */
+    var warn = '';
+    if (x.lead) {
+      var t = R.totals(r, R.mapOf(r));
+      line = esc(ctx.processTitle(r.process)) + ' · ' + t.done + ' of ' + t.total + ' steps done' + (line ? '. ' + line : '');
+      warn = x.warn ? '<p class="warn">' + esc(x.warn) + '</p>' : '';
+    }
+    return '<section class="big1 ' + x.kind + (r && r.paused ? ' still' : '') + '" aria-label="Your next step"><div class="meta"><span class="ico1">' + I(icon) + '</span><span class="of">' + (x.lead ? K.stat('need', 'Needs you') + ' ' : '') + (name || '') + '</span>' + time + must + '</div><h2 id="next-h" tabindex="-1">' + h2 + '</h2>' + (line ? '<p>' + line + '</p>' : '') + warn +
       '<div class="acts"><button class="btn go" id="next-go" data-act="' + x.act + '" data-id="' + esc(x.id) + '" aria-describedby="next-h">' + esc(go) + '</button></div></section>';
   }
   /* The runs going: yours first, then anyone's, and the paused ones last; the newest first within each. */
@@ -30984,16 +31099,16 @@ PF.vk = (function () {
   /* The Runs page's going runs under how each stands for the person reading, each group with its count (4.6). One group needs
      no heading. */
   var GROUP_WORDS = { need: 'Needs you', stuck: 'Stuck', wait: 'Waiting', pause: 'Paused' };
-  function grouped(ctx, all) {
+  function grouped(ctx, all, always, split) {
     var of = function (r) { var s = R.standing(r, R.mapOf(r), ctx.state.me).s; return GROUP_WORDS[s] ? s : 'wait'; }, counts = Object.create(null);
     all.forEach(function (r) { var s = of(r); counts[s] = (counts[s] || 0) + 1; });
     return function (shown) {
-      if (Object.keys(counts).length < 2) return K.runRows(ctx, shown);
+      if (Object.keys(counts).length < 2 && !always) return K.runRows(ctx, shown, split);
       var out = '', i = 0;
       while (i < shown.length) {
         var s = of(shown[i]), j = i + 1;
         while (j < shown.length && of(shown[j]) === s) j++;
-        out += '<h3 class="rl-grp">' + GROUP_WORDS[s] + ' · ' + counts[s].toLocaleString('en-US') + '</h3>' + K.runRows(ctx, shown.slice(i, j));
+        out += '<h3 class="rl-grp">' + GROUP_WORDS[s] + ' · ' + counts[s].toLocaleString('en-US') + '</h3>' + K.runRows(ctx, shown.slice(i, j), split);
         i = j;
       }
       return out;
@@ -31055,7 +31170,8 @@ PF.vk = (function () {
     var q = K.findQ(st, 'fu'), hit = K.finds(q), stepOf = function (x) { if (!x.f.step) return ''; var r = ctx.findRun ? ctx.findRun(x.runKey) : null, y = r ? M.findStep(R.mapOf(r), x.f.step) : null; return y ? K.stepPlain(y.step, null) : x.f.step; };
     var found = q ? shown.filter(function (x) { return hit([x.text, x.runTitle, x.owner ? nameOf(ctx, x.owner) : '', x.f.ticket, stepOf(x)]); }) : shown;
     /* The heading counts what's listed: under a Find, how many of the chip's list it left. */
-    h += '<section class="panel"><div class="row between" style="margin-bottom:10px"><h2 id="fu-list-h" tabindex="-1" style="margin:0">' + label + ' · ' + (q ? found.length.toLocaleString('en-US') + ' of ' + shown.length.toLocaleString('en-US') : shown.length) + '</h2><div class="row">' +
+    /* What's open is next, so it sits on the blank; what was resolved happened, so it sits on the color. */
+    h += '<section class="plain fu-page' + (filter === 'resolved' ? ' was' : '') + '"><div class="row between" style="margin-bottom:10px"><h2 id="fu-list-h" tabindex="-1" style="margin:0">' + label + ' · ' + (q ? found.length.toLocaleString('en-US') + ' of ' + shown.length.toLocaleString('en-US') : shown.length) + '</h2><div class="row">' +
       chips('Follow-up status', 'fu-filter', [['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All statuses']], filter) +
       chips('Follow-up owner', 'fu-owner', [['everyone', 'Everyone'], ['mine', 'Yours']], mine ? 'mine' : 'everyone') + '</div></div>';
     if (!me && shown.length) h += '<p class="small">Choose your name at the top to say what became of a follow-up.</p>';
@@ -31092,9 +31208,13 @@ PF.vk = (function () {
     var ended = d.runs.filter(function (r) { return r.state !== 'running'; }).sort(function (a, b) { return (b.ended && b.ended.at || '') < (a.ended && a.ended.at || '') ? -1 : 1; });
     var plans = byWhen(d.plans.filter(function (p) { return !p._status; })), now = ctx.now();
     var going = d.runs.filter(function (r) { return r.state === 'running'; }).length;
+    /* Split (DESIGN.md, Where to look): what needs you leads across the line, the other runs follow as rows. With a lead
+       card, its button is the page's one, so Start a run steps back. */
+    var wide = !!(ctx.wide && ctx.wide()), list = byStanding(ctx, running);
+    var lead = list.length && R.standing(list[0], R.mapOf(list[0]), st.me).s === 'need' ? list[0] : null, rest = lead ? list.slice(1) : list;
     /* The runs behind a number in How runs go: the way back to it, top left (2.16). */
-    var h = V.slab((st.runFilter && st.runFilter.back ? V.backRow(V.backc('ins-back', null, 'How runs go')) : '') + pageHead('Runs', going === 1 ? '1 run going' : going ? going.toLocaleString('en-US') + ' runs going' : st.reading ? 'Runs' : 'Nothing is running', '', (function () { var n = V.fuList(ctx).filter(PF.followups.isOpen).length; return '<button class="btn" data-act="nav" data-id="followups">' + I('flag') + 'Follow-ups' + (n ? ' · ' + n + ' open' : '') + '</button>'; })() +
-      '<button class="btn go" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button>')) + notices(ctx);
+    var h = V.slab((st.runFilter && st.runFilter.back ? V.backRow(V.backc('ins-back', null, 'How runs go')) : '') + pageHead('Runs', going === 1 ? '1 run going' : going ? going.toLocaleString('en-US') + ' runs going' : st.reading ? 'Runs' : 'Nothing is running', '', (function () { var n = V.fuList(ctx).filter(PF.followups.isOpen).length; return '<button class="mini" data-act="nav" data-id="followups">' + I('flag') + 'Follow-ups' + (n ? ' · ' + n + ' open' : '') + '</button>'; })() +
+      '<button class="btn' + (lead && !(st.runFilter) ? '' : ' go') + '" data-act="runs-start" aria-haspopup="dialog">' + I('play') + 'Start a run</button>')) + notices(ctx);
     /* A run file that can't be read is listed, never left out: it may still be arriving, or need restoring. */
     h += stillReading(ctx, false);
     var bad = (d.unreadable || []).filter(function (u) { return /^runs\//.test(u.path); });
@@ -31108,15 +31228,21 @@ PF.vk = (function () {
     var cohort = st.runFilter && st.runFilter.cohort, only = V.runsFiltered(ctx, cards);
     /* The filters come after what's running and planned (4.4), and on top once they decide what's listed. */
     if (only) return h + (cohort ? '' : V.runsFilterBar(ctx)) + only;
-    h += '<section class="plain" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2><div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div></div>';
-    h += (running.length ? K.paged(st, 'runs-running', byStanding(ctx, running), grouped(ctx, running), runKey) : '<p class="muted">' + (st.reading ? 'None read yet.' : st.filter === 'all' ? 'Nothing is running.' : (st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.')) + '</p>') + '</section>';
+    var chips = '<div class="filter" role="group" aria-label="Show runs"><button class="chipbtn" data-act="filter" data-id="all" aria-pressed="' + (st.filter === 'all') + '">Everyone</button><button class="chipbtn" data-act="filter" data-id="mine" aria-pressed="' + (st.filter !== 'all') + '">Mine</button></div>';
+    h += '<section class="rl-live' + (list.length ? '' : ' bare') + '" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2>' + chips + '</div>';
+    if (lead) h += bigStep(ctx, { run: lead, act: 'open-run', id: runKey(lead), kind: 'run', label: 'Open the run', lead: true,
+      warn: lead._conflicts && lead._conflicts.length ? 'Conflict copy found' : (st.missing || {})[runKey(lead)] ? 'Its file is gone from the team folder' : '' });
+    if (rest.length) h += K.paged(st, 'runs-running', rest, grouped(ctx, rest, !!lead, wide), runKey);
+    else if (!lead) {
+      var none = st.reading ? 'None read yet.' : st.filter === 'all' ? (going ? 'Nothing is running.' : '') : st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.';
+      if (none) h += '<p class="muted">' + none + '</p>';
+    }
+    h += '</section>';
     /* 50 at a time, soonest first (2.11). Copies of one plan that differ are each shown; only the first keeps the card's id, so
        ids stay unique, and none does while the plan is in Just planned above. */
     var nth = Object.create(null);
     var planKeyed = plans.map(function (p) { nth[p.id] = (nth[p.id] || 0) + 1; return { p: p, key: U.nthKey(p.id, nth[p.id]) }; });
-    h += '<div class="two even">' + weeksPanel(ctx);
-    if (plans.length) h += '<section class="plain" aria-labelledby="planned-h"><h2 id="planned-h">Planned · ' + plans.length.toLocaleString('en-US') + '</h2>' + K.list(st, 'runs-planned', planKeyed, { keyOf: function (x) { return x.key; }, focusOf: function (k) { return '[data-act="review-plan"][data-key="' + K.cssStr(k) + '"]'; }, draw: function (shown) { return '<ul class="rls plans">' + shown.map(function (x) { return planCard(x.p, x.key); }).join('') + '</ul>'; } }) + '</section>';
-    h += '</div>';
+    if (plans.length) h += '<section class="rl-planned" aria-labelledby="planned-h"><h2 id="planned-h">Planned · ' + plans.length.toLocaleString('en-US') + '</h2>' + K.list(st, 'runs-planned', planKeyed, { keyOf: function (x) { return x.key; }, focusOf: function (k) { return '[data-act="review-plan"][data-key="' + K.cssStr(k) + '"]'; }, draw: function (shown) { return '<ul class="rls plans">' + shown.map(function (x) { return planCard(x.p, x.key); }).join('') + '</ul>'; } }) + '</section>';
     function planCard(p, key) {
       var cid = cardIds[p.id] ? '' : ' id="card-' + esc(p.id) + '"', copies = copiesLine(p);
       cardIds[p.id] = true;
@@ -31126,10 +31252,12 @@ PF.vk = (function () {
     /* The newest 8 finished runs, and any run with a warning; the rest one click away, remembered. */
     var warned = function (r) { return (r._conflicts && r._conflicts.length) || (st.missing || {})[runKey(r)]; };
     var flagged = ended.filter(function (r, i) { return i >= 8 && warned(r); }), older = ended.filter(function (r, i) { return i >= 8 && !warned(r); }), allOpen = (st.disc || {})['runs-older'];
-    if (!cohort) h += V.runsFilterBar(ctx);
-    h += '<section class="plain" aria-labelledby="fin-h"><div class="sec"><h2 id="fin-h">Finished · ' + ended.length.toLocaleString('en-US') + '</h2><button class="mini" data-act="ev-range">' + I('doc') + 'Export evidence…</button></div>' + (ended.length ? cards(ended.slice(0, 8)) + (flagged.length ? K.paged(st, 'runs-flagged', flagged, cards, runKey) : '') + (older.length ? '<details data-disc="runs-older"' + (allOpen ? ' open' : '') + '><summary class="small">Earlier finished runs (' + older.length + ')</summary>' + K.paged(st, 'runs-ended', older, cards, runKey) + '</details>' : '') : '<p class="small">' + (st.reading ? 'None read yet.' : 'No finished runs yet.') + '</p>') +
-      (d.legacy.length ? K.joined(st, 'legacy', d.legacy, function (l) { return esc(l.name || l.file) + (l.ended ? ' (' + esc(l.ended.outcome || 'ended') + ')' : ''); }, { lead: 'From Flightdeck v0.1 (read-only files in <code>runs/</code>): ', noun: 'run' }) : '') + '</section>';
-    return h;
+    var ended_ = function (list) { return K.runRows(ctx, list, false, true); };
+    h += '<section class="rl-past" aria-labelledby="fin-h"><div class="sec"><h2 id="fin-h">Finished · ' + ended.length.toLocaleString('en-US') + '</h2></div>' +
+      '<div class="rl-tools">' + V.runsFilterBar(ctx) + '<button class="mini" data-act="ev-range">' + I('doc') + 'Export evidence…</button></div><div class="rl-two"><div>' +
+      (ended.length ? ended_(ended.slice(0, 8)) + (flagged.length ? K.paged(st, 'runs-flagged', flagged, ended_, runKey) : '') + (older.length ? '<details data-disc="runs-older"' + (allOpen ? ' open' : '') + '><summary class="small">Earlier finished runs (' + older.length + ')</summary>' + K.paged(st, 'runs-ended', older, ended_, runKey) + '</details>' : '') : '<p class="small">' + (st.reading ? 'None read yet.' : 'No finished runs yet.') + '</p>') +
+      (d.legacy.length ? K.joined(st, 'legacy', d.legacy, function (l) { return esc(l.name || l.file) + (l.ended ? ' (' + esc(l.ended.outcome || 'ended') + ')' : ''); }, { lead: 'From Flightdeck v0.1 (read-only files in <code>runs/</code>): ', noun: 'run' }) : '') + '</div>' + weeksPanel(ctx) + '</div></section>';
+    return '<div class="split-runs">' + h + '</div>';
   }
 
   /* Runs started in each of the last six weeks (4.6): a square for each run while they fit, a bar past that, the number on top.
@@ -31138,13 +31266,14 @@ PF.vk = (function () {
   function weeksPanel(ctx) {
     var all = ctx.data.runs, now = new Date(ctx.now()), two = function (n) { return (n < 10 ? '0' : '') + n; };
     var ymd = function (d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
-    if (!all.length) return '';
+    if (!all.length) return ctx.state.reading ? '' : '<p class="small wks-none">No runs started in the last six weeks.</p>';
     var ws = [], top = 1;
     for (var i = WEEKS - 1; i >= 0; i--) {
       var a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() - 7 * i), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
       var l = PF.insights.filterRuns(all, { from: ymd(a), through: ymd(b) }), w = { a: a, id: ymd(a) + '/' + ymd(b), n: l.length, done: 0, stop: 0, on: 0 };
       l.forEach(function (r) { var o = PF.insights.outcomeOf(r); w[!PF.insights.isEnded(r) ? 'on' : o === 'Completed' ? 'done' : 'stop']++; }); ws.push(w); top = Math.max(top, w.n);
     }
+    if (!ws.some(function (w) { return w.n; })) return '<p class="small wks-none">No runs started in the last six weeks.</p>';
     var kinds = [['done', 'Done'], ['stop', 'Stopped or canceled'], ['on', 'Still going']];
     return '<section class="plain wks" aria-labelledby="wk-h"><h2 id="wk-h">Runs started each week</h2><div class="wk">' + ws.map(function (w, i) {
       var name = i === WEEKS - 1 ? 'This week' : MONTHS[w.a.getMonth()] + ' ' + w.a.getDate(), said = kinds.filter(function (k) { return w[k[0]]; }).map(function (k) { return w[k[0]] + ' ' + k[1].toLowerCase(); }).join(', ');
@@ -31831,7 +31960,10 @@ PF.vk = (function () {
       acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '">Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '">' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
     var allRuns = runs.length > 3 ? '<button class="btn" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length.toLocaleString('en-US') + ' runs</button>' : '';
     var shownActive = active.slice(0, 3), slots = 3 - shownActive.length;
-    var going = active.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, shownActive) + '</section>' : '';
+    /* A run that needs you leads the page, above the checklist, as one row; the rest stay under it (DESIGN.md, Where to look). */
+    var needs = shownActive.filter(function (r) { return R.standing(r, R.mapOf(r), st.me).s === 'need'; })[0], others = shownActive.filter(function (r) { return r !== needs; });
+    var going = others.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, others) + '</section>' : '';
+    var needRow = needs ? '<section class="cl-needs gold" aria-label="A run that needs you">' + K.runRows(ctx, [needs]) + (others.length ? '' : allRuns) + '</section>' : '';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them
@@ -31864,7 +31996,7 @@ PF.vk = (function () {
     }
     /* One page: the checklist in the middle, edited in place; how runs go opens on its own with a way back. */
     if (V.tabOf(ctx) === 'insights') return h + (insights(ctx, p) || '<section class="panel"><p class="small">No runs yet. This fills in after the first run.</p></section>');
-    var head = h; h = '<div class="stack">';
+    var head = h; h = '<div class="stack">' + needRow;
     if (p.draft && p.draftChanged) {
       var c = M.check(M.parse(p.draft.md), V.checkOptions(ctx));
       h += '<section class="panel"><div class="row between"><h2 style="margin:0">Draft · ' + esc(p.draft.file) + '</h2><span class="small">' + (p.typesChanged && p.typesChanged.length ? 'Step type ' + esc(K.capJoin(p.typesChanged)) + ' changed since v' + pub.info.version + '; publish to use it' : p.draftChanged ? 'Has changes not yet published' : 'Same as the published version') + '</span></div>' + (p.draftTitle ? '<p class="small">Renamed to ' + esc(p.draftTitle) + ' in the draft. Publishing makes it the checklist\'s name.</p>' : '') + checkList(c, ctx.state, 'checks-ov') + designTips(ctx, p.draft.md, p.id, 'tips-ov');
@@ -32218,7 +32350,7 @@ PF.vk = (function () {
     var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · v' + pub.info.version + (plan ? ' · ' + esc(V.plannedBy(ctx, plan)) : '') + '</div><h1 id="page-h" tabindex="-1">' + (planning ? 'Plan a run' : plan ? 'Review the plan' : 'Start a run') + '</h1>' + (plan && plan.note ? '<div class="small">' + esc(plan.note) + '</div>' : '') + '</div></div>') + notices(ctx), headLen = h.length;
     if (plan) {
       var saved = meta.roles.filter(function (role) { return Object.prototype.hasOwnProperty.call(plan.roles || {}, role) && plan.roles[role]; });
-      h += '<section class="panel" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
+      h += '<section class="plain stf-sum" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
         (saved.length ? '<p class="small">Saved assignments · ' + K.capJoin(saved, function (role) {
           var who = person(ctx, plan.roles[role]);
           return esc(M.tidy(role)) + ' · ' + (who && !who.inactive ? esc(who.name) : 'Person unavailable');
@@ -32243,24 +32375,31 @@ PF.vk = (function () {
     }
     else if (pick.chosen) h += '<div class="notice" role="status"><span>Switched to v' + pub.info.version + '. Check the roles and details still make sense.</span></div>';
     var formId = planning ? 'plan-form' : 'start-form', scope = planning ? 'plan:' + p.id + ':' + (planning.from || '') : 'start:' + p.id + ':' + (plan ? plan.id : '');
-    h += '<form class="panel stack" id="' + formId + '" data-scope="' + esc(scope) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.info.folder) + '"' + (plan ? ' data-plan-hash="' + esc(plan._sha) + '" data-plan-conflict="' + (plan._conflicting ? '1' : '') + '"' : '') + '><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(defTitle) + '"></label>';
+    h += '<form class="stack stf' + (plan ? ' rv' : '') + '" id="' + formId + '" data-scope="' + esc(scope) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.info.folder) + '"' + (plan ? ' data-plan-hash="' + esc(plan._sha) + '" data-plan-conflict="' + (plan._conflicting ? '1' : '') + '"' : '') + '><div class="grid2">';
+    var nameBox = '<label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(defTitle) + '"></label>';
+    /* A plan's own question is when; it comes first there. */
+    var whenErr = planning && st.fieldErr && st.fieldErr.id === 'plan-when';
+    if (planning) h += '<label class="field" for="plan-when">When (optional)<input type="datetime-local" id="plan-when" value="' + esc(planning.when || '') + '"' + (whenErr ? ' aria-invalid="true" aria-describedby="ferr-plan-when"' : '') + '></label>' +
+      (whenErr ? '<p class="ferr" id="ferr-plan-when" role="alert" style="grid-column:1/-1">' + esc(st.fieldErr.msg) + '</p>' : '');
     /* A detail a step produces during the run (sets:) isn't asked for here; the form says which step fills it in. */
     var setBy = M.setBy(pub.map), given = pre.details && typeof pre.details === 'object' ? pre.details : {};
     var later = meta.context.filter(function (f) { return Object.prototype.hasOwnProperty.call(setBy, f) && (!(plan && given[f]) || !!PF.run.boundSource(pub.map, f)); });
-    meta.context.filter(function (f) { return later.indexOf(f) < 0; }).forEach(function (f) {
+    var asked = meta.context.filter(function (f) { return later.indexOf(f) < 0; }), must = function (f) { return !planning && M.askOf(pub.map, f).needed; };
+    var needed = asked.filter(must), rest = asked.filter(function (f) { return !must(f); });
+    var box = function (f) {
       var g = typeof given[f] === 'string' ? given[f] : '', def = PF.run.typedDef({ snapshot: '' }, pub.map, 'details.' + f);
       if (!def) { h += askBox(ctx, pub.map, f, null, { value: g, quiet: !!planning }); return; }
       /* A typed detail (2.0) gets its kind's box. A plan's text that doesn't convert is shown beside it, never guessed. */
       var m = plan && g ? PF.run.migrateDetail(def, g) : null, shown = m && (m.verdict === 'exact' || m.verdict === 'converted') ? m.result : plan ? '' : g;
       h += askBox(ctx, pub.map, f, def, { value: shown, quiet: !!planning, note: m && m.verdict !== 'exact' && m.verdict !== 'converted' ? PF.values.ask(def, g) : '' });
-    });
+    };
+    needed.forEach(box);
+    h += nameBox;
+    rest.forEach(box);
     if (later.length) h += '<p class="small" style="grid-column:1/-1">' + K.capJoin(later, function (f) { return '<b>' + esc(M.askOf(pub.map, f).label) + '</b> is filled in for you at the step "' + esc(setBy[f][0].text) + '"'; }, '; ') + '.</p>';
     if (planning) {
-      var err = st.fieldErr && st.fieldErr.id === 'plan-when';
-      h += '<p class="small" style="grid-column:1/-1">Details can stay blank until the run starts.</p>' +
-        '<label class="field" for="plan-when">When (optional)<input type="datetime-local" id="plan-when" value="' + esc(planning.when || '') + '"' + (err ? ' aria-invalid="true" aria-describedby="ferr-plan-when"' : '') + '></label>' +
-        '<label class="field" for="plan-note">Note (optional)<input id="plan-note" maxlength="300" value="' + esc(planning.note || '') + '"></label>' +
-        (err ? '<p class="ferr" id="ferr-plan-when" role="alert" style="grid-column:1/-1">' + esc(st.fieldErr.msg) + '</p>' : '');
+      h += '<label class="field" for="plan-note">Note (optional)<input id="plan-note" maxlength="300" value="' + esc(planning.note || '') + '"></label>' +
+        '<p class="small" style="grid-column:1/-1">Details can stay blank until the run starts.</p>';
     }
     h += '</div>';
     /* On my own or with others: the map suggests which (runs: solo), the person decides. A version with an approval role
@@ -32327,8 +32466,10 @@ PF.vk = (function () {
     }
     if (planning) return beside(ctx, h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>Save the plan</button><span class="small">It waits under Runs until someone starts it.</span>' + fb.cancel + '</div></form>', headLen, p, pub);
     var when = plan ? V.planWhen(plan) : null, early = when != null && when > ctx.now();
-    h += '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll check off the steps. You can hand that to someone else at any time.') + '</span>' +
-      (plan ? leavePlan(plan) + declinePlan(plan) : fb.cancel) + '</div></form>';
+    var act = '<div class="row stf-act"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll check off the steps. You can hand that to someone else at any time.') + '</span>' +
+      (plan ? leavePlan(plan) + declinePlan(plan) : fb.cancel) + '</div>';
+    if (plan) h = h.replace('<div class="grid2">', function () { return act + '<div class="grid2">'; });
+    h += (plan ? '' : act) + '</form>';
     return beside(ctx, h, headLen, p, pub);
   }
 
@@ -32348,7 +32489,7 @@ PF.vk = (function () {
     if (!ts.stage) return formGone(ctx, p, esc(ts.why));
     var pub = ts.stage, meta = pub.map.meta, n = pub.info.stage.proposed, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; });
     var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · staged v' + esc(n) + '</div><h1 id="page-h" tabindex="-1">Start a test run</h1><div class="small">' + esc(pub.info.changes || '') + '</div></div></div>') + notices(ctx), headLen = h.length;
-    h += '<form class="panel stack" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
+    h += '<form class="stack stf" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
     var setBy = M.setBy(pub.map);
     meta.context.filter(function (f) { return !Object.prototype.hasOwnProperty.call(setBy, f); }).forEach(function (f) {
       var def = PF.run.typedDef({ snapshot: '' }, pub.map, 'details.' + f);
@@ -34418,7 +34559,13 @@ PF.vk = (function () {
     var t = R.totals(r, map);
     var h = notices(ctx) + pageHead(ctx, r, { title: esc(r.title), status: [{ kind: 'd', html: 'Screen share · ' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) }], prog: V.progress(t.done, t.total),
       how: ' <span class="m-rec">' + esc(who) + '</span>', saysWho: ctx.recording(r) && !r.ended && !r.paused, facts: '<span id="fresh">' + freshness(ctx, r) + '</span>', k: r.paused ? 'paused' : '' });
-    h += '<div class="mission"><div class="stack"><div class="headline" data-s="' + hl.s + '"><div><div class="now">' + esc(K.hlText(r, hl)) + '</div><div>' + esc(hl.sub) + '</div></div></div>';
+    /* Read from across a room: one thing, very large. The step to do now, or the gate to pass, or why nothing moves. Yellow
+       means now, so a paused, stopped or ended run is never yellow. */
+    var nx = R.nextUp(r, map, ''), one = nx.kind === 'step' && nx.step ? K.stepHtml(nx.step, rv) : nx.kind === 'gate' ? esc(nx.gate.title) + '?' : '';
+    var doer = nx.kind === 'step' && nx.step ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
+    h += '<div class="headline ms-one' + (one ? ' gold' : '') + '" data-s="' + hl.s + '"><div><div class="now">' + esc(K.hlText(r, hl)) + '</div>' + (one ? '<div class="ms-big">' + one + '</div>' : '') +
+      '<div class="ms-sub">' + (doer ? esc(nameOf(ctx, doer)) + ' does it. ' : '') + esc(hl.sub) + '</div></div></div>';
+    h += '<div class="mission"><div class="stack">';
     if (cur != null) {
       var p = map.phases[cur];
       h += '<h2>' + esc(p.title) + '</h2><ul class="msteps">' + p.steps.map(function (s) {
@@ -36339,7 +36486,7 @@ PF.vk = (function () {
     var title = typed.title != null ? typed.title : f.title || '', ownId = typed.id != null ? typed.id : f.id || '', file = String(ownId).trim().toLowerCase() || fileIdOf(title);
     /* ‹ Checklists top left, and Cancel goes there too (2.16). */
     var h = V.slab(V.backRow(V.backc('go-back', '#/processes', 'Checklists')) + '<div class="runhead"><div><div class="eyebrow">New checklist</div><h1 id="page-h" tabindex="-1">Write down how something is done</h1></div></div>') + notices(ctx) +
-      '<form class="panel stack" id="new-process-form" data-scope="new-process" novalidate>' +
+      '<form class="stack" id="new-process-form" data-scope="new-process" novalidate>' +
       '<div class="np-tpls" role="group" aria-label="Start from">' + PF.setup.TEMPLATES.slice().sort(function (a, b) { return (a.id === 'blank' ? 0 : 1) - (b.id === 'blank' ? 0 : 1); }).map(function (t) { return '<button type="button" class="chipbtn" data-act="np-tpl" data-id="' + t.id + '" aria-pressed="' + (tpl === t.id) + '">' + esc(t.id === 'assistant' ? 'Ask your AI assistant' : t.title) + '</button>'; }).join('') + '</div>';
     if (tpl === 'assistant') {
       var text = PF.setup.assistantPrompt({ folder: st.fs ? st.fs.name : '', owner: st.me || '', backup: '' });

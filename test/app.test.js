@@ -3315,7 +3315,8 @@ rule('Process page: the checklist shows a handoff as waiting until the recipient
   const { key, json } = app.run();
   assert.ok(!json.recorder.session && !app.PF.run.waitingForHandoff(json));
   app.click('open-process', 'release'); await app.tick();
-  const active = () => /aria-labelledby="active-run-h">[\s\S]*?<\/section>/.exec(app.html())[0];
+  /* The run is one row above the checklist while it needs you, and under "Going now" otherwise. */
+  const active = () => /(?:aria-label="A run that needs you"|aria-labelledby="active-run-h")>[\s\S]*?<\/section>/.exec(app.html())[0];
   assert.match(active(), /Needs you/);
   app.choose('person-blake'); await app.tick(); assert.match(active(), /Waiting for Casey Nguyen/, 'and everyone else sees who it waits for');
   app.choose('person-casey'); await app.tick();

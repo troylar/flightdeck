@@ -565,7 +565,10 @@
       acts: pub ? '<button class="btn" data-act="plan-run" data-id="' + esc(p.id) + '">Plan a run</button><button class="btn' + (active.length ? '' : ' go') + '" data-act="start" data-id="' + esc(p.id) + '">' + I('play') + (active.length ? 'Start a separate run' : 'Start a run') + '</button>' : '' }); h += notices(ctx);
     var allRuns = runs.length > 3 ? '<button class="btn" data-act="runs-of" data-id="' + esc(p.id) + '">All ' + runs.length.toLocaleString('en-US') + ' runs</button>' : '';
     var shownActive = active.slice(0, 3), slots = 3 - shownActive.length;
-    var going = active.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, shownActive) + '</section>' : '';
+    /* A run that needs you leads the page, above the checklist, as one row; the rest stay under it (DESIGN.md, Where to look). */
+    var needs = shownActive.filter(function (r) { return R.standing(r, R.mapOf(r), st.me).s === 'need'; })[0], others = shownActive.filter(function (r) { return r !== needs; });
+    var going = others.length ? '<section class="plain" aria-labelledby="active-run-h"><div class="sec"><h2 id="active-run-h">Going now</h2>' + allRuns + '</div>' + K.runRows(ctx, others) + '</section>' : '';
+    var needRow = needs ? '<section class="cl-needs gold" aria-label="A run that needs you">' + K.runRows(ctx, [needs]) + (others.length ? '' : allRuns) + '</section>' : '';
     var dWhy = p.draft && ((st.unread || {}).drafts || {})[p.draft.file];
     if (dWhy) h += '<div class="notice bad" role="alert"><span><b>' + esc(p.draft.file) + ' couldn\'t be read on the last check</b> (' + esc(dWhy) + '). This is the version read before. It isn\'t edited or saved over until it reads again.</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="a-file-cant-be-read">What to do</button></span></div>';
     /* Drafts sharing this process: named in the line when there are a few; past 3, one summary line and a fold naming them
@@ -598,7 +601,7 @@
     }
     /* One page: the checklist in the middle, edited in place; how runs go opens on its own with a way back. */
     if (V.tabOf(ctx) === 'insights') return h + (insights(ctx, p) || '<section class="panel"><p class="small">No runs yet. This fills in after the first run.</p></section>');
-    var head = h; h = '<div class="stack">';
+    var head = h; h = '<div class="stack">' + needRow;
     if (p.draft && p.draftChanged) {
       var c = M.check(M.parse(p.draft.md), V.checkOptions(ctx));
       h += '<section class="panel"><div class="row between"><h2 style="margin:0">Draft · ' + esc(p.draft.file) + '</h2><span class="small">' + (p.typesChanged && p.typesChanged.length ? 'Step type ' + esc(K.capJoin(p.typesChanged)) + ' changed since v' + pub.info.version + '; publish to use it' : p.draftChanged ? 'Has changes not yet published' : 'Same as the published version') + '</span></div>' + (p.draftTitle ? '<p class="small">Renamed to ' + esc(p.draftTitle) + ' in the draft. Publishing makes it the checklist\'s name.</p>' : '') + checkList(c, ctx.state, 'checks-ov') + designTips(ctx, p.draft.md, p.id, 'tips-ov');
@@ -952,7 +955,7 @@
     var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · v' + pub.info.version + (plan ? ' · ' + esc(V.plannedBy(ctx, plan)) : '') + '</div><h1 id="page-h" tabindex="-1">' + (planning ? 'Plan a run' : plan ? 'Review the plan' : 'Start a run') + '</h1>' + (plan && plan.note ? '<div class="small">' + esc(plan.note) + '</div>' : '') + '</div></div>') + notices(ctx), headLen = h.length;
     if (plan) {
       var saved = meta.roles.filter(function (role) { return Object.prototype.hasOwnProperty.call(plan.roles || {}, role) && plan.roles[role]; });
-      h += '<section class="panel" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
+      h += '<section class="plain stf-sum" aria-labelledby="plan-summary"><h2 id="plan-summary">' + esc(plan.title || meta.title) + '</h2><p>' + esc(planTime(plan)) + '</p>' +
         (saved.length ? '<p class="small">Saved assignments · ' + K.capJoin(saved, function (role) {
           var who = person(ctx, plan.roles[role]);
           return esc(M.tidy(role)) + ' · ' + (who && !who.inactive ? esc(who.name) : 'Person unavailable');
@@ -977,24 +980,31 @@
     }
     else if (pick.chosen) h += '<div class="notice" role="status"><span>Switched to v' + pub.info.version + '. Check the roles and details still make sense.</span></div>';
     var formId = planning ? 'plan-form' : 'start-form', scope = planning ? 'plan:' + p.id + ':' + (planning.from || '') : 'start:' + p.id + ':' + (plan ? plan.id : '');
-    h += '<form class="panel stack" id="' + formId + '" data-scope="' + esc(scope) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.info.folder) + '"' + (plan ? ' data-plan-hash="' + esc(plan._sha) + '" data-plan-conflict="' + (plan._conflicting ? '1' : '') + '"' : '') + '><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(defTitle) + '"></label>';
+    h += '<form class="stack stf' + (plan ? ' rv' : '') + '" id="' + formId + '" data-scope="' + esc(scope) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.info.folder) + '"' + (plan ? ' data-plan-hash="' + esc(plan._sha) + '" data-plan-conflict="' + (plan._conflicting ? '1' : '') + '"' : '') + '><div class="grid2">';
+    var nameBox = '<label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(defTitle) + '"></label>';
+    /* A plan's own question is when; it comes first there. */
+    var whenErr = planning && st.fieldErr && st.fieldErr.id === 'plan-when';
+    if (planning) h += '<label class="field" for="plan-when">When (optional)<input type="datetime-local" id="plan-when" value="' + esc(planning.when || '') + '"' + (whenErr ? ' aria-invalid="true" aria-describedby="ferr-plan-when"' : '') + '></label>' +
+      (whenErr ? '<p class="ferr" id="ferr-plan-when" role="alert" style="grid-column:1/-1">' + esc(st.fieldErr.msg) + '</p>' : '');
     /* A detail a step produces during the run (sets:) isn't asked for here; the form says which step fills it in. */
     var setBy = M.setBy(pub.map), given = pre.details && typeof pre.details === 'object' ? pre.details : {};
     var later = meta.context.filter(function (f) { return Object.prototype.hasOwnProperty.call(setBy, f) && (!(plan && given[f]) || !!PF.run.boundSource(pub.map, f)); });
-    meta.context.filter(function (f) { return later.indexOf(f) < 0; }).forEach(function (f) {
+    var asked = meta.context.filter(function (f) { return later.indexOf(f) < 0; }), must = function (f) { return !planning && M.askOf(pub.map, f).needed; };
+    var needed = asked.filter(must), rest = asked.filter(function (f) { return !must(f); });
+    var box = function (f) {
       var g = typeof given[f] === 'string' ? given[f] : '', def = PF.run.typedDef({ snapshot: '' }, pub.map, 'details.' + f);
       if (!def) { h += askBox(ctx, pub.map, f, null, { value: g, quiet: !!planning }); return; }
       /* A typed detail (2.0) gets its kind's box. A plan's text that doesn't convert is shown beside it, never guessed. */
       var m = plan && g ? PF.run.migrateDetail(def, g) : null, shown = m && (m.verdict === 'exact' || m.verdict === 'converted') ? m.result : plan ? '' : g;
       h += askBox(ctx, pub.map, f, def, { value: shown, quiet: !!planning, note: m && m.verdict !== 'exact' && m.verdict !== 'converted' ? PF.values.ask(def, g) : '' });
-    });
+    };
+    needed.forEach(box);
+    h += nameBox;
+    rest.forEach(box);
     if (later.length) h += '<p class="small" style="grid-column:1/-1">' + K.capJoin(later, function (f) { return '<b>' + esc(M.askOf(pub.map, f).label) + '</b> is filled in for you at the step "' + esc(setBy[f][0].text) + '"'; }, '; ') + '.</p>';
     if (planning) {
-      var err = st.fieldErr && st.fieldErr.id === 'plan-when';
-      h += '<p class="small" style="grid-column:1/-1">Details can stay blank until the run starts.</p>' +
-        '<label class="field" for="plan-when">When (optional)<input type="datetime-local" id="plan-when" value="' + esc(planning.when || '') + '"' + (err ? ' aria-invalid="true" aria-describedby="ferr-plan-when"' : '') + '></label>' +
-        '<label class="field" for="plan-note">Note (optional)<input id="plan-note" maxlength="300" value="' + esc(planning.note || '') + '"></label>' +
-        (err ? '<p class="ferr" id="ferr-plan-when" role="alert" style="grid-column:1/-1">' + esc(st.fieldErr.msg) + '</p>' : '');
+      h += '<label class="field" for="plan-note">Note (optional)<input id="plan-note" maxlength="300" value="' + esc(planning.note || '') + '"></label>' +
+        '<p class="small" style="grid-column:1/-1">Details can stay blank until the run starts.</p>';
     }
     h += '</div>';
     /* On my own or with others: the map suggests which (runs: solo), the person decides. A version with an approval role
@@ -1061,8 +1071,10 @@
     }
     if (planning) return beside(ctx, h + '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me ? '' : ' disabled') + '>Save the plan</button><span class="small">It waits under Runs until someone starts it.</span>' + fb.cancel + '</div></form>', headLen, p, pub);
     var when = plan ? V.planWhen(plan) : null, early = when != null && when > ctx.now();
-    h += '<div class="row"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll check off the steps. You can hand that to someone else at any time.') + '</span>' +
-      (plan ? leavePlan(plan) + declinePlan(plan) : fb.cancel) + '</div></form>';
+    var act = '<div class="row stf-act"><button class="btn go" type="submit" id="start-submit"' + (st.me && !(plan && plan._copiesDiffer) ? '' : ' disabled') + '>' + I('play') + (early ? 'Start early' : 'Start the run') + '</button><span class="small">' + (soloMap ? 'It\'s your run. You can bring someone in at any time.' : 'You\'ll check off the steps. You can hand that to someone else at any time.') + '</span>' +
+      (plan ? leavePlan(plan) + declinePlan(plan) : fb.cancel) + '</div>';
+    if (plan) h = h.replace('<div class="grid2">', function () { return act + '<div class="grid2">'; });
+    h += (plan ? '' : act) + '</form>';
     return beside(ctx, h, headLen, p, pub);
   }
 
@@ -1082,7 +1094,7 @@
     if (!ts.stage) return formGone(ctx, p, esc(ts.why));
     var pub = ts.stage, meta = pub.map.meta, n = pub.info.stage.proposed, people = PF.people.sorted(ctx).filter(function (x) { return !x.inactive; });
     var h = V.slab(fb.row + '<div class="runhead"><div><div class="eyebrow">' + esc(meta.title) + ' · staged v' + esc(n) + '</div><h1 id="page-h" tabindex="-1">Start a test run</h1><div class="small">' + esc(pub.info.changes || '') + '</div></div></div>') + notices(ctx), headLen = h.length;
-    h += '<form class="panel stack" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
+    h += '<form class="stack stf" id="start-form" data-scope="' + esc('test:' + p.id + ':' + pub.folder) + '" data-process="' + esc(p.id) + '" data-folder="' + esc(pub.folder) + '" data-test="1"><div class="grid2"><label class="field" for="run-title">Name of this run<input id="run-title" maxlength="100" value="' + esc(meta.title + ' (test) · ' + U.day(new Date().toISOString())) + '"></label>';
     var setBy = M.setBy(pub.map);
     meta.context.filter(function (f) { return !Object.prototype.hasOwnProperty.call(setBy, f); }).forEach(function (f) {
       var def = PF.run.typedDef({ snapshot: '' }, pub.map, 'details.' + f);

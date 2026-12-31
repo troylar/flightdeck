@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "b8599f71cf49e60ec7b9ec0fb1c413a4fbf010e1e3ed2f2c2333e409383c3bf8",
-      "reviewed": "docs only; checked for direct writes and unconditional deletes: none added"
+      "sha256": "029b260a5e1e50cc0b1a33b77ebc3d9cdaaaac6e7806676d1918a11b5ec4a3a9",
+      "reviewed": "docs/design.md section 50 describes the Split look for runs and starting and ending; no writes added"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -429,8 +429,8 @@
       "reviewed": "Split look (GH-184): new font and license, strip wording and styles; wording and CSS only, checked for direct writes and unconditional deletes: none added"
     },
     "src/page.html": {
-      "sha256": "4aa2056f673739568d90265a0bcfd3b3a79ef34d82e2a98b972967aa31ea5e16",
-      "reviewed": "page styles only; checked for direct writes and unconditional deletes: none added"
+      "sha256": "bb9914aaef072a520250d17dfb68beb333e81868612e460371940f5c9dae7c7e",
+      "reviewed": "Runs finished-column CSS; no writes added"
     },
     "src/releases.json": {
       "sha256": "1d482108e5faf8ab8a914955ced4d335a9273925d848d91c26d97bb403ca6ca5",
@@ -469,8 +469,8 @@
       "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/common.js": {
-      "sha256": "7217117f2129115b28779bec68bcc874201f054860df4c81d0f89bfdae75ce5b",
-      "reviewed": "GH-184 checklist and editing pages: layout, CSS, view markup; checked for direct writes and unconditional deletes: none added"
+      "sha256": "ee9f963e41aab7e61036ccfbdebbaf42103a957281286abe889198b0845945be",
+      "reviewed": "Split look for Runs, Follow-ups, start, finish, receipt, screen share and phone fixes: HTML strings and CSS only; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/detailbox.js": {
       "sha256": "480c1b6d1fe5867742bc6ac7ceffdf08f6cf6d8c378942974e6a8c8665b19744",
@@ -489,32 +489,32 @@
       "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/home.js": {
-      "sha256": "e8d4128b451bb2f52c5a4e3995a824ea4b7d6fb28bd2a32d168f0309bac8a480",
-      "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
+      "sha256": "ca1e5b7f1c6d08dad3cdff648429dd7a099b73599872b72fadbeca3e0e708d74",
+      "reviewed": "Test run badge on the Runs lead card; no writes added"
     },
     "src/ui/views/insights.js": {
       "sha256": "37432026c4731ca80d79bbbe1ca0f89407d8f7f9c3769b33a27cea1684717a55",
       "reviewed": "How runs go keeps a count of none that left runs out; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/manage.js": {
-      "sha256": "3f1385a3a4c2211393b80a7f568fd0511924d8fd7f553cd17029c5fd9767fa09",
-      "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
+      "sha256": "feafad5c766a19bebee30f7a0bd131a6cb0e58ec51d7d14e3a6b4b83d80b82cb",
+      "reviewed": "Split look for Runs, Follow-ups, start, finish, receipt, screen share and phone fixes: HTML strings and CSS only; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/overlays.js": {
       "sha256": "572ed4517f284d8c74627e901ede3ed618a2d27c0822eead2512ee32c1405085",
       "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/pages.js": {
-      "sha256": "5056e020c328b30bee5cd5014f9efbc25b946768d708b59ae0a344855bed70f8",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "ccf6a8a8e2a690661810ee8e9ba08458f73e5a9160b8553da3f45ada9766bdb9",
+      "reviewed": "Split look for Runs, Follow-ups, start, finish, receipt, screen share and phone fixes: HTML strings and CSS only; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/practice.js": {
       "sha256": "7f122016124ab5a1cb297675fd7a584249b13ec8bbe48f8fa1c7c9704d47c0f3",
       "reviewed": "Reviewed the combined practice, active runs, planning, publishing, corrections, follow-ups and receipt workflows. They use existing checked writers and add no direct writes or unconditional deletes."
     },
     "src/ui/views/process.js": {
-      "sha256": "94bafcd362316417efec586e706da86a7d31d6dbc0764f739e029c371795e298",
-      "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
+      "sha256": "94bdd5dfbe8dafc6d48bcd51f44ce2a52004587ab1d8465b7eb20320096e0762",
+      "reviewed": "Split look for Runs, Follow-ups, start, finish, receipt, screen share and phone fixes: HTML strings and CSS only; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/reports.js": {
       "sha256": "46d06b9dcea7c0c3a4a7b49e8ac40c7df2ae0f3fd600c88910cff3309a39b354",

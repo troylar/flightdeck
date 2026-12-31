@@ -146,7 +146,8 @@ function surfaces(o, id) {
   const nu = RV.nextUp(r, map, 'person-avery'), tj = nu.kind === 'step' && nu.phaseIndex === 0 ? nu.tracks.filter(t => t.track.id === 'tj')[0] : null;
   const left = tj ? tj.left : map.phases[0].steps.filter(x => x.track === 'tj' && !RV.answered(r, x)).length;
   out.track = left === 0;
-  const ms = V.mission(viewCtx(r, id)), li = around(ms, ms.indexOf(text), '<li', '</li>');
+  /* The step's row in the list: screen share's large "step to do now" above it repeats the words of a step that isn't done. */
+  const ms = V.mission(viewCtx(r, id)), li = around(ms, ms.indexOf(text, ms.indexOf('class="msteps"')), '<li', '</li>');
   out.screenShare = !li || (/data-a="done"/.test(li) && !/class="timer/.test(li));
   const rc = V.receipt(viewCtx(r, id)), rrow = around(rc, rc.indexOf(text), '<div class="rrow"', '</div>');
   out.receipt = /class="ric done"/.test(rrow);

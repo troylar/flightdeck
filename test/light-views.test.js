@@ -575,7 +575,7 @@ rule('Finish: no follow-ups is one Add a follow-up that opens the form; no corre
 rule('Runs: Export evidence is with the finished runs, finished runs show the newest 8 with the rest one click away, and cards drop the version', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); app.click('nav', 'runs'); await app.tick();
   const html = app.html(), head = between(html, 'class="runhead"', 'class="rls"');
-  assert.ok(!/data-act="ev-range"/.test(head) && /Finished<span class="dot">&nbsp;·&nbsp;<\/span>\d+<\/h2><button class="mini" data-act="ev-range"/.test(html), 'Export evidence beside Finished');
+  assert.ok(!/data-act="ev-range"/.test(head) && /Finished<span class="dot">&nbsp;·&nbsp;<\/span>\d+<\/h2><\/div><div class="rl-tools">(?:(?!<\/section>)[\s\S])*?data-act="ev-range"/.test(html), 'Export evidence beside Finished');
   const fin = between(html, 'Finished<span class="dot">&nbsp;·&nbsp;</span>', '</section>'), n = +/Finished<span class="dot">&nbsp;·&nbsp;<\/span>(\d+)/.exec(html)[1];
   const shownCards = (visible(fin).match(/class="rl ended"/g) || []).length, all = (fin.match(/class="rl ended"/g) || []).length;
   assert.ok(n > 8 ? shownCards === 8 && all === n && /Earlier finished runs \(\d+\)/.test(fin) : shownCards === n, 'newest 8: ' + shownCards + ' of ' + n);

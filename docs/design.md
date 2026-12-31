@@ -26,7 +26,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | Search, insights and evidence | [22](#22-search-117), [23](#23-insights-how-runs-go-117), [24](#24-evidence-export-117) |
 | Other apps and AI assistants | [12](#12-ai-assistant-contract-agentsmd-part-of-v1), [26](#26-other-apps-read-118-request-120-and-report-20), [27](#27-editing-a-draft-with-your-ai-assistant-proposals-the-soft-lock-and-live-apply-119-slices-1-and-2), [41](#41-team-values-29), [42](#42-ai-assistant-files-in-the-app-212) |
 | File formats and older copies | [28](#28-file-formats-and-compatibility-the-cross-version-harness-20-slice-1a-and-the-121-bridge-slice-1b), [38](#38-typed-values-20) |
-| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-43), [48](#48-clear-the-first-time-44), [49](#49-the-next-step-first-46), [50](#50-split-run-home-checklists-and-editing) |
+| Look, navigation and accessibility | [11](#11-screens-and-the-delight-bar), [29](#29-back-and-forward-1220), [36](#36-fresh-coat-24), [46](#46-the-70s-look-one-look-for-three-tools-43), [47](#47-a-run-shows-one-step-at-a-time-43), [48](#48-clear-the-first-time-44), [49](#49-the-next-step-first-46), [50](#50-split-run-home-checklists-runs-starting-and-ending) |
 | The team and the project | [2](#2-team-decisions-2026-10-17), [14](#14-team-ownership), [15](#15-v1-boundary-and-acceptance-test), [16](#16-later-only-when-a-real-run-asks-for-it), [17](#17-still-open) |
 | Corrections and follow-ups | [19](#19-versions-and-staging-staging-built-in-21) (*Corrections*), [7](#7-runs-v1) (*Follow-ups after the run*) |
 
@@ -93,7 +93,7 @@ For the **4.2.0** workflows, see the [illustrated run guide](run-guide.md) and t
 | 47 | [A run shows one step at a time (4.3)](#47-a-run-shows-one-step-at-a-time-43) | Partly superseded (see §49) |
 | 48 | [Clear the first time (4.4)](#48-clear-the-first-time-44) | Current |
 | 49 | [The next step first (4.6)](#49-the-next-step-first-46) | Current, except where §50 replaces it |
-| 50 | [Split: Run, Home, checklists and editing](#50-split-run-home-checklists-and-editing) | Current |
+| 50 | [Split: Run, Home, checklists, runs, starting and ending](#50-split-run-home-checklists-runs-starting-and-ending) | Current |
 
 ### Releases and sections
 
@@ -1568,9 +1568,9 @@ Status: **Current.** It replaces the gold block behind a page's headline, its ar
 - **Where this differs from `DESIGN.md`.** That file is shared with Sightline and Dailies, and Flightdeck needs it to allow: the tool's color on the one thing to do now, not only the top block, switcher, pictures and bars; terracotta, rust and olive as phase header bands with words on them; an outlined Ask button; and a second-line color on gold (`#3D4A24`, already used in the top block and listed in `tools/design.json` as an older color).
 - **Tests.** `test/next-step.test.js` (marks, standings, time words, Home's choice, a week's filter, who took part), `test/light-views.test.js`, `test/look.test.js` (gold, phase numbers, Finish, Just finished, color meanings) and `test/contrast.test.js`.
 
-## 50. Split: Run, Home, checklists and editing
+## 50. Split: Run, Home, checklists, runs, starting and ending
 
-Status: **Current** for the shared parts, Run, Home, the checklist pages and editing. `DESIGN.md` has the look, and says when a page with no now keeps two sides. The other pages take its colors and font and keep their layout from §46 to §49 until they are restyled. It replaces those sections' gold top bar, stripes and fonts, and on Run the phase color bands. No action, saved field or file format changes.
+Status: **Current** for the shared parts, Run, Home, the checklist pages, editing, Runs, Follow-ups, starting and ending. `DESIGN.md` has the look, and says when a page with no now keeps two sides. The other pages take its colors and font and keep their layout from §46 to §49 until they are restyled. It replaces those sections' gold top bar, stripes and fonts, and on Run the phase color bands. No action, saved field or file format changes.
 
 - **The line.** Run and Home are the past color left of 50% and the page right of it, with the yellow line between. Above 800px wide. When the run can't be read from the folder or isn't saved, the strip's line is dashed, its tag is outlined and it says *As of* with a time.
 - **The strip** (`runStrip` in `run.js`). Every step of the run: done on the left, to go on the right, the current one against the line. A width comes from the time a step took where Start was pressed, or else its `expect`. A step with neither is a dotted mark of one width, never a guessed time, so there is no time axis. With many steps, neighboring marks are grouped and thinner, so every step is counted and none is clipped. The current mark is yellow only when the run is going and this window is recording; otherwise it is outlined. Under it: *N of M done*, *N to go*, and *Then at least X*, the time after this one, with the count of steps that have no usual time.
@@ -1587,3 +1587,9 @@ Status: **Current** for the shared parts, Run, Home, the checklist pages and edi
 - **How runs go** leads on the color side with the typical completed run and how the runs ended. A step that went off-script shows its first count; its other counts are behind a press.
 - **Flight plan** is one surface: each phase's steps on the left, its time and gate beside them above 800px. Why runs weren't counted is behind a press. *Show all steps* sits with the view switch, and it keeps the 1320px page width.
 - **The builder.** Phases are a heading over a rule, steps are rows with their drag handles, and the part being edited is marked in ink, never yellow.
+- **Runs.** The first run that needs you is the yellow card across the line, saying why (the step, the gate, or that it's waiting to be picked up), its checklist and how many steps are done. The others follow as rows across the line, under how each stands. With a card, *Start a run* is outlined. Planned runs sit on the blank page. Finished runs sit on the past color with *Filter runs* and *Export evidence* beside them and the weekly chart; each row says how many steps were done. With no runs, none finished or none in six weeks, that part is one line.
+- **Follow-ups** are rows with a line between them, the first one larger. What's open is on the blank page; what was resolved is on the past color.
+- **Start, Plan and Review** have no box round the form. What a run can't start without comes first and large, then its name, then what can wait. Planning asks *When* first. Reviewing a plan puts Start, Leave and Decline above the values.
+- **Finish and Receipt** look back, so the whole page is the past color, split by lines. Printing is always light, with the title in full and none of the page's buttons.
+- **Screen share** takes the screen's whole width: the step to do now, very large, on yellow, then the phase's steps, the gates and who's on what. A gate to pass is asked the same way; a paused, blocked or ended run is never yellow.
+- **On a checklist's page**, a run that needs you is one yellow row above the checklist.

@@ -74,7 +74,7 @@ PF.vk = (function () {
     return { past: draw('past', m.slice(0, at)), ahead: draw('ahead', m.slice(at)) };
   }
   /* split: Home's row across the line, wider than a phone: the words left of it, the run's marks on both sides of it. */
-  function runRow(ctx, r, split) {
+  function runRow(ctx, r, split, count) {
     var map = PF.run.mapOf(r), hl = headline(r, map), t = PF.run.totals(r, map), k = runKey(r);
     var warn = (r._conflicts && r._conflicts.length ? 'Conflict copy found' : '') || ((ctx.state.missing || {})[k] ? 'Its file is gone from the team folder' : '');
     var how = PF.run.standing(r, map, ctx.state.me).s, still = how === 'wait' || how === 'pause';
@@ -87,7 +87,7 @@ PF.vk = (function () {
     }
     return '<li><button class="rl' + (r.ended ? ' ended' : '') + '" data-act="open-run" data-id="' + esc(k) + '"><span class="ico">' + I(listIcon(map, r.types)) + '</span>' +
       '<span class="nm"><b title="' + esc(r.title) + '">' + esc(r.title) + '</b><span class="small">' + esc(ctx.processTitle(r.process)) + testTag(r) + '</span>' + (warn ? '<span class="small warn">' + shape('stuck') + warn + '</span>' : '') + '</span>' +
-      (r.ended ? '' : runLine(r, map, 0, still)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) + said + '</button></li>';
+      (r.ended ? '' : runLine(r, map, 0, still)) + avatar(ctx, r.recorder.person, true, true) + runStat(ctx, r, map) + (count && r.ended ? '<span class="small of" aria-hidden="true">' + t.done + ' of ' + t.total + '</span>' : '') + said + '</button></li>';
   }
   /* How long a step has been going against how long it's expected to take, and when it's due: a bar and the words. */
   function stepTime(r, s, now) {
@@ -96,7 +96,7 @@ PF.vk = (function () {
     if (!exp) return '<span class="time none"><span>' + esc(U.agoWords(on) + due + '. No usual time to compare.') + '</span></span>';
     return '<span class="time' + (on > exp ? ' over' : '') + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + esc(U.ofWords(on, exp, true) + due) + '</span></span>';
   }
-  function runRows(ctx, list, split) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r, split); }).join('') + '</ul>'; }
+  function runRows(ctx, list, split, count) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r, split, count); }).join('') + '</ul>'; }
   /* The examples in a browser that refuses storage live in this tab only. The page shell's badge says so, short on screen and
      in full to screen readers; it holds nothing focusable, so it never traps or takes focus. */
   function tabOnly(ctx) {

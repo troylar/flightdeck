@@ -2186,9 +2186,10 @@ rule('Runs: the first view shows at most 50 running and 50 finished runs, says h
   const { ctx, state } = manyRuns(70, 1950);
   let html = V.runs(ctx);
   assert.strictEqual(cards(html), 108, 'at most 50 running, the 8 newest finished and 50 earlier ones on the first view');
-  assert.ok(/Showing 50 of 1,942/.test(html) && /Showing 50 of 70/.test(html));
+  // The first run that needs you is the card above the rows, so the rows page over the other 69.
+  assert.ok(/Showing 50 of 1,942/.test(html) && /Showing 50 of 69/.test(html));
   assert.ok(/<button type="button" class="btn" data-act="more" data-id="runs-ended"[^>]*>Show 50 more<\/button>/.test(html));
-  assert.ok(/data-act="more" data-id="runs-running"[^>]*>Show 20 more</.test(html), 'says how many more when it\'s fewer than 50');
+  assert.ok(/data-act="more" data-id="runs-running"[^>]*>Show 19 more</.test(html), 'says how many more when it\'s fewer than 50');
   state.more = { 'runs-ended': 100 };
   html = V.runs(ctx);
   assert.strictEqual(cards(html), 158); assert.ok(/Showing 100 of 1,942/.test(html));
@@ -2199,7 +2200,7 @@ rule('Runs: the first view shows at most 50 running and 50 finished runs, says h
 budget('Runs: a short list has no paging line, and growing to 500 cards still renders quickly', () => {
   const small = manyRuns(3, 10);
   const h = V.runs(small.ctx);
-  assert.ok(!/Showing \d/.test(h) && !/data-act="more"/.test(h) && cards(h) === 13);
+  assert.ok(!/Showing \d/.test(h) && !/data-act="more"/.test(h) && cards(h) === 12 && /class="big1 run/.test(h));
   const { ctx, state } = manyRuns(0, 1950);
   state.more = { 'runs-ended': 500 };
   const t = process.hrtime.bigint(); const html = V.runs(ctx); const ms = Number(process.hrtime.bigint() - t) / 1e6;
