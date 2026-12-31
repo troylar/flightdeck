@@ -9823,7 +9823,7 @@ rule('Review: Check again keeps its button and says what it found', async () => 
   app.click('health-again');
   assert.ok(/data-act="health-again" aria-disabled="true"/.test(app.html()), 'while it runs, the button stays where focus is');
   await app.tick(300);
-  assert.ok(/Checked again: (all clear\.|\d+ things? (needs? action|(is|are) worth a look)\.)/.test(app.html()), 'said on the page');
+  assert.ok(/Checked again: (all clear\.|nothing needs action, \d+ notes?\.|\d+ things? (needs? action|(is|are) worth a look)\.)/.test(app.html()), 'said on the page');
 });
 
 rule('Review: saving an evidence pack says it went to the downloads', async () => {

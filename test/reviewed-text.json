@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "b449660b7e6c94322c9538a3e5a7511ecf010fbb8f652f908a9c0214bcbc17fb",
-      "reviewed": "Split look for skills, folder pages, first use, dialogs and ten fixes; checked for direct writes and unconditional deletes: none added"
+      "sha256": "b86e30f927266eb8810d4dee249b743407169bdea2696141b0377415a7861837",
+      "reviewed": "Which checklist chevron room, Folder health button alignment and headline, link-confirm wrapping, darker screenshot backdrop; checked for direct writes and unconditional deletes: none added"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -429,8 +429,8 @@
       "reviewed": "Fixed font file from Dailies (tabular numbers no longer widen punctuation), Quiet shape in DESIGN.md, spacing in the delegate and correction dialogs; checked for direct writes and unconditional deletes: none added"
     },
     "src/page.html": {
-      "sha256": "2f8e691330622f130f3770d4ba9188adbaeffa6a36e7875e14a10b22b9fa6710",
-      "reviewed": "Split look for skills, step types, folder pages, first use, dialogs and ten fixes; checked for direct writes and unconditional deletes: none added"
+      "sha256": "d8b33d6361e5def64b29ddaf0047377c4d14187604d3d5fae2fb96bd43c8e89f",
+      "reviewed": "Which checklist chevron room, Folder health button alignment and headline, link-confirm wrapping, plain screenshot backdrop; checked for direct writes and unconditional deletes: none added"
     },
     "src/releases.json": {
       "sha256": "1d482108e5faf8ab8a914955ced4d335a9273925d848d91c26d97bb403ca6ca5",
@@ -445,8 +445,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "5d5da0d2b385a07005e04f118edc91978201c53862d93507c72071acccf1c4c8",
-      "reviewed": "GH-184 round two: Split layout on Run and Home (wording, CSS, view markup, fold focus); checked for direct writes and unconditional deletes: none added"
+      "sha256": "3a29f967d348287155a3843a47ffaf1cff652cb31fb14e2c3965fed34e03f9e6",
+      "reviewed": "Which checklist chevron room, Folder health button alignment and headline, link-confirm wrapping, darker screenshot backdrop; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",
@@ -485,8 +485,8 @@
       "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/health.js": {
-      "sha256": "6449428d586b8353db60fb3255b5233556ef76237ab881cfbaf2107d14674d0b",
-      "reviewed": "Split look for skills, folder pages, first use, dialogs and ten fixes; checked for direct writes and unconditional deletes: none added"
+      "sha256": "e5e104fbb7973ca5a21ffc8d75e46775e38762d0ad872c9237256fc95959d31b",
+      "reviewed": "Which checklist chevron room, Folder health button alignment and headline, link-confirm wrapping, darker screenshot backdrop; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/home.js": {
       "sha256": "fedd3a84dec7dd017681ce06c334c054002fd1939a124f497d058c733c1d0f8d",

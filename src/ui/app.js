@@ -1136,7 +1136,7 @@
     }).then(function () {
       if (g !== gen) return; state.healthBusy = false;
       /* Check again often finds what was already listed, so it says that it ran and what it found. */
-      if (asked && state.view === 'health') { var n = ctx.health(true).counts; say('Checked again: ' + (n.stop ? n.stop + (n.stop === 1 ? ' thing needs' : ' things need') + ' action.' : n.warn ? n.warn + (n.warn === 1 ? ' thing is' : ' things are') + ' worth a look.' : 'all clear.'), 'good'); }
+      if (asked && state.view === 'health') { var n = ctx.health(true).counts; say('Checked again: ' + (n.stop ? n.stop + (n.stop === 1 ? ' thing needs' : ' things need') + ' action.' : n.warn ? n.warn + (n.warn === 1 ? ' thing is' : ' things are') + ' worth a look.' : n.info ? 'nothing needs action, ' + n.info + (n.info === 1 ? ' note.' : ' notes.') : 'all clear.'), 'good'); }
       render();
     }, function (e) {
       if (g !== gen) return; state.healthBusy = false; if (!(e && e.cancelled)) state.healthErr = e && e.message || String(e); render();

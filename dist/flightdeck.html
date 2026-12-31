@@ -640,6 +640,7 @@ table.grid td.cold { color: var(--muted); }
 
 /* Lightbox and help */
 .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(8,12,16,.82); display: grid; place-items: center; padding: 16px; }
+.overlay:has(.lb-box) { backdrop-filter: brightness(0); }
 .lb-box { width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; }
 .lb-media { background: var(--card); border-radius: 10px; overflow: auto; max-height: calc(100vh - 140px); }
 .lb-media img { display: block; width: 100%; height: auto; }
@@ -648,7 +649,8 @@ table.grid td.cold { color: var(--muted); }
 .lb-bar button { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #EEF2F4; border-radius: 7px; padding: 6px 12px; font-weight: 600; }
 .help { background: var(--card); color: var(--ink); border-radius: 12px; padding: 20px 22px; width: min(460px, 100%); max-height: calc(100vh - var(--keep-h) - 32px); overflow: auto; overscroll-behavior: contain; }
 .cs-box { width: min(620px, 100%); }
-.help dl { display: grid; grid-template-columns: minmax(70px, max-content) 1fr; gap: 6px 12px; margin: 0 0 12px; }
+.help dl { display: grid; grid-template-columns: minmax(70px, max-content) minmax(0, 1fr); gap: 6px 12px; margin: 0 0 12px; }
+.help dd { overflow-wrap: anywhere; }
 .help h3 { font-size: 14px; margin: 14px 0 4px; }
 .help dt { font-family: var(--mono); font-weight: 600; }
 
@@ -3089,7 +3091,10 @@ html.work-on .top { display: none; }
   main > .status-card.panel:is([data-s="update"], [data-s="missing"]) .pill { background: none; color: inherit; border: 1px solid currentColor; }
   main > .status-card:is([data-s="current"], [data-s="unaffected"]) { border-left: 0; }
   /* Dialogs: rows over lines, no boxes inside the box. */
-  .wc-row { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding-inline: 2px; }
+  .wc-row { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding-inline: 2px 36px; }
+  /* A folder problem's button sits at the right edge, the same place on every row. */
+  main .hz-issue > .hz-main { flex: 1 1 320px; max-width: none; }
+  .hz-main > p { max-width: 72ch; }
   .rn-chg { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
   /* A search hit is bold and underlined: yellow is for now and needs you. */
   mark { background: var(--chip); color: inherit; font-weight: 800; text-decoration: underline; }
@@ -37686,9 +37691,9 @@ PF.vk = (function () {
     var h = V.slab(back(ctx, 'health') + V.pageHead('Folder health', 'Folder health', 'What in the team folder needs a person, and what\'s fine. Flightdeck never fixes files by itself; each problem says what you can do.',
       '<button type="button" class="btn" data-act="health-again"' + (busy ? ' aria-disabled="true"' : '') + '>' + I('swap') + 'Check again</button><button type="button" class="btn" data-act="health-copy"' + (rep && rep.scanned && !busy ? '' : ' disabled') + '>' + I('copy') + 'Copy details</button><span class="small" id="copy-msg" role="status"></span>', 'page-h')) + notices(ctx);
     var kind = busy && !(rep && rep.scanned) ? 'busy' : n.stop ? 'stop' : n.warn ? 'warn' : 'ok';
-    var head = kind === 'busy' ? 'Checking every file…' : n.stop ? plural(n.stop, 'thing needs', 'things need') + ' action' : n.warn ? plural(n.warn, 'thing is', 'things are') + ' worth a look' : 'All clear';
+    var head = kind === 'busy' ? 'Checking every file…' : n.stop ? plural(n.stop, 'thing needs', 'things need') + ' action' : n.warn ? plural(n.warn, 'thing is', 'things are') + ' worth a look' : n.info ? 'Nothing needs action, ' + plural(n.info, 'note', 'notes') : 'All clear';
     var sub = kind === 'busy' ? (st.healthFound ? plural(st.healthFound, 'file') + ' found so far.' : 'Listing the folder.') + ' A big folder takes a minute.'
-      : hs && hs.scan ? (!n.stop && !n.warn && n.info ? plural(n.info, 'note', 'notes') + ' below · ' : '') + 'Checked ' + esc(U.hm(hs.scan.at)) + ' · ' + plural(hs.scan.files, 'file') + ' in ' + (hs.scan.ms < 1000 ? 'under a second' : Math.round(hs.scan.ms / 1000) + ' s') + (fs ? ' · ' + esc(fs.name) : '') + (busy ? ' · checking again…' : '') : '';
+      : hs && hs.scan ? 'Checked ' + esc(U.hm(hs.scan.at)) + ' · ' + plural(hs.scan.files, 'file') + ' in ' + (hs.scan.ms < 1000 ? 'under a second' : Math.round(hs.scan.ms / 1000) + ' s') + (fs ? ' · ' + esc(fs.name) : '') + (busy ? ' · checking again…' : '') : '';
     if (st.healthErr) h += '<div class="notice bad" role="alert"><span><b>The check didn\'t finish.</b> ' + esc(st.healthErr) + '</span><button class="btn" data-act="health-again">Try again</button></div>';
     h += '<section class="hz-sum ' + kind + '" aria-live="polite"><span class="hz-mark" aria-hidden="true">' + (kind === 'ok' ? I('check') : kind === 'busy' ? I('pulse') : I('flag')) + '</span><div><div class="hz-head">' + head + '</div><div class="small">' + sub + '</div></div>' +
       (kind === 'busy' ? '<span class="hz-busy" aria-hidden="true"></span>' : '') + '</section>';
@@ -39707,7 +39712,7 @@ PF.examples = (function () {
     }).then(function () {
       if (g !== gen) return; state.healthBusy = false;
       /* Check again often finds what was already listed, so it says that it ran and what it found. */
-      if (asked && state.view === 'health') { var n = ctx.health(true).counts; say('Checked again: ' + (n.stop ? n.stop + (n.stop === 1 ? ' thing needs' : ' things need') + ' action.' : n.warn ? n.warn + (n.warn === 1 ? ' thing is' : ' things are') + ' worth a look.' : 'all clear.'), 'good'); }
+      if (asked && state.view === 'health') { var n = ctx.health(true).counts; say('Checked again: ' + (n.stop ? n.stop + (n.stop === 1 ? ' thing needs' : ' things need') + ' action.' : n.warn ? n.warn + (n.warn === 1 ? ' thing is' : ' things are') + ' worth a look.' : n.info ? 'nothing needs action, ' + n.info + (n.info === 1 ? ' note.' : ' notes.') : 'all clear.'), 'good'); }
       render();
     }, function (e) {
       if (g !== gen) return; state.healthBusy = false; if (!(e && e.cancelled)) state.healthErr = e && e.message || String(e); render();
