@@ -70,7 +70,7 @@ PF.vk = (function () {
     var m = PF.run.marks(r, map, LINE_MAX), at = -1, done = 0;
     m.forEach(function (x, i) { if (x.s === 'now') at = i; if (x.s === 'done') done++; });
     if (at < 0) at = done;
-    var draw = function (cls, list) { return '<span class="ln ' + cls + (still ? ' still' : '') + '" aria-hidden="true">' + list.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' ph' : '') + '"></i>'; }).join('') + '</span>'; };
+    var draw = function (cls, list) { return '<span class="ln ' + cls + (still ? ' still' : '') + '" aria-hidden="true" style="max-width:' + (list.length * 36) + 'px">' + list.map(function (x) { return '<i class="' + x.s + (x.gate ? ' g' : '') + (x.first ? ' ph' : '') + '"></i>'; }).join('') + '</span>'; };
     return { past: draw('past', m.slice(0, at)), ahead: draw('ahead', m.slice(at)) };
   }
   /* split: Home's row across the line, wider than a phone: the words left of it, the run's marks on both sides of it. */

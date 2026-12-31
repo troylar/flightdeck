@@ -753,10 +753,10 @@ rule('Compare versions and the flight plan say what each number left out, throug
   assert.ok(/<th scope="row"[^>]*>v0<\/th><td>1<\/td><td>0<\/td><td>—<\/td><td><span class="small ins-q">Not counted: 1 run, a time is later than now, by the clock of whoever checked off steps\./.test(cmp), cmp.slice(0, 1200));
   state.ptab = 'checklist';
   const fp = V.checklistPanel(ctx, p);
-  assert.ok(/A completed run typically takes [^<]+<\/span> <span class="small ins-q">Not counted: 1 run, a time is later than now, by the clock of whoever checked off steps\./.test(fp), 'the landed time says what it left out');
-  assert.ok(/went off-script in 1 of 2 runs <span class="small ins-q">Not counted: 1 run, history incomplete\./.test(fp), fp.slice(fp.indexOf('Turbulence'), fp.indexOf('Turbulence') + 400));
-  const joined = fp.match(/.{0,40}[^ ]<span class="small ins-q">/g) || [];
-  assert.deepStrictEqual(joined, [], 'a Not counted line inside a sentence is a word apart from it, never "(3 of 5 runs)Not counted"');
+  /* The number first; the reasons wait behind a press (docs/design.md section 50). */
+  const held = '<details class="fp-why"[^>]*><summary class="small">Not counted<span class="sr">, [^<]+</span></summary><p class="small ins-q">Not counted: 1 run, ';
+  assert.ok(new RegExp('A completed run typically takes [^<]+</span>' + held + 'a time is later than now, by the clock of whoever checked off steps\\.').test(fp), 'the landed time says what it left out');
+  assert.ok(new RegExp('went off-script in 1 of 2 runs</span></div>' + held + 'history incomplete\\.').test(fp), fp.slice(fp.indexOf('Turbulence'), fp.indexOf('Turbulence') + 400));
 });
 rule('Runs: Show current numbers can come back with no runs, and then says nothing changed', () => {
   const { ctx, state, runs } = insightsSetup(2);

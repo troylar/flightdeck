@@ -52,7 +52,18 @@ rule('Process page, not its owner: a line for each suggested change with the res
   assert.ok(folded(html, 'sk:release'), 'skills folded');
   assert.ok(/<summary><h2 id="sk-h" tabindex="-1">[\s\S]{0,300}?Skills<span class="dot">&nbsp;·&nbsp;<\/span>2<span class="dot">&nbsp;·&nbsp;<\/span>2 need attention<\/h2><\/summary>/.test(html), 'one line with the count and what needs an update');
   assert.ok(!shown(html, /Ready for a skill\?/) && inHtml(html, /Ready for a skill\?/) && !shown(html, /needs update/), 'readiness and the list are inside it');
-  assert.ok(html.indexOf('data-disc="sk:release"') > html.indexOf('id="pr-h"'), 'at the bottom of the page');
+  assert.ok(html.indexOf('data-disc="sk:release"') > html.indexOf('id="cl-h"'), 'below the checklist, at the end of its side');
+});
+
+rule('A checklist with runs has how they went beside it; Flight plan and Markdown take the whole page', async () => {
+  const app = await releaseAs('person-casey'), side = () => /<div class="cl-split"><div class="cl-next">[\s\S]*<aside class="cl-past stack" aria-label="How past runs went">[\s\S]*How long do runs take\?[\s\S]*id="ver-h"/.test(app.html());
+  assert.ok(side(), 'two sides, the checklist first');
+  for (const view of ['plan', 'md']) {
+    app.click('flight', view); await app.tick();
+    assert.ok(!/class="cl-split"/.test(app.html()) && /id="ver-h"/.test(app.html()), view + ': one page, with everything still on it');
+  }
+  app.click('flight', 'list'); await app.tick();
+  assert.ok(side(), 'back to two sides');
 });
 
 rule('Process page, not its owner: each fold opens in place and stays open across redraws', async () => {

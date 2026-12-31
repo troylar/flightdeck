@@ -35,6 +35,7 @@
       /* The "!" beside a step is said here too, so it's never a mark on its own. */
       (map && view === 'list' && M.steps(map).some(function (x) { return x.step.must; }) ? '<span class="offkey small"><span class="mustmark" aria-hidden="true">!</span>Must do</span>' : '') + '</span>' +
       '<div class="row">' + (K.findOn(st, 'map-ver', all.length + (hasDraft ? 1 : 0) + gone.length > 1) ? verSel.box + '<label class="sr" for="map-ver">Version to show</label>' + verSel.select + verSel.more : '<span class="small">' + (shown.draft ? 'Draft' : 'v' + shown.pub.info.version) + '</span>') +
+      (view === 'plan' && map ? V.flightTools(ctx, p, map) : '') +
       /* One switch for the three ways to see the same version: the checklist, its flight plan, or its Markdown source. */
       '<div class="seg" role="group" aria-label="Show as">' + [['list', 'Checklist'], ['plan', 'Flight plan'], ['md', 'Markdown']].map(function (x) { return '<button type="button" data-act="flight" data-id="' + x[0] + '" aria-pressed="' + (view === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       /* Edit is the page's view strip (2.16); an older version keeps Restore as draft here. */

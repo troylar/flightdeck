@@ -72,7 +72,7 @@
     return summary(ctx, p, res, list, f) + timePanel(ctx, res) + hotSpots(ctx, res) + followUps(ctx, res) + roles(ctx, res) + counted() + compare(ctx, p, list);
   }
   function summary(ctx, p, res, list, f) {
-    var h = '<section class="panel ins" aria-labelledby="ins-h"><div class="row between ins-head"><h2 id="ins-h" tabindex="-1">' + IC('chart') + 'How runs go</h2>';
+    var h = '<section class="panel ins ins-lead" aria-labelledby="ins-h"><div class="row between ins-head"><h2 id="ins-h" tabindex="-1">' + IC('chart') + 'How runs go</h2>';
     /* Every version, newest first: 50 at a time, with Find past 50 (K.select). A single version is just named, unless its Find
        has text or focus (K.findOn, code review round 20). */
     var vs = K.findOn(ctx.state, 'ins-folder', list.length > 1) ? K.select(ctx.state, 'ins-folder', list.map(function (x) { return { v: x.folder, t: verLabel(x) + ' · ' + plural(x.runs, 'run'), place: x.folder }; }), f.folder, { attrs: ' data-bound data-nav-safe', noun: 'version' }) : null;
@@ -84,7 +84,7 @@
     else if (res.notes.length) h += '<div class="notice warn ins-notes" role="status"><div><b>' + res.notes.length + ' things these numbers can\'t count.</b><details data-disc="ins-notes"' + ((ctx.state.disc || {})['ins-notes'] ? ' open' : '') + '><summary class="small">What they are</summary>' +
       K.list(ctx.state, 'ins-notes', K.uniqKeys(res.notes, function (t) { return t; }).map(function (k, i) { return { t: res.notes[i], k: K.domKey(k) }; }), { keyOf: function (x) { return x.k; }, focusOf: function (k) { return '#ins_note_' + k; }, draw: function (shown) { return '<ul class="small">' + shown.map(function (x) { return '<li id="ins_note_' + x.k + '" tabindex="-1">' + esc(x.t) + '</li>'; }).join('') + '</ul>'; } }) + '</details></div></div>';
     var r = res.runs, outs = Object.keys(r.outcomes);
-    h += '<ul class="ins-sum">' +
+    h += usual(res) + '<ul class="ins-sum">' +
       '<li><span class="big">' + link('runs:all', I.num(r.n), r.n) + '</span><span class="small">' + (r.n === 1 ? 'run' : 'runs') + ' of v' + f.version + '</span></li>' +
       outs.map(function (o) { return '<li><span class="big">' + link('runs:o:' + o, I.num(r.outcomes[o].length), 1) + '</span><span class="small">' + esc(o.toLowerCase()) + '</span></li>'; }).join('') +
       (r.running ? '<li><span class="big">' + link('runs:running', I.num(r.running), 1) + '</span><span class="small">still going</span></li>' : '') + '</ul>';
@@ -140,12 +140,16 @@
     var w = Math.max(hits ? 1 : 0, Math.round(1000 * hits / n) / 10);
     return '<svg class="ins-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="ins-track" width="100" height="8" rx="2"/><rect class="ins-fill" width="' + w + '" height="8" rx="2"/></svg>';
   }
+  /* What a person comes for: how long it takes, and how many runs say so. */
+  function usual(res) {
+    var d = res.duration; if (!d.n) return '';
+    return '<p class="ins-usual">Typical completed run: <b>' + esc(about(d.median)) + '</b>' + (d.q1 != null ? ' <span class="small">middle half ' + esc(about(d.q1)) + ' to ' + esc(about(d.q3)) + '</span>' : '') + '</p>' +
+      '<p class="small">' + link('dur', I.num(d.n) + ' of ' + plural(d.of, 'completed run'), d.n) + '. Paused time isn\'t counted.</p>';
+  }
   function timePanel(ctx, res) {
     var d = res.duration, h = '<section class="panel ins" aria-labelledby="ins-time-h"><h2 id="ins-time-h">' + IC('clock') + 'Time</h2>';
     if (!d.n) h += '<p class="small">No completed runs with times that can be read yet.</p>';
     else {
-      h += '<p>Typical completed run: <b>' + esc(about(d.median)) + '</b>' + (d.q1 != null ? ' · middle half ' + esc(about(d.q1)) + ' to ' + esc(about(d.q3)) : '') + ' · ' +
-        link('dur', I.num(d.n) + ' of ' + plural(d.of, 'completed run'), d.n) + '. Paused time isn\'t counted.</p>';
       h += dotStrip(ctx, d.values, d.median);
       var rows = function (list) { return '<div class="grid-wrap"><table class="grid"><thead><tr><th scope="col">Run</th><th scope="col">Active time</th></tr></thead><tbody>' +
         list.map(function (v) { var r = ctx.findRun ? ctx.findRun(v.key) : null; return '<tr id="ins-row-' + esc(v.key.replace(/\//g, '-')) + '"><td><button class="linkish" id="ins_go_' + esc(v.key.replace(/\//g, '-')) + '" data-act="go" data-view="run" data-run="' + esc(v.key) + '">' + esc(r ? r.title : v.key) + '</button></td><td>' + esc(about(v.ms)) + '</td></tr>'; }).join('') + '</tbody></table></div>'; };
@@ -190,13 +194,18 @@
     h += '<p class="small">Each bar is out of its own runs, shown from 5 runs. Choose a count to see the runs behind it. These are good places to change the checklist.</p>';
     var draw = function (shown) {
       return '<ul class="ins-steps">' + shown.map(function (s) {
-        var rows = ROWS.filter(function (r) { var m = s[r[0]]; return r[0] === 'offScript' || m.hits || m.incomplete || I.hasProblems(m.q); }).map(function (r) {
+        /* A count of none is kept for what it left out, and sits behind the press, after the ones that happened. */
+        var drawn = ROWS.filter(function (r) { var m = s[r[0]]; return m.hits || m.incomplete || (r[0] === 'offScript' ? I.notCounted(m.q, ['incomplete']) : I.hasProblems(m.q)); })
+          .sort(function (a, b) { return (s[b[0]].hits ? 1 : 0) - (s[a[0]].hits ? 1 : 0); });
+        var rows = drawn.map(function (r) {
           var m = s[r[0]], extra = '';
           if (r[0] === 'corrections') extra = ' <span class="small">(groups: ' + Object.keys(m.groups).map(function (k) { return m.groups[k] + ' ' + (STATUS_WORDS[k] || k); }).join(', ') + ')</span>';
           if (m.incomplete) extra += ' · ' + link('step:' + s.id + ':' + r[0] + ':incomplete', I.num(m.incomplete) + ' history incomplete', 1);
           return '<div class="ins-row"><span class="ins-lab">' + r[1] + '</span>' + bar(m.hits, m.n) + '<span class="ins-num">' + link('step:' + s.id + ':' + r[0], I.count(m.hits, m.n), m.hits) + extra + after(m.q, ['incomplete']) + '</span></div>';
-        }).join('');
-        return '<li class="ins-step" id="ins-' + esc(s.id) + '"><h3 id="ins_h_' + esc(s.id) + '" tabindex="-1">' + K.stepHtml(s, null) + '</h3>' + rows + '</li>';
+        });
+        var k = 'ins-step-' + s.id, more = rows.length - 1;
+        return '<li class="ins-step" id="ins-' + esc(s.id) + '"><h3 id="ins_h_' + esc(s.id) + '" tabindex="-1">' + K.stepHtml(s, null) + '</h3>' + (rows[0] || '') +
+          (more > 0 ? '<details data-disc="' + esc(k) + '"' + ((ctx.state.disc || {})[k] ? ' open' : '') + '><summary class="small">' + esc(drawn.slice(1).map(function (r) { return r[1]; }).join(', ')) + '</summary>' + rows.slice(1).join('') + '</details>' : '') + '</li>';
       }).join('') + '</ul>';
     };
     return h + K.list(ctx.state, 'ins-hot', list, { draw: draw, keyOf: function (s) { return 'ins-' + s.id; }, focusOf: function (k) { return K.byId('ins_h_' + k.slice(4)); } }) + '</section>';
@@ -206,7 +215,7 @@
     if (!o.n && !d.n && !o.excluded.length && !d.excluded.length && !f.note) return '';
     var h = '<section class="panel ins" aria-labelledby="ins-fu-h"><h2 id="ins-fu-h">' + IC('flag') + 'Follow-ups</h2>';
     if (f.note) h += '<div class="notice warn" role="status"><span>' + esc(f.note) + '</span></div>';
-    h += o.n ? '<p class="small">Open follow-ups by how long since they were added, ' + esc(o.clock) + ':</p><ul class="ins-sum">' + o.buckets.map(function (b) {
+    h += o.n ? '<p class="small">Open follow-ups by how long since they were added, ' + esc(o.clock) + ':</p><ul class="ins-sum">' + o.buckets.filter(function (b) { return b.items.length; }).map(function (b) {
       return '<li><span class="big">' + link('fu:' + b.id, I.num(b.items.length), b.items.length) + '</span><span class="small">' + esc(b.label.toLowerCase()) + (b.items.length ? ', in ' + esc(plural(b.keys.length, 'run')) : '') + '</span></li>';
     }).join('') + '</ul>' : '<p class="small">No open follow-ups.</p>';
     h += qualLine(o.q);

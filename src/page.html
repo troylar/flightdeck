@@ -94,7 +94,7 @@ img { max-width: 100%; }
 .runstrip .rs-title { font-family: var(--body); font-size: 16px; letter-spacing: .01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
 .runstrip .rs-sub { color: var(--muted); }
 .runstrip .rs-now { color: var(--ink); }
-.runstrip .rs-count { margin-left: auto; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.runstrip .rs-count { margin-left: auto; font-family: var(--mono); color: var(--muted); }
 .runstrip .rs-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); flex: none; }
 .runstrip .rs-dot.paused { background: var(--plan); } .runstrip .rs-dot.complete { background: var(--go); } .runstrip .rs-dot.stopped, .runstrip .rs-dot.blocked { background: var(--stop); }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--headline); font-weight: 700; font-size: 22px; border: 0; background: none; padding: 0; }
@@ -141,7 +141,7 @@ h3 { font-family: var(--body); font-size: 17px; margin: 0 0 8px; }
 .cat.mode { text-transform: none; letter-spacing: 0; }
 /* On a card the label can be long (process and who planned it): it wraps inside the card instead of running past it. */
 .card .cat { white-space: normal; max-width: 100%; overflow-wrap: anywhere; align-self: flex-start; }
-.big { font-family: var(--headline); font-weight: 700; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.big { font-family: var(--headline); font-weight: 700; font-size: 34px; line-height: 1; }
 .bar { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--go); }
 .notice { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 8px; background: var(--chip); margin-bottom: 14px; font-size: 14px; }
@@ -230,7 +230,7 @@ button.tag.on { background: var(--plan-soft); color: var(--plan); border-color: 
 .placard { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--card-py) var(--card-px) var(--card-py) var(--stripe-pad); background: var(--amber); color: var(--on-amber); position: relative; }
 /* While a run scrolls, each open phase's placard stays pinned under the top bar until its phase has scrolled past. */
 .phase[data-s="open"] .placard { position: sticky; top: var(--top-h, 64px); z-index: 3; box-shadow: 0 2px 6px rgba(22,32,42,.12); }
-.p-count { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.p-count { font-family: var(--mono); font-size: 14px; }
 .step, .gate, .phase { scroll-margin-top: calc(var(--top-h, 64px) + var(--placard-h, 48px) + 8px); }
 .placard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: var(--stripe); }
 .phase[data-s="done"] .placard { background: var(--go-soft); color: var(--ink); }
@@ -318,7 +318,7 @@ b.dname { font-weight: 600; }
 .fchip b { font-weight: 600; color: var(--muted); }
 .cmd { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .cmd code { flex: 1; min-width: 0; padding: 6px 10px; overflow-x: auto; white-space: pre; display: block; }
-.timer { font-family: var(--mono); font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--chip); font-variant-numeric: tabular-nums; }
+.timer { font-family: var(--mono); font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--chip); }
 .timer.over { background: var(--amber-soft); }
 .b-time { background: var(--chip); color: var(--ink); }
 .b-time.s-late, .b-time.s-started- { background: var(--stop-soft); color: var(--stop); }
@@ -348,10 +348,10 @@ button.td-check { cursor: pointer; }
 .timeline li[data-s="late"]::before, .timeline li[data-s="started-"]::before { background: var(--stop); }
 .timeline li[data-s="soon"]::before { background: var(--amber); }
 .timeline li[data-s^="done"]::before { background: var(--go); }
-.tl-time { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 5ch; }
+.tl-time { font-family: var(--mono); font-size: 14px; min-width: 5ch; }
 button.link { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
 .grid-wrap { overflow-x: auto; }
-table.grid { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.grid { border-collapse: collapse; font-size: 14px; }
 table.grid th, table.grid td { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; white-space: nowrap; }
 table.grid td.cold { color: var(--muted); }
 .timer.due { background: var(--stop); color: var(--card); font-weight: 600; }
@@ -361,7 +361,7 @@ table.grid td.cold { color: var(--muted); }
 .ins-pick select, .rf-f select, .rf-f input { border: 1px solid var(--field); border-radius: 6px; padding: 4px 8px; background: var(--card); color: var(--ink); font: inherit; max-width: 100%; }
 .ins-sum { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 0; margin: 8px 0; }
 .ins-sum li { display: flex; flex-direction: column; }
-.ins-sum .big { font-family: var(--headline); font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ins-sum .big { font-family: var(--headline); font-size: 28px; line-height: 1.1; }
 .ins-sum .big .linkish { font-size: inherit; font-family: inherit; }
 .ins-ex { margin: 4px 0 8px; padding-left: 18px; color: var(--muted); }
 .ins-chart { margin: 8px 0; max-width: 720px; }
@@ -377,7 +377,7 @@ table.grid td.cold { color: var(--muted); }
 .ins-step h3 { font-size: 14px; margin: 2px 0 4px; overflow-wrap: anywhere; }
 .ins-row { display: grid; grid-template-columns: minmax(8em, 14em) minmax(60px, 160px) 1fr; gap: 4px 12px; align-items: center; font-size: 14px; padding: 2px 0; }
 .ins-lab { overflow-wrap: anywhere; }
-.ins-num { font-variant-numeric: tabular-nums; }
+.ins-num { }
 .ins-bar { display: block; width: 100%; height: 8px; }
 .ins-track { fill: var(--chart-track); }
 .ins-fill { fill: var(--chart-mark); stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -448,11 +448,17 @@ table.grid td.cold { color: var(--muted); }
 .mapview .fp::before { content: ""; position: absolute; left: 11px; top: 14px; bottom: 14px; border-left: 2px dashed var(--field); }
 .mapview .fp > li { position: relative; display: flex; flex-direction: column; gap: 0; align-items: stretch; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 .mapview .fp > li::before { content: ""; position: absolute; left: -25px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); }
-.mapview .fp > .fp-end { gap: 2px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--card); align-self: flex-start; max-width: 100%; }
+.mapview .fp > .fp-end { gap: 2px; max-width: 100%; }
+.mapview .fp > .fp-end::before { top: 4px; }
+.mapview .fp > .fp-leg { border-top: 1px solid var(--line); padding-top: 12px; gap: var(--sp-2); }
+.mapview .fp > .fp-leg::before { top: 26px; }
+.fp-side { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.fp-why { max-width: 100%; } .fp-why > summary { cursor: pointer; width: fit-content; min-height: 24px; color: var(--muted); } .fp-why > p { margin: 4px 0 0; }
+.mapview .fp-sl .pv-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+@media screen and (min-width: 801px) { .mapview .fp > .fp-leg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 6px 32px; align-items: start; } }
 .mapview .fp > .fp-end::before { background: var(--ink); }
 .fp-tag { font-family: var(--body); font-weight: 700; font-size: 15px; }
-.fp-card { position: relative; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-bottom: 0; border-radius: 10px 10px 0 0; padding: 10px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 6px 18px; min-width: 0; }
-.fp-card:focus-within { border-color: var(--ink); border-left-color: var(--amber); } @media screen and (hover: hover) { .fp-card:hover { border-color: var(--ink); border-left-color: var(--amber); } }
+.fp-card { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .fp-head, .fp-lines { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .fp-eye { font-family: var(--label); font-size: 14px; font-weight: 600; color: var(--muted); }
 .fp-name { margin: 0; font-family: var(--headline); font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
@@ -470,9 +476,11 @@ table.grid td.cold { color: var(--muted); }
 .fp-gate > span { min-width: 0; }
 .fp-gate-t { display: flex; gap: 6px; align-items: center; font-weight: 600; font-size: 14px; }
 .fp-gate.implicit { background: var(--card); border: 1px dashed var(--field); border-left: 4px solid var(--amber); padding-left: 14px; }
-.fp-tools { display: flex; justify-content: flex-end; margin: 4px 0 8px; }
+/* One surface, hairlines between phases; the gate is a line of words, not another box. */
+.mapview .fp .fp-gate { background: none; border: 0; border-radius: 0; padding: 0; }
+.mapview .fp .fp-gate::before { display: none; }
 /* A phase's steps: a native disclosure across the card, above the card-wide phase button so it gets its own clicks. */
-.fp-steps { grid-column: 1 / -1; position: relative; z-index: 1; min-width: 0; border-top: 1px solid var(--line); padding-top: 6px; }
+.fp-steps { position: relative; z-index: 1; min-width: 0; border-top: 1px solid var(--line); padding-top: 6px; }
 .fp-steps > summary { cursor: pointer; width: fit-content; max-width: 100%; padding: 2px 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 @media screen and (hover: hover) { .fp-steps > summary:hover { color: var(--ink); } }
 .fp-sbody { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 4px; min-width: 0; }
@@ -523,7 +531,7 @@ table.grid td.cold { color: var(--muted); }
 .mission .msteps li[data-a="recheck"] { background: var(--amber-soft); }
 .m-why { display: block; font-size: 16px; color: var(--stop); font-weight: 600; }
 .m-rec { font-size: 15px; font-weight: 600; }
-.mission .clock { font-family: var(--mono); font-size: 28px; font-variant-numeric: tabular-nums; }
+.mission .clock { font-family: var(--mono); font-size: 28px; }
 
 /* Lightbox and help */
 .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(8,12,16,.82); display: grid; place-items: center; padding: 16px; }
@@ -1660,7 +1668,7 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
 .hz-head { font-family: var(--headline); font-weight: 700; font-size: clamp(22px, 3vw, 30px); line-height: 1.1; }
 .hz-counts { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .hz-counts li { display: flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; color: var(--muted); white-space: nowrap; }
-.hz-counts b { font-family: var(--body); font-size: 20px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hz-counts b { font-family: var(--body); font-size: 20px; line-height: 1; color: var(--ink); }
 .hz-counts li.stop b { color: var(--stop); } .hz-counts li.ok b { color: var(--go); }
 .hz-busy { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--amber), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: hz-sweep 1.4s linear infinite; }
 @keyframes hz-sweep { from { background-position: -40% 0; } to { background-position: 140% 0; } }
@@ -1682,7 +1690,7 @@ h3.fixgroup { font-family: var(--body); font-size: 14px; letter-spacing: 0; }
 .hz-clear li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
 .hz-tick { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--go-soft); color: var(--go); }
 .hz-tick .ic { width: 13px; height: 13px; }
-.hz-table { border-collapse: collapse; width: 100%; max-width: 560px; margin-top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.hz-table { border-collapse: collapse; width: 100%; max-width: 560px; margin-top: 10px; font-size: 14px; }
 .hz-table th, .hz-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .hz-table thead th { font-size: 14px; color: var(--muted); font-weight: 600; }
 .hz-table td { text-align: right; } .hz-table thead th:not(:first-child) { text-align: right; }
@@ -1922,7 +1930,7 @@ html.work-on .top { display: none; }
 .hd-r { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; margin-left: auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
 .hd-prog { display: flex; align-items: center; gap: 8px; }
 .hd-bar { width: 120px; flex: none; }
-.hd-prog b { font-family: var(--body); font-size: 17px; font-variant-numeric: tabular-nums; }
+.hd-prog b { font-family: var(--body); font-size: 17px; }
 .hd-acts { display: flex; align-items: center; gap: 8px; flex: none; }
 .hd-acts .btn.go[aria-disabled="true"] { background: var(--chip); color: var(--muted); border-color: var(--line); }
 .hd-why { flex: 1 1 100%; margin: 0; font-size: 12.5px; color: var(--muted); text-align: right; display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
@@ -2334,18 +2342,11 @@ html.work-on .top { display: none; }
   .fin-else > summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; } .fin-else > .row { margin-top: 8px; }
   .r-phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 10px 32px; align-items: start; }
   @media (max-width: 800px) { .fin-part { padding: 20px 18px; gap: 14px; } .fin-part .acts .btn.go { width: 100%; } }
-  /* Phases: a number and a name, on terracotta, rust or olive. Ink on terracotta reads only in large type, so words on a band
-     are 20px bold and anything smaller sits on a cream chip. */
-  .ph-b0 { --ph: var(--terracotta); --on-ph: var(--on-tool); --ph-edge: var(--terracotta); }
-  .ph-b1 { --ph: var(--dailies); --on-ph: var(--cream); --ph-edge: var(--dark-edge); }
-  .ph-b2 { --ph: var(--sightline); --on-ph: var(--cream); --ph-edge: var(--dark-edge); }
-  .ph-n { flex: none; min-width: 34px; height: 34px; border-radius: 17px; padding: 0 6px; display: grid; place-items: center; background: var(--cream); color: var(--on-now); font: 700 18px/1 var(--body); font-variant-numeric: tabular-nums; }
-  .phc h3.ph-band, .rw .phase .placard.ph-band, .rw .phase .rw-line.ph-band { background: var(--ph); color: var(--on-ph); border: 2px solid var(--ph-edge); border-radius: 14px; padding: 6px 10px 6px 6px; }
+  /* Phases: a number and a name over a rule (Split, DESIGN.md: the line and the strip are the only decoration). */
+  .ph-n { flex: none; min-width: 34px; height: 34px; border-radius: 17px; padding: 0 6px; display: grid; place-items: center; background: var(--cream); color: var(--on-now); font: 700 18px/1 var(--body); }
   .rw .phase .placard.ph-band { margin: 8px 0 4px; gap: 12px; } .rw .phase .ph-band .p-title { flex: 1; }
   .rw .phase .ph-band .e { max-width: 100%; white-space: normal; }
   .rw .phase .rw-line.ph-band { flex-wrap: wrap; margin: 4px 0; } .rw .phase .ph-band .n { flex: 1 1 9em; font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
-  .phc h3.ph-band .small, .rw .phase .ph-band :is(.p-count, .e) { background: var(--cream); color: var(--on-now); border-radius: 99px; padding: 2px 10px; }
-  .rw .phase .ph-band .rw-mark { border-color: var(--on-now); background: var(--cream); color: var(--on-now); } .rw .phase .ph-band .rw-mark.d { background: var(--on-now); color: var(--cream); }
   /* A phase that can't start yet says so in words; an empty ring beside its number would read as a choice. */
   .rw .phase[data-s="locked"] .ph-band .rw-mark { display: none; }
   .sec { display: flex; align-items: center; gap: 14px; margin: 26px 0 6px; } .sec h2 { margin: 0; flex: 1; } .sec .btn { min-height: 40px; padding: 5px 18px; font-weight: 600; }
@@ -2426,7 +2427,7 @@ html.work-on .top { display: none; }
   .ins-bx.run { flex-wrap: nowrap; gap: 2px; } .ins-bx.run i { width: auto; min-width: 6px; } .ins-bx i.done { background: var(--ink); }
   .ins .ins-row { grid-template-columns: minmax(8em, 18em) minmax(60px, 1fr) minmax(11em, 24em); font-size: 16px; min-height: 30px; } .ins .ins-bar { height: 14px; }
   .ins-phases .ins-lab { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; } .ins-phases .ins-lab > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-  .ins-phases .ph-n { background: var(--ph); color: var(--on-ph); border: 2px solid var(--ph-edge); font-size: 20px; } .ins-phases .ins-fill { fill: var(--ph); }
+  .ins-phases .ph-n { background: none; color: var(--ink); border: 1.5px solid var(--field); font-size: 16px; } .ins-phases .ins-fill { fill: var(--run-bar); }
   @media (max-width: 800px) { .ins .ins-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ins .ins-num { grid-column: 1 / -1; } }
   /* Checklists: a card each. The name opens it (the whole card is its target); the button starts it or opens its run. */
   .cklist .findbox label { font-weight: 600; } .cklist .plist.tree { gap: 22px; } .cklist .tgroup > details > summary { list-style: none; cursor: pointer; margin: 0 0 8px; min-height: 32px; }
@@ -2737,8 +2738,6 @@ html.work-on .top { display: none; }
 @media screen and (min-width: 801px) {
   .fpe.rw > :is(.hd, .tr, .fpe-alerts, .fpe-panes):not(:empty) { padding-left: var(--page-l); padding-right: var(--page-r); }
   .cx-foot { padding-left: var(--page-l); padding-right: var(--page-r); }
-  /* The Flight plan is a diagram: it takes the whole window. */
-  .mapview:has(> .fp) { margin-inline: min(0px, (100% - 100vw) / 2 + var(--page-edge)); }
   .rl:not(.plan, .ended) { grid-template-columns: 44px minmax(150px, 340px) minmax(160px, 420px) 32px 220px; justify-content: start; }
   .rl.ended { grid-template-columns: 44px minmax(0, 340px) 32px 220px; justify-content: start; }
   /* A run with many steps on a narrower window: its round marks give up width before they run into who and how it stands. */
@@ -2825,7 +2824,7 @@ html.work-on .top { display: none; }
   .rw .phase .placard.ph-band, .rw .phase .rw-line.ph-band { background: none; color: var(--ink); border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0 4px; }
   .rw .phase .ph-band :is(.p-count, .e) { background: none; color: var(--muted); padding: 0; }
   .rw .phase .ph-band .rw-mark { border-color: var(--field); background: none; color: var(--ink); } .rw .phase .ph-band .rw-mark.d { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .rw .ph-n { background: none; color: var(--muted); border: 1.5px solid var(--field); font-size: 15px; min-width: 28px; height: 28px; }
+  .ph-n { background: none; color: var(--muted); border: 1.5px solid var(--field); font-size: 15px; min-width: 28px; height: 28px; }
   .rw .p-title, .rw .phase .ph-band .n { font-size: 18px; }
   .rw .step.sel:not(.next) { background: var(--chip); }
   .rw-past .step.sel { background: var(--paper); }
@@ -2840,9 +2839,9 @@ html.work-on .top { display: none; }
   .split-home > .big1 { margin: 0 0 24px; }
   .sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 56px; align-items: start; }
   .sides > div { min-width: 0; }
-  .sides .rl, .sides .rl.ended { grid-template-columns: 44px minmax(0, 1fr) auto; row-gap: 6px; }
-  .sides .rl .ico { grid-row: 1 / 3; align-self: start; } .sides .rl .avatar { grid-column: 3; grid-row: 1; }
-  .sides .rl .nm { grid-column: 2; grid-row: 1; } .sides .rl .stat { grid-column: 2 / 4; grid-row: 2; } .sides .rl .ln { grid-column: 1 / 4; grid-row: 3; }
+  .sides .rl, .sides .rl.ended, .cl-next .rl { grid-template-columns: 44px minmax(0, 1fr) auto; row-gap: 6px; }
+  :is(.sides, .cl-next) .rl .ico { grid-row: 1 / 3; align-self: start; } :is(.sides, .cl-next) .rl .avatar { grid-column: 3; grid-row: 1; }
+  :is(.sides, .cl-next) .rl .nm { grid-column: 2; grid-row: 1; } :is(.sides, .cl-next) .rl .stat { grid-column: 2 / 4; grid-row: 2; } :is(.sides, .cl-next) .rl .ln { grid-column: 1 / 4; grid-row: 3; }
   .sides .sec { flex-wrap: wrap; } .sides .sec h2 { flex: 1 0 auto; } .sides .needs .paged { margin-top: 12px; } .sides .needs h2, .sides .sec h2 { font-size: 20px; }
   .big1 h2 { font-size: clamp(32px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -.035em; }
   .big1 .ico1 { width: 36px; height: 36px; border-radius: 6px; } .big1 .ico1 .ic { width: 22px; height: 22px; }
@@ -2865,7 +2864,79 @@ html.work-on .top { display: none; }
   .split-home > .slab:not(.quiet) { width: calc(50% - 28px); }
 }
 @media screen and (min-width: 801px) and (max-width: 1024px), screen and (min-width: 801px) and (max-height: 700px) { .fpe-panes.rw-panes { overflow: visible; } .rw .rw-list :is(.step, .rw-gl, .rw-line) { max-width: none; } }
-@media screen and (min-width: 1000px) { .top { background: var(--split); } }
+/* The line means now, so only Home's header carries it; other pages have the color across. */
+@media screen and (min-width: 1000px) { html:has(.split-home) .top { background: var(--split); } }
+@media screen {
+  /* A checklist's phases are plain columns with a rule above, its steps and gate in reading order. */
+  .phc { background: none; border-radius: 0; border-top: 2px solid var(--ink); padding: 12px 0 8px; }
+  .phc h3 { margin: 0 0 8px; }
+  .phc ul { margin: 0; }
+  .phd .hd-id h1 .hd-t { white-space: normal; overflow-wrap: anywhere; }
+  .pr-head .hd-id h1 .hd-t { white-space: normal; overflow-wrap: anywhere; }
+  .pr-run .fpe-panes.rw-panes { background: none; }
+  /* Practice has a tool row more than a run, so its strip and card head are shorter: Done stays on a 800px tall screen. */
+  .pr-run .rw-strip2 { padding-block: 6px 0; } .pr-run .rw-tk { height: 18px; } .pr-run .rw-tk i, .pr-run .rw-tk b { height: 14px; } .pr-run .rw-sides { margin-top: 0; } .pr-run .rw-ins > .rw-card { padding-top: 8px; }
+  /* The run's count and what opens the done steps, said once. */
+  .rw-sides > .l { display: flex; justify-content: flex-end; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+}
+/* A checklist with runs behind it: how they went on the color side, what the next run will do on the blank side. */
+  /* Where to look (DESIGN.md): no boxes inside boxes, one thin line between rows. */
+  .cl-cards > .panel, .cl-cards > details.panel, .cl-past .cards > .panel { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0; }
+  .cl-past .cards > .panel:first-child { border-top: 0; padding-top: 0; }
+  .cl-past .cards > .panel, .cl-past .cards > details.panel, .cl-past .plist > li > button { border-color: var(--past-line); }
+  .cl-cards .plist { gap: 0; border: 0; } .cl-cards .plist > li > button:not(.skillchip):not(.mini):not(.link):not(.linkish) { background-color: transparent !important; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
+  .cl-past .cl-cards .plist > li > button:not(.skillchip):not(.mini):not(.link):not(.linkish) { border-bottom-color: var(--past-line); }
+  /* Open steps name their lanes, so the lane summary isn't said twice. */
+  .fp-card:has(.fp-steps[open]) .fp-lanes { display: none !important; }
+  .mapview:has(> .fp), .mapview:has(> .source) { border: 0; padding: 0; background: none; }
+  .cl-next .mapview > .row.between > .ckeys { order: 3; flex-basis: 100%; } .cl-next .mapview .ver-pick { max-width: 220px; }
+  /* The builder: phases over a rule, steps as rows with their handles; the step being edited leads. */
+  .ob-ph-head { background: none; border: 0; border-top: 2px solid var(--ink); border-radius: 0; }
+  .ob-body { background: none; border: 0; }
+  .ob-addrow { margin-top: var(--sp-2); }
+  .ob-steps { gap: 0; } .ob-step { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+  .ob-step.odd { border-bottom-style: dashed; }
+  .ob-step.sel { background: var(--chip); box-shadow: inset 4px 0 0 var(--ink); }
+  .ob-step.ob-inc.sel { box-shadow: inset 4px 0 0 var(--incoming), inset 7px 0 0 var(--ink); }
+  .ob-det { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; } .ob-details.sel .ob-det { background: var(--chip); box-shadow: inset 4px 0 0 var(--ink); }
+  .fp-gate.ob-gate, .fp-gate.implicit.ob-gate { background: none; border: 0; border-radius: 0; padding-inline: var(--sp-3); }
+  /* How runs go: the answer leads, on the color side; the rest are sections over a line. */
+  .ins-lead, .panel.ins, details.panel.ins-defs, details.panel[data-disc="ins-cmp"] { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 18px 0; margin-top: 0; }
+  .panel.ins-lead { background: var(--past); border: 0 solid transparent; border-image: linear-gradient(var(--past) 0 0) fill 0 / 0 / 0 100vw; margin-bottom: 8px; --line: var(--past-line); --paper: var(--past); --card: var(--past); }
+  .ins-usual { margin: 4px 0 0; } .ins-usual b { display: block; font: 800 44px/1.1 var(--headline); }
+  /* Checklists: rows, what's going first and biggest. */
+  .ck-find { margin-bottom: 8px; } .ck-find .findbox label { font-weight: 600; } .ck-find .findbox input { flex: 1 1 220px; max-width: 420px; }
+  .cks, .recent ul.cks, .cklist .tgroup > details > .plist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ck, .ck-c { border-radius: 0; background: none; } .ck { border-top: 1px solid var(--line); }
+  .ck-c { grid-template-columns: 28px minmax(0, 1fr) auto; min-height: 56px; padding: 6px 0; }
+  @media (min-width: 900px) { .ck:not(.lead) .nm { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items: center; column-gap: 24px; }
+    .ck.lead .nm { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) auto; align-items: center; column-gap: 24px; } }
+  /* On a wide window the groups take two columns of rows, so ten times the checklists stays short. */
+  @media (min-width: 1280px) { .cklist .tgroup > details > .plist { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-content: start; }
+    .cklist .ck:not(.lead) .nm { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 12px; } }
+  .ck.lead .ck-c { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 14px 0; align-items: center; } .ck.lead .btn { grid-column: 3; }
+  .ck .pskills { padding: 0 0 8px 40px; }
+  .ck:not(.lead) .ico { width: 28px; height: 28px; background: none; }
+@media screen and (min-width: 1000px) {
+  /* The page's own gutters are columns here, so the color reaches the window's edge and the text stays where the header's is. */
+  main.wrap:has(> .cl-split) { padding-inline: 0; padding-bottom: 0; }
+  main.wrap:has(> .cl-split) > :not(.cl-split) { margin-left: var(--page-l); margin-right: var(--page-r); }
+  .cl-split { flex: 1 0 auto; display: grid; grid-template-columns: var(--page-l) minmax(376px, 38fr) 24px 32px minmax(0, 62fr) var(--page-r); }
+  .cl-split::before { content: ""; grid-column: 1 / 4; grid-row: 1; background: var(--past); }
+  .cl-next { grid-column: 5; grid-row: 1; min-width: 0; padding: 10px 0 24px; }
+  .cl-past { grid-column: 2; grid-row: 1; min-width: 0; padding: 20px 0 40px; position: relative; }
+  .cl-past .cards { grid-template-columns: minmax(0, 1fr); margin: 0 0 14px; }
+  .cl-next .phs { grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); }
+  .cl-next .phc summary, .cl-next .phg .stp { min-height: 44px; padding-block: 2px; }
+  .cl-past :is(th, td) { padding-right: 8px; }
+  .cl-past .vlist.compact > li { grid-template-columns: auto minmax(0, 1fr); } .cl-past .vlist.compact > li > .row { grid-column: 2; }
+  .cl-next .cards { margin-top: 12px; grid-template-columns: minmax(0, 1fr); }
+  .cl-next > .stack { gap: 0; } .cl-next .phs { gap: 4px 24px; }
+}
+/* Stacked, on a narrower window: what happened keeps its color. */
+@media screen and (max-width: 999px) {
+  .cl-past { background: var(--past); margin: 0 calc(-1 * var(--page-r, 16px)) 0 calc(-1 * var(--page-l, 16px)); padding: 16px var(--page-r, 16px) 16px var(--page-l, 16px); }
+}
 /* A phone: the line stays in the strip; what's done keeps the past color. */
 @media screen and (max-width: 800px) {
   .fpe-panes.rw-panes { padding: 0; background: none; }
@@ -2897,14 +2968,15 @@ html.work-on .top { display: none; }
     .sides .rl.xl, .rl.xl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; min-height: 60px; padding-block: 6px; align-items: center; }
     .rl.xl .xl-l { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; padding-right: 0; }
     .rl.xl .nm { flex: 0 0 min(300px, 62%); grid-column: auto; grid-row: auto; text-align: left; }
-    .rl.xl .nm > b, .rl.xl .xl-sub { display: flex; gap: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .rl.xl .nm > b, .rl.xl .xl-sub { display: flex; gap: 0 10px; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
     .rl.xl .nm > b { display: block; }
-    .rl.xl .xl-sub .stat { flex: none; max-width: 100%; } .rl.xl .xl-sub .small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .rl.xl .xl-sub .stat { flex: none; max-width: 100%; } .rl.xl .xl-sub .small { min-width: 0; }
     .rl.xl .avatar { flex: none; grid-column: auto; grid-row: auto; }
-    .rl.xl .xl-r { display: flex; min-width: 0; margin-left: -12px; }
+    .rl.xl .xl-r { display: flex; min-width: 0; margin-left: -12px; padding-right: 2px; }
     .rl.xl .ln { grid-column: auto; grid-row: auto; justify-content: flex-start; min-width: 0; }
-    .rl.xl .ln.past { flex: 1 1 0; justify-content: flex-end; gap: 3px; padding-right: 15px; }
-    .rl.xl .ln.ahead { flex: 0 1 auto; gap: 6px; }
+    /* The track runs from its first step to its last: marks spread to 34px apart where there's room, and close up where there isn't. */
+    .rl.xl .ln.past { flex: 1 1 0; justify-content: space-between; margin-left: auto; padding-right: 15px; }
+    .rl.xl .ln.ahead { flex: 1 1 0; justify-content: space-between; }
     .rl.xl .ln::before { inset: 12px 0 auto; } .rl.xl .ln::after { content: none; }
     .rl.xl .ln.past::before { border-top: 4px solid var(--ink); top: 11px; }
     .rl.xl .ln i { flex: 0 1 12px; min-width: 4px; } .rl.xl .ln i.now { flex: none; width: 24px; }

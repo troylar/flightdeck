@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "b95722c2ab001bbdba8baa7c975a9b29d74ac45e13a52aba5226447515be3c80",
-      "reviewed": "GH-184 round two: Split layout on Run and Home (wording, CSS, view markup, fold focus); checked for direct writes and unconditional deletes: none added"
+      "sha256": "b8599f71cf49e60ec7b9ec0fb1c413a4fbf010e1e3ed2f2c2333e409383c3bf8",
+      "reviewed": "docs only; checked for direct writes and unconditional deletes: none added"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -429,8 +429,8 @@
       "reviewed": "Split look (GH-184): new font and license, strip wording and styles; wording and CSS only, checked for direct writes and unconditional deletes: none added"
     },
     "src/page.html": {
-      "sha256": "929e4f358c0e95c53ac9d4d94aa3112a7de6528a159d61535bea742a3ae7c973",
-      "reviewed": "GH-184 round two: Split layout on Run and Home (wording, CSS, view markup, fold focus); checked for direct writes and unconditional deletes: none added"
+      "sha256": "4aa2056f673739568d90265a0bcfd3b3a79ef34d82e2a98b972967aa31ea5e16",
+      "reviewed": "page styles only; checked for direct writes and unconditional deletes: none added"
     },
     "src/releases.json": {
       "sha256": "1d482108e5faf8ab8a914955ced4d335a9273925d848d91c26d97bb403ca6ca5",
@@ -469,8 +469,8 @@
       "reviewed": "Run details layout and rename row in the editor (builder.js: markup wrappers only), radio color, phone header padding and phase chip CSS, a release entry and design notes; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/common.js": {
-      "sha256": "cb350f4aa82acbe04142a23c65193e59825d69ab9f7d9e0cce78c51a2eb3e3aa",
-      "reviewed": "GH-184 round two: Split layout on Run and Home (wording, CSS, view markup, fold focus); checked for direct writes and unconditional deletes: none added"
+      "sha256": "7217117f2129115b28779bec68bcc874201f054860df4c81d0f89bfdae75ce5b",
+      "reviewed": "GH-184 checklist and editing pages: layout, CSS, view markup; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/detailbox.js": {
       "sha256": "480c1b6d1fe5867742bc6ac7ceffdf08f6cf6d8c378942974e6a8c8665b19744",
@@ -481,24 +481,24 @@
       "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/flight.js": {
-      "sha256": "cc1b5337f8f73638b6920a64465d344d5c95d990deba8e5ced107e6d3505e2e9",
-      "reviewed": "Flight plan draws each gate once: the steps disclosure no longer repeats the gate line (fp-sgate removed from flight.js and page.html); design.md says so; release 3.0.0 entry and its baselines. Checked for direct writes and unconditional deletes: none."
+      "sha256": "161be5a4d8af4afcd4b4d69fc1a911213a83a9fd761f6c427cb88c6b2079f74f",
+      "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/health.js": {
       "sha256": "213a60ac74453bec015508c4bb50377b78fe4d7257ed7585a30314dbdcd1a1ba",
       "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/home.js": {
-      "sha256": "523b90e59cc40a21d6825a9bfe9d8825bf780d828317e75acb354ae407ea48b8",
-      "reviewed": "GH-184 round two: Split layout on Run and Home (wording, CSS, view markup, fold focus); checked for direct writes and unconditional deletes: none added"
+      "sha256": "e8d4128b451bb2f52c5a4e3995a824ea4b7d6fb28bd2a32d168f0309bac8a480",
+      "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/insights.js": {
-      "sha256": "16d858e95d149abf15de6c9b331ee53ce69bb433f090c97e03e28edd1ba4712b",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "37432026c4731ca80d79bbbe1ca0f89407d8f7f9c3769b33a27cea1684717a55",
+      "reviewed": "How runs go keeps a count of none that left runs out; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/manage.js": {
-      "sha256": "8df8cbd4eff53c3c998f606abd434773e3fe1f44f3fb897b418ab6211d2d8fd3",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "3f1385a3a4c2211393b80a7f568fd0511924d8fd7f553cd17029c5fd9767fa09",
+      "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/overlays.js": {
       "sha256": "572ed4517f284d8c74627e901ede3ed618a2d27c0822eead2512ee32c1405085",
@@ -513,16 +513,16 @@
       "reviewed": "Reviewed the combined practice, active runs, planning, publishing, corrections, follow-ups and receipt workflows. They use existing checked writers and add no direct writes or unconditional deletes."
     },
     "src/ui/views/process.js": {
-      "sha256": "0b32ad3c30b5bd01a6f7b14450c877b1c7d6ea0563afb5c6711a1e7791abd4c4",
-      "reviewed": "4.6 groups 2-4: runs grouped, search rows, missing-detail box and set-from-step (uses the existing mutateRun and setDetail), editor wording and icons, folded recovery and empty panels, phone and stripe CSS; checked for direct writes and unconditional deletes: none added"
+      "sha256": "94bafcd362316417efec586e706da86a7d31d6dbc0764f739e029c371795e298",
+      "reviewed": "flat sections for checklist pages and builder; How runs go leads with the typical time; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/reports.js": {
       "sha256": "46d06b9dcea7c0c3a4a7b49e8ac40c7df2ae0f3fd600c88910cff3309a39b354",
       "reviewed": "command-guide.md: what report targets says of each step is its own paragraph; reports.js: the two skill notices are written out one by one (4.5); checked for direct writes and unconditional deletes: none"
     },
     "src/ui/views/run.js": {
-      "sha256": "35d3e6a6928b93eefcd84949d5413e3720e5e5412fb0849a4831ca06304fd2c3",
-      "reviewed": "GH-184 round two: Split layout on Run and Home (wording, CSS, view markup, fold focus); checked for direct writes and unconditional deletes: none added"
+      "sha256": "82e43ba17b575069cd8ae622cb77e4a070bf246b44d8b39d485b8eb89a11acb4",
+      "reviewed": "GH-184 checklist and editing pages: layout, CSS, view markup; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/views/setup.js": {
       "sha256": "4f2002f73e1f249364d492293396ebb6bad763d9394b04ff39716733a5e5e657",

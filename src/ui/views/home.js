@@ -412,12 +412,15 @@
         pic + (flags.length ? '<span class="small warn">' + esc(flags.join(' · ')) + '</span>' : '') + '<span class="sr">' + (pub ? info : '') + (did && !lead ? ', ' + esc(did) : '') + '</span></span>' +
         (going ? '<button class="btn" data-act="open-run" data-id="' + esc(K.runKey(r)) + '" aria-label="Open the run of ' + esc(p.title) + '">Open</button>' : pub ? '<button class="btn" data-act="start" data-id="' + esc(p.id) + '" aria-label="Start a run of ' + esc(p.title) + '">Start</button>' : '') + '</div>' + skills + '</li>';
     };
-    var top = !q && !chosen.length ? recent(procs) : [];
+    h += '<div class="ck-find">' + (K.findOn(st, 'processes', procs.length > 0) ? K.findBox(st, 'processes', 'Find a checklist', found.length, tagged.length, 'checklist', { by: tagWords(chosen) }) : '') + K.tagBar(allTags(ctx, chosen), chosen, st.disc, st) + '</div>';
+    /* What's going now leads, then what was used last. */
+    var going = function (p) { return last[p.id] && !last[p.id].ended ? 0 : 1; };
+    var top = !q && !chosen.length ? recent(procs).slice().sort(function (a, b) { return going(a) - going(b); }) : [];
     if (top.length) h += '<section class="plain recent" aria-labelledby="procs-recent"><h2 id="procs-recent">Used lately</h2><ul class="cks">' + top.map(function (p) { return card(p, true); }).join('') + '</ul></section>';
     /* With a few checklists, one heading for each top group, and the ones above aren't listed twice; with many, every level is
        a fold, and the folds keep every checklist. */
     var few = procs.length < MANY, listed = few && top.length ? found.filter(function (p) { return top.indexOf(p) < 0; }) : found;
-    h += '<section class="plain cklist" id="procs-all"><h2 class="sr">' + (listed.length < found.length ? 'Other checklists' : 'All checklists') + '</h2>' + (K.findOn(st, 'processes', procs.length > 0) ? K.findBox(st, 'processes', 'Find a checklist', found.length, tagged.length, 'checklist', { by: tagWords(chosen) }) : '') + K.tagBar(allTags(ctx, chosen), chosen, st.disc, st) + (procs.length ? K.treeList(st, 'processes', listed, function (p) { var g = p.group && p.group.length ? p.group : [p.category]; return few ? g.slice(0, 1) : g; }, function (p) {
+    h += '<section class="plain cklist" id="procs-all"><h2 class="sr">' + (listed.length < found.length ? 'Other checklists' : 'All checklists') + '</h2>' + (procs.length ? K.treeList(st, 'processes', listed, function (p) { var g = p.group && p.group.length ? p.group : [p.category]; return few ? g.slice(0, 1) : g; }, function (p) {
       return card(p);
     /* Scoped to this list: the lost-drafts notice above can have a button for the same checklist (2.11). */
     }, { keyOf: function (p) { return p.id; }, focusOf: function (id) { return '#procs-all ' + K.byAct('open-process', id); } }) : '<p class="small">No checklists yet. Choose <b>New checklist</b>, or ask your AI assistant: <code>/flightdeck-new-checklist</code>.</p>') + '</section>';

@@ -77,7 +77,15 @@ rule('Pages stop at one width, 1320px, and the top bar, the page, the Ask bar an
   assert.ok(!/(^|[\s,}])(main|\.top-in) \{[^}]*max-width/m.test(css), 'no second limit, and nothing that takes this one away');
   const stacked = '@media screen and (min-width: 801px) and (max-width: 1024px), screen and (min-width: 801px) and (max-height: 700px) { .rw .rw-list :is(.step, .rw-gl, .rw-line:not(.ph-band)) { max-width: 760px; } }';
   assert.ok(css.includes(stacked), 'a list under its step ends its rows early, on a narrow window and on a short one');
-  assert.ok(/html:is\(\.fpe-on, \.tfe-on\) \{ --page-w: 100%; \}/.test(css) && /\.mapview:has\(> \.fp\) \{ margin-inline: /.test(css), 'the editors and the Flight plan have the whole window');
+  assert.ok(/html:is\(\.fpe-on, \.tfe-on\) \{ --page-w: 100%; \}/.test(css), 'the editors have the whole window');
+  /* No layout engine here, so this holds the two ways a page has got wider than the limit: another --page-w, and a
+     margin that bleeds out to the window's edge. The widths themselves are measured in a browser. */
+  assert.strictEqual((css.match(/--page-w:\s*[^;}]+/g) || []).length, 2, 'only the editors change the page width');
+  assert.ok(!/margin[^;{}]*:[^;{}]*100vw/.test(css), 'no margin bleeds past the page width');
+});
+
+rule('Times and dates keep their own spacing: the font\'s tabular numbers open a gap around a colon and a comma', () => {
+  assert.ok(!/tabular-nums|['"]tnum['"]/.test(page));
 });
 
 /* ---------- 4.6, docs/design.md section 49: gold, one meaning for each color, numbered phases, the end of a run ---------- */
@@ -175,7 +183,7 @@ rule('Wider than a phone, the done steps fold into one button that keeps focus a
   await edit(app, file, (r, m) => { answer(r, m, 1); PF.run.pass(r, m, 0, 'person-casey', new Date().toISOString()); r.rev++; });
   app.click('nav', 'home'); await app.tick(); app.click('open-run', 'check-in/' + file.split('/')[2]); await app.tick(80);
   const shut = () => /<section class="rw-past" aria-label="Done" hidden>/.test(app.html());
-  assert.ok(shut() && /data-act="unfold" data-id="phases:past" aria-expanded="false">\d+ done<span class="dot">[^<]*<\/span>Show</.test(app.html()), 'folded at first');
+  assert.ok(shut() && /data-act="unfold" data-id="phases:past" aria-expanded="false" aria-label="Show the done steps">Show</.test(app.html()), 'folded at first');
   app.click('unfold', 'phases:past'); await app.tick();
   assert.ok(!shut(), 'shown');
   assert.ok(/data-act="fold"\]\[data-id="phases\\?:past"/.test(app.focused()), app.focused());

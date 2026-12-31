@@ -1599,7 +1599,8 @@
       (d.unknownAhead ? steps(d.unknownAhead) + ' with no usual time.' : '') : '';
     var label = t.done + ' of ' + t.total + ' steps done, ' + (t.total - t.done) + ' to go.';
     return '<div class="rw-strip2' + (off ? ' off' : '') + (Math.max(before.length, after_.length) > THIN ? ' dense' : '') + '">' +
-      '<p class="rw-now"><em>' + (off ? 'As of ' : '') + esc(at) + '</em></p>' +
+      /* Practice records no time, so it shows no time and no line: nothing there is happening now. */
+      (prOf(ctx) ? '' : '<p class="rw-now"><em>' + (off ? 'As of ' : '') + esc(at) + '</em></p>') +
       '<div class="rw-tk" role="img" aria-label="' + esc(label) + '"><span class="l">' + pad(left) + before.map(segment).join('') + mine + '</span><span class="r">' + rest + after_.map(segment).join('') + pad(right) + '</span></div>' +
       '<div class="rw-sides"><div class="l"><h2>' + t.done + ' of ' + t.total + ' done</h2>' + (pastButton || '') + '</div><div class="r"><h2>' + (t.total - t.done) + ' to go</h2>' + (after && c ? '<p class="small">' + esc(after) + '</p>' : '') + '</div></div></div>';
   }
@@ -1648,7 +1649,7 @@
       var held = (sel && behind.indexOf('id="step-' + esc(sel) + '"') >= 0) || (gpi >= 0 && gpi < end) || !!s.unfold['phases:done'] || (cur >= 0 && !!s.unfold['done:' + map.phases[cur].id]) || front.some(function (p) { return !!s.unfold[p.id]; });
       var shown = !!s.unfold['phases:past'];
       shut = !held && !shown;
-      if (!held) pastButton = '<button type="button" class="linkish rw-pastfold" data-act="' + (shut ? 'unfold' : 'fold') + '" data-id="phases:past" aria-expanded="' + !shut + '">' + R.totals(r, map).done + ' done · ' + (shut ? 'Show' : 'Hide') + '</button>';
+      if (!held) pastButton = '<button type="button" class="linkish rw-pastfold" data-act="' + (shut ? 'unfold' : 'fold') + '" data-id="phases:past" aria-expanded="' + !shut + '" aria-label="' + (shut ? 'Show' : 'Hide') + ' the done steps">' + (shut ? 'Show' : 'Hide') + '</button>';
     }
     return '<div class="fpe-panes rw-panes" id="rw-scroll">' + runStrip(ctx, r, map, nx, pastButton) +
       '<section class="rw-past" aria-label="Done"' + (shut ? ' hidden' : '') + '>' + behind + '</section>' + inspector(ctx, r, map, rec, nx, gpi, schedBy) +

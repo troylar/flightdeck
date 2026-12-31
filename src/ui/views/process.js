@@ -598,7 +598,7 @@
     }
     /* One page: the checklist in the middle, edited in place; how runs go opens on its own with a way back. */
     if (V.tabOf(ctx) === 'insights') return h + (insights(ctx, p) || '<section class="panel"><p class="small">No runs yet. This fills in after the first run.</p></section>');
-    h += '<div class="stack">';
+    var head = h; h = '<div class="stack">';
     if (p.draft && p.draftChanged) {
       var c = M.check(M.parse(p.draft.md), V.checkOptions(ctx));
       h += '<section class="panel"><div class="row between"><h2 style="margin:0">Draft · ' + esc(p.draft.file) + '</h2><span class="small">' + (p.typesChanged && p.typesChanged.length ? 'Step type ' + esc(K.capJoin(p.typesChanged)) + ' changed since v' + pub.info.version + '; publish to use it' : p.draftChanged ? 'Has changes not yet published' : 'Same as the published version') + '</span></div>' + (p.draftTitle ? '<p class="small">Renamed to ' + esc(p.draftTitle) + ' in the draft. Publishing makes it the checklist\'s name.</p>' : '') + checkList(c, ctx.state, 'checks-ov') + designTips(ctx, p.draft.md, p.id, 'tips-ov');
@@ -624,7 +624,10 @@
     var skillsLater = !mine || !!(pub && p.all.length === 1 && !p.skills.length && !runs.some(function (r) { return !R.isTest(r); }));
     /* The rest is a card a question, side by side: what to change, how runs go, and what's kept on it. */
     var later = !skillsLater && notYet(ctx, p, pub);
-    h += '<div class="cards">' + fixesPanel(ctx, p) + (skillsLater ? '' : skillsPanel(ctx, p)) + V.howLong(ctx, p, runs) + V.whoDone(ctx, p, nums) + (skillsLater || later ? '' : readyPanel(ctx, p, pub));
+    var view = st.clView === 'plan' || st.clView === 'md';
+    var split = !view && !!pub && runs.some(function (r) { return !R.isTest(r); }) && M.steps(pub.map).length <= SPLIT_STEPS;
+    var fx = fixesPanel(ctx, p), skl = skillsLater ? '' : skillsPanel(ctx, p), seen = V.howLong(ctx, p, runs) + V.whoDone(ctx, p, nums), ready = skillsLater || later ? '' : readyPanel(ctx, p, pub);
+    h += '<div class="cards cl-cards">' + (split ? skl + ready : fx + skl + seen + ready);
     /* Versions: the newest on show, earlier ones folded; one line each; the change note shows in full on hover and in Changes. */
     var verLi = function (v, i) {
       var older = p.all[i + 1];
@@ -634,7 +637,8 @@
     };
     /* Staging (2.1) lives inside the closed All versions disclosure, so nobody who never stages sees it. */
     var earlier = p.all.slice(1), stg = stagesHtml(ctx, p), verOpen = (st.disc || {})['vers:' + p.id] || earlier.some(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; });
-    h += '<section class="panel" aria-labelledby="ver-h"><h2 id="ver-h">Versions</h2>' + (pub ? '<p class="small">v' + pub.info.version + ' published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) + '. Owner ' + esc(nameOf(ctx, pub.map.meta.owner)) + '. ' + esc(p.category) + '.</p>' : p.category ? '<p class="small">' + esc(p.category) + '</p>' : '') + '<ul class="vlist compact">' + (p.all.length ? verLi(p.all[0], 0) : '<li class="small">Not published yet. Edit the checklist, then publish it.</li>') + '</ul>' +
+    var next = h;
+    h = '<section class="panel" aria-labelledby="ver-h"><h2 id="ver-h">Versions</h2>' + (pub ? '<p class="small">v' + pub.info.version + ' published ' + esc(U.day(pub.info.publishedAt)) + ' by ' + esc(nameOf(ctx, pub.info.publishedBy)) + '. Owner ' + esc(nameOf(ctx, pub.map.meta.owner)) + '. ' + esc(p.category) + '.</p>' : p.category ? '<p class="small">' + esc(p.category) + '</p>' : '') + '<ul class="vlist compact">' + (p.all.length ? verLi(p.all[0], 0) : '<li class="small">Not published yet. Edit the checklist, then publish it.</li>') + '</ul>' +
       (earlier.length || stg ? '<details data-disc="vers:' + esc(p.id) + '"' + (verOpen ? ' open' : '') + '><summary class="small">All versions' + (earlier.length ? ' (' + p.all.length + ')' : '') + '</summary>' + (earlier.length ? K.list(st, 'vers:' + p.id, earlier.map(function (v, i) { return { v: v, i: i + 1 }; }), { keyOf: function (x) { return x.v.folder; }, focusOf: function (k) { return K.byId('ver-' + k); },
         keep: earlier.filter(function (v) { return st.diffOf === v.folder || st.mapVer === v.folder; }).map(function (v) { return v.folder; }), keptLabel: 'The version you have open',
         draw: function (shown) { return '<ul class="vlist compact">' + shown.map(function (x) { return verLi(x.v, x.i); }).join('') + '</ul>'; } }) : '') + stg + '</details>' : '') + (later ? readyPanel(ctx, p, pub, true) : '') + '</section>';
@@ -645,8 +649,14 @@
       var hl = K.headline(r, R.mapOf(r));
       return '<li><button data-act="open-run" data-id="' + esc(runKey(r)) + '"><span class="t">' + esc(r.title) + '</span><span class="pill ' + hl.s + '">' + esc(r.ended ? R.outcomeText(r, K.outcomeWord) : 'Going') + '</span><span class="small">' + esc(U.day(r.created)) + ' · ' + esc(K.verWord(r)) + '</span></button></li>';
     }).join('') + '</ul>' + (active.length ? '' : allRuns) : '<p class="small">No runs yet. Start one with <b>Start a run</b>.</p>') + (recent.length ? '</details>' : '</section>');
-    return h + libraryPanel(ctx, p) + (skillsLater ? skillsFold(ctx, p, pub) : '') + '</div>';
+    var tail = libraryPanel(ctx, p) + (skillsLater ? skillsFold(ctx, p, pub) : '');
+    /* With runs behind it, and short enough to read in one column, the page has two sides (DESIGN.md, pages that aren't
+       about time): the next run first in the page, how the past ones went beside it. A long checklist keeps the width. */
+    if (split)
+      return head + '<div class="cl-split"><div class="cl-next">' + next + tail + '</div></div><aside class="cl-past stack" aria-label="How past runs went"><div class="cards cl-cards">' + seen + fx + h + '</div></aside></div>';
+    return head + next + h + tail + '</div>';
   }
+  var SPLIT_STEPS = 60;
 
   /* ---------- proposals from AI assistants and who's editing (docs/design.md section 27) ---------- */
   var FIT_WORDS = {

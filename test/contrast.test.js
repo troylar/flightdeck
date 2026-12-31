@@ -98,21 +98,18 @@ rule('A run\'s confirm buttons, its Blocked mark, its ready gate and Finish can 
   assert.deepStrictEqual(out, []);
 });
 
-rule('Words straight on a terracotta band are 20px bold or larger: ink reads there only in large type', async () => {
-  const app = await casey(), small = [];
+rule('A phase heading is words on the page, never on a colored band, on a checklist and in a run', async () => {
+  const app = await casey(), banded = [];
   let seen = 0;
   const look = name => {
+    seen += (app.html().match(/class="[^"]*\bph-band\b/g) || []).length;
     const parts = { top: app.top(), app: app.html(), overlay: app.overlay(), bodyClass: app.bodyClasses().join(' ') };
-    for (const view of VIEWS) measure(parts, view, t => {
-      if (t.behind !== '#c2734a') return;
-      seen++;
-      if (t.size < 20 || t.weight < 700) small.push(`${name} (${view.theme}, ${view.width}px): "${t.text}" ${t.size}px ${t.weight}`);
-    });
+    for (const view of VIEWS) measure(parts, view, t => { if (t.behind === '#c2734a') banded.push(`${name} (${view.theme}, ${view.width}px): "${t.text}"`); });
   };
   app.click('open-process', 'release'); await app.tick(); look('a checklist');
   app.click('open-run', keyOf(runFile(app, 'release', r => !r.ended))); await app.tick(80); look('a run');
-  assert.ok(seen > 0, 'set-up: a terracotta band is on screen');
-  assert.deepStrictEqual(small, []);
+  assert.ok(seen > 0, 'set-up: a phase heading is on screen');
+  assert.deepStrictEqual(banded, []);
 });
 
 rule('A conflict copy\'s Delete confirm and a practice run can be read, light and dark', async () => {

@@ -32,6 +32,19 @@ The owner of the three tools decided these. Don't change them, or build around t
 The rest of this file is how those decisions are carried out. Follow it too. If a screen needs something different,
 ask before you build it.
 
+## Where to look
+
+The owner approved these five rules for every page of all three tools, old look or new.
+
+1. **One thing leads.** The biggest, brightest thing on a page is what to do or read first. What needs you leads. If
+   nothing does, the first group leads.
+2. **Color splits the page.** A change of background starts a new part. Color is for what happened, blank for what's
+   next.
+3. **Thin lines split rows.** A list gets one thin line between rows. No boxes inside boxes, and no line where a change
+   of color already does the job.
+4. **Empty shrinks.** A part with nothing in it is one line of text, never an empty chart or a row of zeros.
+5. **Tools stay quiet.** Filter, export and the like sit beside the list they act on, outlined.
+
 ## Before you start
 
 1. Open [`tools/design-example.html`](tools/design-example.html) in a browser. It is one finished screen with every part
@@ -176,9 +189,25 @@ Never load a font or anything else from another site.
   “As of” the last time the data was read.
 - On a phone the line stays in the strip. The lists stack, and what happened keeps the past color.
 
+## Pages that aren't about time
+
+The line and its time tag mean now. Draw them only where something is happening now: a run, or a home page with work
+under way.
+
+- A page with no now has no line and no time tag. Its header is the past color from edge to edge.
+- Keep the two sides, color and blank, only when both hold something real: how it went before on the color side, what
+  comes next on the blank side. A checklist with past runs is one.
+- Otherwise use a plain page: the same header, type, buttons and rows.
+- Never leave half a page empty, and never squeeze the work into one side to keep the split. Something long, or
+  something being edited, gets the full width.
+- Stacked on a narrow screen, what happened keeps the past color.
+- Yellow is for now and needs you, never for what's chosen or the main button.
+- Groups and steps read by their order, a number and a name over a rule. No colored bands.
+
 ## What goes where
 
-1. **Header.** The mark and name, the menu, then Find and who you are. The past color runs to the line. The current page
+1. **Header.** The mark and name, the menu, then Find and who you are. The past color runs to the line, or across the
+   whole header on a page with no line. The current page
    is bold with a 2.5px underline.
 2. **The strip.** Every step of the work, as long as it took or usually takes, with the current one touching the line.
 3. **The one thing to do now.** A yellow card across the line, with a margin of 5% on each side. Its name, a progress bar
@@ -298,6 +327,8 @@ never moves. A strip with more steps than fit drops its gaps, never a step.
 5. It works with only a keyboard, and focus is easy to see.
 6. It works with 390 steps, ten times today's projects and runs, and a very long name.
 7. Text has 4.5 to 1 contrast or more, and bars 3 to 1.
+8. You can say what leads, and it is what needs you, or else the first group.
+9. No box sits inside a box, nothing empty takes more than a line, and tools are outlined beside their list.
 
 ## When the check fails
 
