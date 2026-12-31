@@ -9,8 +9,8 @@
       "reviewed": "Round 19, at 9aecf97: now pinned whole by the bytes of the file. Seeded in round 18 at 6da3ad1: a license text, shipped unchanged; no instruction."
     },
     "README.md": {
-      "sha256": "b03b4cf501d2bef8905066a6cb8e3efd13bb86860bfbca8edef7cb50b930e35c",
-      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
+      "sha256": "24b6d035ae8593378df1ac845ba9f5eb4f362de6c804781480ea775250089628",
+      "reviewed": "README manual download names 4.7.0; checked for direct writes and unconditional deletes: none added"
     },
     "bin/flightdeck.js": {
       "sha256": "b9cbe802eec9600fc3151ed26f8dc25b7ea290e8e76c42f7276da66f01856ea1",
