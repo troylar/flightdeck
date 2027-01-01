@@ -582,4 +582,12 @@ rule('no source file declares two functions with one name in one scope', () => {
   assert.deepStrictEqual(found, []);
 });
 
+rule('The page prints lists legibly and keeps a version list inside its box: status shapes have a size, a checklist\'s step takes the whole row, and a select clips its options', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'src/page.html'), 'utf8');
+  const print = css.slice(css.indexOf('@media print {'), css.indexOf('* { box-sizing: border-box; }'));
+  assert.ok(/\.shp \{ width: 18px; height: 18px; \}/.test(print), 'a status shape is 18 px on paper, not as wide as the page');
+  assert.ok(/\.mapview li > details\.stp \{ grid-column: 1 \/ -1; \}/.test(print), 'a step\'s name is not squeezed into the icon column');
+  assert.ok(/^select \{ overflow: hidden; \}$/m.test(css), 'WebKit counts a long option in the page\'s width unless the select clips it');
+});
+
 run();

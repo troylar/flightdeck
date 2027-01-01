@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "9ef2d07266cb5819b9edb88c21c69e40e1ecaad0ed9e0665d8e24fccc7ff5a0b",
-      "reviewed": "4.7.0 headline loses its doubled period; build.py refuses a headline ending in a period; checked for direct writes and unconditional deletes: none added"
+      "sha256": "f19a04c0c1a5660c5ae1d452f6dbda75acd9ea07efa50153cded881582d3cd18",
+      "reviewed": "browser fixes (GH-188): focus after a step, print sizes, select clipping, Option+Tab in dialogs, 4.7.0 release lines; checked for direct writes and unconditional deletes: none added"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -29,8 +29,8 @@
       "reviewed": "4.1.0 combined: the four 4.1 branches and #62 merged; one 4.1.0 release entry; baselines, changelog and the page rebuilt; checked for direct writes and unconditional deletes: none added by the merge"
     },
     "docs/design.md": {
-      "sha256": "51f55c7b21b53fe3c7fed2dfb136ce36c8aeec427f2b21b739fdb8a2ede7ff0f",
-      "reviewed": "design.md section 50: one shared scroll, fold focus and the minute clock; checked for direct writes and unconditional deletes: none added"
+      "sha256": "b2c96b1098864d6e38c25bc2aa76846231bf3f62d80bb07d425a8ed2d99fdebb",
+      "reviewed": "design note for GH-188 focus; checked for direct writes and unconditional deletes: none added"
     },
     "docs/evidence.md": {
       "sha256": "f6aa6267ae03a0401aff464615ca57b4930fee28f0acf338d4ea295c23650ecc",
@@ -429,12 +429,12 @@
       "reviewed": "Fixed font file from Dailies (tabular numbers no longer widen punctuation), Quiet shape in DESIGN.md, spacing in the delegate and correction dialogs; checked for direct writes and unconditional deletes: none added"
     },
     "src/page.html": {
-      "sha256": "d8b33d6361e5def64b29ddaf0047377c4d14187604d3d5fae2fb96bd43c8e89f",
-      "reviewed": "Which checklist chevron room, Folder health button alignment and headline, link-confirm wrapping, plain screenshot backdrop; checked for direct writes and unconditional deletes: none added"
+      "sha256": "815e4f3c4222e977f0402f6ea71ecd9ad14a1ff3dbf3a759a4a62bc9c20b3498",
+      "reviewed": "browser fixes (GH-188): focus after a step, print sizes, select clipping, Option+Tab in dialogs, 4.7.0 release lines; checked for direct writes and unconditional deletes: none added"
     },
     "src/releases.json": {
-      "sha256": "37e40ee0e765fb75033c9e056b983189e3e425cbe8bdc4de8f6b083b1620ab30",
-      "reviewed": "4.7.0 headline loses its doubled period; build.py refuses a headline ending in a period; checked for direct writes and unconditional deletes: none added"
+      "sha256": "f489c03ebe305c5f93001c350139891fe5d3b84941f1d5b2d896ad62440835fd",
+      "reviewed": "browser fixes (GH-188): focus after a step, print sizes, select clipping, Option+Tab in dialogs, 4.7.0 release lines; checked for direct writes and unconditional deletes: none added"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",
@@ -445,8 +445,8 @@
       "reviewed": "Roll back a refused run edit before the next save and retain the reserved plan run for Try again. Checked for direct writes and unconditional deletes."
     },
     "src/ui/app.js": {
-      "sha256": "42324b2e77152c9c4684b7740f3dfecca0ee9c46954cfe3c12856de1ba8ad062",
-      "reviewed": "Review fixes on PR 186: fold focus, step moves reveal the card, strip and Home time tick each minute; checked for direct writes and unconditional deletes: none added"
+      "sha256": "0b9f9217924a7302a0c94c465325cc0ea5ec37f2bab202caa8e38c6bb4fd611f",
+      "reviewed": "browser fixes (GH-188): focus after a step, print sizes, select clipping, Option+Tab in dialogs, 4.7.0 release lines; checked for direct writes and unconditional deletes: none added"
     },
     "src/ui/examples.js": {
       "sha256": "7db943140369906843961189dc3f34c8ec9430164cca3cb0f3a9f5bdd6ab946f",

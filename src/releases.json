@@ -51,6 +51,22 @@
         "now": "When only notes are listed, the headline says Nothing needs action, and counts them. The action buttons line up on the right.",
         "before": "It could say All clear above a list of things worth a look.",
         "where": "More, Folder health"
+      },
+      {
+        "kind": "fixed",
+        "area": "Printing",
+        "title": "Home, Runs and checklist pages print legibly",
+        "now": "Status shapes print at their usual size, and a checklist's step names print across the page.",
+        "before": "Shapes printed as large as the page, and step names printed one word to a line.",
+        "where": "Home, Runs, Checklists and a checklist's page"
+      },
+      {
+        "kind": "fixed",
+        "area": "Safari",
+        "title": "No sideways scroll on a checklist, and Option+Tab stays in an open window",
+        "now": "A checklist's page fits a phone's width, and Option+Tab keeps focus in the window you opened.",
+        "before": "A long version name made the page scroll sideways, and Option+Tab moved focus behind the window.",
+        "where": "A checklist's page and every window that opens"
       }
     ]
   },

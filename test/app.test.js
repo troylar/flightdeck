@@ -1166,6 +1166,20 @@ rule('App: Tab and Shift+Tab stay inside History, and every dialog, wrapping at 
   assert.ok(!taken && doc.activeElement === ctl[1], 'in between, Tab moves as usual');
 });
 
+rule('App: Option+Tab, how Safari tabs to every control, stays inside a dialog too', async () => {
+  const app = await builderOn(), doc = app.doc;
+  app.click('ob-del', 'rollback'); await app.tick();
+  app.click('hist-open', 'draft'); await app.tick();
+  const btn = n => ({ id: n, dataset: {}, focus() { doc.activeElement = this; }, closest: () => null });
+  const ctl = [btn('close'), btn('undo'), btn('redo')], ov = app.el('overlay');
+  ov.querySelectorAll = () => ctl; ov.contains = el => ctl.includes(el);
+  doc.activeElement = ctl[2];
+  let taken = false; app.keyOn('Tab', { altKey: true, preventDefault() { taken = true; } }, ctl[2]);
+  assert.ok(taken && doc.activeElement === ctl[0], 'from the last control to the first');
+  taken = false; app.keyOn('Tab', { altKey: true, shiftKey: true, preventDefault() { taken = true; } }, ctl[0]);
+  assert.ok(taken && doc.activeElement === ctl[2], 'and back');
+});
+
 /* The step-type editor on a new type, as Casey. */
 async function newTypeOn() {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
@@ -4235,6 +4249,17 @@ rule('App: checking the step Next up points at selects the next one in its phase
   assert.strictEqual(app.focused(), '[data-act="toggle"][data-id="approve"]', 'focus is on its check, ready for Space');
   assert.strictEqual(app.live(), '"Start the production deploy job v2026.10.16" checked. Next: "Approve the deploy in Jenkins before it rolls back".');
   assert.ok(!/<div class="notice[^"]*" role="status"><span>"Start the production deploy job" checked/.test(app.html()), 'announced, not shown as a notice');
+});
+
+rule('App: on a wide window, checking a step from the keyboard leaves focus on the next step\'s check in the card, never in the row the card stands in for', async () => {
+  const app = await recordingRelease({ domFocus: true });
+  app.set('rec-build', 'https://ci.example.com/job/web-app-deploy-prod/88/');
+  app.click('toggle', 'jenkins'); await app.tick(40);
+  assert.strictEqual(app.selected(), 'approve', 'set-up: the next step in the phase is selected');
+  assert.ok(app.node('#step-approve').hasAttribute('hidden'), 'set-up: the card shows it, so its row is hidden');
+  const on = app.doc.activeElement;
+  assert.ok(on && on.closest && on.closest('#rw-ins') && /^(toggle|record)$/.test(on.dataset.act) && on.dataset.id === 'approve', 'focus is on the card\'s check for that step, not the Undo beside it: ' + app.activeId() + ' ' + (on && on.closest && on.closest('.rw-said') ? 'in Undo' : ''));
+  assert.ok(!on.closest('.rw-said'), 'never the Undo for the step just checked');
 });
 
 rule('App: a step checked out of order stays selected; so does one with a note still being written', async () => {
