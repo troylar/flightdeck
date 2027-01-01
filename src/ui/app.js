@@ -2804,6 +2804,15 @@
     planSig = sig;
   }
   var hintsShown = 0;
+  /* The run strip's "now" time and bar lengths, moved on each minute. Only their text and bars are replaced, so nothing is
+     redrawn, focused, scrolled or read out. It rides the one-second tick: no timer of its own. */
+  function stripTick() {
+    var tk = state.view === 'run' && document.getElementById('rw-tk'), min = Math.floor(ctx.now() / 60000);
+    if (!tk || +tk.dataset.min === min) return;
+    var s = V.stripNow(ctx); if (!s) return;
+    tk.dataset.min = min; tk.innerHTML = s.bars;
+    var em = document.getElementById('rw-clock'); if (em) em.textContent = s.at;
+  }
   function tick() {
     var now = Date.now(), soonest = null;
     /* A check that has waited 3 minutes without an answer shows what to look at, without waiting for a new file. */
@@ -2811,11 +2820,12 @@
       var waits = PF.connection.results(state.connSent || [], state.conn, state.connSeen || {}, now).filter(function (r) { return r.hint; }).length;
       if (waits !== hintsShown) { hintsShown = waits; later(); }
     }
+    stripTick();
     document.querySelectorAll('[data-since]').forEach(function (el) {
       var ms = now - new Date(el.dataset.since) - (+el.dataset.offset || 0), exp = +el.dataset.expect || 0;
       /* A step with an expected time (4.6): so many minutes of so many, and its bar. */
-      el.textContent = el.dataset.of ? U.ofWords(ms, exp, !!el.dataset.usual) : el.dataset.words ? U.agoWords(now - new Date(el.dataset.since)) : U.clock(ms);
-      if (el.dataset.of) { var fill = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector('i > i') : null; if (fill && fill.style) fill.style.width = Math.min(100, Math.round(100 * ms / exp)) + '%'; if (el.parentNode && el.parentNode.classList) el.parentNode.classList.toggle('over', ms > exp); }
+      el.textContent = el.dataset.of ? U.ofWords(ms, exp, !!el.dataset.usual) : el.dataset.words ? U.agoWords(el.dataset.active ? ms : now - new Date(el.dataset.since)) : U.clock(ms);
+      if (el.dataset.of) { var box = (el.closest && el.closest('.time')) || el.parentNode, fill = box && box.querySelector ? box.querySelector('i > i') : null; if (fill && fill.style) fill.style.width = Math.min(100, Math.round(100 * ms / exp)) + '%'; if (box && box.classList) box.classList.toggle('over', ms > exp); }
       el.classList.toggle('over', !!exp && ms > exp);
       if (exp && ms > exp) el.title = 'Longer than usual (' + U.clock(exp) + ')';
     });
@@ -6661,7 +6671,7 @@
       state.unfold[x.phase.id] = true; prPickStep(id);
       var go = (b && b.dataset && b.dataset.nav) || oneCol();
       if (go) state.focus = 'ins-h';
-      render(); if (go) revealRun('#step-' + cssEsc(id));
+      render(); revealCard();
     },
     goto: function (id) {
       var m = prModel(), map = m && m.map, mm = /^(step|gate|phase)-(.+)$/.exec(id || ''), x = mm && mm[1] === 'step' && map ? M.findStep(map, mm[2]) : null;
@@ -6670,9 +6680,11 @@
       if (mm && mm[1] === 'phase' && !document.getElementById(id)) state.unfold['phases:done'] = state.unfold['phases:rest'] = true;
       render();
       var el = document.getElementById(id); if (!el) return;
-      if (x && oneCol()) { revealRun('#' + cssEsc(id)); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
-      if (el.scrollIntoView) el.scrollIntoView({ block: mm && mm[1] === 'phase' ? 'start' : 'center' });
-      var f = !mm ? el : mm[1] === 'step' ? el.querySelector('.check:not([disabled])') || el.querySelector('.s-pick') : mm[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
+      /* A step is on its card, so that's what comes into view, with its heading focused. */
+      if (x) { revealCard(); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
+      if (mm && mm[1] === 'gate') revealCard();
+      else if (el.scrollIntoView) el.scrollIntoView({ block: mm && mm[1] === 'phase' ? 'start' : 'center' });
+      var f = !mm ? el : mm[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
       if (f && f.focus) f.focus({ preventScroll: true });
     },
     'to-ins': function () { state.focus = 'ins-h'; render(); },
@@ -7809,6 +7821,18 @@
     var d = V.clearEdge({ under: lr.top, edge: lr.top + (parseFloat(getComputedStyle(list).scrollPaddingTop) || 0), bottom: lr.bottom },
       Array.prototype.map.call(list.querySelectorAll('.placard, .folded, .gate, .step'), box), box(el));
     if (d) list.scrollTop += d;
+  }
+  /* The selected step's or gate's card, with its heading and actions, after a move to it. The card and the list share one
+     scroll (Split), so bringing a row into view could push the card out. Already whole: nothing moves. */
+  function revealCard() {
+    if (oneCol()) { reveal('#rw-ins', 'start'); return; }
+    var card = document.querySelector('#rw-ins'), box = card && card.closest && card.closest('.rw-panes');
+    if (!card || !card.scrollIntoView) return;
+    if (box && box.getBoundingClientRect && card.getBoundingClientRect) {
+      var c = card.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (c.height && c.top >= b.top && c.bottom <= b.bottom) return;
+    }
+    card.scrollIntoView({ block: 'start' });
   }
   /* Brought into view after the next draw (revealNow), on any screen or dialog, for the folder it was asked in. open: folds the
      person closed above it are opened first (Show more, a just-shown row). */
@@ -10662,9 +10686,7 @@
       selectStep(id);
       var go = (b && b.dataset && b.dataset.nav) || oneCol();
       if (go) state.focus = 'ins-h';
-      render(); if (go) revealRun('#step-' + cssEsc(id));
-      /* The step's card and the list scroll together (Split), so a step chosen from the list brings its card into view. */
-      else reveal('#rw-ins', 'nearest');
+      render(); revealCard();
     },
     unfold: function (id, b) { unfoldRun(id, b); },
     fold: function (id) { state.unfold[id] = false; state.focus = '[data-act="unfold"][data-id="' + cssEsc(id) + '"]'; render(); },
@@ -10676,9 +10698,11 @@
       if (m && m[1] === 'phase' && !document.getElementById(id)) state.unfold['phases:done'] = state.unfold['phases:rest'] = true;
       render();
       var el = document.getElementById(id); if (!el) return;
-      if (x && oneCol()) { revealRun('#' + cssEsc(id)); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
-      if (el.scrollIntoView) el.scrollIntoView({ block: m && m[1] === 'phase' ? 'start' : 'center' });
-      var f = !m ? el : m[1] === 'step' ? el.querySelector('.check:not([disabled])') || el.querySelector('.s-pick') : m[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
+      /* A step is on its card, so that's what comes into view, with its heading focused. */
+      if (x) { revealCard(); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
+      if (m && m[1] === 'gate') revealCard();
+      else if (el.scrollIntoView) el.scrollIntoView({ block: m && m[1] === 'phase' ? 'start' : 'center' });
+      var f = !m ? el : m[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
       if (f && f.focus) f.focus({ preventScroll: true });
     },
     'run-details': function () { state.runDetails = !state.runDetails; state.focus = state.runDetails ? 'rw-det-h' : 'ws-more-btn'; render(); },
@@ -12596,12 +12620,14 @@
         /* A note that's gone is still asked for by the hit's identity, so the thread says it's gone. */
         if (hasNote) state.noteShown = hit ? keepNote(t.run, tr._notes, hit.n, x.step.id) : { gen: gen, run: t.run, step: x.step.id, note: t.note, anchor: t.anchor, same: t.same, rank: t.rank };
         if (nsel) { state.focus = nsel; state.focusWins = true; revealAt(nsel, true); }
-        else { state.focus = '[data-act="select"][data-id="' + cssEsc(x.step.id) + '"]'; revealAt('#step-' + cssEsc(x.step.id)); }
+        else state.focus = 'ins-h';
         /* The note flashes by what it is, its key worked out at each draw. */
         var mark = state.flash = { ids: [x.step.id], note: hit ? keepNote(t.run, tr._notes, hit.n, x.step.id) : null };
         setTimeout(function () { if (state.flash === mark) { state.flash = null; scheduleRender(); } }, 1800);
       }
-      render(); return true;
+      render();
+      if (x && !hit) revealCard();
+      return true;
     }
     if (t.view === 'process') {
       if (!t.process) return false;
@@ -12762,11 +12788,25 @@
     var own = id === 'phases:past' || !/^(done|rest|phases):/.test(id);
     state.focus = own ? '[data-act="fold"][data-id="' + cssEsc(id) + '"]' : null; render();
     if (own || !document.querySelector) return;
-    var pid = id.replace(/^\w+:/, '').split(':')[0], at = null;
+    var at = null;
     if (last) { at = document.getElementById(last); at = at && at.nextElementSibling; }
-    else if (m) { at = was ? document.getElementById(was) : null; at = at ? at.nextElementSibling : document.querySelector('.deck > .phase'); }
-    else at = document.querySelector('#phase-' + cssEsc(pid) + ' .step');
+    else if (m) { at = was ? document.getElementById(was) : null; at = at ? at.nextElementSibling : document.getElementById('phase-' + firstPhaseId()); }
+    /* The answered rows may be on the other side of the line from their phase (Split), so the row is found by its step. */
+    else at = document.getElementById('step-' + firstFolded(id));
     var f = at && at.querySelector && at.querySelector('.s-pick, .rw-line'); if (f && f.focus) f.focus();
+  }
+  function shownRun() {
+    var m = state.view === 'practice' ? prModel() : null, r = m ? m.r : ctx.run();
+    return { r: r, map: m ? m.map : r && R.mapOf(r) };
+  }
+  function firstPhaseId() { var x = shownRun(); return x.map.phases[0].id; }
+  /* The first step a "done" or "more steps" line stands for: done:<phase> or done:<phase>:<track>. */
+  function firstFolded(id) {
+    var x = shownRun(), parts = id.split(':'), pi = x.map.phases.map(function (p) { return p.id; }).indexOf(parts[1]);
+    if (pi < 0) return '';
+    var nn = R.phaseInfo(x.r, x.map, pi).notNeeded || [];
+    var st = x.map.phases[pi].steps.filter(function (s) { return (parts[2] ? s.track === parts[2] : !s.track) && nn.indexOf(s) < 0; })[0];
+    return st ? st.id : '';
   }
   function showGate(gid) {
     if (state.sel) { childEpoch++; state.attErr = null; if (state.view === 'practice') harvest(); else leaveContext(); }
@@ -12890,12 +12930,12 @@
       /* Stacked, focus goes to the next step's title. */
       /* A step that starts a child run has no check to focus; its title in the inspector takes focus instead. */
       selectStep(nxt.id); state.justDone = { key: state.runKey, id: id, next: nxt.id }; state.focus = oneCol() || nxt.type === 'run.process' ? 'ins-h' : '[data-act="toggle"][data-id="' + cssEsc(nxt.id) + '"]';
-      say(title + ' Next: "' + M.shownText(nxt, rv) + '".', ''); state.msg.quiet = true; render(); revealRun('#step-' + cssEsc(nxt.id));
+      say(title + ' Next: "' + M.shownText(nxt, rv) + '".', ''); state.msg.quiet = true; render(); revealCard();
       return;
     }
     showGate(g.id); state.justDone = { key: state.runKey, id: id, next: null };
     state.focus = '#gate-' + cssEsc(g.id) + ' .btn.go';
-    say(title + ' Next: ' + (g.implicit ? 'confirm the phase.' : 'the "' + g.title + '" gate.'), ''); state.msg.quiet = true; render(); revealRun('#gate-' + cssEsc(g.id));
+    say(title + ' Next: ' + (g.implicit ? 'confirm the phase.' : 'the "' + g.title + '" gate.'), ''); state.msg.quiet = true; render(); revealCard();
   }
   var NOTE_MAX = 2000;
   /* Where a pasted or dropped file goes: a suggestion when it's dropped or pasted in that form (or the form asks for the
@@ -13056,7 +13096,7 @@
       e.preventDefault();
       var to = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'j' ? 1 : -1)))] || all[0], tx = M.findStep(R.mapOf(r), to);
       if (tx) state.unfold[tx.phase.id] = true;
-      selectStep(to); render(); var el = document.getElementById('step-' + state.sel); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); return;
+      selectStep(to); render(); revealCard(); return;
     }
     /* Space (or X) checks the selected step. A held key checks one step, not a run of them. */
     if ((e.key === ' ' || e.key === 'x') && state.sel) { e.preventDefault(); if (!e.repeat) ACTIONS.toggle(state.sel); return; }
@@ -13081,7 +13121,7 @@
     if (e.key === 'j' || e.key === 'k') {
       e.preventDefault();
       var to = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'j' ? 1 : -1)))] || all[0], tx = to && M.findStep(m.map, to); if (!tx) return;
-      state.unfold[tx.phase.id] = true; prPickStep(to); render(); var el = document.getElementById('step-' + state.sel); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); return;
+      state.unfold[tx.phase.id] = true; prPickStep(to); render(); revealCard(); return;
     }
     if ((e.key === ' ' || e.key === 'x') && state.sel) { e.preventDefault(); if (!e.repeat) dispatch('toggle', state.sel); return; }
     if (e.key === 'e' && state.sel && m.P.canEdit(state.sel)) { e.preventDefault(); dispatch('pr-edit', state.sel); return; }

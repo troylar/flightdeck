@@ -1588,7 +1588,8 @@
   /* Why this run's own file can't be trusted just now: it's gone, or the last read of it failed. */
   function lostFile(s, r) { return (s.missing || {})[runKey(r)]; }
   function unreadFile(s, r) { return ((s.unread || {}).runs || {})[runKey(r)]; }
-  function runStrip(ctx, r, map, nx, pastButton) {
+  /* What the strip shows that moves with the clock: the time tag and the bars. */
+  function stripClock(ctx, r, map, nx) {
     var s = ctx.state, now = +ctx.now(), d = stripData(ctx, r, map, nx, now), t = R.totals(r, map), c = d.cur;
     var off = !!(s.folderErr || lostFile(s, r) || unreadFile(s, r) || Object.keys(ctx.data.failed || {}).length);
     var at = U.hm(off ? s.runReadAt || ctx.data.readAt : new Date(now).toISOString());
@@ -1598,13 +1599,23 @@
     var before = merged(d.past), after_ = merged(d.ahead);
     var mine = !c ? '' : c.on ? '<i class="sk-on" data-n="1" style="flex-grow:' + Math.round(c.on / 1000) + '"></i>' : '';
     var rest = !c ? '' : c.left ? '<i class="sk-rest" data-n="' + (c.on ? 0 : 1) + '" style="flex-grow:' + Math.round(c.left / 1000) + '"></i>' : c.ex ? '' : '<i class="sk-unk sk-rest" data-n="' + (c.on ? 0 : 1) + '" style="flex-basis:' + UNKNOWN_PX * 3 + 'px"></i>';
+    return { now: now, d: d, t: t, c: c, off: off, at: (off ? 'As of ' : '') + at, dense: Math.max(before.length, after_.length) > THIN,
+      bars: '<span class="l">' + pad(left) + before.map(segment).join('') + mine + '</span><span class="r">' + rest + after_.map(segment).join('') + pad(right) + '</span>' };
+  }
+  V.stripNow = function (ctx) {
+    var r = ctx.run(); if (!r) return null;
+    var map = mapOf(ctx, r);
+    return stripClock(ctx, r, map, R.nextUp(r, map, ctx.state.me, K.shownOpt(r, map)));
+  };
+  function runStrip(ctx, r, map, nx, pastButton) {
+    var x = stripClock(ctx, r, map, nx), d = x.d, t = x.t, c = x.c;
     var after = d.ahead.length ? 'Then ' + (d.unknownAhead ? d.knownAhead ? 'at least ' + lasting(d.knownAhead) + '. ' : '' : 'about ' + lasting(d.knownAhead) + '.') +
       (d.unknownAhead ? steps(d.unknownAhead) + ' with no usual time.' : '') : '';
     var label = t.done + ' of ' + t.total + ' steps done, ' + (t.total - t.done) + ' to go.';
-    return '<div class="rw-strip2' + (off ? ' off' : '') + (Math.max(before.length, after_.length) > THIN ? ' dense' : '') + '">' +
+    return '<div class="rw-strip2' + (x.off ? ' off' : '') + (x.dense ? ' dense' : '') + '">' +
       /* Practice records no time, so it shows no time and no line: nothing there is happening now. */
-      (prOf(ctx) ? '' : '<p class="rw-now"><em>' + (off ? 'As of ' : '') + esc(at) + '</em></p>') +
-      '<div class="rw-tk" role="img" aria-label="' + esc(label) + '"><span class="l">' + pad(left) + before.map(segment).join('') + mine + '</span><span class="r">' + rest + after_.map(segment).join('') + pad(right) + '</span></div>' +
+      (prOf(ctx) ? '' : '<p class="rw-now"><em id="rw-clock">' + esc(x.at) + '</em></p>') +
+      '<div class="rw-tk" role="img" aria-label="' + esc(label) + '" id="rw-tk" data-min="' + Math.floor(x.now / 60000) + '">' + x.bars + '</div>' +
       '<div class="rw-sides"><div class="l"><h2>' + t.done + ' of ' + t.total + ' done</h2>' + (pastButton || '') + '</div><div class="r"><h2>' + (t.total - t.done) + ' to go</h2>' + (after && c ? '<p class="small">' + esc(after) + '</p>' : '') + '</div></div></div>';
   }
   /* The step to do now, then the checklist: the same for a run and Practice. */

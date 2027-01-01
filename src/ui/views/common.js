@@ -93,8 +93,11 @@ PF.vk = (function () {
   function stepTime(r, s, now) {
     var a = r.steps[s.id]; if (!a || !a.started) return '';
     var exp = U.duration(s.fields.expect), on = PF.run.activeMs(r, a.started.at, now), due = a.deadline ? ', due ' + U.hm(a.deadline.at) : '';
-    if (!exp) return '<span class="time none"><span>' + esc(U.agoWords(on) + due + '. No usual time to compare.') + '</span></span>';
-    return '<span class="time' + (on > exp ? ' over' : '') + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + esc(U.ofWords(on, exp, true) + due) + '</span></span>';
+    /* While the run goes on, the words and bar move with the clock (tick in app.js); paused time never counts. */
+    var live = r.paused ? '' : ' data-since="' + esc(a.started.at) + '" data-offset="' + (now - new Date(a.started.at).getTime() - on) + '"';
+    var words = function (attrs, text) { return live ? '<span' + live + attrs + '>' + esc(text) + '</span>' : esc(text); };
+    if (!exp) return '<span class="time none"><span>' + words(' data-words="1" data-active="1"', U.agoWords(on)) + esc(due + '. No usual time to compare.') + '</span></span>';
+    return '<span class="time' + (on > exp ? ' over' : '') + '"><i aria-hidden="true"><i style="width:' + Math.min(100, Math.round(100 * on / exp)) + '%"></i></i><span>' + words(' data-of="1" data-usual="1" data-expect="' + exp + '"', U.ofWords(on, exp, true)) + esc(due) + '</span></span>';
   }
   function runRows(ctx, list, split, count) { return '<ul class="rls">' + list.map(function (r) { return runRow(ctx, r, split, count); }).join('') + '</ul>'; }
   /* The examples in a browser that refuses storage live in this tab only. The page shell's badge says so, short on screen and

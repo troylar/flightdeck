@@ -8,8 +8,8 @@ const { boot, gate, bus, locks, folderHandle, memoryIDB } = require('./app-harne
 // A file that really is a PNG: attachments are checked against their first bytes.
 const png = (name) => { const b = new Blob([new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 73, 72, 68, 82])], { type: 'image/png' }); if (name) b.name = name; return b; };
 // The draft-editor tests below type into the Markdown, so this browser remembers choosing Markdown over the builder.
-async function recordingRelease() {
-  const app = boot({ localStore: { 'preflight:builder': 'false' } });
+async function recordingRelease(opts) {
+  const app = boot(Object.assign({ localStore: { 'preflight:builder': 'false' } }, opts || {}));
   await app.tick(60);
   app.choose('person-casey'); await app.tick();
   app.click('open-run', app.run().key); await app.tick();
@@ -5719,7 +5719,7 @@ rule('App: Saved history lists names in the history folder it didn\'t read, and 
 const endedPath = app => Object.keys(app.fs.files).find(p => /^runs\/[^/]+\/[^/]+\/run\.json$/.test(p) && JSON.parse(app.fs.files[p].t).ended);
 
 rule('go(): an unsent note survives going somewhere else and is there again on the way back; the step is unfolded, selected and flashed', async () => {
-  const app = await recordingRelease(), key = app.run().key;
+  const app = await recordingRelease({ domFocus: true }), key = app.run().key;
   app.click('select', 'approve'); await app.tick();
   app.set('note-text', 'unsent words'); await app.tick();
   app.click('go', '', { view: 'process', process: 'release' }); await app.tick();
@@ -5728,7 +5728,7 @@ rule('go(): an unsent note survives going somewhere else and is there again on t
   assert.strictEqual(app.selected(), 'approve');
   assert.strictEqual(app.draft('note-text'), 'unsent words', 'the unsent note came back');
   assert.ok(/<li class="step sel[^"]*\bflash\b[^"]*"[^>]*id="step-approve"/.test(app.html()), 'flashed');
-  assert.ok(app.asked().indexOf('[data-act="select"][data-id="approve"]') >= 0 && app.asked().indexOf('#step-approve') >= 0, 'focused and scrolled into view');
+  assert.deepStrictEqual([app.activeId(), app.scrolled().pop()], ['ins-h', 'rw-ins'], 'its card brought into view, with the heading focused');
 });
 
 rule('go(): text typed in a builder box and not applied refuses the jump, with the existing message, and stays', async () => {
@@ -6021,12 +6021,12 @@ rule('Thumbnail placeholders that leave the page stop being watched', async () =
 
 rule('go(): a step in the run already open is scrolled into view, on a phone too', async () => {
   for (const narrow of [false, true]) {
-    const app = boot({ narrow }); await app.tick(60); app.choose('person-casey'); await app.tick();
+    const app = boot({ narrow, domFocus: true }); await app.tick(60); app.choose('person-casey'); await app.tick();
     const key = app.run().key;
     app.click('open-run', key); await app.tick(40);
-    const before = app.asked().length;
+    const before = app.scrolled().length;
     app.click('go', '', { view: 'run', run: key, step: 'pods' }); await app.tick(40);
-    assert.ok(app.asked().slice(before).indexOf('#step-pods') >= 0, (narrow ? 'phone' : 'laptop') + ': revealed');
+    assert.strictEqual(app.scrolled().slice(before).pop(), 'rw-ins', (narrow ? 'phone' : 'laptop') + ': its card revealed');
   }
 });
 
@@ -9865,6 +9865,107 @@ rule('Review: Tab in a dialog passes over what a closed section holds', async ()
   overlay.querySelectorAll = () => [first, last, hidden]; overlay.contains = () => true;
   app.doc.activeElement = last;
   assert.ok(pressed(app, 'Tab'), 'the last control on screen wraps'); assert.deepStrictEqual(focused, ['first']);
+});
+
+/* ---------- 4.7.0 review: the Split look's one shared scroll, its fold lines and its clock ---------- */
+/* A synthetic run: four phases done, then a fifth partway: six answered and three to do, in one list or in a track. */
+async function longRun(tracked, opts) {
+  let off = 0;
+  class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(Date.now() + off); } static now() { return Date.now() + off; } }
+  const app = boot(Object.assign({ domFocus: true, Date: Clock }, opts || {})); await app.tick(60);
+  app.choose('person-casey'); await app.tick();
+  const P = app.PF.publish, R = app.PF.run, now = new Date(Date.now() - 20 * 60000).toISOString();
+  let md = '---\nprocess: longlist\ntitle: Long list\nowner: person-casey\nroles: lead\n---\n\n';
+  for (let p = 1; p <= 4; p++) md += '## Phase ' + p + ' · READ-DO {#ph' + p + '}\n- [ ] {confirm} Step ' + p + ' @lead {#a' + p + '}\n\n## Gate: Ready ' + p + ' {#g' + p + '}\n\n';
+  md += '## Phase 5 · READ-DO {#ph5}\n' + (tracked ? '### Track: Copies @lead {#t1}\n' : '');
+  for (let i = 0; i < 9; i++) md += '- [ ] {confirm} Copy part ' + (i + 1) + ' @lead {#s' + i + '}\n  expect: 5m\n';
+  if (tracked) md += '### Track: Notes @lead {#t2}\n- [ ] {confirm} Write the note @lead {#n1}\n';
+  md += '\n## Gate: Copies match {#g5}\n';
+  const built = P.build(md, { people: JSON.parse(app.fs.files['people.json'].t), by: 'person-casey', changes: 'First version', existing: [], now, rand: 'longlist' });
+  assert.ok(!built.blockers, 'set-up: ' + built.blockers);
+  const v = P.verify(built.folder, built.files);
+  const r = R.create({ proc: 'longlist', folder: built.folder, info: v.info, md, map: v.map, types: v.types }, { id: 'long01', title: 'Long list run', roles: { lead: 'person-casey' }, by: 'person-casey', session: 's-long', now, tz: 'UTC' });
+  const map = R.mapOf(r);
+  for (let p = 0; p < 4; p++) { R.done(r, map, 'a' + (p + 1), 'person-casey', now, {}); R.pass(r, map, p, 'person-casey', now); }
+  for (let i = 0; i < 6; i++) R.done(r, map, 's' + i, 'person-casey', now, {});
+  R.start(r, map, 's6', 'person-casey', new Date(Date.now() - 2 * 60000).toISOString());
+  const file = {}; Object.keys(r).forEach(k => { if (k[0] !== '_') file[k] = r[k]; });
+  /* Nobody has it open, so this window can pick it up. */
+  file.recorder = { person: 'person-casey', session: null };
+  Object.keys(built.files).forEach(f => { app.fs.files['publications/longlist/' + built.folder + '/' + f] = { t: built.files[f], m: Date.now() }; });
+  app.fs.files['runs/longlist/long01/run.json'] = { t: JSON.stringify(file), m: Date.now() };
+  app.click('refresh'); await app.tick(80);
+  app.click('open-run', 'longlist/long01'); await app.tick(80);
+  app.click('pickup'); await app.tick(80);
+  assert.strictEqual(app.selected(), 's6', 'set-up: on the step to do now');
+  return { app, ahead(ms) { off += ms; } };
+}
+
+rule('Opening a "done" line moves focus to the first answered step it shows, in one list and in a track', async () => {
+  for (const tracked of [false, true]) {
+    const { app } = await longRun(tracked), line = tracked ? 'done:ph5:t1' : 'done:ph5';
+    assert.ok(app.html().indexOf('data-act="unfold" data-id="' + line + '"') >= 0, 'set-up: the line ' + line);
+    app.click('unfold', line); await app.tick();
+    assert.strictEqual(app.activeId(), '[data-act="select"][data-id="s0"]', line);
+  }
+});
+
+rule('Opening the "phases done" line moves focus to the first phase it shows, not to the current one', async () => {
+  const { app } = await longRun(false);
+  assert.ok(app.html().indexOf('data-id="phases:done"') >= 0, 'set-up: the line');
+  app.click('unfold', 'phases:done'); await app.tick();
+  assert.strictEqual(app.activeId(), '[data-act="unfold"][data-id="ph1"]');
+});
+
+rule('Previous, Next, J, K, a step picked or linked to, and the next step after an answer bring the step card into view, not its row', async () => {
+  for (const narrow of [false, true]) {
+    const { app } = await longRun(false, { narrow }), how = (narrow ? 'phone: ' : 'wide: ');
+    const moves = [
+      ['J', () => app.key('j'), 's7'], ['K', () => app.key('k'), 's6'],
+      ['Next', () => app.click('select', 's7', { nav: '1' }), 's7'], ['Previous', () => app.click('select', 's6', { nav: '1' }), 's6'],
+      ['a step in the list', () => app.click('select', 's8'), 's8'],
+      ['a link to a step', () => app.click('goto', 'step-s7'), 's7'],
+      ['a link from elsewhere', () => app.click('go', '', { view: 'run', run: 'longlist/long01', step: 's6' }), 's6'],
+      ['an answer', () => app.click('toggle', 's6'), 's7']
+    ];
+    for (const [what, move, want] of moves) {
+      const before = app.scrolled().length;
+      move(); await app.tick(40);
+      assert.strictEqual(app.selected(), want, how + what + ' chose the step');
+      const moved = app.scrolled().slice(before);
+      assert.strictEqual(moved[moved.length - 1], 'rw-ins', how + what + ' brought into view last: ' + moved);
+      if (/Next|Previous|link/.test(what)) assert.strictEqual(app.activeId(), 'ins-h', how + what + ' focused the step\'s heading');
+    }
+  }
+});
+
+rule('The run strip\'s time and bars move on each minute without drawing the page again, moving focus or saying anything', async () => {
+  const { app, ahead } = await longRun(false);
+  app.click('select', 's6'); await app.tick();
+  const tk = app.node('#rw-tk'), clock = app.node('#rw-clock'), page = app.html(), focus = app.activeId(), said = app.live(), moved = app.scrolled().length, min = +tk.dataset.min;
+  const bars = () => { ahead(60000); app.every(); return tk.innerHTML; };
+  const one = bars(); await app.tick();
+  assert.strictEqual(+tk.dataset.min, min + 1, 'moved to the next minute');
+  assert.match(clock.textContent || '', /\d:\d\d/, 'the time tag was written');
+  const two = bars(); await app.tick();
+  assert.match(one, /class="sk-on"/); assert.notStrictEqual(two, one, 'the bars moved with it');
+  assert.strictEqual(app.html(), page, 'nothing else was drawn again');
+  assert.deepStrictEqual([app.activeId(), app.live(), app.scrolled().length], [focus, said, moved], 'focus, announcements and scroll left alone');
+  app.click('home'); await app.tick();
+  ahead(60000); app.every(); await app.tick();
+  assert.strictEqual(tk.innerHTML, two, 'left alone once the run is no longer on screen');
+});
+
+rule('Home\'s time for the step a run is on moves with the clock, and stands still while the run is paused', async () => {
+  const app = boot(); await app.tick(80);
+  app.choose('person-casey'); await app.tick();
+  assert.match(app.html(), /<span class="time[^"]*">(?:(?!<\/span>).)*<span data-since="[^"]+" data-offset="\d+" data-of="1" data-usual="1" data-expect="\d+">/);
+  const at = new Date(Date.now() - 180000).toISOString(), step = { id: 'one', fields: { expect: '5m' } };
+  const going = { paused: null, steps: { one: { started: { at } } }, log: [] };
+  assert.match(app.PF.vk.stepTime(going, step, Date.now()), /data-since=/);
+  const held = app.PF.vk.stepTime(Object.assign({}, going, { paused: { at: new Date(Date.now() - 60000).toISOString() } }), step, Date.now());
+  assert.match(held, /of the usual 5 min/);
+  assert.ok(!/data-since/.test(held), 'nothing ticks while paused');
 });
 
 run();
