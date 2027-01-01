@@ -17,6 +17,8 @@ A new look that shows where to look first. Your files and checklists are unchang
 ### Fixed
 
 - **A receipt prints cleanly, also from dark mode** (Printing). A printed receipt is always dark text on light paper, with the full title and none of the page's buttons. *Where:* Receipt
+- **Home, Runs and checklist pages print legibly** (Printing). Status shapes print at their usual size, and a checklist's step names print across the page. *Where:* Home, Runs, Checklists and a checklist's page
+- **No sideways scroll on a checklist, and Option+Tab stays in an open window** (Safari). A checklist's page fits a phone's width, and Option+Tab keeps focus in the window you opened. *Where:* A checklist's page and every window that opens
 
 ## 4.6.1 · Dec 30, 2026
 

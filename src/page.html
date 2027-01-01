@@ -80,6 +80,8 @@
     --plan: #453d8a; --plan-soft: #e9e7fb; --stripe: #170f4a; --amber: #6257c4; --on-amber: #fbfaff; color-scheme: light; }
   html:has(.receipt) :is(.hd .btn, .hd .mini, .hd .backc, .hd .more-btn, .rw-strip) { display: none !important; }
   html:has(.receipt) .hd .hd-t { white-space: normal !important; overflow: visible !important; }
+  .shp { width: 18px; height: 18px; }
+  .mapview li > details.stp { grid-column: 1 / -1; }
 }
 
 * { box-sizing: border-box; }
@@ -87,6 +89,7 @@ html, body { margin: 0; background: var(--paper); color: var(--ink); }
 body { font-family: var(--body); font-size: 15px; line-height: 1.5; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+select { overflow: hidden; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 code { font-family: var(--mono); font-size: .88em; background: var(--chip); padding: 1px 5px; border-radius: 4px; }
 a { color: var(--focus); }
