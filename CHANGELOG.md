@@ -4,7 +4,7 @@
 
 ## 4.7.0 · Dec 31, 2026
 
-A new look that shows where to look first. Your files and checklists are unchanged..
+A new look that shows where to look first. Your files and checklists are unchanged.
 
 ### Improved
 

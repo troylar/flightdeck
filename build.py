@@ -51,6 +51,8 @@ def validate_releases(rel):
             fail(f"{v} is dated after the newer {prev['version']}")
         if not isinstance(r.get("headline"), str) or not 1 <= len(r["headline"]) <= 140:
             fail(f"{v}: headline must be 1-140 characters")
+        if r["headline"].rstrip().endswith("."):
+            fail(f"{v}: headline must not end with a period (one is added where it is shown)")
         extra = set(r) - {"version", "date", "headline", "changes"}
         if extra:
             fail(f"{v}: unknown field(s) {', '.join(sorted(extra))}")

@@ -305,7 +305,8 @@ rule('A bad release entry fails the build with a clear reason', () => {
     [x => { x[0].changes[0].titel = 'typo'; }, /unknown field/],
     [x => { x[0].changes[0].now = ''; }, /now must be/],
     [x => { x[0].changes = []; }, /at least one change/],
-    [x => { x[0].headline = 'x'.repeat(141); }, /headline/]
+    [x => { x[0].headline = 'x'.repeat(141); }, /headline/],
+    [x => { x[0].headline = 'Ends with a period.'; }, /must not end with a period/]
   ];
   cases.forEach(([mutate, want]) => { const x = clone(); mutate(x); const r = check(x); assert.ok(!r.ok && want.test(r.err), 'expected ' + want + ', got ' + (r.err || 'success')); });
 });
