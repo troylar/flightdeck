@@ -1,8 +1,8 @@
 {
   "texts": {
     "CHANGELOG.md": {
-      "sha256": "6c3e4f9acd9ea9922c41196c8cb0a83721a87d03b0485271f4f52113d6ebd031",
-      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
+      "sha256": "9ef2d07266cb5819b9edb88c21c69e40e1ecaad0ed9e0665d8e24fccc7ff5a0b",
+      "reviewed": "4.7.0 headline loses its doubled period; build.py refuses a headline ending in a period; checked for direct writes and unconditional deletes: none added"
     },
     "LICENSE": {
       "sha256": "332f3e79825f9e330b3177c74c7b226cf5e1b95d1bfd234d4cf26a16b0ee561d",
@@ -17,8 +17,8 @@
       "reviewed": "4.1.1 release entry and changelog; next --contract 2 lists no waiting report while a decision on the run can't be read (read-only, no writes or deletes; reviewed)"
     },
     "build.py": {
-      "sha256": "a9c26640791e61dbfccdb9aaf87816d50ec15eae3b4556956c50557e460662d3",
-      "reviewed": "Split look (GH-184): new font and license, strip wording and styles; wording and CSS only, checked for direct writes and unconditional deletes: none added"
+      "sha256": "ece15ec2616e05f4a11160ceac8ef5ad28960d37326edf68fd5d6807d19614c8",
+      "reviewed": "4.7.0 headline loses its doubled period; build.py refuses a headline ending in a period; checked for direct writes and unconditional deletes: none added"
     },
     "docs/apps.md": {
       "sha256": "aefee724d7a7d11d76b3273d27e8a250e284348d4cb4df77b8bc433e91e9fbdd",
@@ -433,8 +433,8 @@
       "reviewed": "Which checklist chevron room, Folder health button alignment and headline, link-confirm wrapping, plain screenshot backdrop; checked for direct writes and unconditional deletes: none added"
     },
     "src/releases.json": {
-      "sha256": "88fb51dd87bbdc27d87433e98c91e9ad244ed7a53a33df448b8a37b37c5addc4",
-      "reviewed": "4.7.0 release entry and notes; drawings without stripes; picture script presses a hidden row's button; new pictures; checked for direct writes and unconditional deletes: none added"
+      "sha256": "37e40ee0e765fb75033c9e056b983189e3e425cbe8bdc4de8f6b083b1620ab30",
+      "reviewed": "4.7.0 headline loses its doubled period; build.py refuses a headline ending in a period; checked for direct writes and unconditional deletes: none added"
     },
     "src/storage/fs.js": {
       "sha256": "08f43d5b142568d50a6c1a0375db5eba7f473db357edb41c62b65da28b008e64",

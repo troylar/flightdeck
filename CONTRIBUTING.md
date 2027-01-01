@@ -161,7 +161,7 @@ Each picture keeps its name and size. The clock is fixed, so the examples' dates
   }
   ```
 
-  `version` is `MAJOR.MINOR.PATCH`, listed once, newest first; `date` is a real `YYYY-MM-DD`, never after the newer release's; `changes` has at least one entry; `kind` is `new`, `improved` or `fixed`; no other fields.
+  `version` is `MAJOR.MINOR.PATCH`, listed once, newest first; `date` is a real `YYYY-MM-DD`, never after the newer release's; `headline` does not end with a period; `changes` has at least one entry; `kind` is `new`, `improved` or `fixed`; no other fields.
 - **Write for the people running checklists**, not for engineers: what they'll notice and where to find it. US English, plain words, no people's names, no employer or client names.
 - `build.py` regenerates `CHANGELOG.md`. **Never edit `CHANGELOG.md` by hand**; a test fails if it differs from what the release file generates.
 - Release text is embedded with every `<` and line separator escaped, so it can't break out of the page's script; `test/build.test.js` proves it.
