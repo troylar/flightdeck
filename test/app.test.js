@@ -5004,7 +5004,8 @@ rule('App: on the Connection check page, checks from other windows are answered 
 });
 
 /* A clock the test moves forward, for what happens minutes later. */
-function clock() { let off = 0; class D extends Date { constructor(...a) { if (a.length) super(...a); else super(Date.now() + off); } static now() { return Date.now() + off; } } return { D, ahead(ms) { off += ms; } }; }
+/* hold() stops the clock until the returned function is called, so two draws can't fall either side of a minute; ahead() still moves it. */
+function clock() { let off = 0, held = null; const now = () => (held === null ? Date.now() : held) + off; class D extends Date { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } } return { D, ahead(ms) { off += ms; }, hold() { held = Date.now(); return () => { held = null; }; } }; }
 
 rule('App: a run whose own file stops reading says so in the run workspace, and changes to it are refused, not saved over it', async () => {
   const app = await recordingRelease();
@@ -5278,10 +5279,13 @@ rule('App: through any order of saves, holds, deletions, restores, discards, loc
     const same = where => {
       const bad = app.PF.perf.check();
       assert.strictEqual(Array.from(bad).join('; '), '', 'a lookup disagrees with a scan · ' + where);
-      /* The two draws can fall either side of a minute: clock times and "N min" are left out of the comparison. */
+      /* Clock times and "N min" are left out of the comparison. The clock is held for both draws, so neither falls in a later
+         minute than the other: the strip also says which minute it drew. */
       const shown = () => (app.html() + app.top()).replace(/\b\d{1,2}:\d{2}\b/g, 'hh:mm').replace(/\b\d+ ?(min|minutes?|m|h|hours?)\b/g, 'N $1');
+      const go = t.c.hold();
       app.PF.perf.draw(); const fast = shown();
       app.PF.perf.plain = true; app.PF.perf.draw(); const plain = shown(); app.PF.perf.plain = false;
+      go();
       if (fast !== plain) { let i = 0; while (fast[i] === plain[i]) i++; assert.fail('drawn differently with the lookups · ' + where + ' · at: ' + fast.slice(Math.max(0, i - 80), i + 80) + ' | scanning: ' + plain.slice(Math.max(0, i - 80), i + 80)); }
       /* What the walk typed in the note box is still there whenever the box is. */
       if (typed && /id="note-text"/.test(app.html())) assert.strictEqual(app.draft('note-text'), typed, 'typing lost · ' + where);
@@ -9870,9 +9874,8 @@ rule('Review: Tab in a dialog passes over what a closed section holds', async ()
 /* ---------- 4.7.0 review: the Split look's one shared scroll, its fold lines and its clock ---------- */
 /* A synthetic run: four phases done, then a fifth partway: six answered and three to do, in one list or in a track. */
 async function longRun(tracked, opts) {
-  let off = 0;
-  class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(Date.now() + off); } static now() { return Date.now() + off; } }
-  const app = boot(Object.assign({ domFocus: true, Date: Clock }, opts || {})); await app.tick(60);
+  const c = clock();
+  const app = boot(Object.assign({ domFocus: true, Date: c.D }, opts || {})); await app.tick(60);
   app.choose('person-casey'); await app.tick();
   const P = app.PF.publish, R = app.PF.run, now = new Date(Date.now() - 20 * 60000).toISOString();
   let md = '---\nprocess: longlist\ntitle: Long list\nowner: person-casey\nroles: lead\n---\n\n';
@@ -9898,7 +9901,7 @@ async function longRun(tracked, opts) {
   app.click('open-run', 'longlist/long01'); await app.tick(80);
   app.click('pickup'); await app.tick(80);
   assert.strictEqual(app.selected(), 's6', 'set-up: on the step to do now');
-  return { app, ahead(ms) { off += ms; } };
+  return { app, ahead: c.ahead, hold: c.hold };
 }
 
 rule('Opening a "done" line moves focus to the first answered step it shows, in one list and in a track', async () => {
@@ -9940,7 +9943,8 @@ rule('Previous, Next, J, K, a step picked or linked to, and the next step after 
 });
 
 rule('The run strip\'s time and bars move on each minute without drawing the page again, moving focus or saying anything', async () => {
-  const { app, ahead } = await longRun(false);
+  const { app, ahead, hold } = await longRun(false);
+  hold();
   app.click('select', 's6'); await app.tick();
   const tk = app.node('#rw-tk'), clock = app.node('#rw-clock'), page = app.html(), focus = app.activeId(), said = app.live(), moved = app.scrolled().length, min = +tk.dataset.min;
   const bars = () => { ahead(60000); app.every(); return tk.innerHTML; };
