@@ -616,22 +616,23 @@ rule('Home: Your corrections shows 10 of 30, and Show more adds 10', () => {
   assert.ok(h.indexOf('id="ack-' + dk('k19') + '"') >= 0 && h.indexOf('id="ack-' + dk('k20') + '"') < 0);
 });
 
-rule('Home: Your follow-ups shows 10 of 50, Show more adds 10 with focus on the first one added, and the link to all follow-ups stays', async () => {
+/* A phone's Home shows 10 at a time; wider, where they sit beside what needs you, 3 (docs/design.md section 50). */
+[[true, 10], [false, 3]].forEach(([narrow, n]) => rule('Home: Your follow-ups shows ' + n + ' of 50' + (narrow ? ' on a phone' : '') + ', Show more adds ' + n + ' with focus on the first one added, and the link to all follow-ups stays', async () => {
   const fx = fixture({ size: { running: 2, plans: 0, ended: 4, followUps: 300, procs: 2, versions: 2, stages: 1, members: 1, health: 1, many: 2, steps: 8, legacy: 1, archived: 1, hot: 1, teamValues: 1, people: 6, tags: 2 } });
-  const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true }); await app.tick(60);
+  const app = boot({ localStore: { 'preflight:builder': 'false' }, domFocus: true, narrow }); await app.tick(60);
   await into(app, fx);
   app.click('nav', 'home'); await app.tick(10);
   let h = app.html();
   const mine = +(/id="fu-home-h">Your follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>(\d+)</.exec(h) || [])[1];
   assert.ok(mine >= 40, 'set-up: many are mine: ' + mine);
-  assert.strictEqual(fuKeys(h).length, 10);
+  assert.strictEqual(fuKeys(h).length, n);
   assert.ok(/data-act="nav" data-id="followups">All open follow-ups<span class="dot">&nbsp;·&nbsp;<\/span>\d+/.test(h), 'the link to all of them');
   const d = moreOf(h, 'home-fu');
   assert.ok(d, 'Show more');
   app.click('more', 'home-fu', d); await app.tick(5);
-  assert.strictEqual(fuKeys(app.html()).length, 20);
+  assert.strictEqual(fuKeys(app.html()).length, 2 * n);
   assert.ok(app.node(d.focus) && app.doc.activeElement === app.node(d.focus), 'focus on the first one added');
-});
+}));
 
 /* ---------- Export evidence and the builder's linked step ---------- */
 rule('Export evidence: the process select lists 50 of 1,000 by name, Find reaches checklist 900, and the dates typed survive the redraws', async () => {

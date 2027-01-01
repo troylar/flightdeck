@@ -1,5 +1,5 @@
 /* The flight plan: a read-only picture of a process's checklist. A vertical route from Start to Landed: each phase a row,
-   its gate a checkpoint bar beneath it, tracks as parallel lanes, linked processes as connecting flights, skills built
+   its gate at the end of it, tracks as parallel lanes, linked processes as connecting flights, skills built
    from this version as autopilot, and the step its runs most often leave as turbulence. Numbers come only from runs of the
    exact version shown, so another version's history never reads as evidence for this one. */
 (function () {
@@ -10,8 +10,11 @@
   var OPEN_MAX = 40;
 
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
-  /* A Not counted line that ends a sentence is a word apart from it: "(3 of 5 runs) Not counted: …". */
-  function spaced(q) { return q ? ' ' + q : ''; }
+  /* The number first; why some runs aren't in it waits behind a press, so it never squeezes the line. */
+  function why(ctx, key, q, hide) {
+    var t = V.insightsQual(q, hide, 'p'), k = 'fp-why-' + key;
+    return t ? '<details class="fp-why" data-disc="' + esc(k) + '"' + ((((ctx.state || {}).disc) || {})['fp-why-' + key] ? ' open' : '') + '><summary class="small">Not counted<span class="sr">, ' + esc(key) + '</span></summary>' + t + '</details>' : '';
+  }
   /* "41 min", "2 h 5 min": a typical time is approximate, so seconds would be false precision. */
   function about(ms) {
     var m = Math.round(ms / 60000), h = Math.floor(m / 60);
@@ -82,14 +85,23 @@
       '<span class="sr"> in ' + esc(p.title) + '</span></summary><div class="fp-sbody">' + body + '</div></details>';
   }
 
+  /* Which phases show their steps, from the default and what this browser chose. */
+  function stepsChoice(ctx, p, map) {
+    var total = map.phases.reduce(function (n, ph) { return n + ph.steps.length; }, 0), kept = ((ctx.state || {}).fpSteps || {})[p.id];
+    return { open: function (i) { return stepsOpen(kept, i, total <= OPEN_MAX); } };
+  }
+  /* Show all or Hide all, drawn by the checklist panel on the same row as its view switch. */
+  function flightTools(ctx, p, map) {
+    if (!map.phases.length) return '';
+    var st = stepsChoice(ctx, p, map), all = map.phases.every(function (ph, i) { return st.open(i); });
+    return '<button type="button" class="mini fp-all" data-act="fp-steps" data-id="' + (all ? 'hide">Hide all steps' : 'show">Show all steps') + '</button>';
+  }
+
   function leg(ctx, map, p, i, an, notes, steps) {
     var n = map.phases.length, mode = MODE[p.mode] || '';
     var label = 'Phase ' + (i + 1) + ' of ' + n + ', ' + p.title + (mode ? ', ' + mode : '') + ', ' + plural(p.steps.length, 'step') + ', ' + gateLabel(p.gate) + '. Show it in the checklist';
     var head = '<div class="fp-head"><div class="fp-eye" aria-hidden="true">Phase ' + (i + 1) + (mode ? ' · ' + mode : '') + '</div>' +
       '<h3 class="fp-name"><button class="fp-go" data-act="flight-phase" data-id="' + i + '" aria-label="' + esc(label) + '">' + esc(p.title) + '</button></h3>';
-    var time = an && p.id && an.phasesById.filter(function (x) { return x.id === p.id; })[0];
-    if (time && time.medianMs != null) head += '<div class="fp-line">' + I('clock') + '<span>Typically ' + about(time.medianMs) + ' <span class="small">(' + time.n + ' of ' + plural(time.of, 'run') + ')</span>' + spaced(V.insightsQual(time.q, null, 'span')) + '</span></div>';
-    else if (time && time.q && time.q.cohort) head += '<div class="fp-line">' + I('clock') + '<span>No typical time yet' + spaced(V.insightsQual(time.q, null, 'span')) + '</span></div>';
     /* Tracks are worked at the same time, so they sit side by side as lanes. */
     if (p.tracks.length) head += '<ul class="fp-lanes" aria-label="Parallel tracks">' + p.tracks.map(function (t) {
       var count = p.steps.filter(function (s) { return s.track === t.id; }).length;
@@ -97,6 +109,9 @@
     }).join('') + '</ul>';
     head += '</div>';
     var ids = p.steps.map(function (s) { return s.id; }), lines = '', covers = [];
+    var time = an && p.id && an.phasesById.filter(function (x) { return x.id === p.id; })[0];
+    if (time && time.medianMs != null) lines += '<div class="fp-line fp-time">' + I('clock') + '<span>Typically ' + about(time.medianMs) + ' <span class="small">(' + time.n + ' of ' + plural(time.of, 'run') + ')</span></span></div>' + why(ctx, p.title, time.q);
+    else if (time && time.q && time.q.cohort) lines += '<div class="fp-line fp-time">' + I('clock') + '<span>No typical time yet</span></div>' + why(ctx, p.title, time.q);
     notes.forEach(function (x) {
       if (!x.skill.steps) return;
       var count = x.skill.steps.filter(function (id) { return ids.indexOf(id) >= 0; }).length;
@@ -111,14 +126,15 @@
     if (marks.length) lines += '<div class="fp-line fp-note">' + I('note') + '<span><b>Phase note</b> ' + esc(marks.join(' and ')) + ' at the start of this phase</span></div>';
     if (p.gate.note || (p.gate.shots || []).length) lines += '<div class="fp-line fp-note">' + I('note') + '<span><b>Gate note</b> ' + esc([p.gate.note ? 'a note' : '', (p.gate.shots || []).length ? plural(p.gate.shots.length, 'screenshot') : ''].filter(Boolean).join(' and ')) + ' at the gate</span></div>';
     var rough = an && an.deviated.filter(function (c) { return ids.indexOf(c.id) >= 0; })[0];
-    if (rough) lines += '<div class="fp-line fp-turb">' + I('flag') + '<span><b>Turbulence</b> "' + esc(K.stepPlain(p.steps.filter(function (s) { return s.id === rough.id; })[0] || rough, null)) + '" went off-script in ' + esc(PF.insights.count(rough.offScript, rough.n)) + spaced(V.insightsQual(rough.q, ['unreached'], 'span')) + '</span></div>';
+    if (rough) lines += '<div class="fp-line fp-turb">' + I('flag') + '<span><b>Turbulence</b> "' + esc(K.stepPlain(p.steps.filter(function (s) { return s.id === rough.id; })[0] || rough, null)) + '" went off-script in ' + esc(PF.insights.count(rough.offScript, rough.n)) + '</span></div>' + why(ctx, p.title + ' turbulence', rough.q, ['unreached']);
     p.steps.filter(function (s) { return s.type === 'run.process' && s.fields.process; }).forEach(function (s) {
       lines += '<div class="fp-line fp-conn">' + I('fork') + '<span><b>Connecting</b> ' + esc(titleOf(ctx, s.fields.process)) + '</span></div>';
     });
-    return '<div class="fp-card">' + head + (lines ? '<div class="fp-lines">' + lines + '</div>' : '') +
-      stepsBlock(p, i, steps.open(i), steps.go, steps.types, notes.filter(function (x) { return x.kind === 'auto' && x.skill.steps; })) + '</div>' + gate(p.gate);
+    /* The steps lead; the time, what to know and the gate sit beside them, and under them on a phone. */
+    return '<div class="fp-card">' + head + stepsBlock(p, i, steps.open(i), steps.go, steps.types, notes.filter(function (x) { return x.kind === 'auto' && x.skill.steps; })) + '</div>' +
+      '<div class="fp-side">' + (lines ? '<div class="fp-lines">' + lines + '</div>' : '') + gate(p.gate) + '</div>';
   }
-  /* A gate the checklist names is a checkpoint with the hazard stripe; a phase without one just ends with a check. */
+  /* A gate the checklist names is said by its name; a phase without one just ends with a check. */
   function gate(g) {
     if (g.implicit) return '<div class="fp-gate implicit"><span class="fp-gate-t">' + I('check') + 'Phase checked</span><span class="small">No named gate</span></div>';
     return '<div class="fp-gate"><span class="fp-gate-t">' + I('gate') + '<span><span class="sr">Gate: </span>' + esc(g.title) + '</span></span>' +
@@ -134,19 +150,17 @@
     var said = an ? an.notes.concat(an.excluded) : [];
     if (an && !an.runs) an = null;
     var notes = skillNotes(p.skills, pub, p.latest), meta = map.meta;
-    var total = map.phases.reduce(function (n, ph) { return n + ph.steps.length; }, 0), kept = ((ctx.state || {}).fpSteps || {})[p.id];
     var steps = {
-      open: function (i) { return stepsOpen(kept, i, total <= OPEN_MAX); },
+      open: stepsChoice(ctx, p, map).open,
       /* A step opens in the checklist through go(), in the version shown; the draft is shown when no version is named. */
       go: 'data-view="process" data-process="' + esc(p.id) + '"' + (pub ? ' data-map-ver="' + esc(pub.folder || pub.info.folder) + '"' : ''),
       types: pub ? pub.types : (ctx.data.stepTypes || {}).types
     };
-    var all = map.phases.every(function (ph, i) { return steps.open(i); });
-    var h = '<div class="fp-tools"><button type="button" class="mini fp-all" data-act="fp-steps" data-id="' + (all ? 'hide">Hide all steps' : 'show">Show all steps') + '</button></div><ol class="fp" aria-label="Flight plan">';
+    var h = '<ol class="fp" aria-label="Flight plan">';
     h += '<li class="fp-end"><span class="fp-tag">Start</span>' + (meta.context.length ? '<span class="small">Asks for ' + esc(K.capJoin(meta.context)) + '</span>' : '') +
       noteLines(notes.filter(function (x) { return !x.skill.steps; }).map(function (x) { return { n: x, count: null }; })) + '</li>';
     map.phases.forEach(function (ph, i) { h += '<li class="fp-leg">' + leg(ctx, map, ph, i, an, notes, steps) + '</li>'; });
-    h += '<li class="fp-end"><span class="fp-tag">Landed</span>' + (an && an.medianMs != null ? '<span class="small">A completed run typically takes ' + about(an.medianMs) + ' (from ' + plural(an.completed, 'completed run') + ')</span>' : '') + (an ? spaced(V.insightsQual(an.durationQ, null, 'span')) : '') + '</li>';
+    h += '<li class="fp-end"><span class="fp-tag">Landed</span>' + (an && an.medianMs != null ? '<span class="small">A completed run typically takes ' + about(an.medianMs) + ' (from ' + plural(an.completed, 'completed run') + ')</span>' : '') + (an ? why(ctx, 'completed runs', an.durationQ) : '') + '</li>';
     /* The footer counts finished runs only; a run still going adds only what it has done so far. */
     var foot = !an ? (said.length ? 'No runs of this version could be counted.' : 'No runs of this version yet.')
       : (an.ended ? 'From ' + plural(an.ended, 'finished run') + ' of v' + pub.info.version + '.' : 'No finished runs of v' + pub.info.version + ' yet.') +
@@ -155,5 +169,5 @@
       (said.length ? '<ul class="small fp-said">' + said.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '');
   }
 
-  V.flightPlan = flightPlan;
+  V.flightPlan = flightPlan; V.flightTools = flightTools;
 })();

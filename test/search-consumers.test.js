@@ -129,7 +129,9 @@ const around = (h, at, open, close) => { if (at < 0) return ''; const s = h.last
 function surfaces(o, id) {
   const before = JSON.stringify(o), r = RV.sanitize(JSON.parse(before)), map = RV.mapOf(r), step = MV.findStep(map, id).step, out = {};
   const text = MV.shownText(step, MV.valuesOf(r)), ctx = viewCtx(r, id);
-  const page = V.run(ctx), rowAt = page.indexOf('data-act="toggle" data-id="' + id + '"', page.indexOf('id="rw-list"'));
+  /* A step's row is with what's done, ahead of the card, or in the list after it. The card has its own check. */
+  const page = V.run(ctx), toggle = 'data-act="toggle" data-id="' + id + '"', past = page.indexOf(toggle, page.indexOf('class="rw-past"'));
+  const rowAt = past >= 0 && past < page.indexOf('id="rw-ins"') ? past : page.indexOf(toggle, page.indexOf('id="rw-list"'));
   const row = around(page, rowAt, '<li', '</li>');
   out.row = /aria-checked="true"/.test(row);
   const ins = page.slice(page.indexOf('id="rw-ins"'), page.indexOf('id="rw-list"'));
@@ -144,7 +146,8 @@ function surfaces(o, id) {
   const nu = RV.nextUp(r, map, 'person-avery'), tj = nu.kind === 'step' && nu.phaseIndex === 0 ? nu.tracks.filter(t => t.track.id === 'tj')[0] : null;
   const left = tj ? tj.left : map.phases[0].steps.filter(x => x.track === 'tj' && !RV.answered(r, x)).length;
   out.track = left === 0;
-  const ms = V.mission(viewCtx(r, id)), li = around(ms, ms.indexOf(text), '<li', '</li>');
+  /* The step's row in the list: screen share's large "step to do now" above it repeats the words of a step that isn't done. */
+  const ms = V.mission(viewCtx(r, id)), li = around(ms, ms.indexOf(text, ms.indexOf('class="msteps"')), '<li', '</li>');
   out.screenShare = !li || (/data-a="done"/.test(li) && !/class="timer/.test(li));
   const rc = V.receipt(viewCtx(r, id)), rrow = around(rc, rc.indexOf(text), '<div class="rrow"', '</div>');
   out.receipt = /class="ric done"/.test(rrow);

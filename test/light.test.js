@@ -133,7 +133,9 @@ rule('The visible-content counter skips closed details bodies, screen-reader tex
    Then each phase heading got its number (3 words on the release checklist and its run), and the end of a run shows what it
    was, its steps, time and people, above the ways to end it (15 words on Finish). */
 const BUDGETS = {
-  home: { words: 144, buttons: 15, chips: 2, target: { words: 120 } },
+  /* Raised by 25 words and 1 button for Split (GH-184): wider than a phone, Home lists the last three finished runs with when
+     each ended, and All finished. */
+  home: { words: 169, buttons: 16, chips: 2, target: { words: 120 } },
   /* Raised by 2 in 2.11 on purpose: the Find a checklist box's label. Raised in 4.1 on purpose: the example folder gains the
      Ship a service change family, four checklists in a new group (Engineering / Changes): 23 words, 4 buttons. */
   /* Raised in 4.3 on purpose: Recent, the four checklists run last, each with its last run and two buttons (61 words, 8 buttons). */
@@ -143,11 +145,14 @@ const BUDGETS = {
   /* The harness also counts the CSS-hidden phone picker and skip links, so its run and process numbers sit above the browser's. */
   /* Every process page's words were raised by 2 in 4.6 on purpose: the key says what the ! mark means, Must do (F16). */
   'process page as a non-owner': { words: 345, buttons: 22, chips: 0, target: { words: 260, buttons: 16, chips: 12 } },
-  'process page as its owner': { words: 363, buttons: 24, chips: 2, target: { words: 430 } },
+  /* Split, part 5: a run that needs you has Open the run beside the quiet all-runs link: one more button and word on the owner's pages. */
+  'process page as its owner': { words: 364, buttons: 25, chips: 2, target: { words: 430 } },
   /* Lowered in 4.3: a run shows one step at a time (docs/design.md section 47). */
   /* Raised in 4.4 on purpose: the open step says each box is needed, where it goes and when to add the link, and who is checking
      off steps (11 words). */
-  'run, just started': { words: 179, buttons: 21, chips: 1, target: { words: 164, buttons: 21, chips: 1 } },
+  /* Raised by 13 words for Split (GH-184): the strip says how many steps are done and to go and about how long is left, and a
+     step with no usual time says so. The current step is shown once, on its card. */
+  'run, just started': { words: 192, buttons: 21, chips: 1, target: { words: 164, buttons: 21, chips: 1 } },
   /* Raised by 3 words and 1 button in 2.16 on purpose (one header): the Finish page gains More (1 button) and its tool row
      says who is recording (Recording as <name>). */
   /* Raised by 3 in 4.6 on purpose: the tool row says You're checking off steps as <name>, not Recording as (F15). */
@@ -169,27 +174,27 @@ const BUDGETS = {
   'builder, release, a step selected': { words: 645, buttons: 76, inputs: 10 },
   /* Raised in 3.0.0 on purpose (the library): a checklist's page has a folded Used by and similar, whose summary says how many
      links and look-alikes it holds, and the draft's design tips fold under one summary line. */
-  'process page with conditions, its owner': { words: 352, buttons: 24, chips: 2 },
+  'process page with conditions, its owner': { words: 353, buttons: 25, chips: 2 },
   'process page with conditions, a non-owner': { words: 334, buttons: 22, chips: 0 },
   /* Raised in 4.4 on purpose: the same words, and a run can't start without its environment, so the step that depends on it is listed
      with its two buttons. */
-  'run with conditions, just started': { words: 179, buttons: 21, chips: 1 },
+  'run with conditions, just started': { words: 192, buttons: 21, chips: 1 },
   'builder with conditions, a step selected': { words: 692, buttons: 76, inputs: 11 },
   'builder, a step without conditions selected': { words: 632, buttons: 76, inputs: 10 },
   /* A process with a staged version (2.1): staging lives in the closed All versions disclosure, so the page fits the process
      page budgets above for the owner and for everyone else. */
-  'process page with a stage, its owner': { words: 363, buttons: 24, chips: 2 },
+  'process page with a stage, its owner': { words: 364, buttons: 25, chips: 2 },
   'process page with a stage, a non-owner': { words: 345, buttons: 22, chips: 0 },
   /* A process with a test run on its stage (2.1 slice 5): the test run is one more labeled line in Recent runs and one more
      "you're recording" on Home, as any run being recorded is; its run page is the stage's checklist with its label. The
      budgets above are unchanged. */
-  'run, a test run just started': { words: 146, buttons: 23, chips: 1 },
-  'home with a test run': { words: 163, buttons: 16, chips: 2 },
-  'process page with a test run, its owner': { words: 363, buttons: 24, chips: 2 },
+  'run, a test run just started': { words: 162, buttons: 23, chips: 1 },
+  'home with a test run': { words: 188, buttons: 17, chips: 2 },
+  'process page with a test run, its owner': { words: 364, buttons: 25, chips: 2 },
   'process page with a test run, a non-owner': { words: 345, buttons: 22, chips: 0 },
   /* A version made the default from a stage whose test runs and sign-off count for it (2.1 slice 6): Ready for a skill says
      they were from while it was staged, in one clause. The budgets above are unchanged. */
-  'process page made from a signed-off stage, its owner': { words: 407, buttons: 26, chips: 2 },
+  'process page made from a signed-off stage, its owner': { words: 408, buttons: 27, chips: 2 },
   'process page made from a signed-off stage, a non-owner': { words: 376, buttons: 23, chips: 0 }
 };
 /* One balanced element from index i: the tag at i through its matching close. */

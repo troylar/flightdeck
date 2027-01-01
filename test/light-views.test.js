@@ -52,7 +52,18 @@ rule('Process page, not its owner: a line for each suggested change with the res
   assert.ok(folded(html, 'sk:release'), 'skills folded');
   assert.ok(/<summary><h2 id="sk-h" tabindex="-1">[\s\S]{0,300}?Skills<span class="dot">&nbsp;·&nbsp;<\/span>2<span class="dot">&nbsp;·&nbsp;<\/span>2 need attention<\/h2><\/summary>/.test(html), 'one line with the count and what needs an update');
   assert.ok(!shown(html, /Ready for a skill\?/) && inHtml(html, /Ready for a skill\?/) && !shown(html, /needs update/), 'readiness and the list are inside it');
-  assert.ok(html.indexOf('data-disc="sk:release"') > html.indexOf('id="pr-h"'), 'at the bottom of the page');
+  assert.ok(html.indexOf('data-disc="sk:release"') > html.indexOf('id="cl-h"'), 'below the checklist, at the end of its side');
+});
+
+rule('A checklist with runs has how they went beside it; Flight plan and Markdown take the whole page', async () => {
+  const app = await releaseAs('person-casey'), side = () => /<div class="cl-split"><div class="cl-next">[\s\S]*<aside class="cl-past stack" aria-label="How past runs went">[\s\S]*How long do runs take\?[\s\S]*id="ver-h"/.test(app.html());
+  assert.ok(side(), 'two sides, the checklist first');
+  for (const view of ['plan', 'md']) {
+    app.click('flight', view); await app.tick();
+    assert.ok(!/class="cl-split"/.test(app.html()) && /id="ver-h"/.test(app.html()), view + ': one page, with everything still on it');
+  }
+  app.click('flight', 'list'); await app.tick();
+  assert.ok(side(), 'back to two sides');
 });
 
 rule('Process page, not its owner: each fold opens in place and stays open across redraws', async () => {
@@ -212,7 +223,7 @@ rule('Home: the runs going are lines, each opening its run, with a way to all of
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick();
   const g = app.html().slice(app.html().indexOf('id="go-h"'));
   assert.ok(/3 runs going<\/h2><button class="btn" data-act="nav" data-id="runs">All runs<\/button>/.test(app.html()));
-  assert.strictEqual((g.split('</section>')[0].match(/class="rl" data-act="open-run"/g) || []).length, 3);
+  assert.strictEqual((g.split('</section>')[0].match(/class="rl xl" data-act="open-run"/g) || []).length, 3);
 });
 
 /* ---------- Top bar: four sections; Skills and Step types stay a click away ---------- */
@@ -564,7 +575,7 @@ rule('Finish: no follow-ups is one Add a follow-up that opens the form; no corre
 rule('Runs: Export evidence is with the finished runs, finished runs show the newest 8 with the rest one click away, and cards drop the version', async () => {
   const app = boot(); await app.tick(60); app.choose('person-casey'); await app.tick(); app.click('nav', 'runs'); await app.tick();
   const html = app.html(), head = between(html, 'class="runhead"', 'class="rls"');
-  assert.ok(!/data-act="ev-range"/.test(head) && /Finished<span class="dot">&nbsp;·&nbsp;<\/span>\d+<\/h2><button class="mini" data-act="ev-range"/.test(html), 'Export evidence beside Finished');
+  assert.ok(!/data-act="ev-range"/.test(head) && /Finished<span class="dot">&nbsp;·&nbsp;<\/span>\d+<\/h2><\/div><div class="rl-tools">(?:(?!<\/section>)[\s\S])*?data-act="ev-range"/.test(html), 'Export evidence beside Finished');
   const fin = between(html, 'Finished<span class="dot">&nbsp;·&nbsp;</span>', '</section>'), n = +/Finished<span class="dot">&nbsp;·&nbsp;<\/span>(\d+)/.exec(html)[1];
   const shownCards = (visible(fin).match(/class="rl ended"/g) || []).length, all = (fin.match(/class="rl ended"/g) || []).length;
   assert.ok(n > 8 ? shownCards === 8 && all === n && /Earlier finished runs \(\d+\)/.test(fin) : shownCards === n, 'newest 8: ' + shownCards + ' of ' + n);

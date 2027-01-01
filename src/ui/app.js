@@ -205,6 +205,7 @@
     /* The runs a sign-off counts: every run shown, less those whose latest read failed or whose file is gone (their last copy
        stays on screen, but isn't what the folder holds), and none while the runs folder can't be read. */
     countedRuns: countedRuns,
+    wide: function () { return !narrowNow(); },
     recording: function (r) { return !!r && !!state.me && !r.ended && !r._unrunnable && r.recorder.person === state.me && r.recorder.session === SESSION; },
     /* Who may resolve conflict copies: the recorder's window while it runs; once it has ended, whoever recorded or ended it. */
     canRecover: function (r) { return !!r && !!state.me && !r._unrunnable && (ctx.recording(r) || (!!r.ended && (r.recorder.person === state.me || r.ended.by === state.me))); },
@@ -1135,7 +1136,7 @@
     }).then(function () {
       if (g !== gen) return; state.healthBusy = false;
       /* Check again often finds what was already listed, so it says that it ran and what it found. */
-      if (asked && state.view === 'health') { var n = ctx.health(true).counts; say('Checked again: ' + (n.stop ? n.stop + (n.stop === 1 ? ' thing needs' : ' things need') + ' action.' : n.warn ? n.warn + (n.warn === 1 ? ' thing is' : ' things are') + ' worth a look.' : 'all clear.'), 'good'); }
+      if (asked && state.view === 'health') { var n = ctx.health(true).counts; say('Checked again: ' + (n.stop ? n.stop + (n.stop === 1 ? ' thing needs' : ' things need') + ' action.' : n.warn ? n.warn + (n.warn === 1 ? ' thing is' : ' things are') + ' worth a look.' : n.info ? 'nothing needs action, ' + n.info + (n.info === 1 ? ' note.' : ' notes.') : 'all clear.'), 'good'); }
       render();
     }, function (e) {
       if (g !== gen) return; state.healthBusy = false; if (!(e && e.cancelled)) state.healthErr = e && e.message || String(e); render();
@@ -2275,7 +2276,7 @@
     if (v === 'process' && state.ptab === 'edit') { var epx = currentProcess(); if (epx && prs[edKey(epx.id)]) { prFollow(epx); prTargetNow(epx); } }
     /* A run's panes keep their scroll when a redraw replaces one showing the same step (on a phone the inspector is a sheet
        that scrolls on its own, and a note brought into view in it must stay in view; 2.11). */
-    var panes = ['rw-list', 'rw-ins'].map(function (id) { var el = document.getElementById(id); return el ? { id: id, el: el, scope: el.getAttribute('data-scope'), top: el.scrollTop } : null; }).filter(Boolean);
+    var panes = ['rw-scroll', 'rw-list', 'rw-ins'].map(function (id) { var el = document.getElementById(id); return el ? { id: id, el: el, scope: el.getAttribute('data-scope'), top: el.scrollTop } : null; }).filter(Boolean);
     patch(app, page);
     panes.forEach(function (w) { var el = document.getElementById(w.id); if (el && el !== w.el && w.top && el.getAttribute('data-scope') === w.scope && el.scrollTop !== w.top) el.scrollTop = w.top; });
     noteDrawn(page);
@@ -2609,9 +2610,10 @@
     if (de && de.classList) { if (work) de.classList.add('work-on'); else de.classList.remove('work-on'); }
     hdOffset();
     var keep = on && state.paneScroll && state.paneScroll.key === state.runKey ? state.paneScroll : null;
-    if (keep) { state.paneScroll = null; ['rw-list', 'rw-ins'].forEach(function (id) { var el = document.getElementById(id); if (el && keep[id] != null) el.scrollTop = keep[id]; }); }
+    if (keep) { state.paneScroll = null; ['rw-scroll'].forEach(function (id) { var el = document.getElementById(id); if (el && keep[id] != null) el.scrollTop = keep[id]; }); }
     /* A run opens with its selected step in view beside the inspector. */
-    if (on && state.revealSel) { state.revealSel = false; if (!oneCol() && state.sel) revealRun('#step-' + cssEsc(state.sel), 'center'); }
+    /* A run opens at its top (Split): the strip, what's done and the selected step's card are there. */
+    if (on && state.revealSel) state.revealSel = false;
   }
   /* Resizable sidebars (V.splitter). After each redraw and on a window resize, each panes container on screen is fitted as a
      whole (V.fitPanes) from its width and the widths chosen; a sidebar left at the layout's width is measured. A change redraws
@@ -2729,7 +2731,7 @@
     if (!sp || !V.PANES[sp.getAttribute('data-split')]) return;
     paneSet(sp.getAttribute('data-split'), null); paneDone(sp.getAttribute('data-split'));
   });
-  function savePanes() { var k = { key: state.runKey }; ['rw-list', 'rw-ins'].forEach(function (id) { var el = document.getElementById(id); if (el) k[id] = el.scrollTop; }); state.paneScroll = k; }
+  function savePanes() { var k = { key: state.runKey }; ['rw-scroll'].forEach(function (id) { var el = document.getElementById(id); if (el) k[id] = el.scrollTop; }); state.paneScroll = k; }
   /* On a phone the step panel covers the screen, so it behaves like a dialog: the rest is inert, focus moves into it, and
      closing returns focus to the step it came from. */
   var obSheetOpen = false, obInert = [];
@@ -2802,6 +2804,15 @@
     planSig = sig;
   }
   var hintsShown = 0;
+  /* The run strip's "now" time and bar lengths, moved on each minute. Only their text and bars are replaced, so nothing is
+     redrawn, focused, scrolled or read out. It rides the one-second tick: no timer of its own. */
+  function stripTick() {
+    var tk = state.view === 'run' && document.getElementById('rw-tk'), min = Math.floor(ctx.now() / 60000);
+    if (!tk || +tk.dataset.min === min) return;
+    var s = V.stripNow(ctx); if (!s) return;
+    tk.dataset.min = min; tk.innerHTML = s.bars;
+    var em = document.getElementById('rw-clock'); if (em) em.textContent = s.at;
+  }
   function tick() {
     var now = Date.now(), soonest = null;
     /* A check that has waited 3 minutes without an answer shows what to look at, without waiting for a new file. */
@@ -2809,11 +2820,12 @@
       var waits = PF.connection.results(state.connSent || [], state.conn, state.connSeen || {}, now).filter(function (r) { return r.hint; }).length;
       if (waits !== hintsShown) { hintsShown = waits; later(); }
     }
+    stripTick();
     document.querySelectorAll('[data-since]').forEach(function (el) {
       var ms = now - new Date(el.dataset.since) - (+el.dataset.offset || 0), exp = +el.dataset.expect || 0;
       /* A step with an expected time (4.6): so many minutes of so many, and its bar. */
-      el.textContent = el.dataset.of ? U.ofWords(ms, exp) : el.dataset.words ? U.agoWords(now - new Date(el.dataset.since)) : U.clock(ms);
-      if (el.dataset.of) { var fill = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector('i > i') : null; if (fill && fill.style) fill.style.width = Math.min(100, Math.round(100 * ms / exp)) + '%'; }
+      el.textContent = el.dataset.of ? U.ofWords(ms, exp, !!el.dataset.usual) : el.dataset.words ? U.agoWords(el.dataset.active ? ms : now - new Date(el.dataset.since)) : U.clock(ms);
+      if (el.dataset.of) { var box = (el.closest && el.closest('.time')) || el.parentNode, fill = box && box.querySelector ? box.querySelector('i > i') : null; if (fill && fill.style) fill.style.width = Math.min(100, Math.round(100 * ms / exp)) + '%'; if (box && box.classList) box.classList.toggle('over', ms > exp); }
       el.classList.toggle('over', !!exp && ms > exp);
       if (exp && ms > exp) el.title = 'Longer than usual (' + U.clock(exp) + ')';
     });
@@ -6580,7 +6592,7 @@
     var bx = a.box && document.getElementById(a.box.id);
     if (bx && document.activeElement === bx) { if (bx.setSelectionRange && a.box.s != null) try { bx.setSelectionRange(a.box.s, a.box.e); } catch (err) { /* not a text field */ } if (a.box.top) bx.scrollTop = a.box.top; }
     var el = a.anchor ? document.getElementById('step-' + a.anchor.id) : a.reveal ? app.querySelector(a.reveal) : null;
-    if (a.anchor && el && el.getBoundingClientRect) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-list'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
+    if (a.anchor && el && el.getBoundingClientRect) { var dy = el.getBoundingClientRect().top - a.anchor.top, list = document.getElementById('rw-scroll'); if (list && list.scrollHeight > list.clientHeight) list.scrollTop += dy; else window.scrollBy(0, dy); }
     else if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
     /* The phone sheet restores its opener on close. Only then is the gate outside it available for focus. */
     var target = a.focus && app.querySelector(a.focus);
@@ -6659,7 +6671,7 @@
       state.unfold[x.phase.id] = true; prPickStep(id);
       var go = (b && b.dataset && b.dataset.nav) || oneCol();
       if (go) state.focus = 'ins-h';
-      render(); if (go) revealRun('#step-' + cssEsc(id));
+      render(); revealCard();
     },
     goto: function (id) {
       var m = prModel(), map = m && m.map, mm = /^(step|gate|phase)-(.+)$/.exec(id || ''), x = mm && mm[1] === 'step' && map ? M.findStep(map, mm[2]) : null;
@@ -6668,13 +6680,20 @@
       if (mm && mm[1] === 'phase' && !document.getElementById(id)) state.unfold['phases:done'] = state.unfold['phases:rest'] = true;
       render();
       var el = document.getElementById(id); if (!el) return;
-      if (x && oneCol()) { revealRun('#' + cssEsc(id)); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
-      if (el.scrollIntoView) el.scrollIntoView({ block: mm && mm[1] === 'phase' ? 'start' : 'center' });
-      var f = !mm ? el : mm[1] === 'step' ? el.querySelector('.check:not([disabled])') || el.querySelector('.s-pick') : mm[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
+      /* A step is on its card, so that's what comes into view, with its heading focused. */
+      if (x) { revealCard(); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
+      if (mm && mm[1] === 'gate') revealCard();
+      else if (el.scrollIntoView) el.scrollIntoView({ block: mm && mm[1] === 'phase' ? 'start' : 'center' });
+      var f = !mm ? el : mm[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
       if (f && f.focus) f.focus({ preventScroll: true });
     },
     'to-ins': function () { state.focus = 'ins-h'; render(); },
-    'to-row': function (id) { state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
+    'to-row': function (id) {
+      /* The step on the card has no row of its own on show: go to the first row after it. */
+      var row = document.getElementById('step-' + id);
+      state.focus = row && row.hidden ? '#rw-list .step:not([hidden]) [data-act="select"]' : '[data-act="select"][data-id="' + cssEsc(id) + '"]';
+      render();
+    },
     unfold: function (id, b) { unfoldRun(id, b); },
     fold: function (id) { state.unfold[id] = false; state.focus = '[data-act="unfold"][data-id="' + cssEsc(id) + '"]'; render(); },
     /* Only the forms practice has: Fill in, and Pass and Waive on a gate. */
@@ -7796,12 +7815,24 @@
   function revealRun(sel, block) {
     /* Stacked, the step's own part is what's brought into view, never its row further down. */
     if (oneCol() && /^#(step|gate)-/.test(sel)) { reveal('#rw-ins', 'start'); return; }
-    var el = reveal(sel, block), list = el && el.closest ? el.closest('.rw-list') : null;
+    var el = reveal(sel, block), list = el && el.closest ? el.closest('.rw-panes') : null;
     if (!list || !list.getBoundingClientRect || !(list.scrollHeight > list.clientHeight) || oneCol()) return;
     var box = function (e) { var b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }, lr = list.getBoundingClientRect();
     var d = V.clearEdge({ under: lr.top, edge: lr.top + (parseFloat(getComputedStyle(list).scrollPaddingTop) || 0), bottom: lr.bottom },
       Array.prototype.map.call(list.querySelectorAll('.placard, .folded, .gate, .step'), box), box(el));
     if (d) list.scrollTop += d;
+  }
+  /* The selected step's or gate's card, with its heading and actions, after a move to it. The card and the list share one
+     scroll (Split), so bringing a row into view could push the card out. Already whole: nothing moves. */
+  function revealCard() {
+    if (oneCol()) { reveal('#rw-ins', 'start'); return; }
+    var card = document.querySelector('#rw-ins'), box = card && card.closest && card.closest('.rw-panes');
+    if (!card || !card.scrollIntoView) return;
+    if (box && box.getBoundingClientRect && card.getBoundingClientRect) {
+      var c = card.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (c.height && c.top >= b.top && c.bottom <= b.bottom) return;
+    }
+    card.scrollIntoView({ block: 'start' });
   }
   /* Brought into view after the next draw (revealNow), on any screen or dialog, for the folder it was asked in. open: folds the
      person closed above it are opened first (Show more, a just-shown row). */
@@ -10655,7 +10686,7 @@
       selectStep(id);
       var go = (b && b.dataset && b.dataset.nav) || oneCol();
       if (go) state.focus = 'ins-h';
-      render(); if (go) revealRun('#step-' + cssEsc(id));
+      render(); revealCard();
     },
     unfold: function (id, b) { unfoldRun(id, b); },
     fold: function (id) { state.unfold[id] = false; state.focus = '[data-act="unfold"][data-id="' + cssEsc(id) + '"]'; render(); },
@@ -10667,9 +10698,11 @@
       if (m && m[1] === 'phase' && !document.getElementById(id)) state.unfold['phases:done'] = state.unfold['phases:rest'] = true;
       render();
       var el = document.getElementById(id); if (!el) return;
-      if (x && oneCol()) { revealRun('#' + cssEsc(id)); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
-      if (el.scrollIntoView) el.scrollIntoView({ block: m && m[1] === 'phase' ? 'start' : 'center' });
-      var f = !m ? el : m[1] === 'step' ? el.querySelector('.check:not([disabled])') || el.querySelector('.s-pick') : m[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
+      /* A step is on its card, so that's what comes into view, with its heading focused. */
+      if (x) { revealCard(); el = document.getElementById('ins-h') || el; if (el.focus) el.focus({ preventScroll: true }); return; }
+      if (m && m[1] === 'gate') revealCard();
+      else if (el.scrollIntoView) el.scrollIntoView({ block: m && m[1] === 'phase' ? 'start' : 'center' });
+      var f = !m ? el : m[1] === 'phase' ? el.querySelector('h2') : el.querySelector('.btn.go') || el.querySelector('button:not([disabled])');
       if (f && f.focus) f.focus({ preventScroll: true });
     },
     'run-details': function () { state.runDetails = !state.runDetails; state.focus = state.runDetails ? 'rw-det-h' : 'ws-more-btn'; render(); },
@@ -10713,7 +10746,12 @@
     help: function () { openOverlay({ html: function () { return V.help(ctx); } }); },
     /* A quick way between the checklist and the selected step, for keyboards and screen readers. */
     'to-ins': function () { state.focus = 'ins-h'; render(); },
-    'to-row': function (id) { state.focus = '[data-act="select"][data-id="' + cssEsc(id) + '"]'; render(); },
+    'to-row': function (id) {
+      /* The step on the card has no row of its own on show: go to the first row after it. */
+      var row = document.getElementById('step-' + id);
+      state.focus = row && row.hidden ? '#rw-list .step:not([hidden]) [data-act="select"]' : '[data-act="select"][data-id="' + cssEsc(id) + '"]';
+      render();
+    },
     'retry-save': function () { var cur = ctx.run(), r = cur && state.unsaved[cur.id], g = gen, key = state.runKey; if (r) save(r, (state.saveOpts || {})[r.id]).then(function (ok) { if (ok && g === gen && state.runKey === key && r.ended && state.view === 'finish') { backMode(true); setView('receipt'); render(); } }); },
     'discard-unsaved': function () {
       var r = ctx.run(); if (!r || runBusy(r)) return;
@@ -12582,12 +12620,14 @@
         /* A note that's gone is still asked for by the hit's identity, so the thread says it's gone. */
         if (hasNote) state.noteShown = hit ? keepNote(t.run, tr._notes, hit.n, x.step.id) : { gen: gen, run: t.run, step: x.step.id, note: t.note, anchor: t.anchor, same: t.same, rank: t.rank };
         if (nsel) { state.focus = nsel; state.focusWins = true; revealAt(nsel, true); }
-        else { state.focus = '[data-act="select"][data-id="' + cssEsc(x.step.id) + '"]'; revealAt('#step-' + cssEsc(x.step.id)); }
+        else state.focus = 'ins-h';
         /* The note flashes by what it is, its key worked out at each draw. */
         var mark = state.flash = { ids: [x.step.id], note: hit ? keepNote(t.run, tr._notes, hit.n, x.step.id) : null };
         setTimeout(function () { if (state.flash === mark) { state.flash = null; scheduleRender(); } }, 1800);
       }
-      render(); return true;
+      render();
+      if (x && !hit) revealCard();
+      return true;
     }
     if (t.view === 'process') {
       if (!t.process) return false;
@@ -12744,13 +12784,29 @@
        stood for. */
     var ul = b && b.previousElementSibling, last = /^rest:/.test(id) && ul && ul.lastElementChild ? ul.lastElementChild.id : '', m = /^phases:(\w+)$/.exec(id), was = m && b && b.previousElementSibling ? b.previousElementSibling.id : '';
     state.unfold[id] = true;
-    state.focus = /^(done|rest|phases):/.test(id) ? null : '[data-act="fold"][data-id="' + cssEsc(id) + '"]'; render();
-    if (state.focus !== null || !/^(done|rest|phases):/.test(id) || !document.querySelector) return;
-    var pid = id.replace(/^\w+:/, '').split(':')[0], at = null;
+    /* Wider than a phone, what's done keeps its one button (Show, then Hide), so focus stays on it. */
+    var own = id === 'phases:past' || !/^(done|rest|phases):/.test(id);
+    state.focus = own ? '[data-act="fold"][data-id="' + cssEsc(id) + '"]' : null; render();
+    if (own || !document.querySelector) return;
+    var at = null;
     if (last) { at = document.getElementById(last); at = at && at.nextElementSibling; }
-    else if (m) { at = was ? document.getElementById(was) : null; at = at ? at.nextElementSibling : document.querySelector('.deck > .phase'); }
-    else at = document.querySelector('#phase-' + cssEsc(pid) + ' .step');
+    else if (m) { at = was ? document.getElementById(was) : null; at = at ? at.nextElementSibling : document.getElementById('phase-' + firstPhaseId()); }
+    /* The answered rows may be on the other side of the line from their phase (Split), so the row is found by its step. */
+    else at = document.getElementById('step-' + firstFolded(id));
     var f = at && at.querySelector && at.querySelector('.s-pick, .rw-line'); if (f && f.focus) f.focus();
+  }
+  function shownRun() {
+    var m = state.view === 'practice' ? prModel() : null, r = m ? m.r : ctx.run();
+    return { r: r, map: m ? m.map : r && R.mapOf(r) };
+  }
+  function firstPhaseId() { var x = shownRun(); return x.map.phases[0].id; }
+  /* The first step a "done" or "more steps" line stands for: done:<phase> or done:<phase>:<track>. */
+  function firstFolded(id) {
+    var x = shownRun(), parts = id.split(':'), pi = x.map.phases.map(function (p) { return p.id; }).indexOf(parts[1]);
+    if (pi < 0) return '';
+    var nn = R.phaseInfo(x.r, x.map, pi).notNeeded || [];
+    var st = x.map.phases[pi].steps.filter(function (s) { return (parts[2] ? s.track === parts[2] : !s.track) && nn.indexOf(s) < 0; })[0];
+    return st ? st.id : '';
   }
   function showGate(gid) {
     if (state.sel) { childEpoch++; state.attErr = null; if (state.view === 'practice') harvest(); else leaveContext(); }
@@ -12874,12 +12930,12 @@
       /* Stacked, focus goes to the next step's title. */
       /* A step that starts a child run has no check to focus; its title in the inspector takes focus instead. */
       selectStep(nxt.id); state.justDone = { key: state.runKey, id: id, next: nxt.id }; state.focus = oneCol() || nxt.type === 'run.process' ? 'ins-h' : '[data-act="toggle"][data-id="' + cssEsc(nxt.id) + '"]';
-      say(title + ' Next: "' + M.shownText(nxt, rv) + '".', ''); state.msg.quiet = true; render(); revealRun('#step-' + cssEsc(nxt.id));
+      say(title + ' Next: "' + M.shownText(nxt, rv) + '".', ''); state.msg.quiet = true; render(); revealCard();
       return;
     }
     showGate(g.id); state.justDone = { key: state.runKey, id: id, next: null };
     state.focus = '#gate-' + cssEsc(g.id) + ' .btn.go';
-    say(title + ' Next: ' + (g.implicit ? 'confirm the phase.' : 'the "' + g.title + '" gate.'), ''); state.msg.quiet = true; render(); revealRun('#gate-' + cssEsc(g.id));
+    say(title + ' Next: ' + (g.implicit ? 'confirm the phase.' : 'the "' + g.title + '" gate.'), ''); state.msg.quiet = true; render(); revealCard();
   }
   var NOTE_MAX = 2000;
   /* Where a pasted or dropped file goes: a suggestion when it's dropped or pasted in that form (or the form asks for the
@@ -13040,7 +13096,7 @@
       e.preventDefault();
       var to = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'j' ? 1 : -1)))] || all[0], tx = M.findStep(R.mapOf(r), to);
       if (tx) state.unfold[tx.phase.id] = true;
-      selectStep(to); render(); var el = document.getElementById('step-' + state.sel); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); return;
+      selectStep(to); render(); revealCard(); return;
     }
     /* Space (or X) checks the selected step. A held key checks one step, not a run of them. */
     if ((e.key === ' ' || e.key === 'x') && state.sel) { e.preventDefault(); if (!e.repeat) ACTIONS.toggle(state.sel); return; }
@@ -13065,7 +13121,7 @@
     if (e.key === 'j' || e.key === 'k') {
       e.preventDefault();
       var to = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'j' ? 1 : -1)))] || all[0], tx = to && M.findStep(m.map, to); if (!tx) return;
-      state.unfold[tx.phase.id] = true; prPickStep(to); render(); var el = document.getElementById('step-' + state.sel); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); return;
+      state.unfold[tx.phase.id] = true; prPickStep(to); render(); revealCard(); return;
     }
     if ((e.key === ' ' || e.key === 'x') && state.sel) { e.preventDefault(); if (!e.repeat) dispatch('toggle', state.sel); return; }
     if (e.key === 'e' && state.sel && m.P.canEdit(state.sel)) { e.preventDefault(); dispatch('pr-edit', state.sel); return; }

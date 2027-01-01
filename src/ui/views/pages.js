@@ -24,7 +24,13 @@
     var t = R.totals(r, map);
     var h = notices(ctx) + pageHead(ctx, r, { title: esc(r.title), status: [{ kind: 'd', html: 'Screen share · ' + esc(map.meta.title) + ' · ' + esc(K.verWord(r)) }], prog: V.progress(t.done, t.total),
       how: ' <span class="m-rec">' + esc(who) + '</span>', saysWho: ctx.recording(r) && !r.ended && !r.paused, facts: '<span id="fresh">' + freshness(ctx, r) + '</span>', k: r.paused ? 'paused' : '' });
-    h += '<div class="mission"><div class="stack"><div class="headline" data-s="' + hl.s + '"><div><div class="now">' + esc(K.hlText(r, hl)) + '</div><div>' + esc(hl.sub) + '</div></div></div>';
+    /* Read from across a room: one thing, very large. The step to do now, or the gate to pass, or why nothing moves. Yellow
+       means now, so a paused, stopped or ended run is never yellow. */
+    var nx = R.nextUp(r, map, ''), one = nx.kind === 'step' && nx.step ? K.stepHtml(nx.step, rv) : nx.kind === 'gate' ? esc(nx.gate.title) + '?' : '';
+    var doer = nx.kind === 'step' && nx.step ? nx.step.roles.map(function (ro) { return r.roles[ro]; }).filter(Boolean)[0] : '';
+    h += '<div class="headline ms-one' + (one ? ' gold' : '') + '" data-s="' + hl.s + '"><div><div class="now">' + esc(K.hlText(r, hl)) + '</div>' + (one ? '<div class="ms-big">' + one + '</div>' : '') +
+      '<div class="ms-sub">' + (doer ? esc(nameOf(ctx, doer)) + ' does it. ' : '') + esc(hl.sub) + '</div></div></div>';
+    h += '<div class="mission"><div class="stack">';
     if (cur != null) {
       var p = map.phases[cur];
       h += '<h2>' + esc(p.title) + '</h2><ul class="msteps">' + p.steps.map(function (s) {

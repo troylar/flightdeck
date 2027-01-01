@@ -753,10 +753,10 @@ rule('Compare versions and the flight plan say what each number left out, throug
   assert.ok(/<th scope="row"[^>]*>v0<\/th><td>1<\/td><td>0<\/td><td>—<\/td><td><span class="small ins-q">Not counted: 1 run, a time is later than now, by the clock of whoever checked off steps\./.test(cmp), cmp.slice(0, 1200));
   state.ptab = 'checklist';
   const fp = V.checklistPanel(ctx, p);
-  assert.ok(/A completed run typically takes [^<]+<\/span> <span class="small ins-q">Not counted: 1 run, a time is later than now, by the clock of whoever checked off steps\./.test(fp), 'the landed time says what it left out');
-  assert.ok(/went off-script in 1 of 2 runs <span class="small ins-q">Not counted: 1 run, history incomplete\./.test(fp), fp.slice(fp.indexOf('Turbulence'), fp.indexOf('Turbulence') + 400));
-  const joined = fp.match(/.{0,40}[^ ]<span class="small ins-q">/g) || [];
-  assert.deepStrictEqual(joined, [], 'a Not counted line inside a sentence is a word apart from it, never "(3 of 5 runs)Not counted"');
+  /* The number first; the reasons wait behind a press (docs/design.md section 50). */
+  const held = '<details class="fp-why"[^>]*><summary class="small">Not counted<span class="sr">, [^<]+</span></summary><p class="small ins-q">Not counted: 1 run, ';
+  assert.ok(new RegExp('A completed run typically takes [^<]+</span>' + held + 'a time is later than now, by the clock of whoever checked off steps\\.').test(fp), 'the landed time says what it left out');
+  assert.ok(new RegExp('went off-script in 1 of 2 runs</span></div>' + held + 'history incomplete\\.').test(fp), fp.slice(fp.indexOf('Turbulence'), fp.indexOf('Turbulence') + 400));
 });
 rule('Runs: Show current numbers can come back with no runs, and then says nothing changed', () => {
   const { ctx, state, runs } = insightsSetup(2);
@@ -1960,7 +1960,9 @@ rule('When something goes wrong: the folder size limits are a list, and the inde
   assert.strictEqual(PF.attach.MAX, 10 * 1024 * 1024, 'the attachment size the guide gives');
   assert.strictEqual(L.attachBytes, 1024 * 1024 * 1024);
   assert.ok(!/\|---|<table/.test(RECOVERY + html), 'no tables: the in-app renderer has none');
-  assert.ok(html.indexOf(sec) >= 0, 'the section shows it in the app');
+  /* The page puts "What to do" first, so the section is checked block by block. */
+  const blocks = sec.match(/<(p|ul|ol)>[\s\S]*?<\/\1>/g) || [];
+  assert.ok(blocks.length > 1 && blocks.every(b => html.indexOf(b) >= 0), 'the section shows it in the app');
   const intro = V.recoveryBlock(doc.intro), ids = new Set(doc.list.map(s => s.id));
   const links = [...intro.matchAll(/data-act="recovery" data-id="([^"]+)"/g)].map(x => x[1]);
   assert.ok(/<ul><li><strong>Runs:<\/strong> <button type="button" class="linkish" data-act="recovery" data-id="a-run-has-conflict-copies">/.test(intro), 'the index is a list of in-app links');
@@ -2186,9 +2188,10 @@ rule('Runs: the first view shows at most 50 running and 50 finished runs, says h
   const { ctx, state } = manyRuns(70, 1950);
   let html = V.runs(ctx);
   assert.strictEqual(cards(html), 108, 'at most 50 running, the 8 newest finished and 50 earlier ones on the first view');
-  assert.ok(/Showing 50 of 1,942/.test(html) && /Showing 50 of 70/.test(html));
+  // The first run that needs you is the card above the rows, so the rows page over the other 69.
+  assert.ok(/Showing 50 of 1,942/.test(html) && /Showing 50 of 69/.test(html));
   assert.ok(/<button type="button" class="btn" data-act="more" data-id="runs-ended"[^>]*>Show 50 more<\/button>/.test(html));
-  assert.ok(/data-act="more" data-id="runs-running"[^>]*>Show 20 more</.test(html), 'says how many more when it\'s fewer than 50');
+  assert.ok(/data-act="more" data-id="runs-running"[^>]*>Show 19 more</.test(html), 'says how many more when it\'s fewer than 50');
   state.more = { 'runs-ended': 100 };
   html = V.runs(ctx);
   assert.strictEqual(cards(html), 158); assert.ok(/Showing 100 of 1,942/.test(html));
@@ -2199,7 +2202,7 @@ rule('Runs: the first view shows at most 50 running and 50 finished runs, says h
 budget('Runs: a short list has no paging line, and growing to 500 cards still renders quickly', () => {
   const small = manyRuns(3, 10);
   const h = V.runs(small.ctx);
-  assert.ok(!/Showing \d/.test(h) && !/data-act="more"/.test(h) && cards(h) === 13);
+  assert.ok(!/Showing \d/.test(h) && !/data-act="more"/.test(h) && cards(h) === 12 && /class="big1 run/.test(h));
   const { ctx, state } = manyRuns(0, 1950);
   state.more = { 'runs-ended': 500 };
   const t = process.hrtime.bigint(); const html = V.runs(ctx); const ms = Number(process.hrtime.bigint() - t) / 1e6;
@@ -3329,6 +3332,46 @@ rule('Draft builder: a step sentence with two run details reads in full, each de
   assert.ok(!/\^(tag|environment)/.test(row.slice(row.indexOf('<span class="ob-row">'))), 'no raw syntax');
   assert.ok(!/<span class="ob-meta">[\s\S]*ob-chip/.test(row), 'the details aren\'t repeated in the label row');
   assert.ok(/@release-lead|Release lead|release-lead/.test(row), 'the role still shows');
+});
+
+/* The run's strip (Split): one mark per step, or one mark saying how many it stands for. A screen without a browser can't
+   measure it, so this holds the strip to what its styles can fit in half of a 360px phone. */
+const marksOf = html => {
+  const tk = html.slice(html.indexOf('class="rw-tk"'), html.indexOf('class="rw-sides"'));
+  const marks = [...tk.matchAll(/<i class="([^"]+)" data-n="(\d+)"/g)].map(m => ({ classes: m[1].split(' '), n: +m[2] }));
+  return { marks, sides: tk.split('<span class="r">').map(x => (x.match(/<i /g) || []).length), dense: /rw-strip2[^"]* dense/.test(html), all: (tk.match(/<i /g) || []).length };
+};
+const styles = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'page.html'), 'utf8');
+function fits(html, steps) {
+  const s = marksOf(html), HALF = 165;
+  assert.strictEqual(s.marks.length, s.all, 'every mark says how many steps it stands for');
+  assert.strictEqual(s.marks.reduce((n, m) => n + m.n, 0), steps, 'every step is in the strip once');
+  assert.ok(s.marks.every(m => m.classes.every(c => /^sk-/.test(c))), 'mark classes are the strip\'s own');
+  /* At their narrowest: 1px each with no gap when dense, else a dotted mark's two borders and the 2px gap. */
+  s.sides.forEach(n => assert.ok(n * (s.dense ? 1 : 5) <= HALF, n + ' marks fit on one side'));
+}
+rule('The run strip accounts for every step and clips none, in a short run', () => {
+  const { r, ctx } = setup();
+  fits(V.run(ctx), R.totals(r, R.mapOf(r)).total);
+});
+rule('The run strip accounts for every step and clips none, in a run of 390 steps with half of them done', () => {
+  const md = ['---', 'process: big', 'title: Big', 'owner: person-casey', '---', ''];
+  for (let p = 0; p < 13; p++) {
+    md.push('## Phase ' + p + ' {#p' + p + '}');
+    for (let i = 0; i < 30; i++) { md.push('- [ ] {confirm} Part ' + p + ' ' + i + ' {#s' + p + '-' + i + '}'); if (i % 3) md.push('  expect: ' + (1 + i % 7) + 'm'); }
+    md.push('', '## Gate: Check ' + p + ' {#g' + p + '}', '');
+  }
+  const b = P.build(md.join('\n'), { people, ...EX, by: 'person-avery', changes: 'First', existing: [], now: NOW, rand: 'view0390' });
+  const r = R.create(P.verify(b.folder, b.files, exactOf(PF, b.files)), { title: 'Big run', details: {}, roles: {}, by: 'person-casey', session: 'me', now: NOW, id: 'big1' });
+  const map = R.mapOf(r);
+  PF.map.steps(map).slice(0, 195).forEach((x, i) => { r.steps[x.step.id] = { s: 'done', by: 'person-casey', at: NOW }; if (i % 2) r.steps[x.step.id].started = { at: '2026-10-17T20:50:00.000Z', by: 'person-casey' }; });
+  map.phases.slice(0, 6).forEach(p => { r.gates[p.gate.id] = { s: 'passed', by: 'person-casey', at: NOW }; });
+  const { ctx } = setup(); ctx.run = () => r; ctx.data.runs = [r];
+  fits(V.run(ctx), 390);
+});
+rule('No style outside the strip reaches its marks', () => {
+  const outside = styles.split('\n').filter(l => /\.sk-[a-z]+[^{}]*\{/.test(l) && !/\.rw-tk/.test(l));
+  assert.deepStrictEqual(outside, []);
 });
 
 run();

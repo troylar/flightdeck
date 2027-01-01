@@ -7,12 +7,12 @@ const { boot } = require('./app-harness');
 const PF = loadViews(), V = PF.views;
 const page = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', 'dist', 'flightdeck.html'), 'utf8');
 
-rule('Every page opens on its title, one h1, under the gold bar, and a page\'s notices come under it', async () => {
+rule('Every page opens on its title, one h1, under the top bar, and a page\'s notices come under it', async () => {
   const app = boot(); await app.tick(60);
   app.choose('person-casey'); await app.tick();
   for (const [act, id] of [['nav', 'home'], ['nav', 'runs'], ['nav', 'processes'], ['nav', 'settings'], ['nav', 'followups'], ['nav', 'skills'], ['nav', 'types'], ['open-process', 'release'], ['plan-run', 'release']]) {
     app.click(act, id); await app.tick();
-    const h = app.html(), at = h.search(/<div class="slab(?: quiet sr)?">|<header class="hd phd"/);
+    const h = app.html().replace(/^<div class="split-(home|runs)">/, ''), at = h.search(/<div class="slab(?: quiet sr)?">|<header class="hd phd"/);
     assert.strictEqual(at, 0, id + ' opens on its title: ' + h.slice(0, 120));
     assert.strictEqual((h.match(/<h1\b/g) || []).length, 1, id + ': one h1');
     const note = h.indexOf('class="notice'); assert.ok(note < 0 || note > h.indexOf('<h1'), id + ': notices come after the headline');
@@ -77,7 +77,64 @@ rule('Pages stop at one width, 1320px, and the top bar, the page, the Ask bar an
   assert.ok(!/(^|[\s,}])(main|\.top-in) \{[^}]*max-width/m.test(css), 'no second limit, and nothing that takes this one away');
   const stacked = '@media screen and (min-width: 801px) and (max-width: 1024px), screen and (min-width: 801px) and (max-height: 700px) { .rw .rw-list :is(.step, .rw-gl, .rw-line:not(.ph-band)) { max-width: 760px; } }';
   assert.ok(css.includes(stacked), 'a list under its step ends its rows early, on a narrow window and on a short one');
-  assert.ok(/html:is\(\.fpe-on, \.tfe-on\) \{ --page-w: 100%; \}/.test(css) && /\.mapview:has\(> \.fp\) \{ margin-inline: /.test(css), 'the editors and the Flight plan have the whole window');
+  assert.ok(/html:is\(\.fpe-on, \.tfe-on\) \{ --page-w: 100%; \}/.test(css), 'the editors have the whole window');
+  /* No layout engine here, so this holds the two ways a page has got wider than the limit: another --page-w, and a
+     margin that bleeds out to the window's edge. The widths themselves are measured in a browser. */
+  assert.strictEqual((css.match(/--page-w:\s*[^;}]+/g) || []).length, 2, 'only the editors change the page width');
+  assert.ok(!/margin[^;{}]*:[^;{}]*100vw/.test(css), 'no margin bleeds past the page width');
+});
+
+rule('Times and dates keep their own spacing: the font\'s tabular numbers open a gap around a colon and a comma', () => {
+  assert.ok(!/tabular-nums|['"]tnum['"]/.test(page));
+});
+
+/* Just enough of WOFF2 to read which characters the font's tabular numbers swap for a wider form. */
+function tabularSwaps(file) {
+  const b = fs.readFileSync(file), known = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB'];
+  let at = 48;
+  const size = () => { let n = 0, x; do { x = b[at++]; n = n * 128 + (x & 127); } while (x & 128); return n; };
+  const dir = [];
+  for (let i = 0; i < b.readUInt16BE(12); i++) {
+    const flags = b[at++], named = (flags & 63) === 63, tag = named ? b.toString('latin1', at, at += 4) : known[flags & 63] || '?';
+    const length = size(), changed = tag === 'glyf' || tag === 'loca' ? flags >> 6 !== 3 : flags >> 6 !== 0;
+    dir.push([tag, changed ? size() : length]);
+  }
+  const data = require('zlib').brotliDecompressSync(b.subarray(at, at + b.readUInt32BE(20))), tables = {};
+  let from = 0;
+  dir.forEach(([tag, length]) => { tables[tag] = data.subarray(from, from += length); });
+  const u = (t, o) => t.readUInt16BE(o), chars = new Map(), cmap = tables.cmap;
+  for (let i = 0; i < u(cmap, 2); i++) {
+    const t = cmap.subarray(cmap.readUInt32BE(8 + i * 8));
+    if (u(t, 0) !== 4) continue;
+    const n = u(t, 6) / 2;
+    for (let s = 0; s < n; s++) {
+      const end = u(t, 14 + s * 2), start = u(t, 16 + n * 2 + s * 2), delta = u(t, 16 + n * 4 + s * 2), ro = 16 + n * 6 + s * 2, range = u(t, ro);
+      for (let c = start; c <= end && c < 0xffff; c++) { const g = range ? (u(t, ro + range + (c - start) * 2) + delta) & 0xffff : (c + delta) & 0xffff; if (g) chars.set(g, String.fromCharCode(c)); }
+    }
+  }
+  const gsub = tables.GSUB, features = gsub.subarray(u(gsub, 6)), lookups = gsub.subarray(u(gsub, 8)), swapped = new Set();
+  const covered = t => { const out = []; if (u(t, 0) === 1) for (let i = 0; i < u(t, 2); i++) out.push(u(t, 4 + i * 2)); else for (let i = 0; i < u(t, 2); i++) for (let g = u(t, 4 + i * 6); g <= u(t, 6 + i * 6); g++) out.push(g); return out; };
+  let found = 0;
+  for (let i = 0; i < u(features, 0); i++) {
+    if (features.toString('latin1', 2 + i * 6, 6 + i * 6) !== 'tnum') continue;
+    const f = features.subarray(u(features, 6 + i * 6));
+    for (let j = 0; j < u(f, 2); j++) {
+      const l = lookups.subarray(u(lookups, 2 + u(f, 4 + j * 2) * 2));
+      for (let k = 0; k < u(l, 4); k++) {
+        let t = l.subarray(u(l, 6 + k * 2)), type = u(l, 0);
+        if (type === 7) { type = u(t, 2); t = t.subarray(t.readUInt32BE(4)); }
+        assert.strictEqual(type, 1, 'tabular numbers are single swaps');
+        covered(t.subarray(u(t, 2))).forEach(g => { found++; swapped.add(chars.get(g)); });
+      }
+    }
+  }
+  assert.ok(found >= 10, 'the reader found the tabular digits');
+  return swapped;
+}
+rule('The font\'s tabular numbers leave punctuation its own width, so a time never reads "10 : 25"', () => {
+  const swapped = tabularSwaps(path.join(__dirname, '..', 'src', 'fonts', 'schibsted-grotesk.woff2'));
+  assert.deepStrictEqual(['.', ',', ':', ';', '#', '%', '!', '?'].filter(c => swapped.has(c)), []);
+  assert.ok(swapped.has('1'), 'digits still line up');
 });
 
 /* ---------- 4.6, docs/design.md section 49: gold, one meaning for each color, numbered phases, the end of a run ---------- */
@@ -147,8 +204,9 @@ rule('Finish is one part with the run\'s dots, time and people and one main butt
   assert.ok(/<section class="fin-part"[\s\S]*?<h2 id="rc-h">Ended: Completed<\/h2>[\s\S]*?class="ln"[\s\S]*?class="fin-who"/.test(h), 'the receipt leads with how it ended, its dots and its people');
 });
 
-rule('Home shows the run you just finished for a day, to the people who were on it', async () => {
-  const app = await casey(), file = await checkIn(app);
+rule('On a phone, Home shows the run you just finished for a day, to the people who were on it', async () => {
+  const app = boot({ narrow: true }); await app.tick(60); app.choose('person-casey'); await app.tick();
+  const file = await checkIn(app);
   const home = async () => { app.click('nav', 'home'); await app.tick(60); const h = app.html(), at = h.indexOf('<section class="just"'); return at < 0 ? '' : h.slice(at, h.indexOf('</section>', at)); };
   assert.strictEqual(await home(), '', 'still going');
   await edit(app, file, (r, m) => { passAll(r, m); PF.run.end(r, m, 'Completed', 'person-casey', 'Casey Nguyen', new Date().toISOString()); r.rev++; });
@@ -157,6 +215,30 @@ rule('Home shows the run you just finished for a day, to the people who were on 
   app.choose('person-casey'); await app.tick();
   await edit(app, file, r => { r.ended.at = new Date(Date.now() - 25 * 3600000).toISOString(); r.rev++; });
   assert.strictEqual(await home(), '', 'gone after a day');
+});
+
+rule('Wider than a phone, Home lists the last three finished runs, whatever the day, each with when it ended', async () => {
+  const app = await casey(), file = await checkIn(app);
+  await edit(app, file, (r, m) => { passAll(r, m); PF.run.end(r, m, 'Completed', 'person-casey', 'Casey Nguyen', new Date().toISOString()); r.ended.at = new Date(Date.now() + 60000).toISOString(); r.rev++; });
+  app.click('nav', 'home'); await app.tick(60);
+  const h = app.html(), at = h.indexOf('<section class="just"'), list = h.slice(at, h.indexOf('</section>', at));
+  assert.ok(at >= 0 && /<h2 id="just-h">Finished<\/h2><button class="btn" data-act="nav" data-id="runs">All finished<\/button>/.test(list), 'a way to all of them');
+  assert.strictEqual((list.match(/<li>/g) || []).length, 3, 'three at most');
+  assert.ok(/<b title="Look">Look<\/b><span class="small">[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+, \d+:\d\d\s[AP]M<\/span>/.test(list), 'newest first, with when: ' + list.slice(0, 600));
+});
+
+rule('Wider than a phone, the done steps fold into one button that keeps focus as it shows and hides them', async () => {
+  const app = await casey(), file = await checkIn(app);
+  await edit(app, file, (r, m) => { answer(r, m, 1); PF.run.pass(r, m, 0, 'person-casey', new Date().toISOString()); r.rev++; });
+  app.click('nav', 'home'); await app.tick(); app.click('open-run', 'check-in/' + file.split('/')[2]); await app.tick(80);
+  const shut = () => /<section class="rw-past" aria-label="Done" hidden>/.test(app.html());
+  assert.ok(shut() && /data-act="unfold" data-id="phases:past" aria-expanded="false" aria-label="Show the done steps">Show</.test(app.html()), 'folded at first');
+  app.click('unfold', 'phases:past'); await app.tick();
+  assert.ok(!shut(), 'shown');
+  assert.ok(/data-act="fold"\]\[data-id="phases\\?:past"/.test(app.focused()), app.focused());
+  app.click('fold', 'phases:past'); await app.tick();
+  assert.ok(shut(), 'hidden again');
+  assert.ok(/data-act="unfold"\]\[data-id="phases\\?:past"/.test(app.focused()), app.focused());
 });
 
 rule('Phases are numbered, on terracotta, rust, olive and then again, on a checklist and in a run', async () => {
@@ -392,12 +474,12 @@ rule('A checklist\'s key says what ! means, and what has nothing to show is one 
   assert.ok(/<details class="cards-note"[^>]*><summary class="small">[^]{0,400}?Used by and similar: none<\/summary>/.test(h), 'one line that opens');
 });
 
-rule('A phone\'s buttons and boxes are 44 pixels tall, and the stripes are four of 5 pixels with an edge in dark', () => {
+rule('A phone\'s buttons and boxes are 44 pixels tall, and the top bar has no stripes', () => {
   const css = styles();
   assert.ok(/:is\(button:not\(\.todo-go, \.t, \.link, \.linkish\), summary, select, input:not\([^)]*\)\) \{ min-height: 44px; \}/.test(css), 'phone targets');
   assert.ok(/\.ob-check \{[^}]*flex-shrink: 0/.test(css) || /\.ob-check[^{]*\{[^}]*flex-shrink: 0/.test(css), 'Must be done keeps its box');
   assert.ok(/\.rw-ins \.gate > \.row:has\(input, \[id\^="gwhy-"\]\) \{ flex-wrap: wrap; \}/.test(css), 'a gate that says why it can\'t pass yet wraps, so nothing runs off the card');
-  assert.ok(/border-bottom: 2px solid var\(--dark-edge\)/.test(css) && /20px/.test(css), 'stripes');
+  assert.ok(!/repeating-linear-gradient\([^;]*var\(--(?:terracotta|dailies|sightline)\)/.test(css), 'no stripes');
   assert.ok(!/\.(hz-issue|cx-card|ob-ph-head|headline\[data-s\])[^{}]*\{[^}]*border-left:\s*[3-9]px solid/.test(css), 'no colored left edges on cards');
 });
 

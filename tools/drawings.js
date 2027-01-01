@@ -1,6 +1,6 @@
 'use strict';
 // The seven README drawings in docs/images that aren't screens. Each is a page of HTML in the app's own fonts and colors
-// (tools/pictures.js adds them), following DESIGN.md: flat, one set of stripes at the top, a status is a shape and a word.
+// (tools/pictures.js adds them), following DESIGN.md: flat, yellow only for what is happening now, a status is a shape and a word.
 
 const MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18v4H3zM9 10h12v4H9zM15 4h6v4h-6z" fill="currentColor"/></svg>';
 
@@ -15,20 +15,12 @@ const SHAPES = {
 };
 const shape = (k) => '<svg class="shape" viewBox="0 0 20 20" aria-hidden="true">' + SHAPES[k] + '</svg>';
 
-const STRIPES = '<div class="stripes"><i></i><i></i><i></i><i></i></div>';
-
 const BASE = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: var(--paper); color: var(--ink); font: 500 16px/1.4 var(--body); overflow: hidden; }
   h1, h2, h3 { font-family: var(--headline); font-weight: 800; letter-spacing: -0.02em; }
   b { font-weight: 700; }
   .mono { font-family: var(--mono); }
-  .stripes { display: flex; flex-direction: column; }
-  .stripes i { display: block; height: 5px; }
-  .stripes i:nth-child(1) { background: var(--cream); }
-  .stripes i:nth-child(2) { background: var(--terracotta); }
-  .stripes i:nth-child(3) { background: var(--dailies); }
-  .stripes i:nth-child(4) { background: var(--sightline); }
   .top { background: var(--tool); }
   .shape { width: 18px; height: 18px; flex: none; --mark-bg: var(--paper); }
   .card { background: var(--chip); border-radius: 16px; }
@@ -48,12 +40,12 @@ function banner() {
     .name { display: flex; align-items: center; gap: 22px; }
     .name svg { width: 92px; height: 92px; }
     h1 { font-size: 104px; line-height: 1.05; }
-    h2 { font-size: 40px; line-height: 1.2; margin-top: 22px; }
+    h2 { font-size: 34px; line-height: 1.2; margin-top: 22px; }
     .piece { position: absolute; right: 80px; top: 36px; width: 456px; height: 212px; display: grid; grid-template-columns: 172px 1fr; gap: 10px; padding: 12px; background: var(--paper); color: var(--ink); border-radius: 18px; }
-    .step { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; background: var(--tool); color: var(--on-tool); border-radius: 12px; padding: 14px; }
-    .step .status { font-size: 17px; --mark-bg: var(--tool); }
+    .step { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; background: var(--now); color: var(--on-now); border-radius: 12px; padding: 14px; }
+    .step .status { font-size: 17px; --mark-bg: var(--now); }
     .step h3 { font-size: 26px; line-height: 1.15; }
-    .step .done { background: var(--on-tool); color: var(--tool); border-radius: 22px; padding: 6px 18px; font-size: 17px; font-weight: 700; }
+    .step .done { background: var(--on-now); color: var(--now); border-radius: 22px; padding: 6px 18px; font-size: 17px; font-weight: 700; }
     .lines { display: grid; grid-template-rows: repeat(4, 1fr); }
     .line { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 17px; white-space: nowrap; border-radius: 10px; }
     .line b { margin-left: auto; font-size: 15px; color: var(--muted); }
@@ -67,7 +59,7 @@ function banner() {
   </style>
   <div class="top"><div class="name">${MARK}<h1>Flightdeck</h1></div><h2>Fly it by hand. Then put it on autopilot.</h2>
     <div class="piece"><div class="step"><span class="status">${shape('working')}Do this now</span><h3>Start the deploy</h3><span class="done">✓ Done</span></div>
-      <div class="lines">${row('done', 'Merge the branch', 'Done')}${row('done', 'Tests are green', 'Done')}${row('working', 'Start the deploy', 'Now')}${row('empty', 'Check the site', 'Next')}</div></div></div>${STRIPES}
+      <div class="lines">${row('done', 'Merge the branch', 'Done')}${row('done', 'Tests are green', 'Done')}${row('working', 'Start the deploy', 'Now')}${row('empty', 'Check the site', 'Next')}</div></div></div>
   <div class="under"><p>Turn your team's processes into checklists you run and prove. Then your AI assistant builds skills from them, and Flightdeck flags the ones a new version changes.</p>
     <div class="row"><span class="pill">Checklist</span><span class="pill">Run</span><span class="pill">Skill</span></div></div>`;
 }
@@ -94,7 +86,7 @@ function loop() {
     .foot p { margin-top: 6px; color: var(--muted); }
     .foot .status { vertical-align: -4px; }
     .skill { position: absolute; left: 930px; top: 368px; width: 320px; font-size: 15px; color: var(--muted); }
-  </style>${STRIPES}
+  </style>
   <svg class="lines" width="1280" height="450" viewBox="0 0 1280 450" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="8 6" aria-hidden="true">
     <path d="M1128 90V46H816"/><path d="M296 46H152V84"/><path d="M144 76l8 9 8-9" stroke-dasharray="none"/>
     <path d="M884 310v46h264"/><path d="M1140 348l9 8-9 8" stroke-dasharray="none"/></svg>
@@ -127,7 +119,7 @@ function features() {
     .bar i { display: block; height: 100%; background: var(--tool); }
     .child { margin-left: 36px; border: 1px dashed var(--ink); border-radius: 10px; padding: 6px 10px; justify-content: space-between; }
     .parent { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; justify-content: space-between; }
-  </style>${STRIPES}<div class="grid">` + [
+  </style><div class="grid">` + [
     card('Gates', 'Checklists with teeth', 'Nothing after a <b>gate</b> opens until someone passes it, and it approves exactly what it says. Change the commit mid-run and every step tied to it comes back.',
       `<div class="gatebar"><div class="row">${shape('gate')}<b>Gate · Ready to deploy</b></div><div class="mono">approves deploy of d9d8514 to production</div></div>
        <div class="row"><span class="tag">Must do</span><span class="tag">↻ re-check: commit changed</span></div>`),
@@ -191,7 +183,7 @@ function folder() {
     .writers { display: flex; gap: 6px; }
     .writers .pill, .keys .pill { font-size: 13px; padding: 1px 10px; }
     footer { margin-top: 8px; font-size: 14px; color: var(--muted); }
-  </style>${STRIPES}<div class="card"><header><h2>The team folder</h2><div class="keys">${P}${A}${F}${O}</div></header>
+  </style><div class="card"><header><h2>The team folder</h2><div class="keys">${P}${A}${F}${O}</div></header>
     <p class="team"><span class="mono">Team /</span><span class="muted">a shared folder: OneDrive, SharePoint, or any synced folder</span></p>${rows}
     <footer>Every file has one writer, and shared ones save only over the version you opened. People publish, stage, run and sign off in the app; Flightdeck writes those files for them.</footer></div>`;
 }
@@ -220,7 +212,7 @@ function skillsTraced() {
     .brief p { font: 500 13.5px/1.65 var(--mono); }
     .brief b { color: var(--tool); }
     .brief .in { padding-left: 2ch; }
-  </style>${STRIPES}
+  </style>
   <div class="card left"><div class="head"><span class="eyebrow">Process</span><span><span class="tag">v1</span> → <span class="tag gold">v2 published</span></span></div>
     <h2>Production release</h2>
     ${step('Merge the release branch to master')}${step('Start the production deploy job', 'changed in v2: 25 minutes, and when to type the ticket number')}${step('Approve the deploy in Jenkins')}${step('New pods stay up with no restarts')}</div>
@@ -255,7 +247,7 @@ function trace() {
     .states { margin: 16px 28px 0; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
     .states .eyebrow { margin-right: 8px; }
     .states .pill { background: var(--paper); }
-  </style>${STRIPES}<div class="row">${cards}</div>
+  </style><div class="row">${cards}</div>
   <div class="card states"><span class="eyebrow">Skill status</span>${state('done', 'Current', 'nothing to do')}${state('empty', 'Note version', 'its steps didn\'t change')}${state('needs', 'Needs an update', 'brief with before and after')}${state('stuck', 'Check it', 'can\'t be matched')}</div>`;
 }
 
@@ -273,7 +265,7 @@ function safe() {
     .one { padding: 18px 20px; }
     h2 { font-size: 23px; line-height: 1.2; margin: 2px 0 8px; }
     .one p { font-size: 15px; color: var(--muted); }
-  </style>${STRIPES}<div class="grid">${cards}</div>`;
+  </style><div class="grid">${cards}</div>`;
 }
 
 module.exports = { BASE, DRAWINGS: { banner, loop, features, folder, 'skills-traced': skillsTraced, trace, safe } };

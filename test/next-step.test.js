@@ -87,7 +87,9 @@ rule('A run\'s row says in hidden words what its dots and shape say', async () =
 rule('A week counts a run that ended by how it ended, even when the time it ended can\'t be read', () => {
   const { r, map } = release(); R.end(r, map, 'Cancelled', '', 'person-casey', LATER);
   const raw = JSON.parse(JSON.stringify(r)); raw.ended.at = 'not a time'; const back = R.sanitize(raw); assert.ok(back && !back.ended, 'its end was dropped on load');
-  const ctx = { state: { me: 'person-casey', view: 'runs', runsTab: 'runs' }, now: () => Date.parse(LATER), data: { people, runs: [back], legacy: [] } };
+  /* A run from an earlier week, so there is a chart to draw: with only this week's, it is one line. */
+  const before = Object.assign(release().r, { created: new Date(Date.parse(back.created) - 14 * 864e5).toISOString() });
+  const ctx = { state: { me: 'person-casey', view: 'runs', runsTab: 'runs' }, now: () => Date.parse(LATER), data: { people, runs: [back, before], legacy: [] } };
   const h = PF.views.weeksPanel(ctx); assert.ok(/aria-label="This week: 1 stopped or canceled"/.test(h), h.slice(-900));
 });
 rule('Choosing a week lists the runs started in it', async () => {

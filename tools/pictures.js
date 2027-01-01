@@ -265,7 +265,9 @@ const SCENES = {
     await s.click('#start-submit');
     await s.wait(900);
     for (const id of await s.p.$$eval('main [data-act="toggle"]', (els) => els.filter((e) => e.getAttribute('aria-label').indexOf('9f3c2ab') >= 0).map((e) => e.dataset.id))) {
-      await s.click('main [data-act="toggle"][data-id="' + id + '"]');
+      // The step on the card has no row on show, so press its row's own button without looking for it.
+      await s.p.$eval('main [data-act="toggle"][data-id="' + id + '"]', (e) => e.click());
+      await s.wait();
     }
     await s.click('#ws-more-btn');
     await s.click('[data-act="run-details"]');
