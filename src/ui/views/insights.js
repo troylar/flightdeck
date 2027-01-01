@@ -205,7 +205,7 @@
         });
         var k = 'ins-step-' + s.id, more = rows.length - 1;
         return '<li class="ins-step" id="ins-' + esc(s.id) + '"><h3 id="ins_h_' + esc(s.id) + '" tabindex="-1">' + K.stepHtml(s, null) + '</h3>' + (rows[0] || '') +
-          (more > 0 ? '<details data-disc="' + esc(k) + '"' + ((ctx.state.disc || {})[k] ? ' open' : '') + '><summary class="small">' + esc(drawn.slice(1).map(function (r) { return r[1]; }).join(', ')) + '</summary>' + rows.slice(1).join('') + '</details>' : '') + '</li>';
+          (more > 0 ? '<details data-disc="' + esc(k) + '"' + ((ctx.state.disc || {})['ins-step-' + s.id] ? ' open' : '') + '><summary class="small">' + esc(K.capJoin(drawn.slice(1).map(function (r) { return r[1]; }))) + '</summary>' + rows.slice(1).join('') + '</details>' : '') + '</li>';
       }).join('') + '</ul>';
     };
     return h + K.list(ctx.state, 'ins-hot', list, { draw: draw, keyOf: function (s) { return 'ins-' + s.id; }, focusOf: function (k) { return K.byId('ins_h_' + k.slice(4)); } }) + '</section>';

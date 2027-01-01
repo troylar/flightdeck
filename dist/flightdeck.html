@@ -31291,6 +31291,7 @@ PF.vk = (function () {
   }
   V.whichDialog = whichDialog;
   /* ---------- Runs: everything running, planned and finished ---------- */
+  function gone(st, r) { return (st.missing || {})[runKey(r)]; }
   function runs(ctx) {
     var st = ctx.state, d = ctx.data;
     var running = d.runs.filter(function (r) { return r.state === 'running' && (st.filter === 'all' || (!!st.me && (r.recorder.person === st.me || Object.keys(r.roles).some(function (k) { return r.roles[k] === st.me; })))); });
@@ -31321,7 +31322,7 @@ PF.vk = (function () {
     /* Nothing running at all: nothing for the switch to choose between, so no section. */
     if (going) h += '<section class="rl-live' + (list.length ? '' : ' bare') + '" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2>' + chips + '</div>';
     if (lead) h += bigStep(ctx, { run: lead, act: 'open-run', id: runKey(lead), kind: 'run', label: 'Open the run', lead: true,
-      warn: lead._conflicts && lead._conflicts.length ? 'Conflict copy found' : (st.missing || {})[runKey(lead)] ? 'Its file is gone from the team folder' : '' });
+      warn: lead._conflicts && lead._conflicts.length ? 'Conflict copy found' : gone(st, lead) ? 'Its file is gone from the team folder' : '' });
     if (rest.length) h += K.paged(st, 'runs-running', rest, grouped(ctx, rest, !!lead, wide), runKey);
     else if (!lead) {
       var none = st.reading ? 'None read yet.' : st.filter === 'all' ? (going ? 'Nothing is running.' : '') : st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.';
@@ -31340,7 +31341,7 @@ PF.vk = (function () {
       return '<li><button class="rl plan"' + cid + ' data-act="review-plan" data-id="' + esc(p.id) + '"' + (key ? ' data-key="' + esc(key) + '"' : '') + '>' + picOf(t != null ? { when: t } : PF.requests.claim(p) || !p.by ? 'spark' : 'clock') + '<span class="nm"><b title="' + esc(p.title) + '">' + esc(p.title) + '</b><span class="small">' + esc(ctx.processTitle(p.process)) + ' · ' + esc(plannedBy(ctx, p)) + '</span>' + (t != null ? '<span class="small">' + esc(U.dueWords(p.when, now)) + '</span>' : '') + (p._conflicting ? '<span class="small" style="color:var(--stop)"><b>Two decisions on this plan disagree.</b> Someone may have started it already; check Runs before starting it again.</span>' : '') + (p._decidedEarlier && !p._conflicting ? '<span class="small">' + esc(V.earlierWords(p, d)) + '</span>' : '') + (copies ? '<span class="small"' + (p._copiesDiffer ? ' style="color:var(--stop)"' : '') + '>' + copies + '</span>' : '') + (p.note ? '<span class="small">' + esc(p.note) + '</span>' : '') + '</span></button></li>';
     }
     /* The newest 8 finished runs, and any run with a warning; the rest one click away, remembered. */
-    var warned = function (r) { return (r._conflicts && r._conflicts.length) || (st.missing || {})[runKey(r)]; };
+    var warned = function (r) { return (r._conflicts && r._conflicts.length) || gone(st, r); };
     var flagged = ended.filter(function (r, i) { return i >= 8 && warned(r); }), older = ended.filter(function (r, i) { return i >= 8 && !warned(r); }), allOpen = (st.disc || {})['runs-older'];
     var ended_ = function (list) { return K.runRows(ctx, list, false, true); };
     /* Nothing finished (DESIGN.md, Where to look): one line, no tools and no empty chart. */
@@ -34207,9 +34208,12 @@ PF.vk = (function () {
   function sum(list) { return list.reduce(function (n, x) { return n + x.ms; }, 0); }
   function steps(n) { return n + ' step' + (n === 1 ? '' : 's'); }
   function lasting(ms) { var m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; }
+  /* Why this run's own file can't be trusted just now: it's gone, or the last read of it failed. */
+  function lostFile(s, r) { return (s.missing || {})[runKey(r)]; }
+  function unreadFile(s, r) { return ((s.unread || {}).runs || {})[runKey(r)]; }
   function runStrip(ctx, r, map, nx, pastButton) {
     var s = ctx.state, now = +ctx.now(), d = stripData(ctx, r, map, nx, now), t = R.totals(r, map), c = d.cur;
-    var off = !!(s.folderErr || (s.missing || {})[runKey(r)] || ((s.unread || {}).runs || {})[runKey(r)] || Object.keys(ctx.data.failed || {}).length);
+    var off = !!(s.folderErr || lostFile(s, r) || unreadFile(s, r) || Object.keys(ctx.data.failed || {}).length);
     var at = U.hm(off ? s.runReadAt || ctx.data.readAt : new Date(now).toISOString());
     var left = sum(d.past) + (c ? c.on : 0), right = d.knownAhead + (c ? c.left : 0), scale = Math.max(left, right, 1);
     /* The shorter side is padded to the longer one's length, so a minute is as wide on both. */
@@ -34344,8 +34348,8 @@ PF.vk = (function () {
     if (s.msg && !s.msg.quiet) al += '<div class="notice ' + (s.msg.kind || '') + '"' + (s.msg.fuMove ? '' : ' role="status"') + '><span>' + esc(s.msg.text) + '</span><span class="row">' + (s.msg.act ? '<button class="btn" data-act="' + esc(s.msg.act) + '"' + (s.msg.id ? ' data-id="' + esc(s.msg.id) + '"' : '') + '>' + esc(s.msg.label) + '</button>' : '') + K.followUpReopen(ctx) + '<button class="mini" data-act="dismiss">Dismiss</button></span></div>';
     if (s.unsaved[r.id]) al += '<div class="notice bad" role="alert"><span><b>Your last change isn\'t saved.</b> ' + esc(s.saveErr[r.id] || '') + ' It\'s on this screen but not in the team folder' + (r.ended ? ', so the run hasn\'t really ended yet' : '') + '. Try again, or discard it, from the bar above.</span></div>';
     /* Part of the folder, or this run's own file, couldn't be read on the last check: what's shown is the last version read. */
-    if ((s.missing || {})[runKey(r)]) al += '<div class="notice bad rw-gone" role="alert"><span><b>This run\'s file is gone from the team folder.</b> Someone may have deleted or moved it. You\'re seeing the version this window read; nothing is saved, so a deletion is never undone by accident.</span><span class="row">' + (ctx.canRecover(r) ? '<button class="btn" data-act="restore-missing">Restore it here</button>' : '') + '<button class="mini" data-act="recovery" data-id="a-runs-file-is-gone">What to do</button></span></div>';
-    var ownWhy = ((s.unread || {}).runs || {})[runKey(r)], parts = Object.keys(ctx.data.failed || {});
+    if (lostFile(s, r)) al += '<div class="notice bad rw-gone" role="alert"><span><b>This run\'s file is gone from the team folder.</b> Someone may have deleted or moved it. You\'re seeing the version this window read; nothing is saved, so a deletion is never undone by accident.</span><span class="row">' + (ctx.canRecover(r) ? '<button class="btn" data-act="restore-missing">Restore it here</button>' : '') + '<button class="mini" data-act="recovery" data-id="a-runs-file-is-gone">What to do</button></span></div>';
+    var ownWhy = unreadFile(s, r), parts = Object.keys(ctx.data.failed || {});
     if (!s.folderErr && (ownWhy || parts.length)) al += '<div class="notice bad rw-partial" role="alert"><span>' + (ownWhy ? '<b>This run\'s file couldn\'t be read on the last check</b> (' + esc(ownWhy) + '). You\'re seeing the version read before, and nothing is saved over the file until it reads again.' : '<b>Part of the team folder couldn\'t be read</b> (' + esc(parts.join(', ')) + '). You\'re seeing what was read before' + (parts.indexOf('runs') >= 0 ? ', and changes to runs wait until they read again' : '') + '.') + '</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="' + (ownWhy ? 'a-file-cant-be-read' : 'onedrive-isnt-syncing') + '">What to do</button></span></div>';
     if (s.folderErr) al += '<div class="notice bad" role="alert"><span><b>Can\'t read the team folder.</b> ' + esc(s.folderErr) + ' You\'re seeing what was last read at ' + U.hm(ctx.data.readAt) + '. Check that OneDrive is running and the folder is available offline.</span><button class="btn" data-act="refresh">Try again</button></div>';
     /* A Done differently whose correction was saved but whose answer couldn't be: said here until someone acts. */
@@ -37150,7 +37154,7 @@ PF.vk = (function () {
   /* The number first; why some runs aren't in it waits behind a press, so it never squeezes the line. */
   function why(ctx, key, q, hide) {
     var t = V.insightsQual(q, hide, 'p'), k = 'fp-why-' + key;
-    return t ? '<details class="fp-why" data-disc="' + esc(k) + '"' + ((((ctx.state || {}).disc) || {})[k] ? ' open' : '') + '><summary class="small">Not counted<span class="sr">, ' + esc(key) + '</span></summary>' + t + '</details>' : '';
+    return t ? '<details class="fp-why" data-disc="' + esc(k) + '"' + ((((ctx.state || {}).disc) || {})['fp-why-' + key] ? ' open' : '') + '><summary class="small">Not counted<span class="sr">, ' + esc(key) + '</span></summary>' + t + '</details>' : '';
   }
   /* "41 min", "2 h 5 min": a typical time is approximate, so seconds would be false precision. */
   function about(ms) {
@@ -37516,7 +37520,7 @@ PF.vk = (function () {
         });
         var k = 'ins-step-' + s.id, more = rows.length - 1;
         return '<li class="ins-step" id="ins-' + esc(s.id) + '"><h3 id="ins_h_' + esc(s.id) + '" tabindex="-1">' + K.stepHtml(s, null) + '</h3>' + (rows[0] || '') +
-          (more > 0 ? '<details data-disc="' + esc(k) + '"' + ((ctx.state.disc || {})[k] ? ' open' : '') + '><summary class="small">' + esc(drawn.slice(1).map(function (r) { return r[1]; }).join(', ')) + '</summary>' + rows.slice(1).join('') + '</details>' : '') + '</li>';
+          (more > 0 ? '<details data-disc="' + esc(k) + '"' + ((ctx.state.disc || {})['ins-step-' + s.id] ? ' open' : '') + '><summary class="small">' + esc(K.capJoin(drawn.slice(1).map(function (r) { return r[1]; }))) + '</summary>' + rows.slice(1).join('') + '</details>' : '') + '</li>';
       }).join('') + '</ul>';
     };
     return h + K.list(ctx.state, 'ins-hot', list, { draw: draw, keyOf: function (s) { return 'ins-' + s.id; }, focusOf: function (k) { return K.byId('ins_h_' + k.slice(4)); } }) + '</section>';

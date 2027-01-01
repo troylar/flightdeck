@@ -13,7 +13,7 @@
   /* The number first; why some runs aren't in it waits behind a press, so it never squeezes the line. */
   function why(ctx, key, q, hide) {
     var t = V.insightsQual(q, hide, 'p'), k = 'fp-why-' + key;
-    return t ? '<details class="fp-why" data-disc="' + esc(k) + '"' + ((((ctx.state || {}).disc) || {})[k] ? ' open' : '') + '><summary class="small">Not counted<span class="sr">, ' + esc(key) + '</span></summary>' + t + '</details>' : '';
+    return t ? '<details class="fp-why" data-disc="' + esc(k) + '"' + ((((ctx.state || {}).disc) || {})['fp-why-' + key] ? ' open' : '') + '><summary class="small">Not counted<span class="sr">, ' + esc(key) + '</span></summary>' + t + '</details>' : '';
   }
   /* "41 min", "2 h 5 min": a typical time is approximate, so seconds would be false precision. */
   function about(ms) {

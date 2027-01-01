@@ -304,6 +304,7 @@
   }
   V.whichDialog = whichDialog;
   /* ---------- Runs: everything running, planned and finished ---------- */
+  function gone(st, r) { return (st.missing || {})[runKey(r)]; }
   function runs(ctx) {
     var st = ctx.state, d = ctx.data;
     var running = d.runs.filter(function (r) { return r.state === 'running' && (st.filter === 'all' || (!!st.me && (r.recorder.person === st.me || Object.keys(r.roles).some(function (k) { return r.roles[k] === st.me; })))); });
@@ -334,7 +335,7 @@
     /* Nothing running at all: nothing for the switch to choose between, so no section. */
     if (going) h += '<section class="rl-live' + (list.length ? '' : ' bare') + '" aria-labelledby="going-h"><div class="sec"><h2 id="going-h"><span class="sr">Going now</span></h2>' + chips + '</div>';
     if (lead) h += bigStep(ctx, { run: lead, act: 'open-run', id: runKey(lead), kind: 'run', label: 'Open the run', lead: true,
-      warn: lead._conflicts && lead._conflicts.length ? 'Conflict copy found' : (st.missing || {})[runKey(lead)] ? 'Its file is gone from the team folder' : '' });
+      warn: lead._conflicts && lead._conflicts.length ? 'Conflict copy found' : gone(st, lead) ? 'Its file is gone from the team folder' : '' });
     if (rest.length) h += K.paged(st, 'runs-running', rest, grouped(ctx, rest, !!lead, wide), runKey);
     else if (!lead) {
       var none = st.reading ? 'None read yet.' : st.filter === 'all' ? (going ? 'Nothing is running.' : '') : st.me ? 'Nothing you\'re checking off or assigned to. Everyone shows the rest.' : 'Choose your name to see yours. Everyone shows the rest.';
@@ -353,7 +354,7 @@
       return '<li><button class="rl plan"' + cid + ' data-act="review-plan" data-id="' + esc(p.id) + '"' + (key ? ' data-key="' + esc(key) + '"' : '') + '>' + picOf(t != null ? { when: t } : PF.requests.claim(p) || !p.by ? 'spark' : 'clock') + '<span class="nm"><b title="' + esc(p.title) + '">' + esc(p.title) + '</b><span class="small">' + esc(ctx.processTitle(p.process)) + ' · ' + esc(plannedBy(ctx, p)) + '</span>' + (t != null ? '<span class="small">' + esc(U.dueWords(p.when, now)) + '</span>' : '') + (p._conflicting ? '<span class="small" style="color:var(--stop)"><b>Two decisions on this plan disagree.</b> Someone may have started it already; check Runs before starting it again.</span>' : '') + (p._decidedEarlier && !p._conflicting ? '<span class="small">' + esc(V.earlierWords(p, d)) + '</span>' : '') + (copies ? '<span class="small"' + (p._copiesDiffer ? ' style="color:var(--stop)"' : '') + '>' + copies + '</span>' : '') + (p.note ? '<span class="small">' + esc(p.note) + '</span>' : '') + '</span></button></li>';
     }
     /* The newest 8 finished runs, and any run with a warning; the rest one click away, remembered. */
-    var warned = function (r) { return (r._conflicts && r._conflicts.length) || (st.missing || {})[runKey(r)]; };
+    var warned = function (r) { return (r._conflicts && r._conflicts.length) || gone(st, r); };
     var flagged = ended.filter(function (r, i) { return i >= 8 && warned(r); }), older = ended.filter(function (r, i) { return i >= 8 && !warned(r); }), allOpen = (st.disc || {})['runs-older'];
     var ended_ = function (list) { return K.runRows(ctx, list, false, true); };
     /* Nothing finished (DESIGN.md, Where to look): one line, no tools and no empty chart. */

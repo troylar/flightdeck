@@ -1585,9 +1585,12 @@
   function sum(list) { return list.reduce(function (n, x) { return n + x.ms; }, 0); }
   function steps(n) { return n + ' step' + (n === 1 ? '' : 's'); }
   function lasting(ms) { var m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? h + ' hr' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; }
+  /* Why this run's own file can't be trusted just now: it's gone, or the last read of it failed. */
+  function lostFile(s, r) { return (s.missing || {})[runKey(r)]; }
+  function unreadFile(s, r) { return ((s.unread || {}).runs || {})[runKey(r)]; }
   function runStrip(ctx, r, map, nx, pastButton) {
     var s = ctx.state, now = +ctx.now(), d = stripData(ctx, r, map, nx, now), t = R.totals(r, map), c = d.cur;
-    var off = !!(s.folderErr || (s.missing || {})[runKey(r)] || ((s.unread || {}).runs || {})[runKey(r)] || Object.keys(ctx.data.failed || {}).length);
+    var off = !!(s.folderErr || lostFile(s, r) || unreadFile(s, r) || Object.keys(ctx.data.failed || {}).length);
     var at = U.hm(off ? s.runReadAt || ctx.data.readAt : new Date(now).toISOString());
     var left = sum(d.past) + (c ? c.on : 0), right = d.knownAhead + (c ? c.left : 0), scale = Math.max(left, right, 1);
     /* The shorter side is padded to the longer one's length, so a minute is as wide on both. */
@@ -1722,8 +1725,8 @@
     if (s.msg && !s.msg.quiet) al += '<div class="notice ' + (s.msg.kind || '') + '"' + (s.msg.fuMove ? '' : ' role="status"') + '><span>' + esc(s.msg.text) + '</span><span class="row">' + (s.msg.act ? '<button class="btn" data-act="' + esc(s.msg.act) + '"' + (s.msg.id ? ' data-id="' + esc(s.msg.id) + '"' : '') + '>' + esc(s.msg.label) + '</button>' : '') + K.followUpReopen(ctx) + '<button class="mini" data-act="dismiss">Dismiss</button></span></div>';
     if (s.unsaved[r.id]) al += '<div class="notice bad" role="alert"><span><b>Your last change isn\'t saved.</b> ' + esc(s.saveErr[r.id] || '') + ' It\'s on this screen but not in the team folder' + (r.ended ? ', so the run hasn\'t really ended yet' : '') + '. Try again, or discard it, from the bar above.</span></div>';
     /* Part of the folder, or this run's own file, couldn't be read on the last check: what's shown is the last version read. */
-    if ((s.missing || {})[runKey(r)]) al += '<div class="notice bad rw-gone" role="alert"><span><b>This run\'s file is gone from the team folder.</b> Someone may have deleted or moved it. You\'re seeing the version this window read; nothing is saved, so a deletion is never undone by accident.</span><span class="row">' + (ctx.canRecover(r) ? '<button class="btn" data-act="restore-missing">Restore it here</button>' : '') + '<button class="mini" data-act="recovery" data-id="a-runs-file-is-gone">What to do</button></span></div>';
-    var ownWhy = ((s.unread || {}).runs || {})[runKey(r)], parts = Object.keys(ctx.data.failed || {});
+    if (lostFile(s, r)) al += '<div class="notice bad rw-gone" role="alert"><span><b>This run\'s file is gone from the team folder.</b> Someone may have deleted or moved it. You\'re seeing the version this window read; nothing is saved, so a deletion is never undone by accident.</span><span class="row">' + (ctx.canRecover(r) ? '<button class="btn" data-act="restore-missing">Restore it here</button>' : '') + '<button class="mini" data-act="recovery" data-id="a-runs-file-is-gone">What to do</button></span></div>';
+    var ownWhy = unreadFile(s, r), parts = Object.keys(ctx.data.failed || {});
     if (!s.folderErr && (ownWhy || parts.length)) al += '<div class="notice bad rw-partial" role="alert"><span>' + (ownWhy ? '<b>This run\'s file couldn\'t be read on the last check</b> (' + esc(ownWhy) + '). You\'re seeing the version read before, and nothing is saved over the file until it reads again.' : '<b>Part of the team folder couldn\'t be read</b> (' + esc(parts.join(', ')) + '). You\'re seeing what was read before' + (parts.indexOf('runs') >= 0 ? ', and changes to runs wait until they read again' : '') + '.') + '</span><span class="row"><button class="btn" data-act="refresh">Try again</button><button class="mini" data-act="recovery" data-id="' + (ownWhy ? 'a-file-cant-be-read' : 'onedrive-isnt-syncing') + '">What to do</button></span></div>';
     if (s.folderErr) al += '<div class="notice bad" role="alert"><span><b>Can\'t read the team folder.</b> ' + esc(s.folderErr) + ' You\'re seeing what was last read at ' + U.hm(ctx.data.readAt) + '. Check that OneDrive is running and the folder is available offline.</span><button class="btn" data-act="refresh">Try again</button></div>';
     /* A Done differently whose correction was saved but whose answer couldn't be: said here until someone acts. */
